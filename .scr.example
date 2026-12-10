@@ -1,31 +1,105 @@
-# LogSalud connection configuration — EXAMPLE ONLY
-# Copy locally to .scr. Never commit .scr or fill this example with secrets.
-# Plain KEY=VALUE data; do not execute or source as a script.
-# All values are intentionally empty; final runtime mapping follows stack approval.
+# ================================================================
+# LOGSALUD — PLANTILLA DE CONEXIONES (.scr.example)
+# ================================================================
+# Copia este archivo a .scr en la raiz de tu copia LOCAL del proyecto.
+# Completa solo los campos que correspondan cuando se soliciten.
+# Las lineas con # son instrucciones; no son valores.
+# Formato: CLAVE=valor (una variable por linea).
+# Todo lo que sigue al primer = es el valor literal.
+# No agregues comentarios al final de una linea de valor.
+# Los campos sin completar se dejan vacios.
+# Las claves son un contrato de configuracion; NO ejecutar como script.
+# Los valores recomendados de abajo son comentarios, no credenciales.
+# .scr esta excluido de Git. Nunca publiques el archivo ni lo ubiques
+# en una carpeta publica del hosting. No completes .scr.example.
+# OpenCode debe mapear los campos necesarios a la configuracion nativa
+# de Laravel cuando se autorice la tarea; no imprimir valores.
+# ================================================================
 
+# 1. APLICACION (completar al preparar el despliegue)
+# Entorno de destino. Valor previsto: production.
 APP_ENV=
+# URL publica. Valor previsto: https://logsalud.cl
 APP_URL=
+# La APP_KEY de Laravel se genera de forma segura al instalar la app
+# y se conserva en su entorno privado. No inventarla ni regenerarla
+# en una actualizacion. No se necesita rellenarla aqui.
 
-SMTP_HOST=
-SMTP_PORT=
-SMTP_TLS_MODE=
-SMTP_USERNAME=
-SMTP_PASSWORD=
-SMTP_FROM_ADDRESS=
-SMTP_FROM_NAME=
-
+# 2. BASE DE DATOS MARIADB — CPANEL
+# Crear una BD exclusiva para LogSalud y un usuario con acceso a ella.
+# Consultar en cPanel los nombres completos, incluidos sus prefijos.
+# Servidor de BD desde el hosting (puede ser localhost; confirmar).
 DB_HOST=
+# Puerto MariaDB: normalmente 3306.
 DB_PORT=
+# Nombre completo de la base de datos en cPanel.
 DB_DATABASE=
+# Nombre completo del usuario de la base de datos en cPanel.
 DB_USERNAME=
+# Contrasena de ese usuario, NO la contrasena general de cPanel.
 DB_PASSWORD=
+# Solo si se autoriza una conexion desde el PC al servidor:
+# host remoto que indique el proveedor (no asumir que es logsalud.cl).
+DB_REMOTE_HOST=
+# Solo si se requiere para la conexion TLS remota: ruta LOCAL a la CA
+# facilitada por el proveedor, no el contenido del certificado.
+DB_SSL_CA_PATH=
+# La conexion remota exige autorizacion y transporte protegido.
+# No abrir acceso a todas las IP ni usar credenciales de produccion
+# en pruebas, CI, fixtures o desarrollo. No instalar MariaDB en el PC.
+# Las pruebas MariaDB se ejecutaran en una instancia aislada en CI.
 
+# 3. CORREO SALIENTE (SMTP)
+# Completar con la cuenta de correo creada para la consulta.
+# Servidor SMTP indicado por el proveedor de correo.
+SMTP_HOST=
+# Puerto SMTP previsto: 465.
+SMTP_PORT=
+# Modo de seguridad previsto: implicit_tls (SSL/TLS implicito).
+# Se adaptara a la configuracion de correo de Laravel.
+SMTP_TLS_MODE=
+# Usuario SMTP (normalmente la direccion completa de correo).
+SMTP_USERNAME=
+# Contrasena SMTP vigente. Renovar la que se compartio anteriormente.
+SMTP_PASSWORD=
+# Correo que aparece como remitente; normalmente coincide con el usuario.
+SMTP_FROM_ADDRESS=
+# Nombre visible del remitente; identidad de la consulta.
+SMTP_FROM_NAME=
+# Solo se necesita SMTP de salida. No configurar IMAP/POP3.
+
+# 4. TRANSFERENCIA DE ARCHIVOS / DESPLIEGUE
+# Protocolo segun soporte de cPanel: sftp (preferido) o ftps.
 TRANSFER_PROTOCOL=
+# Nombre del servidor de transferencia indicado por el hosting.
 TRANSFER_HOST=
+# Puerto indicado por el proveedor (SFTP normalmente 22;
+# FTPS explicito normalmente 21; no asumir sin verificar).
 TRANSFER_PORT=
+# Usuario autorizado para transferir archivos de LogSalud.
 TRANSFER_USERNAME=
+# Contrasena de transferencia, si se usa autenticacion por contrasena.
 TRANSFER_PASSWORD=
+# Alternativa para SFTP con clave: ruta LOCAL a la clave privada.
+# No copiar el contenido de la clave ni compartir su frase secreta.
 TRANSFER_PRIVATE_KEY_PATH=
+# Ruta remota de la aplicacion, relativa a la cuenta de transferencia
+# o absoluta segun la configuracion del proveedor.
 TRANSFER_REMOTE_PATH=
 
-# Add other keys only when needed; keep this example value-free.
+# 5. RUTAS DEL HOSTING (confirmar al preparar el despliegue)
+# Ruta absoluta de la aplicacion Laravel en el servidor, fuera de
+# la raiz publica del dominio. No confundir con public_html.
+HOST_APP_PATH=
+# Ruta absoluta del document root de logsalud.cl, que debe apuntar
+# exclusivamente al directorio public/ de la aplicacion.
+HOST_DOCUMENT_ROOT=
+# Ruta del ejecutable PHP CLI que corresponda a la version del hosting.
+# Se utiliza para Artisan y cron; obtenerla del proveedor/cPanel.
+HOST_PHP_CLI_PATH=
+# Puerto/host/usuario SSH independiente: agregar solo si difiere de
+# SFTP y el proveedor realmente ofrece shell. No es obligatorio.
+# No rellenar contrasenas generales de cPanel ni tokens de GitHub.
+# La autenticacion de GitHub CLI se realiza por su propio mecanismo.
+
+# FIN — agregar campos adicionales solo ante una necesidad real.

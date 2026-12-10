@@ -1,0 +1,20 @@
+{
+  "id": "D-040",
+  "status": "APPROVED",
+  "actor": "OWNER",
+  "receipt": "2026-12-10 owner confirms MariaDB will be remote on cPanel and asks to prepare all needed pending connection fields in the .scr configuration with explanatory comments.",
+  "observed_at": "2026-12-10",
+  "reason": "Avoid redundant local MariaDB installation and simplify authorized connection setup.",
+  "affected_requirements": [],
+  "affected_groups": [],
+  "changes": {},
+  "selection": "No local MariaDB installation; cPanel production MariaDB and isolated synthetic MariaDB CI tests. Extend .scr.example with Spanish comments and blank connection fields for app, DB, optional secure remote DB, SMTP, secure file transfer and hosting paths; .scr local ignored and never committed. No real connections yet.",
+  "refs": [
+    "D-013",
+    "D-031",
+    "D-032",
+    ".scr.example",
+    "docs/project/OPERATIONS.md",
+    "docs/project/ARCHITECTURE.md"
+  ]
+}
