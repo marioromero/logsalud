@@ -13,11 +13,11 @@
       "context_limit": null
     },
     "opencode": {
-      "name": null,
+      "name": "deepseek/deepseek-flash",
       "context_limit": null
     },
     "reviewer": {
-      "name": null,
+      "name": "deepseek/deepseek-flash",
       "context_limit": null
     }
   },

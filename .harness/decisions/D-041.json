@@ -1,0 +1,16 @@
+{
+  "id": "D-041",
+  "status": "APPROVED",
+  "actor": "OWNER",
+  "receipt": "2026-12-10 owner reports OpenCode models output deepseek/deepseek-flash, deepseek/deepseek-v4-pro, opencode/deepseek-v4.1-flash-free and explicitly selects the first identifier.",
+  "observed_at": "2026-12-10",
+  "reason": "Record exact selected model without confusing providers or requiring a separate reviewer model.",
+  "affected_requirements": [],
+  "affected_groups": [],
+  "changes": {},
+  "selection": "deepseek/deepseek-flash for OpenCode and initially the independent reviewer, inherited active selection. Context limits, pricing, actual inference and delegation not yet verified.",
+  "refs": [
+    ".harness/project.json",
+    "docs/project/ARCHITECTURE.md"
+  ]
+}
