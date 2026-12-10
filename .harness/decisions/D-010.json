@@ -1,0 +1,16 @@
+{
+  "id": "D-010",
+  "status": "APPROVED",
+  "actor": "OWNER",
+  "receipt": "2026-12-10 owner reply: 'ok, perfecto, que sea muy flexible, e intuitiva la interfaz acorde a lo que dices, y que emane alertas si un profesional quiere acortar su horario y está dejando fuera alguna brecha horaria donde tenía atenciones.'",
+  "observed_at": "2026-12-10",
+  "reason": "Reduce manual scheduling work while preventing unnoticed disruption of existing appointments.",
+  "affected_requirements": [],
+  "affected_groups": [],
+  "changes": {},
+  "selection": "Flexible intuitive recurring availability, multiple daily blocks, exceptional availability, time off and configurable breaks; automatic available-slot calculation; alert before saving changes that partially or fully exclude existing appointments. Proposed safe default (not separately owner-approved): preserve existing appointments on explicit acknowledgement, block new bookings in excluded periods and allow explicit rescheduling/cancellation.",
+  "refs": [
+    "docs/project/PRODUCT.md",
+    "docs/project/DOMAIN.md"
+  ]
+}
