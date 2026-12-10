@@ -1,0 +1,25 @@
+{
+  "id": "D-037",
+  "status": "APPROVED",
+  "actor": "OWNER",
+  "receipt": "2026-12-10 owner requires granular applicable consents including marketing and sensitive/personal data, lawful retention, email or copy-link enrollment for professional-created patients, audit evidence and privacy by design; delegates additional necessary compliance without expanding project unnecessarily.",
+  "observed_at": "2026-12-10",
+  "reason": "Protect clinical data and support current and future Chilean privacy requirements across V1.",
+  "affected_requirements": [],
+  "affected_groups": [],
+  "changes": {},
+  "selection": "Mandatory V1 compliance per COMPLIANCE.md; granular consent where required, marketing opt-in/withdrawal, versioned evidence, legal bases, retention, staff-created patient invitation email and copy link, rights and privacy by design/default. Proportional rights intake, processor agreements, incident response, risk assessment and interoperability review. Exact legal texts, category schedules and technical applicability pending preproduction validation; no marketing/compliance suite.",
+  "refs": [
+    "D-001",
+    "D-004",
+    "D-009",
+    "D-011",
+    "D-012",
+    "D-015",
+    "D-028",
+    "docs/project/COMPLIANCE.md",
+    "docs/project/PRODUCT.md",
+    "docs/project/DOMAIN.md",
+    "docs/project/OPERATIONS.md"
+  ]
+}
