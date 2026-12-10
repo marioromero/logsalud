@@ -8,7 +8,7 @@ Roles: Administrator, Professional, Patient. An Administrator may also be a Prof
 
 ## Scope and exclusions
 MVP: practice settings (name, logo, address, phone, email, description), team and service management, professional availability, online booking, patient records, attendance notes and photographs, treatment plans, patient-facing history and private access links.
-Initial operation: one pilot practice; multi-practice operation is a later scaling goal.
+Initial operation: one pilot practice; multi-practice operation is a later scaling goal. D-015: model and enforce a minimal practice data boundary from the start, including patients, professionals, services, bookings, clinical records, attachments and plans. The pilot has one configured practice; no self-service multi-practice provisioning, subscriptions, payments or commercial management in MVP.
 Phase 2, explicitly outside MVP: central public LogSalud website/portal for professionals and patients, online payments, and scaled multi-practice operation. No product stack, provider or deployment commitment is approved yet.
 
 ## Workflows and acceptance
@@ -33,5 +33,4 @@ Health information, patient photographs and identifiers require confidential han
 - Detailed email verification, contact-change/recovery and representative/minor access workflows; pilot SMTP mailbox is designated; actual delivery, capacity, operational limits and secure setup remain unverified.
 - Appointment lifecycle details (no-show, exceptions, exact cutoff and link verification), detailed slot increments, booking horizon, schedule conflict resolution and duration rules.
 - Patient identity, detailed authorization/assignment and revocation workflow, detailed plan transition and membership/count rules.
-- Whether to establish a minimal practice data boundary from day one while keeping the MVP single-practice.
 - Deployment, stack, storage, notification failure/retry details and costs; detailed acceptance criteria and design to be defined during onboarding.

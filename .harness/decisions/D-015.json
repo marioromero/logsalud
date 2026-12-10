@@ -1,0 +1,16 @@
+{
+  "id": "D-015",
+  "status": "APPROVED",
+  "actor": "OWNER",
+  "receipt": "2026-12-10 owner reply 'ok' to preparing the database for multiple independent practices from day one while operating one pilot practice and deferring commercial SaaS management.",
+  "observed_at": "2026-12-10",
+  "reason": "Avoid costly redesign and maintain clinical isolation without building commercial multi-practice functionality prematurely.",
+  "affected_requirements": [],
+  "affected_groups": [],
+  "changes": {},
+  "selection": "Minimal practice-scoped data and authorization boundary from inception; one practice in MVP; commercial multi-practice provisioning, subscriptions and payments deferred.",
+  "refs": [
+    "docs/project/PRODUCT.md",
+    "docs/project/DOMAIN.md"
+  ]
+}
