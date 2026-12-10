@@ -1,0 +1,17 @@
+{
+  "id": "D-034",
+  "status": "APPROVED",
+  "actor": "OWNER",
+  "receipt": "2026-12-10 owner requests logo proportion 5:2 instead of 3:1 to better accommodate square-ish logos while maintaining a horizontal emphasis; replies 'ok' to 500x200 or 1000x400 guidance and 180x72 header bounds, and proposed onboarding flow discussion.",
+  "observed_at": "2026-12-10",
+  "reason": "Improve visibility of less elongated logos without distortion or a mandatory fixed upload ratio.",
+  "affected_requirements": [],
+  "affected_groups": [],
+  "changes": {},
+  "selection": "Replace D-033's proposed 3:1 guidance with 5:2, recommended 500x200 or 1000x400 px and 180x72 CSS px desktop header bounds, responsive containment and no distortion. Other logo ratios remain accepted. Proposed onboarding sequence identity, logo, colors, preview, save; master-kit visual validation pending.",
+  "refs": [
+    "D-033",
+    "docs/project/PRODUCT.md",
+    "docs/project/DOMAIN.md"
+  ]
+}
