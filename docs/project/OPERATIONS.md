@@ -7,6 +7,10 @@ Use the existing harness contracts. The repository is public; never commit crede
 ## Local prerequisites and setup
 Actual local versions and readiness evidence remain pending.
 
+## Hosting target (D-031)
+Owner confirms the existing StockFlash cPanel server as LogSalud hosting target. Do not reuse StockFlash databases, application credentials, storage, cron targets or deployment paths. Use a separate application directory outside the public web root with only Laravel public/ exposed, separate least-privilege database account and schema, restricted private clinical media, and independent environment configuration. Verify PHP web and CLI versions/extensions, MariaDB server version and InnoDB, available cron/scheduler and queue execution, domain HTTPS/document root, storage and backup limits. Do not access production systems or create databases during discovery.
+Reference comparison only: StockFlash main at 1f83fe50a1f4b4b7b82998b5d9aafcd00c4d348e, composer.lock, package-lock.json and docs/harness/STACK-Y-COMPATIBILIDAD.md. Locked Laravel 13.35.0 (PHP ^8.3), Inertia PHP adapter 3.5.1, Vue 3.5.43, Inertia Vue adapter 2.3.29, TypeScript 5.9.3, Vite 7.3.7 (Node ^20.19.0 or >=22.12.0); documented MariaDB target >=10.6, not observed server version. Reuse this as a compatibility reference, not a final LogSalud version lock or proof of live server configuration. Build assets in local/CI if necessary; no Node server runtime assumed. Verify actual host and supported compatible stack before locking versions. Avoid changing shared hosting settings that could affect StockFlash.
+
 ## CI and test isolation
 Use synthetic data and a fake/captured mail transport in automated tests. No real patient emails or live SMTP credentials in CI.
 

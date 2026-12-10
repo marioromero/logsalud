@@ -1,0 +1,19 @@
+{
+  "id": "D-031",
+  "status": "APPROVED",
+  "actor": "OWNER",
+  "receipt": "2026-12-10 owner reply 'mismo server' to question whether LogSalud uses the same cPanel hosting as StockFlash.",
+  "observed_at": "2026-12-10",
+  "reason": "Reuse existing hosting while preserving deployment and clinical-data isolation.",
+  "affected_requirements": [],
+  "affected_groups": [],
+  "changes": {},
+  "selection": "Same cPanel server as StockFlash. Separate LogSalud app, DB/credentials, storage and environment; reference existing stack for compatibility, verify actual runtime before final version approval. No production access performed.",
+  "refs": [
+    "D-029",
+    "D-030",
+    "docs/project/PRODUCT.md",
+    "docs/project/OPERATIONS.md",
+    "https://github.com/marioromero/StockFlash/tree/1f83fe50a1f4b4b7b82998b5d9aafcd00c4d348e"
+  ]
+}
