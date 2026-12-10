@@ -1,0 +1,19 @@
+{
+  "id": "D-033",
+  "status": "APPROVED",
+  "actor": "OWNER",
+  "receipt": "2026-12-10 owner requests practice-specific onboarding (including first practice), logo and colors throughout intranet/documents/email, pilot practice root page, discreet LogSalud footer and lowercase two-color rounded medium-weight typographic wordmark; confirms first practice already has name/logo but administrator configures it during onboarding and requires logo dimensions to avoid distortion.",
+  "observed_at": "2026-12-10",
+  "reason": "Reuse one branding setup workflow for every practice while deferring LogSalud corporate portal and preserving coherent layout.",
+  "affected_requirements": [],
+  "affected_groups": [],
+  "changes": {},
+  "selection": "Practice administrator configures name, logo, primary/secondary colors at initial setup, including pilot; practice-branded UI, applicable documents and emails; discreet LogSalud footer with lowercase muted red/orange + blue typographic wordmark. Preserve logo proportions. Proposed 600x200 upload guidance, 180x60 header bounds, responsive contain, raster uploads up to 2 MB, contrast safeguards; exact palette/font and dimensions pending design approval.",
+  "refs": [
+    "D-014",
+    "D-015",
+    "D-028",
+    "docs/project/PRODUCT.md",
+    "docs/project/DOMAIN.md"
+  ]
+}
