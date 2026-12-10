@@ -1,0 +1,17 @@
+{
+  "id": "D-005",
+  "status": "APPROVED",
+  "actor": "OWNER",
+  "receipt": "2026-12-10 owner message: telephone must not be optional because the professional may need to call.",
+  "observed_at": "2026-12-10",
+  "reason": "Ensure the professional can contact the patient.",
+  "affected_requirements": [],
+  "affected_groups": [],
+  "changes": {},
+  "selection": "Telephone is mandatory in public booking, alongside full name, RUT and email. Clarifies D-004 and replaces the proposed optional telephone.",
+  "refs": [
+    "D-004",
+    "docs/project/PRODUCT.md",
+    "docs/project/DOMAIN.md"
+  ]
+}

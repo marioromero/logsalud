@@ -1,0 +1,16 @@
+{
+  "id": "D-006",
+  "status": "APPROVED",
+  "actor": "OWNER",
+  "receipt": "2026-12-10 owner message confirms a patient can have multiple simultaneous active treatment plans.",
+  "observed_at": "2026-12-10",
+  "reason": "Allow parallel treatment objectives with independent progress.",
+  "affected_requirements": [],
+  "affected_groups": [],
+  "changes": {},
+  "selection": "Multiple active treatment plans per patient; independent objectives, grouping and progress.",
+  "refs": [
+    "docs/project/PRODUCT.md",
+    "docs/project/DOMAIN.md"
+  ]
+}
