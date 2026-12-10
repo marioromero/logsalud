@@ -1,0 +1,19 @@
+{
+  "id": "F-001",
+  "title": "",
+  "status": "DRAFT",
+  "stage": "FRONTEND",
+  "approval_basis": "",
+  "requirements": [],
+  "depends_on": [],
+  "allowed_paths": [],
+  "acceptance": [],
+  "gate_ids": [],
+  "file_checks": [],
+  "visual_scenarios": [],
+  "publication": "AUTO_GIT",
+  "components": [],
+  "design_changes": [],
+  "new_components": [],
+  "architecture_refs": []
+}

@@ -1,0 +1,82 @@
+{
+  "schema": 1,
+  "name": "",
+  "repository": "",
+  "branch": "main",
+  "ui": "none",
+  "database": false,
+  "owner_language": "es-CL",
+  "opencode_major": 2,
+  "models": {
+    "architect": {
+      "name": null,
+      "context_limit": null
+    },
+    "opencode": {
+      "name": null,
+      "context_limit": null
+    },
+    "reviewer": {
+      "name": null,
+      "context_limit": null
+    }
+  },
+  "publication": "AUTO_GIT",
+  "phase_paths": {
+    "FRONTEND": [],
+    "BACKEND": [],
+    "INTEGRATION": []
+  },
+  "test_only_paths": [],
+  "runtime_probes": [],
+  "required_categories": {
+    "FRONTEND": [],
+    "BACKEND": [],
+    "INTEGRATION": []
+  },
+  "ci": {
+    "workflows": [
+      "harness.yml",
+      "project-ci.yml"
+    ],
+    "impact": {
+      "enabled": false,
+      "reviewed_basis": "",
+      "paths": [],
+      "workflow": "project-ci.yml",
+      "jobs": {
+        "Full project gates": [
+          "Execute full project gate plan"
+        ]
+      }
+    },
+    "required_jobs": {},
+    "reuse_pr_merge": false,
+    "pr_merge_reviewed_basis": "",
+    "control": {
+      "enabled": false,
+      "reviewed_basis": "",
+      "paths": []
+    }
+  },
+  "reuse": {
+    "enabled": false,
+    "reviewed_basis": "",
+    "isolated_environment": false,
+    "markers": [],
+    "environment_keys": [],
+    "ttl_seconds": 7200
+  },
+  "phase_forbidden_paths": {
+    "FRONTEND": [],
+    "BACKEND": [],
+    "INTEGRATION": []
+  },
+  "toolchain_env": [],
+  "kind": "PROJECT",
+  "python_command": [
+    "python"
+  ],
+  "shared_phase_paths_basis": "",
+  "github_ssh_aliases": []
+}
