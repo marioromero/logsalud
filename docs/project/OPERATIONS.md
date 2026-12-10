@@ -35,3 +35,6 @@ SMTP authentication, deliverability, schedule execution and failure recovery rem
 
 ## Privacy scope (D-037 revised by D-038)
 Apply the revised COMPLIANCE.md requirements in normal workflow acceptance: privacy by design, versioned notice and applicable consents, verified enrollment and invitation, representative verification, general user activity log. No separate compliance release gate for D-037's removed assessments, integrations, rights or retention workflows. Keep independently approved D-031/D-032 ordinary deployment, backup/recovery and security safeguards. External legal matters remain outside V1 software scope; no claim of legal exemption.
+
+## D-039 notification preference
+Prepare the scoped marketing unsubscribe link and consent withdrawal workflow in V1; no marketing campaign delivery. Marketing templates, if introduced later, must include the link and enforce the current opt-in. Keep the 24-hour appointment reminder independent of the new configurable 3-hour cancellation/reschedule cutoff. Use fake mail in tests.

@@ -1,0 +1,22 @@
+{
+  "id": "D-039",
+  "status": "APPROVED",
+  "actor": "OWNER",
+  "receipt": "2026-12-10 owner approves continuing after consolidated V1 baseline with correction 'Cancelacion reducelo a 3 hrs configurable. incluye enlace para desuscribir correos, si es que ya no lo tenias pensado. continúa.'",
+  "observed_at": "2026-12-10",
+  "reason": "Close the functional baseline, set a shorter configurable cancellation/rescheduling cutoff and explicitly support withdrawal via email link.",
+  "affected_requirements": [],
+  "affected_groups": [],
+  "changes": {},
+  "selection": "Approve consolidated V1 business defaults and functional scope with initial patient cancellation/reschedule cutoff 3 hours, administrator-configurable. Add scoped marketing unsubscribe link, recorded withdrawal and transactional email independence; no campaign system. Exact technical mechanisms remain architecture work.",
+  "refs": [
+    "D-003",
+    "D-011",
+    "D-037",
+    "D-038",
+    "docs/project/PRODUCT.md",
+    "docs/project/DOMAIN.md",
+    "docs/project/COMPLIANCE.md",
+    "docs/project/OPERATIONS.md"
+  ]
+}
