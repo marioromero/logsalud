@@ -1,0 +1,19 @@
+{
+  "id": "D-008",
+  "status": "APPROVED",
+  "actor": "OWNER",
+  "receipt": "2026-12-10 owner requests replacing full name with given name only during online booking, with professional completing it in consultation; architect accepts subject to clinical record requirements.",
+  "observed_at": "2026-12-10",
+  "reason": "Minimize booking friction while maintaining mandatory verified clinical identification under Decree 41 art. 6.",
+  "affected_requirements": [],
+  "affected_groups": [],
+  "changes": {},
+  "selection": "Public booking requires given name, RUT, email and phone. Surname not required at booking; professional completes and verifies legal full name at clinical intake. Do not overwrite verified patient identity using unverified booking input.",
+  "refs": [
+    "D-004",
+    "D-005",
+    "docs/project/PRODUCT.md",
+    "docs/project/DOMAIN.md",
+    "https://www.bcn.cl/leychile/navegar?idNorma=1046753&idParte=9319529"
+  ]
+}

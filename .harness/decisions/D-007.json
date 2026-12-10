@@ -1,0 +1,16 @@
+{
+  "id": "D-007",
+  "status": "APPROVED",
+  "actor": "OWNER",
+  "receipt": "2026-12-10 owner responds to proposed plan-management rules by adding a frozen/standby state to allow later resumption, distinct from cancellation.",
+  "observed_at": "2026-12-10",
+  "reason": "Support temporary interruption without loss of treatment progress and distinguish discontinuation from temporary suspension.",
+  "affected_requirements": [],
+  "affected_groups": [],
+  "changes": {},
+  "selection": "Four plan states: ACTIVE, PAUSED (Spanish label proposed: En pausa), COMPLETED, CANCELLED. Preserve plan and session history on pause/resume. Retain proposed professional management operations; detailed constraints still subject to specification.",
+  "refs": [
+    "docs/project/PRODUCT.md",
+    "docs/project/DOMAIN.md"
+  ]
+}
