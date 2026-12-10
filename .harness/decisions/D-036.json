@@ -1,0 +1,19 @@
+{
+  "id": "D-036",
+  "status": "APPROVED",
+  "actor": "OWNER",
+  "receipt": "2026-12-10 owner reply 'ok' to Vue 3, TypeScript, Tailwind CSS, CSS variables, Lucide and project-owned reusable components without full UI library.",
+  "observed_at": "2026-12-10",
+  "reason": "Keep a light, consistent and customizable interface with minimal dependencies and native Vue conventions.",
+  "affected_requirements": [],
+  "affected_groups": [],
+  "changes": {},
+  "selection": "Vue 3, TypeScript, Tailwind CSS, CSS custom properties, Lucide and a small reusable project-owned component kit. No full component library. Exact compatible versions and integration pending architecture verification and design kit approval.",
+  "refs": [
+    "D-029",
+    "D-030",
+    "D-033",
+    "D-035",
+    "docs/project/PRODUCT.md"
+  ]
+}
