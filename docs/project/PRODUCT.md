@@ -14,7 +14,7 @@ Phase 2, explicitly outside MVP: central public LogSalud website/portal for prof
 ## Workflows and acceptance
 - Administrator configures the practice, creates professionals, defines services with approximate durations and assigns services to professionals. Owner describes full read/edit access within the practice; clinical access boundaries require clarification before baseline approval.
 - Professional creates and edits availability, views the daily agenda, creates patients (RUT, email, phone, observations), books appointments for patients and reviews their attendance history.
-- A new or existing patient may self-book by selecting a professional, an available time and a treatment/service. Professionals can share a booking link; /agenda is a suggested route, not a final routing contract.
+- A new or existing patient may self-book by selecting a professional, an available time and a treatment/service. Valid patient self-bookings are confirmed automatically, without professional approval (D-002). Availability must be rechecked at confirmation; concurrent requests must not double-book the professional. If unavailable, show a clear message and allow another slot selection. Professionals can share a booking link; /agenda is a suggested route, not a final routing contract.
 - Professional records each completed attendance with description, photographs and observations.
 - Professional alone creates a treatment plan, normally after the consultation. A plan groups attendances with a common goal. The UI supports dragging attendance cards into plans or leaving them ungrouped and shows total, completed and remaining attendances (example: 10, 4, 6).
 - Patients see their own attendance observations, dates, progress photos, plan grouping when applicable, and the next appointment visually distinguished by a different color. Patients cannot create plans.
@@ -25,7 +25,7 @@ Health information, patient photographs and identifiers require confidential han
 
 ## Open decisions
 - Detailed email verification, contact-change/recovery and representative/minor access workflows; email provider and costs remain unapproved.
-- Appointment lifecycle (confirmation, cancellation, rescheduling, no-show), slot conflicts and duration rules.
+- Appointment lifecycle (cancellation, rescheduling, no-show), detailed availability and duration rules.
 - Patient identity, professional visibility of patient records, clinical access by administrators, plan lifecycle and membership rules.
 - Whether to establish a minimal practice data boundary from day one while keeping the MVP single-practice.
 - Deployment, stack, storage, notification and costs; detailed acceptance criteria and design to be defined during onboarding.
