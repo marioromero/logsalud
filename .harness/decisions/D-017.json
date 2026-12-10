@@ -1,0 +1,16 @@
+{
+  "id": "D-017",
+  "status": "APPROVED",
+  "actor": "OWNER",
+  "receipt": "2026-12-10 owner reply 'si' to session-counting and plan membership rules.",
+  "observed_at": "2026-12-10",
+  "reason": "Ensure accurate progress without duplicated sessions.",
+  "affected_requirements": [],
+  "affected_groups": [],
+  "changes": {},
+  "selection": "Each attendance belongs to at most one plan or remains independent; one completed attendance counts as one session; moving updates both plans; planned count cannot be reduced below completed; professional may expand plans. Handling of clinical recording at capacity is a proposed safe default.",
+  "refs": [
+    "docs/project/PRODUCT.md",
+    "docs/project/DOMAIN.md"
+  ]
+}

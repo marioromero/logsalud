@@ -1,0 +1,16 @@
+{
+  "id": "D-018",
+  "status": "APPROVED",
+  "actor": "OWNER",
+  "receipt": "2026-12-10 owner adds 'cada sesion debe guardar el lugar de atencion a domicilio/en consulta'.",
+  "observed_at": "2026-12-10",
+  "reason": "Preserve the actual care setting for each clinical session.",
+  "affected_requirements": [],
+  "affected_groups": [],
+  "changes": {},
+  "selection": "Each completed session stores required actual location type HOME (A domicilio) or CLINIC (En consulta). Public home-visit booking and visit-specific address handling remain open.",
+  "refs": [
+    "docs/project/PRODUCT.md",
+    "docs/project/DOMAIN.md"
+  ]
+}
