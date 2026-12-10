@@ -1,0 +1,20 @@
+{
+  "id": "D-042",
+  "status": "APPROVED",
+  "actor": "OWNER",
+  "receipt": "2026-12-10 owner approves split model allocation recommended in previous turn and requests proportionate context-exhaustion precaution only if useful.",
+  "observed_at": "2026-12-10",
+  "reason": "Reduce billed model usage on bounded auxiliary tasks while retaining independent review and deterministic checkpoint recovery.",
+  "affected_requirements": [],
+  "affected_groups": [],
+  "changes": {},
+  "selection": "Direct deepseek/deepseek-flash for orchestrator and implementer; free opencode/deepseek-v4.1-flash-free for reviewer, explorer and setup. Preserve all permissions and core. Reuse existing 70/85% context and checkpoint policy, fail closed on incomplete review; only explicit architect-controlled fallback to direct model if needed. V2 primary setup session requires actual model selection. Published limits recorded, runtime verification pending.",
+  "refs": [
+    "D-041",
+    "opencode.json",
+    ".harness/project.json",
+    "docs/project/ARCHITECTURE.md",
+    "docs/harness/CONTEXT.md",
+    "docs/harness/SETUP.md"
+  ]
+}

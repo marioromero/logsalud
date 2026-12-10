@@ -14,11 +14,11 @@
     },
     "opencode": {
       "name": "deepseek/deepseek-flash",
-      "context_limit": null
+      "context_limit": 1048576
     },
     "reviewer": {
-      "name": "deepseek/deepseek-flash",
-      "context_limit": null
+      "name": "opencode/deepseek-v4.1-flash-free",
+      "context_limit": 200000
     }
   },
   "publication": "AUTO_GIT",
