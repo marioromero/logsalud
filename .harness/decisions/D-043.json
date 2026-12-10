@@ -1,0 +1,21 @@
+{
+  "id": "D-043",
+  "status": "APPROVED",
+  "actor": "OWNER",
+  "receipt": "2026-12-10 owner requests more stylized rounded typography with same colors, then explicitly chooses Cabin via https://fonts.google.com/specimen/Cabin?hl=es-419&preview.text=logsalud&specimen.preview.text=logsalud&preview.script=Latn .",
+  "observed_at": "2026-12-10",
+  "reason": "Replace the proposed Nunito wordmark with the owner's selected font, preserving the approved two-color direction.",
+  "affected_requirements": [],
+  "affected_groups": [],
+  "changes": {},
+  "selection": "Cabin lowercase typographic wordmark logsalud, log #BF6248 and salud #396C91, no icon; upright SemiBold 600 normal width proposed. Application typography Inter unchanged. Final weight/spacing and actual asset rendering verified with master kit. Other design tokens remain subject to triage approval.",
+  "refs": [
+    "D-033",
+    "D-034",
+    "D-035",
+    "D-036",
+    "docs/project/PRODUCT.md",
+    "docs/project/UX.md",
+    "https://fonts.google.com/specimen/Cabin"
+  ]
+}
