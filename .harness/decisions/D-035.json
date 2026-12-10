@@ -1,0 +1,18 @@
+{
+  "id": "D-035",
+  "status": "APPROVED",
+  "actor": "OWNER",
+  "receipt": "2026-12-10 owner reply 'ok' to modern clean minimalist UI, collapsible sidebar, neutral light surfaces, softly rounded corners, Inter, practice colors on key elements, responsive design, light theme first with future dark-theme extensibility, centralized tokens and reusable components.",
+  "observed_at": "2026-12-10",
+  "reason": "Provide one accessible reusable visual foundation that accommodates individual practice branding without duplicated styling.",
+  "affected_requirements": [],
+  "affected_groups": [],
+  "changes": {},
+  "selection": "Minimalist responsive light UI, collapsible sidebar, Inter, neutral surfaces, subtle rounded corners, accessible practice-color accents and shared design tokens/components. Dark theme deferred; exact palette and component kit approval pending design onboarding.",
+  "refs": [
+    "D-014",
+    "D-033",
+    "D-034",
+    "docs/project/PRODUCT.md"
+  ]
+}
