@@ -1,0 +1,19 @@
+{
+  "id": "D-026",
+  "status": "APPROVED",
+  "actor": "OWNER",
+  "receipt": "2026-12-10 owner reply 'ok' to read-only patient portal financial history, paid/unpaid attendances, discounts, outstanding balances, advances and financial progress; no online payments or edits in MVP.",
+  "observed_at": "2026-12-10",
+  "reason": "Give patients transparent financial information while preserving authorization and avoiding payment integration.",
+  "affected_requirements": [],
+  "affected_groups": [],
+  "changes": {},
+  "selection": "Read-only authenticated patient financial portal: own payment history, paid/pending attendances, approved discounts, balances, advances and plan financial progress. No online payments or patient modifications. Minimal internal metadata disclosure is a proposed safe default.",
+  "refs": [
+    "D-022",
+    "D-023",
+    "D-025",
+    "docs/project/PRODUCT.md",
+    "docs/project/DOMAIN.md"
+  ]
+}
