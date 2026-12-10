@@ -1,0 +1,23 @@
+{
+  "id": "D-001",
+  "status": "APPROVED",
+  "actor": "OWNER",
+  "receipt": "2026-12-10 owner message delegates selection of the least complex patient access method consistent with Law 21.719; architect selects private link plus email code after legal review. No approval of email vendor or spend implied.",
+  "observed_at": "2026-12-10",
+  "reason": "Avoid reusable RUT fragments for health records; current health confidentiality and security duties already apply. Minimize patient friction while providing a revocable, scoped access method.",
+  "affected_requirements": [],
+  "affected_groups": [],
+  "changes": {},
+  "selection": "Revocable private patient link plus single-use six-digit code to previously verified email; no account password; public booking separate from history.",
+  "alternatives": [
+    "Private link plus first four RUT digits — rejected for clinical records",
+    "Patient account/password — not needed for initial pilot"
+  ],
+  "refs": [
+    "https://www.bcn.cl/leychile/navegar?idNorma=1209272&idParte=10527470",
+    "https://www.bcn.cl/leychile/navegar?idNorma=1039348&idVersion=2026-02-16",
+    "https://www.bcn.cl/leychile/navegar?idNorma=1046753&idParte=9319532",
+    "https://www.bcn.cl/leychile/navegar?idNorma=1209272&idParte=10527466&idVersion=2027-10-15",
+    "https://www.bcn.cl/leychile/navegar?idNorma=141599&idVersion=2026-10-21"
+  ]
+}

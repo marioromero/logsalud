@@ -16,7 +16,7 @@ Conceptual entities derived from owner description (not a physical database sche
 - Appointment: patient, professional, selected service and scheduled time.
 - Attendance: patient, date, description, observations, photographs and possible treatment-plan membership.
 - Treatment plan: patient, common treatment goal, grouped attendances, total/completed/remaining counts.
-- Patient access link: privately shared per patient for history access; authentication and lifecycle unresolved.
+- Patient access link: privately shared per patient for history access; authentication requires a single-use, short-lived six-digit email code sent only to a previously verified address; revocable opaque link, no RUT-based authentication (D-001).
 
 ## Lifecycle, rules, invariants and calculations
 Patients may book their first visit or be booked by a professional. A professional alone creates plans and may group or leave attendances ungrouped. The system displays total, completed and remaining plan counts; exact counting rules and status transitions remain to be defined. Distinction between booked appointments and recorded attendances is conceptual, not yet a finalized schema.
@@ -25,7 +25,7 @@ Patients may book their first visit or be booked by a professional. A profession
 Open: RUT normalization and uniqueness, slot overlap and concurrent bookings, durations, appointment states, plan membership/movement constraints, media validation and failure handling.
 
 ## Privacy, retention and audit
-Open: authorization boundaries, patient verification and link revocation, photograph consent and access, record retention and audit requirements. No real patient information in public repository or synthetic test fixtures.
+D-001: enforce patient/practice authorization on every history and private media request; no public clinical photo URLs; expire and invalidate used codes, limit attempts and resend requests, use HTTPS, protect stored tokens/codes, revoke access on link revocation or verified contact change, and log security events without secrets or clinical content. Email address verification must establish the patient's identity through the professional's workflow, not solely an unverified booking submission. No independent MFA claim if link and code are delivered through the same email account. Exact thresholds and recovery workflow will be specified before implementation. Open: clinical staff access boundaries, photograph consent, record retention and audit requirements. No real patient information in public repository or synthetic test fixtures.
 
 ## Mock fixtures and real data boundary
 Synthetic examples only until approved integration and authorized real-data access. No product implementation before harness readiness.
