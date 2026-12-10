@@ -1,0 +1,15 @@
+{
+  "id": "D-014",
+  "status": "APPROVED",
+  "actor": "OWNER",
+  "receipt": "2026-12-10 owner reply 'ok' to responsive web application and no native apps in MVP.",
+  "observed_at": "2026-12-10",
+  "reason": "Support role-specific device priorities without separate native apps.",
+  "affected_requirements": [],
+  "affected_groups": [],
+  "changes": {},
+  "selection": "Responsive web: professional desktop/tablet, patient mobile, administrator desktop; native apps outside MVP.",
+  "refs": [
+    "docs/project/PRODUCT.md"
+  ]
+}
