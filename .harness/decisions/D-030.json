@@ -1,0 +1,18 @@
+{
+  "id": "D-030",
+  "status": "APPROVED",
+  "actor": "OWNER",
+  "receipt": "2026-12-10 owner reply 'ok' to conventional Laravel with functional rather than structural modularity, native middleware/policies and database-backed practice entitlements.",
+  "observed_at": "2026-12-10",
+  "reason": "Maintain development agility and native framework conventions while retaining scalable commercial module entitlements.",
+  "affected_requirements": [],
+  "affected_groups": [],
+  "changes": {},
+  "selection": "Conventional Laravel monolith with logical feature separation, centralized practice-module capability checks and role/record policies; no strict modular framework, DDD, microservices or unnecessary layers. DRY/KISS/YAGNI; typed DTOs and reusable services where justified. Exact versions and physical schema pending architecture review.",
+  "refs": [
+    "D-028",
+    "D-029",
+    "docs/project/PRODUCT.md",
+    "docs/project/DOMAIN.md"
+  ]
+}
