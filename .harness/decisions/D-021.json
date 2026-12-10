@@ -1,0 +1,18 @@
+{
+  "id": "D-021",
+  "status": "APPROVED",
+  "actor": "OWNER",
+  "receipt": "2026-12-10 owner replies 'si' to sector surcharge on HOME base price with patient selecting sector, and reiterates that professionals can have different enabled modalities for the same treatment.",
+  "observed_at": "2026-12-10",
+  "reason": "Transparent home-visit totals and precise independent professional-treatment-modality eligibility.",
+  "affected_requirements": [],
+  "affected_groups": [],
+  "changes": {},
+  "selection": "HOME final price equals HOME base price plus patient-selected configured sector surcharge. Show total before confirmation. Reaffirm D-019: independent professional × treatment × modality assignment and validation. Unlisted/outside coverage and mismatch handling remain open.",
+  "refs": [
+    "D-019",
+    "D-020",
+    "docs/project/PRODUCT.md",
+    "docs/project/DOMAIN.md"
+  ]
+}
