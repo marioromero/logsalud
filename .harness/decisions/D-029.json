@@ -1,0 +1,16 @@
+{
+  "id": "D-029",
+  "status": "APPROVED",
+  "actor": "OWNER",
+  "receipt": "2026-12-10 owner replies 'ok, aprobado. mariadb.' to Laravel, Vue 3, TypeScript, Inertia, database and GitHub Actions proposal, and explicitly questions modular-monolith complexity.",
+  "observed_at": "2026-12-10",
+  "reason": "Use a familiar stack and choose MariaDB while avoiding unnecessary architectural complexity.",
+  "affected_requirements": [],
+  "affected_groups": [],
+  "changes": {},
+  "selection": "Laravel, Vue 3, TypeScript, Inertia, MariaDB and GitHub Actions approved as technology direction. Exact versions and environment compatibility pending. Strict modular-monolith organization not approved; conventional Laravel with logical feature separation and D-028 entitlement enforcement is architect recommendation pending confirmation.",
+  "refs": [
+    "D-028",
+    "docs/project/PRODUCT.md"
+  ]
+}
