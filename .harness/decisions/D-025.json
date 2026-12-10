@@ -1,0 +1,19 @@
+{
+  "id": "D-025",
+  "status": "APPROVED",
+  "actor": "OWNER",
+  "receipt": "2026-12-10 owner approves percentage/fixed discounts for individual attendances and entire plans and specifically requests flexibility for administrator approval of a discount on a standalone session.",
+  "observed_at": "2026-12-10",
+  "reason": "Support negotiated prices and case-specific discounts with financial authorization and traceability.",
+  "affected_requirements": [],
+  "affected_groups": [],
+  "changes": {},
+  "selection": "Percentage or fixed discounts on individual sessions (standalone or in plan) and entire plans; administrator may authorize a standalone session discount. Preserve original price, discount, final price and authorizer. Proposed request/approval workflow, reason, payment reconciliation and validation safeguards; delegation, stacking, tax interaction and plan allocation remain open.",
+  "refs": [
+    "D-022",
+    "D-023",
+    "D-024",
+    "docs/project/PRODUCT.md",
+    "docs/project/DOMAIN.md"
+  ]
+}
