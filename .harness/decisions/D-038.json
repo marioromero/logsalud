@@ -1,0 +1,23 @@
+{
+  "id": "D-038",
+  "status": "APPROVED",
+  "actor": "OWNER",
+  "receipt": "2026-12-10 owner explicitly narrows D-037: remove all additional requirements proposed by architect; reserve for external advice if product scales. Keep original compliance list except ARCO+P, dedicated retention functionality and specialized clinical audit; instead provide general admin-visible user activity logs identifying who created, deleted or modified records.",
+  "observed_at": "2026-12-10",
+  "reason": "Prevent scope creep and keep compliance features proportional to the initial product.",
+  "affected_requirements": [],
+  "affected_groups": [],
+  "changes": {},
+  "selection": "Supersede conflicting D-037 scope and acceptance criteria. Retain granular applicable consents, marketing preferences, lawful basis, versioned notice, consent evidence, enrollment invitations, privacy by design/default, representative verification. General practice-scoped administrator activity log for user create/update/delete actions. Exclude rights-request workflows, dedicated retention functionality and all additional D-037 assessments, processor/incident/interoperability workflows and compliance-specific backup/restore assessment. Keep independently approved ordinary security and release safeguards. External legal advice deferred; no claim obligations cease. Proposed basic log filters and minimal append-only metadata.",
+  "refs": [
+    "D-037",
+    "D-001",
+    "D-009",
+    "D-031",
+    "D-032",
+    "docs/project/COMPLIANCE.md",
+    "docs/project/PRODUCT.md",
+    "docs/project/DOMAIN.md",
+    "docs/project/OPERATIONS.md"
+  ]
+}

@@ -33,5 +33,5 @@ At setup, verify git check-ignore for .scr, ensure it is untracked, validate req
 ## Deferred real-environment validations
 SMTP authentication, deliverability, schedule execution and failure recovery remain pending.
 
-## Mandatory privacy release controls (D-037)
-See COMPLIANCE.md. Before real patient data, validate privacy notices and legal bases, retention and rights handling, representative verification, risk assessment, actual processing/hosting terms and security, private media, access audit, incident response and restore evidence; verify applicable clinical interoperability obligations. No optional marketing delivery or real patient test data. Reuse normal release gates and operational checklist; no separate compliance infrastructure.
+## Privacy scope (D-037 revised by D-038)
+Apply the revised COMPLIANCE.md requirements in normal workflow acceptance: privacy by design, versioned notice and applicable consents, verified enrollment and invitation, representative verification, general user activity log. No separate compliance release gate for D-037's removed assessments, integrations, rights or retention workflows. Keep independently approved D-031/D-032 ordinary deployment, backup/recovery and security safeguards. External legal matters remain outside V1 software scope; no claim of legal exemption.
