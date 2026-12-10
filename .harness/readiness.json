@@ -1,0 +1,71 @@
+{
+  "schema": 1,
+  "checks": {
+    "repository": {
+      "status": "PASS",
+      "actor": "ARCH",
+      "evidence": "GitHub project marioromero/logsalud main, public greenfield project copy; remote read/write verified at d01bc162b162199ee9432bc4128b249b2093f374. Owner reported matching clone HEAD and ignored .scr, clean git status on 2026-12-10.",
+      "observed_at": "2026-12-10"
+    },
+    "specification": {
+      "status": "PASS",
+      "actor": "OWNER",
+      "evidence": "D-039 approves consolidated V1 scope and defaults with 3h configurable cancellation/reschedule and marketing unsubscribe; D-038 restricts compliance; D-040 confirms remote DB and config template. PRODUCT.md and DOMAIN.md at 09e2cc1a21b4f32a1006a3fd70e8f12dc3aeb8d6.",
+      "observed_at": "2026-12-10"
+    },
+    "architecture": {
+      "status": "PENDING",
+      "actor": null,
+      "evidence": null,
+      "observed_at": null
+    },
+    "design": {
+      "status": "PENDING",
+      "actor": null,
+      "evidence": null,
+      "observed_at": null
+    },
+    "roadmap": {
+      "status": "PENDING",
+      "actor": null,
+      "evidence": null,
+      "observed_at": null
+    },
+    "chat_github": {
+      "status": "PENDING",
+      "actor": null,
+      "evidence": null,
+      "observed_at": null
+    },
+    "opencode_github": {
+      "status": "PENDING",
+      "actor": null,
+      "evidence": null,
+      "observed_at": null
+    },
+    "local_toolchain": {
+      "status": "PENDING",
+      "actor": null,
+      "evidence": null,
+      "observed_at": null
+    },
+    "local_baseline": {
+      "status": "PENDING",
+      "actor": null,
+      "evidence": null,
+      "observed_at": null
+    },
+    "ci_baseline": {
+      "status": "PENDING",
+      "actor": null,
+      "evidence": null,
+      "observed_at": null
+    },
+    "harness_config": {
+      "status": "PENDING",
+      "actor": null,
+      "evidence": null,
+      "observed_at": null
+    }
+  }
+}

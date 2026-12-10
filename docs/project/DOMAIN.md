@@ -1,5 +1,7 @@
 # Domain and data contracts
-Status: APPROVED — V1 conceptual data and business baseline, D-039; physical schema pending
+Status: APPROVED
+
+Baseline: V1 conceptual data and business baseline, D-039; physical schema pending.
 
 ## Roles and permissions
 - Administrator: manages their practice, team, services and service assignments; full administrative control within that practice; no clinical access by administrative role alone. Clinical access requires authorized participation in care (D-009).

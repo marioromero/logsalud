@@ -1,5 +1,7 @@
 # Product specification
-Status: APPROVED — V1 functional baseline, D-039; architecture and implementation readiness pending
+Status: APPROVED
+
+Baseline: V1 functional baseline, D-039; architecture and implementation readiness pending.
 
 ## Goals and users
 LogSalud is a web SaaS connecting health professionals (including kinesiologists and massage therapists) with patients through online appointments, an attendance history, and treatment plans.
