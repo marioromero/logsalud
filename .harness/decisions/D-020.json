@@ -1,0 +1,16 @@
+{
+  "id": "D-020",
+  "status": "APPROVED",
+  "actor": "OWNER",
+  "receipt": "2026-12-10 owner requires treatment prices, home address on booking, patient-readable geographic limits, and home price details consisting of two fields: sector description and price. Examples include additional amounts and an amount without explicit surcharge/total wording.",
+  "observed_at": "2026-12-10",
+  "reason": "Make home-visit coverage and pricing transparent while keeping configuration simple.",
+  "affected_requirements": [],
+  "affected_groups": [],
+  "changes": {},
+  "selection": "Prices configured per treatment modality; HOME visit address required; geographic coverage and price rows (sector description, price) shown to patient. Exact sector price semantics (surcharge vs total), selection/coverage validation remain open. No online payment in MVP. Price snapshot and CLP are proposed defaults.",
+  "refs": [
+    "docs/project/PRODUCT.md",
+    "docs/project/DOMAIN.md"
+  ]
+}
