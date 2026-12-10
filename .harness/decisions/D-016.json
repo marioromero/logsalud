@@ -1,0 +1,16 @@
+{
+  "id": "D-016",
+  "status": "APPROVED",
+  "actor": "OWNER",
+  "receipt": "Owner reply 2026-12-10: 'ok, pero el en atencion debe ser optativa u obligatoria segun la config de la consulta' to proposed booking states and completed-attendance counting.",
+  "observed_at": "2026-12-10",
+  "reason": "Support both quick completion and explicit start/end workflows without imposing extra steps on all practices.",
+  "affected_requirements": [],
+  "affected_groups": [],
+  "changes": {},
+  "selection": "Appointment states CONFIRMED, IN_PROGRESS, COMPLETED, CANCELLED, NO_SHOW. Practice setting determines whether IN_PROGRESS is optional or mandatory. Record rescheduling in history; only completed attendances count toward plans. Default setting and correction details remain open.",
+  "refs": [
+    "docs/project/PRODUCT.md",
+    "docs/project/DOMAIN.md"
+  ]
+}
