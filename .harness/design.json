@@ -4,10 +4,261 @@
   "reason": null,
   "approval": null,
   "gallery": null,
-  "required_controls": [],
+  "required_controls": [
+    "brand",
+    "layout",
+    "button",
+    "field",
+    "select",
+    "choice",
+    "date_time",
+    "form_structure",
+    "upload",
+    "color_picker",
+    "table",
+    "card",
+    "status",
+    "tabs",
+    "overlay",
+    "feedback",
+    "calendar",
+    "plan_cards",
+    "media",
+    "timeline",
+    "link_code"
+  ],
   "tokens": [],
   "sources": [],
   "components": [],
-  "triage": null,
+  "triage": {
+    "status": "APPROVED",
+    "actor": "OWNER",
+    "receipt": "D-033–D-036 owner approved practice branding, 5:2 logo, minimalist light UI, Inter, Vue/Tailwind/CSS variables/Lucide; D-043 selected Cabin retaining colors; D-044 owner says 'perfecto, solo que dejañla en medium 500 continua con lo siguiente' after visual palette and type proposal. Technical inventory and gallery composition derived from approved V1 workflows.",
+    "observed_at": "2026-12-10",
+    "visual_direction": "Clara, profesional y minimalista, modo claro, densidad moderada, superficies neutras, esquinas suavemente redondeadas, sin animaciones decorativas. Identidad de la consulta dominante y LogSalud discreto.",
+    "audience_devices": "Administración y profesionales en escritorio/tablet, pacientes principalmente móvil. Responsive también para toda la interfaz.",
+    "interaction_density": "Moderada; formularios clínicos largos, agenda, tablas y agrupaciones de tarjetas, sin exceso de decoración. Menú lateral plegable, navegación pública simple.",
+    "accessibility": "HTML semántico, etiquetas, foco visible, teclado, contraste WCAG AA para texto y controles aplicables, estados identificables sin depender solo del color; alternativa accesible a arrastrar, mensajes y errores comprensibles, tamaños táctiles adecuados.",
+    "styling": "Tailwind CSS v4 y variables CSS semánticas centralizadas, componentes propios reutilizables, sin biblioteca UI completa; temas institucionales dinámicos mediante variables validadas y foreground legible. Sin modo oscuro en V1.",
+    "frontend_target": "Vue 3 + TypeScript, componentes SFC, objetivo de integración Laravel/Inertia; Figma solo catálogo visual con datos sintéticos, no backend.",
+    "rationale": "Reuse a single modest kit across staff and public views; avoid dependencies and full product prototypes.",
+    "gallery_structure": "Un catálogo navegable con categorías: identidad/tokens/layout, formularios, acciones/feedback, datos/navegación, agenda/planes/adjuntos. Ejemplos aislados de cada componente y sus estados, no pantallas funcionales. Mostrar tamaños móvil, tablet y escritorio.",
+    "export_strategy": "Exportar ZIP de Figma Make con código, tokens, índice de componentes, licencias y guía de ejecución. Si exporta React u otro stack, conservar como referencia aislada y adaptar a Vue sin instalar sus dependencias en LogSalud. No reemplazar repositorio, no credenciales ni datos reales. Revisar antes de ejecutar.",
+    "tokens_direction": "Paleta exacta de roles abajo. Inter para UI; Cabin 500 exclusivamente marca. Espaciado base 4 px; radios moderados 6–12 px como propuesta técnica; foco perceptible, sombras discretas, tamaños responsive y etiquetas legibles. Los bordes claros son separadores, reforzar contraste de límites interactivos cuando corresponda. Colores de estado fijos no dependen de la marca de consulta. No usar terracota del wordmark como texto pequeño normal si falla contraste. Colores institucionales solo sustituyen primario/secundario con comprobación de contraste.",
+    "controls": [
+      "brand",
+      "layout",
+      "button",
+      "field",
+      "select",
+      "choice",
+      "date_time",
+      "form_structure",
+      "upload",
+      "color_picker",
+      "table",
+      "card",
+      "status",
+      "tabs",
+      "overlay",
+      "feedback",
+      "calendar",
+      "plan_cards",
+      "media",
+      "timeline",
+      "link_code"
+    ],
+    "control_details": {
+      "brand": {
+        "description": "Marca tipográfica y logo institucional",
+        "states": [
+          "Cabin 500 bicolor en footer",
+          "logo horizontal 5:2, cuadrado y vertical sin deformar",
+          "fallback neutral"
+        ]
+      },
+      "layout": {
+        "description": "Contenedores, cabecera, navegación lateral plegable y footer",
+        "states": [
+          "desktop expandido/plegado",
+          "móvil menú accesible",
+          "navegación activa",
+          "contenido público sin sidebar"
+        ]
+      },
+      "button": {
+        "description": "Botones de acción y de icono",
+        "states": [
+          "primario, secundario, discreto, destructivo",
+          "hover, focus, deshabilitado, carga"
+        ]
+      },
+      "field": {
+        "description": "Campos de texto, correo, teléfono, RUT, contraseña, números y textarea",
+        "states": [
+          "normal, requerido, ayuda, error, readonly, disabled, focus",
+          "mostrar contraseña"
+        ]
+      },
+      "select": {
+        "description": "Selector, búsqueda y combobox",
+        "states": [
+          "cerrado, abierto, seleccionado, vacío, carga, error, teclado"
+        ]
+      },
+      "choice": {
+        "description": "Checkbox, radio y switch",
+        "states": [
+          "marcado/desmarcado, focus, disabled, error",
+          "consentimiento voluntario no premarcado"
+        ]
+      },
+      "date_time": {
+        "description": "Selector de fecha, hora y rango",
+        "states": [
+          "calendario es-CL, fecha seleccionada, no disponible, error, teclado"
+        ]
+      },
+      "form_structure": {
+        "description": "Grupos de formulario, etiquetas, pasos y resumen de validación",
+        "states": [
+          "paso actual/completado, ayuda, error, acciones guardar/cancelar"
+        ]
+      },
+      "upload": {
+        "description": "Carga y vista previa de archivos e imágenes",
+        "states": [
+          "vacío, arrastre, progreso, éxito, error, eliminar, visibilidad privada/compartida ilustrativa"
+        ]
+      },
+      "color_picker": {
+        "description": "Selector de color institucional HEX y vista previa",
+        "states": [
+          "normal, inválido, contraste insuficiente, restaurar predeterminado"
+        ]
+      },
+      "table": {
+        "description": "Tabla reutilizable, filtros, búsqueda, orden y paginación",
+        "states": [
+          "datos, vacío, carga, error, acciones fila, responsive"
+        ]
+      },
+      "card": {
+        "description": "Tarjeta, resumen, contador y barra de progreso",
+        "states": [
+          "normal, seleccionada, completada, cero, pendiente"
+        ]
+      },
+      "status": {
+        "description": "Etiquetas de estado y avisos semánticos",
+        "states": [
+          "confirmada, en atención, completada, cancelada, no asistió, activo, pausa",
+          "texto además de color"
+        ]
+      },
+      "tabs": {
+        "description": "Pestañas, secciones plegables y menú contextual",
+        "states": [
+          "activo, focus, disabled, abierto/cerrado, teclado"
+        ]
+      },
+      "overlay": {
+        "description": "Diálogo modal y panel lateral",
+        "states": [
+          "confirmación normal/destructiva, advertencia, foco atrapado y retorno de foco, Escape"
+        ]
+      },
+      "feedback": {
+        "description": "Alertas, mensajes de éxito/error, toast y estados de carga",
+        "states": [
+          "info, éxito, advertencia, error, skeleton, vacío, sin permiso, reintentar"
+        ]
+      },
+      "calendar": {
+        "description": "Primitivas reutilizables de agenda y horarios",
+        "states": [
+          "día/semana, slot libre/ocupado/bloqueado, ahora, seleccionable, conflicto, móvil lista",
+          "datos sintéticos"
+        ]
+      },
+      "plan_cards": {
+        "description": "Tarjetas de sesión y agrupación con progreso",
+        "states": [
+          "sin asignar, en grupo, movible, seleccionado, progreso",
+          "alternativa por menú/teclado al arrastre"
+        ]
+      },
+      "media": {
+        "description": "Vista previa de imagen/documento y galería de adjuntos",
+        "states": [
+          "miniatura, ampliación, carga, error, privado/compartido ilustrativo"
+        ]
+      },
+      "timeline": {
+        "description": "Lista cronológica y evento de actividad",
+        "states": [
+          "fecha, usuario, acción, estado",
+          "sin datos clínicos reales"
+        ]
+      },
+      "link_code": {
+        "description": "Control de copiar enlace y campo de código de verificación",
+        "states": [
+          "copiado/error, código incompleto, válido ilustrativo, expirado, reenvío deshabilitado"
+        ]
+      }
+    },
+    "dependencies": [
+      {
+        "name": "Vue",
+        "version_constraint": "3.x",
+        "purpose": "Componentes SFC y estado local",
+        "license": "MIT"
+      },
+      {
+        "name": "TypeScript",
+        "version_constraint": "5.x",
+        "purpose": "Contratos de componentes tipados",
+        "license": "Apache-2.0"
+      },
+      {
+        "name": "Tailwind CSS",
+        "version_constraint": "4.x",
+        "purpose": "Utilidades y tokens CSS compartidos",
+        "license": "MIT"
+      },
+      {
+        "name": "Lucide for Vue",
+        "version_constraint": "compatible con Vue 3; fijar versión durante setup",
+        "purpose": "Iconografía consistente; API de paquete según versión validada",
+        "license": "ISC; conservar avisos aplicables"
+      }
+    ],
+    "branding": {
+      "display_name": "LogSalud",
+      "identity_direction": "Marca de plataforma secundaria, sobria y cercana, no portal corporativo. Consulta personaliza identidad en onboarding.",
+      "typography": "Inter, system-ui, sans-serif para UI; Cabin Medium (500), upright normal width para wordmark, conservar forma original y minúsculas. No sustituir por Nunito ni una fuente similar.",
+      "palette": {
+        "primary": "#396C91",
+        "secondary": "#A94F39",
+        "background": "#F6F8FA",
+        "surface": "#FFFFFF",
+        "text": "#1F2937",
+        "muted_text": "#526174",
+        "border": "#D5DCE3",
+        "success": "#15803D",
+        "warning": "#92400E",
+        "error": "#B91C1C",
+        "brand_log": "#BF6248",
+        "brand_salud": "#396C91"
+      },
+      "logo": {
+        "mode": "WORDMARK",
+        "text": "logsalud",
+        "rationale": "Owner chooses original Cabin typography, no graphical symbol or external asset needed.",
+        "usage": "Cabin Medium 500, minúsculas, log #BF6248 y salud #396C91, fondo transparente, sin icono, discreto junto a 'Servicio implementado por'. Usar fuente original local o SVG fiel con contornos de la fuente, conservar licencias. Logo de la consulta es distinto, cargado por administrador: 500×200 o 1000×400 px recomendado, caja 180×72 px desktop, contain proporcional; otros ratios permitidos, no recorte ni deformación; PNG/JPG/WebP hasta 2 MB como guía."
+      }
+    }
+  },
   "extensions": []
 }

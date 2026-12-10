@@ -1,0 +1,23 @@
+{
+  "id": "D-044",
+  "status": "APPROVED",
+  "actor": "OWNER",
+  "receipt": "2026-12-10 owner approves preceding visual direction with explicit Cabin Medium 500 correction and says continue. Prior approvals D-033–D-036 and D-043 retained.",
+  "observed_at": "2026-12-10",
+  "reason": "Finalize wordmark and design triage without extending functional scope.",
+  "affected_requirements": [],
+  "affected_groups": [],
+  "changes": {},
+  "selection": "Cabin Medium 500 upright lowercase wordmark, exact existing two colors; approve previously proposed base palette, Inter UI, responsive light master kit and project-owned components with Tailwind and Lucide. Component inventory and gallery derived from approved V1. Master kit itself remains PENDING until exported source, runnable gallery and owner acceptance.",
+  "refs": [
+    "D-033",
+    "D-034",
+    "D-035",
+    "D-036",
+    "D-043",
+    ".harness/design.json",
+    "docs/project/PRODUCT.md",
+    "docs/project/UX.md",
+    "docs/project/ARCHITECTURE.md"
+  ]
+}
