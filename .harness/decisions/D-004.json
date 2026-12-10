@@ -1,0 +1,16 @@
+{
+  "id": "D-004",
+  "status": "APPROVED",
+  "actor": "OWNER",
+  "receipt": "Owner message 2026-12-10 specifies 14 fields for professional patient record and requests only necessary fields for self-booking; remaining fields completed in consultation.",
+  "observed_at": "2026-12-10",
+  "reason": "Minimize public booking friction and sensitive data collection while retaining professional clinical record fields.",
+  "affected_requirements": [],
+  "affected_groups": [],
+  "changes": {},
+  "selection": "Patient record fields: Nombre, RUT, Domicilio, Diagnóstico, Fecha de ingreso, Evaluación, Antropometría, Exploración física, Pruebas especiales, Exámenes/ imágenes, Sintomatología, Objetivo de la terapia, Correo, Teléfono. Public booking collects only necessary information. Exact requiredness, proposed name/RUT/email minimum and optional phone, and clinical field types remain specification details.",
+  "refs": [
+    "docs/project/PRODUCT.md",
+    "docs/project/DOMAIN.md"
+  ]
+}

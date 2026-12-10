@@ -1,0 +1,16 @@
+{
+  "id": "D-003",
+  "status": "APPROVED",
+  "actor": "OWNER",
+  "receipt": "Owner reply 2026-12-10: de acuerdo, to patient self-cancellation and rescheduling via private link subject to a configurable advance notice cutoff.",
+  "observed_at": "2026-12-10",
+  "reason": "Reduce administrative effort while allowing the practice to control late changes.",
+  "affected_requirements": [],
+  "affected_groups": [],
+  "changes": {},
+  "selection": "Patient can cancel or reschedule via scoped private link before a configurable cutoff; contact professional after cutoff. 24 hours is an illustrative proposed default.",
+  "refs": [
+    "docs/project/PRODUCT.md",
+    "docs/project/DOMAIN.md"
+  ]
+}

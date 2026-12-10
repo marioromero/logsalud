@@ -13,8 +13,10 @@ Phase 2, explicitly outside MVP: central public LogSalud website/portal for prof
 
 ## Workflows and acceptance
 - Administrator configures the practice, creates professionals, defines services with approximate durations and assigns services to professionals. Owner describes full read/edit access within the practice; clinical access boundaries require clarification before baseline approval.
-- Professional creates and edits availability, views the daily agenda, creates patients (RUT, email, phone, observations), books appointments for patients and reviews their attendance history.
+- Professional creates and edits availability, views the daily agenda, creates patient records, books appointments for patients and reviews their attendance history. The patient record includes the owner-specified clinical and identification fields (D-004), detailed in DOMAIN.md. Clinical fields are completed by the professional, not in public booking.
 - A new or existing patient may self-book by selecting a professional, an available time and a treatment/service. Valid patient self-bookings are confirmed automatically, without professional approval (D-002). Availability must be rechecked at confirmation; concurrent requests must not double-book the professional. If unavailable, show a clear message and allow another slot selection. Professionals can share a booking link; /agenda is a suggested route, not a final routing contract.
+- Patients may cancel or reschedule their own future appointments through a private appointment-management link, subject to a practice-configurable advance notice cutoff (D-003). A 24-hour initial setting is proposed, not fixed. After the cutoff, contact the professional. A reschedule confirms the new available slot and releases the old slot atomically; if unsuccessful, preserve the original booking. Appointment link access is scoped to the booking, never to clinical history or profile changes; secure delivery and verification are specified before implementation.
+- Public booking collects only data needed for the appointment (D-004). Proposed minimum: full name, RUT, email; telephone optional in the public form, completed later if needed. Service, professional, date and time are booking selections. Do not request address, diagnostic or other clinical information. Do not expose or overwrite existing patient information on the basis of a submitted RUT or unverified booking contact. Resolve identity and contact changes through the professional's verified workflow.
 - Professional records each completed attendance with description, photographs and observations.
 - Professional alone creates a treatment plan, normally after the consultation. A plan groups attendances with a common goal. The UI supports dragging attendance cards into plans or leaving them ungrouped and shows total, completed and remaining attendances (example: 10, 4, 6).
 - Patients see their own attendance observations, dates, progress photos, plan grouping when applicable, and the next appointment visually distinguished by a different color. Patients cannot create plans.
@@ -25,7 +27,7 @@ Health information, patient photographs and identifiers require confidential han
 
 ## Open decisions
 - Detailed email verification, contact-change/recovery and representative/minor access workflows; email provider and costs remain unapproved.
-- Appointment lifecycle (cancellation, rescheduling, no-show), detailed availability and duration rules.
-- Patient identity, professional visibility of patient records, clinical access by administrators, plan lifecycle and membership rules.
+- Appointment lifecycle details (no-show, exceptions, exact cutoff and link verification), availability and duration rules.
+- Patient identity and booking field requiredness, professional visibility of patient records, clinical access by administrators, plan lifecycle and membership rules.
 - Whether to establish a minimal practice data boundary from day one while keeping the MVP single-practice.
 - Deployment, stack, storage, notification and costs; detailed acceptance criteria and design to be defined during onboarding.
