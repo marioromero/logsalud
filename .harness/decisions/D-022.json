@@ -1,0 +1,16 @@
+{
+  "id": "D-022",
+  "status": "APPROVED",
+  "actor": "OWNER",
+  "receipt": "2026-12-10 owner approves basic manual payment tracking and explicitly requests history identifying who paid, when, for which attendance and outstanding amounts.",
+  "observed_at": "2026-12-10",
+  "reason": "Track collections and outstanding balances without online payments or a full accounting module.",
+  "affected_requirements": [],
+  "affected_groups": [],
+  "changes": {},
+  "selection": "Manual payments per attendance, partial/full/unpaid status, payment method, payer, paid-at time, recording user/time, patient/attendance/plan payment history and balances. Attributable corrections, recorded price preservation and rejection of excess payments are proposed safe defaults; advances, bulk allocation, refunds, discounts and portal visibility remain open.",
+  "refs": [
+    "docs/project/PRODUCT.md",
+    "docs/project/DOMAIN.md"
+  ]
+}
