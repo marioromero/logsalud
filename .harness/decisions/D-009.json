@@ -1,0 +1,16 @@
+{
+  "id": "D-009",
+  "status": "APPROVED",
+  "actor": "OWNER",
+  "receipt": "2026-12-10 owner reply 'de acuerdo' to proposed clinical access: professionals only for patients they treat or are assigned for care; multiple treating professionals may share access; administrators have full administrative control but clinical access requires authorized care participation.",
+  "observed_at": "2026-12-10",
+  "reason": "Protect clinical confidentiality through care-based permissions rather than administrative role alone.",
+  "affected_requirements": [],
+  "affected_groups": [],
+  "changes": {},
+  "selection": "Practice-scoped administrative permissions and patient-specific authorized care access. Multiple authorized treating professionals may share clinical record access; administrator role alone grants no clinical access.",
+  "refs": [
+    "docs/project/PRODUCT.md",
+    "docs/project/DOMAIN.md"
+  ]
+}
