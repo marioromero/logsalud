@@ -1,0 +1,17 @@
+{
+  "id": "D-032",
+  "status": "APPROVED",
+  "actor": "OWNER",
+  "receipt": "2026-12-10 owner reply 'no es necesario pivotear a un .dev hazlo todo directo a producción.' rejecting remote staging and choosing direct production deployment.",
+  "observed_at": "2026-12-10",
+  "reason": "Avoid maintaining an unnecessary remote staging installation while retaining isolated local/CI verification and safe production publication.",
+  "affected_requirements": [],
+  "affected_groups": [],
+  "changes": {},
+  "selection": "Local development plus isolated CI and production at logsalud.cl; no remote staging/dev subdomain. Direct approved production releases, without bypassing harness gates, real-data safeguards or explicit release authorization. Proposed operational safeguards: migration-aware backups/recovery and controlled smoke checks.",
+  "refs": [
+    "D-031",
+    "docs/project/PRODUCT.md",
+    "docs/project/OPERATIONS.md"
+  ]
+}
