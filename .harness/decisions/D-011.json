@@ -1,0 +1,17 @@
+{
+  "id": "D-011",
+  "status": "APPROVED",
+  "actor": "OWNER",
+  "receipt": "2026-12-10 owner agrees to automated email confirmation, 24-hour reminders, cancellation and rescheduling notifications; automated WhatsApp deferred. Owner designates one pilot sending mailbox and supplies SMTP configuration privately in conversation. Credential omitted.",
+  "observed_at": "2026-12-10",
+  "reason": "Reduce missed appointments and administrative work using existing mailbox without requiring a new messaging provider.",
+  "affected_requirements": [],
+  "affected_groups": [],
+  "changes": {},
+  "selection": "Use authenticated SMTP on port 465 with implicit TLS for pilot transactional mail; one designated sender, including patient verification codes. Keep actual mailbox configuration and rotated password outside public repository. No automatic WhatsApp in MVP.",
+  "refs": [
+    "docs/project/PRODUCT.md",
+    "docs/project/DOMAIN.md",
+    "docs/project/OPERATIONS.md"
+  ]
+}
