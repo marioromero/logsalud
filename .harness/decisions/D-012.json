@@ -1,0 +1,16 @@
+{
+  "id": "D-012",
+  "status": "APPROVED",
+  "actor": "OWNER",
+  "receipt": "2026-12-10 owner explicitly agrees with proposed attendance fields and separation of internal clinical observations from patient-visible observations, consistent with supplied clinical attributes.",
+  "observed_at": "2026-12-10",
+  "reason": "Provide useful clinical documentation and patient-facing follow-up while protecting routine portal confidentiality and full lawful record access.",
+  "affected_requirements": [],
+  "affected_groups": [],
+  "changes": {},
+  "selection": "Attendance records include date/time, professional, treatment description, internal and patient-visible observations, photos/documents, patient instructions, optional plan association; preserve complete clinical record access rights.",
+  "refs": [
+    "docs/project/PRODUCT.md",
+    "docs/project/DOMAIN.md"
+  ]
+}

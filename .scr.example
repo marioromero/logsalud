@@ -1,0 +1,31 @@
+# LogSalud connection configuration — EXAMPLE ONLY
+# Copy locally to .scr. Never commit .scr or fill this example with secrets.
+# Plain KEY=VALUE data; do not execute or source as a script.
+# All values are intentionally empty; final runtime mapping follows stack approval.
+
+APP_ENV=
+APP_URL=
+
+SMTP_HOST=
+SMTP_PORT=
+SMTP_TLS_MODE=
+SMTP_USERNAME=
+SMTP_PASSWORD=
+SMTP_FROM_ADDRESS=
+SMTP_FROM_NAME=
+
+DB_HOST=
+DB_PORT=
+DB_DATABASE=
+DB_USERNAME=
+DB_PASSWORD=
+
+TRANSFER_PROTOCOL=
+TRANSFER_HOST=
+TRANSFER_PORT=
+TRANSFER_USERNAME=
+TRANSFER_PASSWORD=
+TRANSFER_PRIVATE_KEY_PATH=
+TRANSFER_REMOTE_PATH=
+
+# Add other keys only when needed; keep this example value-free.

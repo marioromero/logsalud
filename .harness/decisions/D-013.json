@@ -1,0 +1,17 @@
+{
+  "id": "D-013",
+  "status": "APPROVED",
+  "actor": "OWNER",
+  "receipt": "2026-12-10 owner requests centralized .scr connection configuration accessible to OpenCode for FTP, email and database credentials, to avoid repeated requests. Owner requested repository publication; architect uses a local ignored .scr and tracked empty template instead to protect credentials under existing harness contract. This safety adaptation is not a claim of owner approval of public secret exposure.",
+  "observed_at": "2026-12-10",
+  "reason": "Provide one predictable configuration location without exposing live credentials in the public Git history.",
+  "affected_requirements": [],
+  "affected_groups": [],
+  "changes": {},
+  "selection": "Centralized configuration goal approved; safe implementation is .scr.example tracked and .scr ignored/local, with restricted deployment configuration and scoped use only.",
+  "refs": [
+    "docs/project/OPERATIONS.md",
+    ".scr.example",
+    ".gitignore"
+  ]
+}
