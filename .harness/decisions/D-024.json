@@ -1,0 +1,19 @@
+{
+  "id": "D-024",
+  "status": "APPROVED",
+  "actor": "OWNER",
+  "receipt": "2026-12-10 owner requests admin-created percentage taxes applicable to treatments or transport, with embedded/separate cost item presentation and configurable patient visibility, e.g. '$35.675 (iva incluido)'.",
+  "observed_at": "2026-12-10",
+  "reason": "Provide configurable item-level taxation and transparent payable totals without implementing a full tax/accounting system.",
+  "affected_requirements": [],
+  "affected_groups": [],
+  "changes": {},
+  "selection": "Admin-configured named percentage taxes independently applicable to treatment and transport items, embedded or separate detail and optional patient tax-detail visibility. Gross total always visible; visibility does not change calculation. Proposed independent net/gross price-entry setting, historical tax snapshots; legal applicability, disclosure, rounding and multi-tax rules remain open.",
+  "refs": [
+    "D-020",
+    "D-021",
+    "D-022",
+    "docs/project/PRODUCT.md",
+    "docs/project/DOMAIN.md"
+  ]
+}

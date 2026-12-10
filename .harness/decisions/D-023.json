@@ -1,0 +1,17 @@
+{
+  "id": "D-023",
+  "status": "APPROVED",
+  "actor": "OWNER",
+  "receipt": "2026-12-10 owner reply 'perfecto' to proposal to allow advance payments for several sessions or the entire plan, independently of clinical progress.",
+  "observed_at": "2026-12-10",
+  "reason": "Support prepayment without treating planned sessions as completed or duplicating received money.",
+  "affected_requirements": [],
+  "affected_groups": [],
+  "changes": {},
+  "selection": "Advance and full-plan manual payments, independent clinical and financial indicators, traceable receipts and allocations. Proposed simple implementation: plan-specific unapplied advances allocated to eligible charges. Allocation order, unused advances, plan price changes and refunds remain open.",
+  "refs": [
+    "D-022",
+    "docs/project/PRODUCT.md",
+    "docs/project/DOMAIN.md"
+  ]
+}
