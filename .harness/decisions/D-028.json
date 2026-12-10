@@ -1,0 +1,26 @@
+{
+  "id": "D-028",
+  "status": "APPROVED",
+  "actor": "OWNER",
+  "receipt": "2026-12-10 owner requires database-level module control per practice, future software-owner manual activation/deactivation and commercial plans, and directs finance to the final module after first basic release. No operational use of module management yet.",
+  "observed_at": "2026-12-10",
+  "reason": "Ship initial clinical/scheduling product quickly while preserving scalable practice-level entitlements and all approved financial scope.",
+  "affected_requirements": [],
+  "affected_groups": [],
+  "changes": {},
+  "selection": "V1 basic core modules first; FINANCE last, with D-022–D-026 retained and financial dashboard deferred. Design database-backed practice module entitlements from inception, future platform-owner control and plans, no commercial management UI/billing in V1. Suggested module keys, centralized capability/dependency model, final-price-only V1 and non-destructive disabling are architecture proposals/safeguards; finalize after stack approval.",
+  "refs": [
+    "docs/project/PRODUCT.md",
+    "docs/project/DOMAIN.md",
+    "D-015",
+    "D-019",
+    "D-020",
+    "D-021",
+    "D-022",
+    "D-023",
+    "D-024",
+    "D-025",
+    "D-026",
+    "D-027"
+  ]
+}

@@ -1,0 +1,17 @@
+{
+  "id": "D-027",
+  "status": "APPROVED",
+  "actor": "OWNER",
+  "receipt": "2026-12-10 owner replies 'sí' to role-specific dashboards and requests module staging; finance indicators deferred with FINANCE per D-028.",
+  "observed_at": "2026-12-10",
+  "reason": "Prioritize daily tasks and role-scoped summary without exposing clinical data.",
+  "affected_requirements": [],
+  "affected_groups": [],
+  "changes": {},
+  "selection": "Role-specific administrator/professional dashboard; core scheduling/patient/plan indicators in V1, financial metrics and discounts when FINANCE is enabled.",
+  "refs": [
+    "docs/project/PRODUCT.md",
+    "docs/project/DOMAIN.md",
+    "D-028"
+  ]
+}
