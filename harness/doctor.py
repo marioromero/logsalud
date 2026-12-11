@@ -21,6 +21,10 @@ def probe(argv,pattern,root):
             "observed":match.group(0)[:160] if match else None}
 
 
+# Both bare versions and the CLI's v-prefixed version are valid.
+OPEN_CODE_VERSION_PATTERN = r"(?<![0-9.])[0-9]+\.[0-9]+\.[0-9]+(?![0-9.])"
+
+
 def opencode_version_argv():
     # Windows npm installs expose a command shim. The fixed version probe
     # uses cmd, not arbitrary shell input; retain the native POSIX invocation.
@@ -33,7 +37,7 @@ def doctor(root):
     for name,cmd,pattern in [
         ("git",["git","--version"],r"git version [0-9.]+"),
         ("gh",["gh","--version"],r"gh version [0-9.]+"),
-        ("opencode",opencode_version_argv(),r"\b[0-9]+\.[0-9]+\.[0-9]+\b")
+        ("opencode",opencode_version_argv(),OPEN_CODE_VERSION_PATTERN)
     ]:
         try:
             results[name]=probe(cmd,pattern,root)

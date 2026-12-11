@@ -1,122 +1,16 @@
 {
-  "id": "SETUP-001",
+  "id": "SETUP-002",
   "status": "APPROVED",
-  "approval_basis": "Owner-approved stack D-029–D-032/D-036/D-040, design D-044/D-045, local toolchain and reference verified in Issue #1 comment 7607597867. Scope: isolated local/CI infrastructure and native component gallery only, no business implementation or live services. Technical choices within approved architecture are delegated; exact locks/compatibility and host runtime remain subject to verification.",
+  "approval_basis": "Architect review of SETUP-001 exact candidate 171adcb51ac8441964f8d980ae148462b6889f53 and Issue #1 result 7608281929. Complete previously approved D-044/D-045 master kit contract and actual typecheck; no new product scope, no dependency upgrade or reinstall. See directed issue comment for acceptance.",
   "issue": 1,
   "allowed_paths": [
-    ".gitignore",
-    ".env.example",
-    "artisan",
-    "composer.json",
-    "composer.lock",
     "package.json",
-    "package-lock.json",
-    "vite.config.ts",
-    "tsconfig.json",
-    "phpunit.xml",
-    "playwright.config.ts",
-    "app/Providers/",
-    "bootstrap/",
-    "config/",
     "routes/web.php",
-    "routes/console.php",
-    "public/",
-    "resources/",
-    "storage/",
-    "tests/TestCase.php",
-    "tests/Feature/",
-    "tests/Unit/",
-    "tests/ui/",
-    ".github/workflows/project-ci.yml"
+    "resources/css/",
+    "resources/js/",
+    "tests/Feature/GalleryTest.php",
+    "tests/ui/"
   ],
-  "commands": [
-    {
-      "id": "COMPOSER-LOCK",
-      "argv": [
-        "composer",
-        "update",
-        "--no-interaction",
-        "--prefer-dist",
-        "--no-scripts"
-      ],
-      "timeout_s": 900,
-      "env": {
-        "APP_ENV": "testing",
-        "APP_KEY": "base64:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=",
-        "APP_DEBUG": "false",
-        "DB_CONNECTION": "sqlite",
-        "DB_DATABASE": ":memory:",
-        "CACHE_STORE": "array",
-        "SESSION_DRIVER": "array",
-        "QUEUE_CONNECTION": "sync",
-        "MAIL_MAILER": "array"
-      }
-    },
-    {
-      "id": "LARAVEL-DISCOVERY",
-      "argv": [
-        "php",
-        "artisan",
-        "package:discover",
-        "--ansi"
-      ],
-      "timeout_s": 120,
-      "env": {
-        "APP_ENV": "testing",
-        "APP_KEY": "base64:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=",
-        "APP_DEBUG": "false",
-        "DB_CONNECTION": "sqlite",
-        "DB_DATABASE": ":memory:",
-        "CACHE_STORE": "array",
-        "SESSION_DRIVER": "array",
-        "QUEUE_CONNECTION": "sync",
-        "MAIL_MAILER": "array"
-      }
-    },
-    {
-      "id": "NPM-LOCK",
-      "argv": [
-        "npm",
-        "install",
-        "--no-audit",
-        "--no-fund"
-      ],
-      "timeout_s": 900,
-      "env": {
-        "APP_ENV": "testing",
-        "APP_KEY": "base64:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=",
-        "APP_DEBUG": "false",
-        "DB_CONNECTION": "sqlite",
-        "DB_DATABASE": ":memory:",
-        "CACHE_STORE": "array",
-        "SESSION_DRIVER": "array",
-        "QUEUE_CONNECTION": "sync",
-        "MAIL_MAILER": "array"
-      }
-    },
-    {
-      "id": "CHROMIUM-INSTALL",
-      "argv": [
-        "npm",
-        "exec",
-        "--",
-        "playwright",
-        "install",
-        "chromium"
-      ],
-      "timeout_s": 900,
-      "env": {
-        "APP_ENV": "testing",
-        "APP_KEY": "base64:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=",
-        "APP_DEBUG": "false",
-        "DB_CONNECTION": "sqlite",
-        "DB_DATABASE": ":memory:",
-        "CACHE_STORE": "array",
-        "SESSION_DRIVER": "array",
-        "QUEUE_CONNECTION": "sync",
-        "MAIL_MAILER": "array"
-      }
-    }
-  ],
+  "commands": [],
   "publication": "AUTO_GIT"
 }

@@ -1301,6 +1301,16 @@ class OpenCodeWindowsProbeTests(unittest.TestCase):
         with mock.patch.object(doctor.os, "name", "posix"):
             self.assertEqual(doctor.opencode_version_argv(), ["opencode", "--version"])
 
+    def test_version_probe_accepts_v_prefix_and_preserves_failures(self):
+        from harness import doctor
+        for raw, code, expected in [(b"opencode v2.5.1\n",0,"PASS"),(b"2.5.1\n",0,"PASS"),(b"opencode v2.5.1\n",1,"FAIL"),(b"unavailable",0,"FAIL")]:
+            with self.subTest(raw=raw, code=code):
+                with mock.patch.object(doctor.shutil, "which", return_value=None), mock.patch.object(doctor.subprocess,"run",return_value=subprocess.CompletedProcess([],code,raw,b"")):
+                    result=doctor.probe(["opencode","--version"],doctor.OPEN_CODE_VERSION_PATTERN,ROOT)
+                self.assertEqual(result["status"],expected)
+                if expected=="PASS":
+                    self.assertEqual(result["observed"],"2.5.1")
+
 
 if __name__=="__main__":
     unittest.main()

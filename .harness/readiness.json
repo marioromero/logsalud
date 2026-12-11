@@ -38,10 +38,10 @@
       "observed_at": "2026-12-10"
     },
     "opencode_github": {
-      "status": "PENDING",
-      "actor": null,
-      "evidence": null,
-      "observed_at": null
+      "status": "PASS",
+      "actor": "ARCH",
+      "evidence": "Observed real OC issue result 7608281929, setup publication main 171adcb51ac8441964f8d980ae148462b6889f53, exact remote head and successful CI runs 48702599333/48702599460. Relay and scoped write proven. Master-kit approval and corrected baseline still pending.",
+      "observed_at": "2026-12-11"
     },
     "local_toolchain": {
       "status": "PENDING",
