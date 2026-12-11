@@ -169,6 +169,52 @@ async function waitForCompact(page: Page, compact: boolean): Promise<void> {
     .toBe(compact ? "true" : "false");
 }
 
+/**
+ * Scroll to an observable, settled position and let the shell's rAF scroll
+ * handler process it. Back-to-back programmatic jumps otherwise coalesce on
+ * slower runners and the compact state never sees the intermediate position.
+ */
+async function settleScroll(
+  page: Page,
+  position: "top" | "bottom" | number,
+  compactState?: boolean,
+): Promise<void> {
+  // Read the applied position in the same evaluation: scrollTo is synchronous,
+  // and a later frame may legitimately reflow the header/scroll anchoring.
+  const applied = await page.evaluate((value) => {
+    const max = Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
+    const target =
+      value === "top" ? 0 : value === "bottom" ? max : Math.min(Math.max(0, Math.round(value)), max);
+    window.scrollTo(0, target);
+    return {
+      target,
+      y: window.scrollY,
+      atBottom: window.scrollY + window.innerHeight >= document.documentElement.scrollHeight - 1,
+    };
+  }, position);
+
+  if (position === "top") {
+    expect(applied.y).toBeLessThanOrEqual(1);
+  } else if (position === "bottom") {
+    expect(applied.atBottom).toBe(true);
+  } else {
+    expect(Math.abs(applied.y - applied.target)).toBeLessThanOrEqual(1);
+  }
+
+  // Two frames: the scroll event schedules the shell handler in the first, so
+  // the second guarantees the state has been evaluated before the next action.
+  await page.evaluate(
+    () =>
+      new Promise<void>((resolve) => {
+        requestAnimationFrame(() => requestAnimationFrame(() => resolve()));
+      }),
+  );
+
+  if (compactState !== undefined) {
+    await waitForCompact(page, compactState);
+  }
+}
+
 async function expectHeaderHeight(page: Page, min: number, max: number): Promise<void> {
   await expect
     .poll(async () => {
@@ -611,8 +657,7 @@ test("compacts the shared header on scroll and restores at top or on upward inte
   await page.getByTestId("nav-practice_settings").click();
   await expect(page.getByTestId("practice-settings-panel")).toBeVisible();
 
-  await page.evaluate(() => window.scrollTo(0, 0));
-  await waitForCompact(page, false);
+  await settleScroll(page, "top", false);
   await expectHeaderHeight(page, 68, 80);
   const expanded = await readHeader(page);
   expect(expanded.brandWidth).toBeGreaterThan(40);
@@ -625,8 +670,7 @@ test("compacts the shared header on scroll and restores at top or on upward inte
   const down = Math.round(maxScroll * 0.7);
   const up = Math.max(0, down - 160);
 
-  await page.evaluate((y) => window.scrollTo(0, y), down);
-  await waitForCompact(page, true);
+  await settleScroll(page, down, true);
   await expectHeaderHeight(page, 36, 45);
   const compact = await readHeader(page);
   expect(compact.brandWidth).toBeLessThanOrEqual(1);
@@ -637,15 +681,12 @@ test("compacts the shared header on scroll and restores at top or on upward inte
   expect(layout.scrollWidth).toBeLessThanOrEqual(layout.viewportWidth + 1);
 
   // Clear upward intent restores the institutional header.
-  await page.evaluate((y) => window.scrollTo(0, y), up);
-  await waitForCompact(page, false);
+  await settleScroll(page, up, false);
   await expectHeaderHeight(page, 68, 80);
 
   // Returning to the top also restores it and allows compacting again.
-  await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
-  await waitForCompact(page, true);
-  await page.evaluate(() => window.scrollTo(0, 0));
-  await waitForCompact(page, false);
+  await settleScroll(page, "bottom", true);
+  await settleScroll(page, "top", false);
   await expectHeaderHeight(page, 68, 80);
 });
 
@@ -658,20 +699,19 @@ test("offers scroll-to-top and home controls without losing the current destinat
   await page.getByTestId("nav-practice_settings").click();
   await expect(page.getByTestId("practice-settings-panel")).toBeVisible();
 
-  await page.evaluate(() => window.scrollTo(0, 0));
-  await waitForCompact(page, false);
-  await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
-  await waitForCompact(page, true);
+  await settleScroll(page, "top", false);
+  await settleScroll(page, "bottom", true);
   await page.getByTestId("scroll-top").click();
   await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(0);
+  await settleScroll(page, "top", false);
   await expect(page.getByTestId("practice-settings-panel")).toBeVisible();
   await expect(page.getByTestId("nav-practice_settings")).toHaveAttribute("aria-current", "page");
   await expect(activeNavItems(page)).toHaveCount(1);
 
-  await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
-  await waitForCompact(page, true);
+  await settleScroll(page, "bottom", true);
   await page.getByTestId("header-home").click();
   await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(0);
+  await settleScroll(page, "top", false);
   await expect(page.getByTestId("overview-panel")).toBeVisible();
   await expect(page.getByTestId("nav-overview")).toHaveAttribute("aria-current", "page");
   await expect(page.getByTestId("nav-home")).toHaveCount(0);
@@ -734,10 +774,8 @@ test("keeps an amber sun, neutral moon and theme access in compact mode", async 
   expect(sunColor).toBe("rgb(180, 83, 9)");
   expect(await sunContrast(page)).toBeGreaterThanOrEqual(3);
 
-  await page.evaluate(() => window.scrollTo(0, 0));
-  await waitForCompact(page, false);
-  await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
-  await waitForCompact(page, true);
+  await settleScroll(page, "top", false);
+  await settleScroll(page, "bottom", true);
   await expect(toggle).toBeVisible();
   const box = await toggle.boundingBox();
   expect(box).not.toBeNull();
@@ -772,14 +810,12 @@ test("honours reduced motion while the compact header still works", async ({ pag
   });
   expect(transition.property === "none" || transition.duration === "0s").toBe(true);
 
-  await page.evaluate(() => window.scrollTo(0, 0));
-  await waitForCompact(page, false);
-  await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
-  await waitForCompact(page, true);
+  await settleScroll(page, "top", false);
+  await settleScroll(page, "bottom", true);
   await expectHeaderHeight(page, 36, 45);
   await page.getByTestId("scroll-top").click();
   await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(0);
-  await waitForCompact(page, false);
+  await settleScroll(page, "top", false);
 });
 
 test("keeps mobile controls usable, compact and the drawer accessible", async ({ page }) => {
@@ -811,10 +847,8 @@ test("keeps mobile controls usable, compact and the drawer accessible", async ({
   await expect(page.getByTestId("practice-settings-panel")).toBeVisible();
   await expect(sidebar).toBeHidden();
 
-  await page.evaluate(() => window.scrollTo(0, 0));
-  await waitForCompact(page, false);
-  await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
-  await waitForCompact(page, true);
+  await settleScroll(page, "top", false);
+  await settleScroll(page, "bottom", true);
   for (const id of controls) {
     const box = await page.getByTestId(id).boundingBox();
     expect(box).not.toBeNull();
