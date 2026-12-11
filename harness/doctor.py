@@ -21,13 +21,19 @@ def probe(argv,pattern,root):
             "observed":match.group(0)[:160] if match else None}
 
 
+def opencode_version_argv():
+    # Windows npm installs expose a command shim. The fixed version probe
+    # uses cmd, not arbitrary shell input; retain the native POSIX invocation.
+    return ["cmd", "/d", "/c", "opencode", "--version"] if os.name == "nt" else ["opencode", "--version"]
+
+
 def doctor(root):
     p=profile(root)
     results={}
     for name,cmd,pattern in [
         ("git",["git","--version"],r"git version [0-9.]+"),
         ("gh",["gh","--version"],r"gh version [0-9.]+"),
-        ("opencode",["opencode","--version"],r"\b[0-9]+\.[0-9]+\.[0-9]+\b")
+        ("opencode",opencode_version_argv(),r"\b[0-9]+\.[0-9]+\.[0-9]+\b")
     ]:
         try:
             results[name]=probe(cmd,pattern,root)

@@ -38,3 +38,6 @@ Apply the revised COMPLIANCE.md requirements in normal workflow acceptance: priv
 
 ## D-039 notification preference
 Prepare the scoped marketing unsubscribe link and consent withdrawal workflow in V1; no marketing campaign delivery. Marketing templates, if introduced later, must include the link and enforce the current opt-in. Keep the 24-hour appointment reminder independent of the new configurable 3-hour cancellation/reschedule cutoff. Use fake mail in tests.
+
+## Onboarding relay and Windows probe
+Issue #1, OC comment 7607597867: local clean main 8ff06da, origin/remote exact, gh authentication and actual issue write observed; model identifiers listed and read-only hh-explorer delegation reported; 14/14 extracted reference file digests match manifest (archive itself unavailable locally, distinct original and curated ZIP digests). `harness validate` passes contracts with onboarding incomplete. `doctor` failed only the automatic OpenCode version probe; fixed Windows npm shim invocation `cmd /d /c opencode --version` (manual `cmd /c opencode --version` observed v2.5.1). Regression tests added; local post-fix verification pending. No setup publication, full baseline or host verification yet. Keep opencode_github and local_toolchain readiness pending until actual setup evidence and probe success. No need to reinstall OpenCode.

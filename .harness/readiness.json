@@ -32,10 +32,10 @@
       "observed_at": null
     },
     "chat_github": {
-      "status": "PENDING",
-      "actor": null,
-      "evidence": null,
-      "observed_at": null
+      "status": "PASS",
+      "actor": "ARCH",
+      "evidence": "Created onboarding issue #1, read back OpenCode diagnostic comment 7607597867 and independently verified committed project configuration. https://github.com/marioromero/logsalud/issues/1#issuecomment-7607597867",
+      "observed_at": "2026-12-10"
     },
     "opencode_github": {
       "status": "PENDING",

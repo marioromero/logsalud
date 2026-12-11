@@ -1293,5 +1293,14 @@ class ProtocolTests(unittest.TestCase):
         self.assertIn("BASE_TEMPLATE",out.getvalue())
 
 
+class OpenCodeWindowsProbeTests(unittest.TestCase):
+    def test_fixed_version_probe_argv_by_platform(self):
+        from harness import doctor
+        with mock.patch.object(doctor.os, "name", "nt"):
+            self.assertEqual(doctor.opencode_version_argv(), ["cmd", "/d", "/c", "opencode", "--version"])
+        with mock.patch.object(doctor.os, "name", "posix"):
+            self.assertEqual(doctor.opencode_version_argv(), ["opencode", "--version"])
+
+
 if __name__=="__main__":
     unittest.main()
