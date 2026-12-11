@@ -1,6 +1,6 @@
 # Hybrid Harness — shared contract
 
-Version 1.2. Repository is the source of truth. OK advances only the current directed task or next onboarding step; never replay work. Resolve selected repo, exact SHA, state and live HH1. One active packet/issue. No generic approval prompts.
+Version 1.2. Repository is the source of truth. OK advances only the current directed task or next onboarding step; never replay work. Resolve selected repo, exact remote SHA, state and live directed handoff (HH1 for product, SETUP.md for onboarding). On OC OK, safely synchronize before relying on local plans or role instructions; recover unfinished work without replay. One active packet/issue. No generic approval prompts.
 
 - Architect chat: open docs/harness/ARCHITECT.md; if uninitialized, START-HERE.md and the applicable bootstrap/onboarding step. OpenCode: follow the selected role; orchestrator uses EXECUTION.md. Do not reread this file if already injected. Use READING-MAP.md for selective context; no whole-history scans.
 - No product work before actual readiness. Owner decides material scope, costs, business/legal choices, visual identity/acceptance, unapproved dependencies, real data access and release/deployment. Architect owns contracts/state/packets; OpenCode implements approved scope only.
@@ -9,4 +9,4 @@ Version 1.2. Repository is the source of truth. OK advances only the current dir
 - Preserve existing work; safe fast-forward, no force/reset/stash/clean, no real DB or deployment without authorization. Role rules guide workflow, not an OS sandbox. No secrets in evidence. Do not edit core or architect contracts for routine product work.
 - Durable state and per-ID records, local proofs/checkpoint in ignored .harness/.run. No permanent audit agents, repeated benchmarks or extra monitoring. Three technical failed attempts per group/epoch, then precise BLOCK; preserve budget across sessions/packets/issues, excluding setup/infra failures. No routine retries of unchanged valid proof. Restart chats at a safe checkpoint when context is limited (CONTEXT.md); never invent token usage.
 
-Owner-facing replies: concise state and one next action, in chosen language. Technical handoffs use stable neutral tokens. Read only needed current records, not the entire harness.
+Owner-facing replies: at most 3–5 brief conceptual bullets describing actual results, then one next action (OK in the other agent when directed, or the specific required owner decision/preview/blocker). Keep full technical evidence, commands, SHA and logs in GitHub, not copied by the owner. Technical handoffs use stable neutral tokens. Read only needed current records, not the entire harness.

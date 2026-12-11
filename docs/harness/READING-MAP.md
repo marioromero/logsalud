@@ -1,6 +1,6 @@
 # Selective reading map
 
-At session start: AGENTS.md and the relevant role contract. At each OK: exact SHA, current state and packet (if relevant), live HH1 directed message. If no .harness/project.json exists: START-HERE.md and applicable bootstrap/onboarding step.
+At session start: AGENTS.md and the relevant role contract. At each OK: exact SHA, current state and packet (if relevant), live directed message (HH1 for product, onboarding issue for SETUP.md). If no .harness/project.json exists: START-HERE.md and applicable bootstrap/onboarding step.
 
 ## Progressive loading (mandatory)
 - Local: use `python -m harness context --actor ARCH` or `--actor OC` when starting a session or changing stage. For subsequent interactions use `--since <exact SHA of previously read instructions>` plus repeatable `--retained <path>` for actual retained docs to obtain only changed/newly applicable document hints. `reuse_if_retained` means reuse only if the document was actually read and remains available in this session; a new chat or compacted/lost context must read it. Never advance the reference SHA for an instruction that has not been read. The command is read-only and does not validate approval, run tests, or authorize work.

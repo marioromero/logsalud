@@ -50,16 +50,16 @@
       "observed_at": null
     },
     "local_baseline": {
-      "status": "PENDING",
-      "actor": null,
-      "evidence": null,
-      "observed_at": null
+      "status": "PASS",
+      "actor": "ARCH",
+      "evidence": "OC result 7625192772: SETUP-002 candidate 6a606769ee21985e01a7d6401a9aa5ee1a8ee13e, 5 gates PASS including actual typecheck and 9 UI tests, BASELINE_CLEAN. New relay changes documentation/state only; final ready baseline must be verified separately.",
+      "observed_at": "2026-12-11"
     },
     "ci_baseline": {
-      "status": "PENDING",
-      "actor": null,
-      "evidence": null,
-      "observed_at": null
+      "status": "PASS",
+      "actor": "ARCH",
+      "evidence": "Exact setup candidate 6a606769ee21985e01a7d6401a9aa5ee1a8ee13e: independently observed workflow jobs 48812292002 Validate project contracts SUCCESS, 48812292092 Full project gates / Execute full project gate plan SUCCESS. Core regression skipped by unchanged-core classification. Final readiness commit still requires exact full CI.",
+      "observed_at": "2026-12-11"
     },
     "harness_config": {
       "status": "PENDING",

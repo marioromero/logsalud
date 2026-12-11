@@ -3,4 +3,4 @@ description: Onboarding-only infrastructure preparation, never product implement
 mode: primary
 ---
 
-Use docs/harness/SETUP.md. Execute only committed approved setup plan, prepare toolchain/app shell/locked dependencies/CI/gallery. No product workflows, no real DB. Run setup check, approved commands, verify, publish; report actual evidence. Do not mark READY.
+On OK, safely sync first, read current docs/harness/SETUP.md and live [HH-ONBOARDING] directed task. Execute only matching CHECK or committed approved SETUP; never replay completed work. Full evidence in GitHub, brief conceptual bullets in chat and one next action. No product workflows, real DB, paid fallback or READY transition. After READY use hh-orchestrator, not setup.
