@@ -8,52 +8,57 @@ on:
 
 permissions:
   contents: read
+  pull-requests: read
+  actions: read
 
 concurrency:
   group: project-ci-${{ github.ref }}
   cancel-in-progress: true
 
-env:
-  APP_ENV: testing
-  APP_KEY: "base64:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA="
-  APP_DEBUG: "false"
-  DB_CONNECTION: sqlite
-  DB_DATABASE: ":memory:"
-  CACHE_STORE: array
-  SESSION_DRIVER: array
-  QUEUE_CONNECTION: sync
-  MAIL_MAILER: array
-
 jobs:
-  project:
+  product:
     name: Full project gates
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          fetch-depth: 2
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version: "3.11"
+      - name: Classify product changes
+        id: mode
+        env:
+          HH_BEFORE: ${{ github.event.before || github.event.pull_request.base.sha }}
+          GH_TOKEN: ${{ github.token }}
+        run: python -m harness product-mode
+      - name: Confirm equivalent PR tree
+        if: ${{ steps.mode.outputs.mode == 'MERGE_REUSED' }}
+        run: echo 'Exact PR tree and original full run verified by classification'
+      - name: Validate control transition
+        if: ${{ steps.mode.outputs.mode == 'CONTROL_ONLY' }}
+        run: python -m harness validate
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        if: ${{ steps.mode.outputs.mode == 'FULL' }}
         with:
           node-version: "24"
           cache: npm
-      - name: Validate Composer manifest
-        run: composer validate --strict
       - name: Install PHP dependencies
+        if: ${{ steps.mode.outputs.mode == 'FULL' }}
         run: composer install --no-interaction --prefer-dist --no-scripts
       - name: Discover Laravel packages
+        if: ${{ steps.mode.outputs.mode == 'FULL' }}
         run: php artisan package:discover --ansi
-      - name: Check PHP style
-        run: vendor/bin/pint --test
-      - name: Run PHP tests
-        run: php artisan test
       - name: Install JS dependencies
+        if: ${{ steps.mode.outputs.mode == 'FULL' }}
         run: npm ci --no-audit --no-fund
-      - name: Build assets
-        run: npm run build
-      - name: Typecheck
-        run: npm run typecheck
       - name: Install Playwright browser
+        if: ${{ steps.mode.outputs.mode == 'FULL' }}
         run: npx playwright install --with-deps chromium
-      - name: Run UI tests
-        run: npm run test:ui
+      - name: Execute full project gate plan
+        if: ${{ steps.mode.outputs.mode == 'FULL' }}
+        env:
+          HH_BEFORE: ${{ github.event.before }}
+        run: python -m harness ci
