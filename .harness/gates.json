@@ -1,5 +1,168 @@
 {
   "schema": 1,
-  "status": "DRAFT",
-  "gates": []
+  "status": "APPROVED",
+  "gates": [
+    {
+      "id": "COMPOSER-VALIDATE",
+      "argv": [
+        "composer",
+        "validate",
+        "--strict"
+      ],
+      "stages": [
+        "FRONTEND",
+        "BACKEND",
+        "INTEGRATION"
+      ],
+      "covers": [
+        "dependency"
+      ],
+      "mandatory": true,
+      "ci": true,
+      "full_suite": false,
+      "timeout_s": 90,
+      "cwd": ".",
+      "env": {
+        "APP_ENV": "testing",
+        "APP_KEY": "base64:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=",
+        "APP_DEBUG": "false",
+        "DB_CONNECTION": "sqlite",
+        "DB_DATABASE": ":memory:",
+        "CACHE_STORE": "array",
+        "SESSION_DRIVER": "array",
+        "QUEUE_CONNECTION": "sync",
+        "MAIL_MAILER": "array"
+      }
+    },
+    {
+      "id": "PHP-STYLE",
+      "argv": [
+        "php",
+        "vendor/bin/pint",
+        "--test"
+      ],
+      "stages": [
+        "FRONTEND",
+        "BACKEND",
+        "INTEGRATION"
+      ],
+      "covers": [
+        "lint"
+      ],
+      "mandatory": true,
+      "ci": true,
+      "full_suite": false,
+      "timeout_s": 180,
+      "cwd": ".",
+      "env": {
+        "APP_ENV": "testing",
+        "APP_KEY": "base64:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=",
+        "APP_DEBUG": "false",
+        "DB_CONNECTION": "sqlite",
+        "DB_DATABASE": ":memory:",
+        "CACHE_STORE": "array",
+        "SESSION_DRIVER": "array",
+        "QUEUE_CONNECTION": "sync",
+        "MAIL_MAILER": "array"
+      }
+    },
+    {
+      "id": "PHP-TEST",
+      "argv": [
+        "php",
+        "artisan",
+        "test"
+      ],
+      "stages": [
+        "FRONTEND",
+        "BACKEND",
+        "INTEGRATION"
+      ],
+      "covers": [
+        "test"
+      ],
+      "mandatory": true,
+      "ci": true,
+      "full_suite": true,
+      "timeout_s": 300,
+      "cwd": ".",
+      "env": {
+        "APP_ENV": "testing",
+        "APP_KEY": "base64:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=",
+        "APP_DEBUG": "false",
+        "DB_CONNECTION": "sqlite",
+        "DB_DATABASE": ":memory:",
+        "CACHE_STORE": "array",
+        "SESSION_DRIVER": "array",
+        "QUEUE_CONNECTION": "sync",
+        "MAIL_MAILER": "array"
+      }
+    },
+    {
+      "id": "UI-BUILD",
+      "argv": [
+        "npm",
+        "run",
+        "build"
+      ],
+      "stages": [
+        "FRONTEND",
+        "BACKEND",
+        "INTEGRATION"
+      ],
+      "covers": [
+        "build",
+        "typecheck"
+      ],
+      "mandatory": true,
+      "ci": true,
+      "full_suite": false,
+      "timeout_s": 300,
+      "cwd": ".",
+      "env": {
+        "APP_ENV": "testing",
+        "APP_KEY": "base64:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=",
+        "APP_DEBUG": "false",
+        "DB_CONNECTION": "sqlite",
+        "DB_DATABASE": ":memory:",
+        "CACHE_STORE": "array",
+        "SESSION_DRIVER": "array",
+        "QUEUE_CONNECTION": "sync",
+        "MAIL_MAILER": "array"
+      }
+    },
+    {
+      "id": "UI-TEST",
+      "argv": [
+        "npm",
+        "run",
+        "test:ui"
+      ],
+      "stages": [
+        "FRONTEND",
+        "BACKEND",
+        "INTEGRATION"
+      ],
+      "covers": [
+        "test",
+        "contract"
+      ],
+      "mandatory": true,
+      "ci": true,
+      "full_suite": true,
+      "timeout_s": 480,
+      "cwd": ".",
+      "env": {
+        "APP_ENV": "testing",
+        "APP_KEY": "base64:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=",
+        "APP_DEBUG": "false",
+        "DB_CONNECTION": "sqlite",
+        "DB_DATABASE": ":memory:",
+        "CACHE_STORE": "array",
+        "SESSION_DRIVER": "array",
+        "QUEUE_CONNECTION": "sync",
+        "MAIL_MAILER": "array"
+      }
+    }
+  ]
 }
