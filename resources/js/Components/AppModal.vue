@@ -1,25 +1,86 @@
 <script setup lang="ts">
-import { nextTick, ref, watch } from "vue";
+import { nextTick, onBeforeUnmount, ref, watch } from "vue";
 
-const props = withDefaults(defineProps<{ open: boolean; title: string; description?: string }>(), {
-  description: "",
-});
+const props = withDefaults(
+  defineProps<{
+    open: boolean;
+    title: string;
+    description?: string;
+    tone?: "default" | "danger";
+  }>(),
+  { description: "", tone: "default" },
+);
 const emit = defineEmits<{ (event: "close"): void }>();
 
 const panel = ref<HTMLElement | null>(null);
+let previouslyFocused: HTMLElement | null = null;
+
+const FOCUSABLE =
+  'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
+
+function focusable(): HTMLElement[] {
+  return panel.value
+    ? Array.from(panel.value.querySelectorAll<HTMLElement>(FOCUSABLE))
+    : [];
+}
+
+async function onOpen(): Promise<void> {
+  previouslyFocused = document.activeElement as HTMLElement | null;
+  await nextTick();
+  const items = focusable();
+  (items[0] ?? panel.value)?.focus();
+}
+
+async function restoreFocus(): Promise<void> {
+  await nextTick();
+  previouslyFocused?.focus();
+  previouslyFocused = null;
+}
 
 watch(
   () => props.open,
   async (open) => {
     if (open) {
-      await nextTick();
-      panel.value?.focus();
+      await onOpen();
+    } else {
+      await restoreFocus();
     }
   },
 );
 
+onBeforeUnmount(() => {
+  if (props.open) {
+    previouslyFocused?.focus();
+  }
+});
+
 function onKeydown(event: KeyboardEvent): void {
-  if (event.key === "Escape") emit("close");
+  if (event.key === "Escape") {
+    event.preventDefault();
+    emit("close");
+    return;
+  }
+  if (event.key !== "Tab") {
+    return;
+  }
+  const items = focusable();
+  if (!items.length) {
+    event.preventDefault();
+    panel.value?.focus();
+    return;
+  }
+  const first = items[0];
+  const last = items[items.length - 1];
+  if (!first || !last) {
+    return;
+  }
+  if (event.shiftKey && document.activeElement === first) {
+    event.preventDefault();
+    last.focus();
+  } else if (!event.shiftKey && document.activeElement === last) {
+    event.preventDefault();
+    first.focus();
+  }
 }
 </script>
 
@@ -37,12 +98,25 @@ function onKeydown(event: KeyboardEvent): void {
         aria-modal="true"
         :aria-label="title"
         tabindex="-1"
+        :data-testid="'modal'"
         class="w-full max-w-md rounded-xl border border-line bg-surface p-4 shadow-xl"
         @keydown="onKeydown"
       >
         <header class="mb-2 flex items-start justify-between gap-3">
-          <h2 class="text-base font-semibold text-ink">{{ title }}</h2>
-          <button type="button" class="text-muted hover:text-ink" aria-label="Cerrar" @click="emit('close')">✕</button>
+          <h2
+            class="text-base font-semibold"
+            :class="tone === 'danger' ? 'text-[var(--color-danger)]' : 'text-ink'"
+          >
+            {{ title }}
+          </h2>
+          <button
+            type="button"
+            class="text-muted hover:text-ink"
+            aria-label="Cerrar"
+            @click="emit('close')"
+          >
+            ✕
+          </button>
         </header>
         <p v-if="description" class="mb-3 text-sm text-muted">{{ description }}</p>
         <slot />

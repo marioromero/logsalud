@@ -13,7 +13,7 @@ withDefaults(
 defineEmits<{ (event: "click", payload: MouseEvent): void }>();
 
 const variants: Record<string, string> = {
-  primary: "bg-primary text-white hover:opacity-90",
+  primary: "bg-brand text-[var(--ls-primary-ink)] hover:opacity-90",
   secondary: "tint-primary text-primary border border-[var(--ls-primary-line)] hover:opacity-90",
   ghost: "bg-transparent text-ink border border-line hover:tint-primary",
   danger: "bg-[var(--color-danger)] text-white hover:opacity-90",

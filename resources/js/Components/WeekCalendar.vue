@@ -1,39 +1,79 @@
 <script setup lang="ts">
+import { computed } from "vue";
 import type { CalendarSlot } from "../Types";
 
-defineProps<{ slots: CalendarSlot[]; days: string[] }>();
+const props = defineProps<{ slots: CalendarSlot[]; days: string[] }>();
+const model = defineModel<string | null>({ default: null });
 
-const tone: Record<CalendarSlot["state"], string> = {
-  free: "border-line bg-surface text-ink hover:tint-primary",
-  busy: "border-[var(--ls-primary-line)] tint-primary text-primary",
-  blocked: "border-line bg-canvas text-muted line-through",
-};
+const groups = computed(() =>
+  props.days.map((day) => ({
+    day,
+    slots: props.slots.filter((slot) => slot.day === day),
+  })),
+);
 
-function dayLabel(slot: CalendarSlot): string {
-  return `${slot.day} ${slot.time} ${slot.state}`;
+function isSelected(slot: CalendarSlot): boolean {
+  return model.value === slot.id;
+}
+
+function select(slot: CalendarSlot): void {
+  if (slot.state !== "free") {
+    return;
+  }
+  model.value = isSelected(slot) ? null : slot.id;
+}
+
+function stateLabel(slot: CalendarSlot): string {
+  if (slot.state === "free") {
+    return isSelected(slot) ? "Seleccionado" : "Libre";
+  }
+  return slot.state === "busy" ? "Ocupado" : "No disponible";
+}
+
+function slotLabel(slot: CalendarSlot): string {
+  return `${slot.day} ${slot.time} ${stateLabel(slot)}`;
 }
 </script>
 
 <template>
-  <div class="space-y-2">
-    <div class="hidden grid-cols-6 gap-2 text-xs font-medium text-muted sm:grid">
-      <span v-for="day in days" :key="day">{{ day }}</span>
-    </div>
-    <div class="grid grid-cols-2 gap-2 sm:grid-cols-6">
-      <button
-        v-for="slot in slots"
-        :key="slot.id"
-        type="button"
-        class="rounded-lg border px-2 py-3 text-left text-xs"
-        :class="tone[slot.state]"
-        :aria-label="dayLabel(slot)"
-        :aria-disabled="slot.state === 'blocked' ? 'true' : undefined"
-        :disabled="slot.state === 'blocked'"
-      >
-        <span class="block font-semibold">{{ slot.time }}</span>
-        <span class="block sm:hidden">{{ slot.day }}</span>
-        <span class="block capitalize">{{ slot.state === "free" ? "Libre" : slot.state === "busy" ? "Ocupado" : "Bloqueado" }}</span>
-      </button>
-    </div>
+  <div class="grid gap-3 sm:grid-cols-6">
+    <section
+      v-for="group in groups"
+      :key="group.day"
+      :data-day="group.day"
+      class="space-y-2"
+      :aria-label="'Agenda del ' + group.day"
+    >
+      <h4 class="text-xs font-semibold uppercase tracking-wide text-muted">{{ group.day }}</h4>
+      <div class="grid grid-cols-2 gap-2 sm:grid-cols-1">
+        <button
+          v-for="slot in group.slots"
+          :key="slot.id"
+          type="button"
+          :data-testid="'slot-' + slot.id"
+          :data-state="slot.state"
+          :disabled="slot.state !== 'free'"
+          :aria-pressed="slot.state === 'free' ? isSelected(slot) : undefined"
+          :aria-label="slotLabel(slot)"
+          class="rounded-lg border px-2 py-3 text-left text-xs disabled:cursor-not-allowed"
+          :class="[
+            slot.state === 'free'
+              ? isSelected(slot)
+                ? 'border-brand bg-brand text-[var(--ls-primary-ink)]'
+                : 'border-line bg-surface text-ink hover:tint-primary'
+              : '',
+            slot.state === 'busy' ? 'border-[var(--ls-primary-line)] tint-primary text-primary' : '',
+            slot.state === 'blocked' ? 'border-line bg-canvas text-muted line-through opacity-70' : '',
+          ]"
+          @click="select(slot)"
+        >
+          <span class="block font-semibold">
+            {{ slot.time }}
+            <span v-if="slot.now" class="ml-1 rounded bg-[var(--color-warning)] px-1 text-[10px] text-white">Ahora</span>
+          </span>
+          <span class="block">{{ stateLabel(slot) }}</span>
+        </button>
+      </div>
+    </section>
   </div>
 </template>

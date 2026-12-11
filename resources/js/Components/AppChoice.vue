@@ -22,37 +22,43 @@ const model = defineModel<string | boolean>({ default: false });
       <input
         v-if="kind === 'checkbox'"
         :id="id"
+        :data-testid="id"
         type="checkbox"
         :checked="Boolean(model)"
         :disabled="disabled"
-        class="mt-0.5 size-4 accent-[var(--ls-primary)]"
+        :aria-invalid="error ? 'true' : undefined"
+        class="mt-0.5 size-4 accent-[var(--ls-brand-primary)]"
         @change="model = ($event.target as HTMLInputElement).checked"
       />
       <input
         v-else-if="kind === 'radio'"
         :id="id"
+        :data-testid="id"
         type="radio"
         :name="name"
         :value="value"
         :checked="model === value"
         :disabled="disabled"
-        class="mt-0.5 size-4 accent-[var(--ls-primary)]"
+        :aria-invalid="error ? 'true' : undefined"
+        class="mt-0.5 size-4 accent-[var(--ls-brand-primary)]"
         @change="model = value"
       />
       <button
         v-else
         :id="id"
+        :data-testid="id"
         type="button"
         role="switch"
         :aria-checked="Boolean(model)"
+        :aria-invalid="error ? 'true' : undefined"
         :disabled="disabled"
-        class="relative h-5 w-9 shrink-0 rounded-full border transition"
-        :class="model ? 'border-primary bg-primary' : 'border-line bg-surface'"
+        class="relative h-5 w-9 shrink-0 rounded-full border transition disabled:opacity-50"
+        :class="model ? 'border-brand bg-brand' : 'border-line bg-surface'"
         @click="model = !model"
       >
         <span
-          class="absolute top-0.5 size-3.5 rounded-full bg-white shadow transition-all"
-          :class="model ? 'left-4.5' : 'left-0.5'"
+          class="absolute top-0.5 size-3.5 rounded-full shadow ring-1 ring-black/20 transition-all"
+          :class="model ? 'left-4.5 bg-[var(--ls-primary-ink)]' : 'left-0.5 bg-[var(--ls-surface)]'"
         />
         <span class="sr-only">{{ label }}</span>
       </button>

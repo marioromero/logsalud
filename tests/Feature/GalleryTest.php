@@ -24,4 +24,12 @@ class GalleryTest extends TestCase
     {
         $this->get('/up')->assertOk();
     }
+
+    public function test_gallery_is_unavailable_in_production(): void
+    {
+        $this->app['env'] = 'production';
+
+        $this->get('/gallery')->assertNotFound();
+        $this->get('/')->assertNotFound();
+    }
 }

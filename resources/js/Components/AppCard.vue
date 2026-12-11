@@ -6,8 +6,9 @@ withDefaults(
     metric?: string;
     caption?: string;
     highlight?: boolean;
+    selected?: boolean;
   }>(),
-  { title: "", accent: "none", metric: "", caption: "", highlight: false },
+  { title: "", accent: "none", metric: "", caption: "", highlight: false, selected: false },
 );
 </script>
 
@@ -18,6 +19,7 @@ withDefaults(
       accent === 'primary' ? 'practice-accent-top' : '',
       accent === 'secondary' ? 'practice-accent-side' : '',
       highlight ? 'tint-primary' : '',
+      selected ? 'ring-2 ring-[var(--ls-focus)]' : '',
     ]"
   >
     <header v-if="title || metric" class="mb-2 flex items-baseline justify-between gap-2">

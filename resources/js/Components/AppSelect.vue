@@ -1,5 +1,5 @@
 <script setup lang="ts">
-withDefaults(
+const props = withDefaults(
   defineProps<{
     id: string;
     label: string;
@@ -9,8 +9,16 @@ withDefaults(
     error?: string;
     disabled?: boolean;
     required?: boolean;
+    loading?: boolean;
   }>(),
-  { placeholder: "Seleccionar", help: "", error: "", disabled: false, required: false },
+  {
+    placeholder: "Seleccionar",
+    help: "",
+    error: "",
+    disabled: false,
+    required: false,
+    loading: false,
+  },
 );
 
 const model = defineModel<string>({ default: "" });
@@ -24,13 +32,14 @@ const model = defineModel<string>({ default: "" });
     <select
       :id="id"
       v-model="model"
-      :disabled="disabled"
+      :disabled="disabled || loading"
       :required="required"
       :aria-invalid="error ? 'true' : undefined"
+      :aria-busy="loading || undefined"
       class="w-full rounded-lg border bg-surface px-3 py-2 text-sm text-ink disabled:opacity-60"
       :class="error ? 'border-[var(--color-danger)]' : 'border-line'"
     >
-      <option value="" disabled>{{ placeholder }}</option>
+      <option value="" disabled>{{ loading ? "Cargando…" : placeholder }}</option>
       <option v-for="option in options" :key="option.value" :value="option.value">
         {{ option.label }}
       </option>

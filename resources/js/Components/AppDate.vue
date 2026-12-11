@@ -8,8 +8,18 @@ withDefaults(
     error?: string;
     disabled?: boolean;
     required?: boolean;
+    min?: string;
+    max?: string;
   }>(),
-  { type: "date", help: "", error: "", disabled: false, required: false },
+  {
+    type: "date",
+    help: "",
+    error: "",
+    disabled: false,
+    required: false,
+    min: "",
+    max: "",
+  },
 );
 
 const model = defineModel<string>({ default: "" });
@@ -22,6 +32,8 @@ const model = defineModel<string>({ default: "" });
       :id="id"
       v-model="model"
       :type="type"
+      :min="min || undefined"
+      :max="max || undefined"
       :disabled="disabled"
       :required="required"
       :aria-invalid="error ? 'true' : undefined"

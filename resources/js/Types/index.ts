@@ -23,6 +23,7 @@ export interface CalendarSlot {
   day: string;
   time: string;
   state: "free" | "busy" | "blocked";
+  now?: boolean;
 }
 
 export interface PlanSummary {
@@ -35,4 +36,5 @@ export interface PlanSummary {
 export interface TabItem {
   id: string;
   label: string;
+  disabled?: boolean;
 }

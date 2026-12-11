@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed } from "vue";
+import { isHexColor } from "../Composables/useBrand";
 
 const props = withDefaults(
   defineProps<{ id: string; label: string; help?: string; error?: string }>(),
@@ -8,7 +9,9 @@ const props = withDefaults(
 
 const model = defineModel<string>({ default: "#396c91" });
 
-const swatch = computed(() => ({ backgroundColor: model.value }));
+const swatch = computed(() => ({
+  backgroundColor: isHexColor(model.value) ? model.value : "transparent",
+}));
 </script>
 
 <template>
@@ -20,20 +23,31 @@ const swatch = computed(() => ({ backgroundColor: model.value }));
         v-model="model"
         type="color"
         class="size-10 cursor-pointer rounded-lg border border-line bg-surface p-1"
+        aria-label="Selector visual de color"
       />
       <input
+        :id="props.id + '-hex'"
         v-model="model"
+        :data-testid="props.id + '-hex'"
         type="text"
         inputmode="text"
         spellcheck="false"
         maxlength="7"
-        class="w-28 rounded-lg border border-line bg-surface px-3 py-2 font-mono text-sm uppercase text-ink"
-        :aria-invalid="error ? 'true' : undefined"
+        class="w-28 rounded-lg border bg-surface px-3 py-2 font-mono text-sm uppercase text-ink"
+        :class="props.error ? 'border-[var(--color-danger)]' : 'border-line'"
+        :aria-invalid="props.error ? 'true' : undefined"
         :aria-describedby="props.id + '-preview'"
       />
-      <span :id="props.id + '-preview'" class="size-6 rounded-full border border-line" :style="swatch" aria-hidden="true" />
+      <span
+        :id="props.id + '-preview'"
+        class="size-6 rounded-full border border-line"
+        :style="swatch"
+        aria-hidden="true"
+      />
     </div>
-    <p v-if="help && !error" class="text-xs text-muted">{{ help }}</p>
-    <p v-if="error" class="text-xs text-[var(--color-danger)]">{{ error }}</p>
+    <p v-if="props.help && !props.error" class="text-xs text-muted">{{ props.help }}</p>
+    <p v-if="props.error" class="text-xs text-[var(--color-danger)]" role="alert">
+      {{ props.error }}
+    </p>
   </div>
 </template>

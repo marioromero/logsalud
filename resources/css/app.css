@@ -10,6 +10,8 @@
   --color-line: var(--ls-border);
   --color-primary: var(--ls-primary);
   --color-secondary: var(--ls-secondary);
+  --color-brand: var(--ls-brand-primary);
+  --color-brand-secondary: var(--ls-brand-secondary);
   --color-log: #bf6248;
   --color-salud: #396c91;
   --color-success: #15803d;
@@ -18,6 +20,8 @@
 }
 
 :root {
+  --ls-brand-primary: #396c91;
+  --ls-brand-secondary: #a94f39;
   --ls-primary: #396c91;
   --ls-secondary: #a94f39;
   --ls-canvas: #f6f8fa;
@@ -25,22 +29,27 @@
   --ls-ink: #1f2937;
   --ls-muted: #526174;
   --ls-border: #d5dce3;
-  --ls-primary-soft: color-mix(in srgb, var(--ls-primary) 12%, transparent);
-  --ls-secondary-soft: color-mix(in srgb, var(--ls-secondary) 12%, transparent);
-  --ls-primary-line: color-mix(in srgb, var(--ls-primary) 45%, var(--ls-border));
-  --ls-secondary-line: color-mix(in srgb, var(--ls-secondary) 45%, var(--ls-border));
+  --ls-primary-soft: color-mix(in srgb, var(--ls-brand-primary) 14%, transparent);
+  --ls-secondary-soft: color-mix(in srgb, var(--ls-brand-secondary) 14%, transparent);
+  --ls-primary-line: #396c91;
+  --ls-secondary-line: #a94f39;
   --ls-primary-ink: #ffffff;
+  --ls-secondary-ink: #ffffff;
+  --ls-focus: #396c91;
   color-scheme: light;
 }
 
 :root[data-theme="dark"] {
-  --ls-primary: #6ea3c8;
-  --ls-secondary: #d08a73;
+  --ls-primary: #7fb0d2;
+  --ls-secondary: #d9a08b;
   --ls-canvas: #101922;
   --ls-surface: #162330;
   --ls-ink: #f0f5fa;
   --ls-muted: #b3c2d0;
   --ls-border: #334659;
+  --ls-primary-line: #6ea3c8;
+  --ls-secondary-line: #d08a73;
+  --ls-focus: #7fb0d2;
   color-scheme: dark;
 }
 
@@ -57,16 +66,16 @@ body {
 }
 
 :focus-visible {
-  outline: 2px solid var(--ls-primary);
+  outline: 2px solid var(--ls-focus);
   outline-offset: 2px;
 }
 
 .practice-accent-top {
-  border-top: 3px solid var(--ls-primary);
+  border-top: 3px solid var(--ls-brand-primary);
 }
 
 .practice-accent-side {
-  border-left: 3px solid var(--ls-secondary);
+  border-left: 3px solid var(--ls-brand-secondary);
 }
 
 .tint-primary {
