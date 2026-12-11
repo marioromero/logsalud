@@ -1,0 +1,22 @@
+{
+  "id": "D-049",
+  "status": "APPROVED",
+  "actor": "OWNER",
+  "receipt": "Owner visual feedback 2026-12-11 after F-001-C02: compact top bar on downward scroll (about half height), icon-only controls without practice logo, go up, smoothly collapse/expand sidebar, user dropdown with logout, functional Home replacing decorative Navigation heading, yellow sun and unchanged moon; owner delegates UX refinements.",
+  "observed_at": "2026-12-11",
+  "reason": "Owner requested refinements before accepting F-001; UX technical details delegated to ARCH.",
+  "affected_requirements": [
+    "R-001"
+  ],
+  "affected_groups": [
+    "F-001"
+  ],
+  "changes": {},
+  "selection": "Shared staff shell: expanded institutional header at top; compact icon-only sticky header on downward scroll, restored at top/upward intent, no logo or role badge in compact mode. Use short restrained height/width/opacity transitions, stable scroll thresholds and reduced-motion support. Compact desktop target ~36–44 px vs ~68–80 px full; on touch maintain usable ~44 px targets even if not exactly half. Keep header/sidebar synchronized with actual dimensions, avoid oscillation, clipping and content jumps. Top/arrow scrolls to top of current view; Home goes to permitted intranet overview/dashboard and top (not the public landing or external URL), replacing decorative sidebar Navigation heading with the existing overview destination so only one active state. Keep initial setup requirements and permission enforcement intact. User disclosure includes identity/role and Cerrar sesión; keyboard operation, visible focus, Escape/outside dismissal and focus return; mock expiration control stays clearly synthetic in preview toolbar or separated demo area. Preserve theme access in both modes; sun warm amber with sufficient contrast in both themes, moon existing neutral appearance; reuse ThemeToggle with optional compact presentation. No extra shortcut without actual utility, no new account/profile workflow.",
+  "refs": [
+    "D-035",
+    "D-048",
+    "docs/project/UX.md",
+    ".harness/packets/F-001-C03.json"
+  ]
+}

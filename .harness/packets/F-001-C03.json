@@ -1,0 +1,78 @@
+{
+  "id": "F-001-C03",
+  "group_id": "F-001",
+  "title": "Identity and practice foundation",
+  "status": "APPROVED",
+  "stage": "FRONTEND",
+  "approval_basis": "Owner visual feedback 2026-12-11 after F-001-C02: compact top bar on downward scroll (about half height), icon-only controls without practice logo, go up, smoothly collapse/expand sidebar, user dropdown with logout, functional Home replacing decorative Navigation heading, yellow sun and unchanged moon; owner delegates UX refinements. Prior candidate 5e434c87f7abeed9a8ccb9287fe09b1223f21734 independently verified GATES_PASS/QA APPROVED/exact full CI 48856874953/48856874553; owner has not accepted it. D-049 scoped UX feedback; retain prior acceptance, evidence and valid behavior.",
+  "requirements": [
+    "R-001"
+  ],
+  "depends_on": [],
+  "allowed_paths": [
+    "resources/js/Features/Identity/IdentityShell.vue",
+    "resources/js/Features/Identity/PreviewToolbar.vue",
+    "resources/js/Pages/Identity/Preview.vue",
+    "resources/js/Components/ThemeToggle.vue",
+    "resources/js/Components/FileField.vue",
+    "tests/ui/identity.spec.ts",
+    "tests/ui/gallery.spec.ts"
+  ],
+  "acceptance": [
+    "Local/testing-only /preview entry renders a coherent synthetic staff identity workflow, practice public landing (not corporate marketing), and management shell. Existing /gallery and root behavior remain unchanged; production preview returns 404. No real authentication, APIs, DB, mail, persistence of real data or deployment.",
+    "Staff mock username/password sign-in, invalid credentials, expired session and sign-out with clear recovery; administrator first-run setup for existing provisioned practice, no self-service creation, then subsequent identity/contact/description settings with synthetic persistence across reload.",
+    "Reuse accepted kit: configurable two brand colors with contrast, PNG/JPEG/WebP <=2 MB preview and proportional 5:2/square/vertical logo, responsive bounds and neutral fallback; practice identity shown consistently in shell and single-practice public preview, discreet exact LogSalud wordmark; theme preference and responsive navigation preserved.",
+    "Administrator, professional, dual-role and second-practice synthetic fixtures use typed mock session/practice/role/module capabilities; role-appropriate navigation and denied direct action/view simulations, no clinical access by admin alone, no cross-practice access, no unavailable or unreleased FINANCE/owner tools. Future module destinations are explicitly not implemented, no fake completed workflows.",
+    "Define focused typed mock adapter interfaces and deterministic fixture responses for valid/invalid/expired/forbidden/error/loading cases and future real integration; no duplicated authorization logic or UI-only claims of real security. Add targeted browser contract/workflow checks and local/testing route test; retain all gallery tests and hashes. No new libraries or changes to approved master kit; request scoped extension if truly necessary.",
+    "Resolve actual logo state inconsistency: FileField selection/removal and persisted draft use one authoritative valid selection; removing via either control clears all previews and saved value, including reload; invalid replacement and asynchronous read cannot silently save a stale/unintended logo. Backward-compatible explicit typed selection/clear event or controlled interface in FileField; preserve its current visible appearance and existing gallery behavior, consolidate MIME/size validation ownership without a duplicate rules implementation. No DOM manipulation workaround.",
+    "Mock sign-in generates a fresh finite expiry, stores actual expiry with the fixture, restore rejects past/invalid expiry and presents existing recovery state rather than silently renewing; remove hardcoded expired date. Keep explicit simulation and deterministic tests; no real auth, timers or new library. Guard corrupt/null stored practices and sessions, safely fall back to known synthetic fixtures; do not create unknown practices.",
+    "Correct misleading V1-unavailable wording for already approved later V1 workflows to distinguish not yet implemented in this preview; no extra modules or workflows. Targeted regression assertions in existing suites for removal/save/reload, invalid replacement, expired restored session and null storage; retain prior acceptance and actual independent QA. No unrelated refactor.",
+    "The shared staff intranet sidebar stays visibly fixed in the viewport while scrolling long main content on desktop/tablet (fixed or equivalent sticky behavior), with independently scrollable navigation when needed; account for actual header height/wrapping and bounded layout, expanded/collapsed widths, no overlap with main/footer, no horizontal page overflow. Preserve accessible mobile drawer and existing theme and branding. Reuse this shell in later staff workflows, no page-specific sidebar copies. The current permitted destination alone has clear active visual treatment and aria-current=page, derived from the actual rendered view, including initial setup, navigation and return from denial, with no active state for disabled/unavailable destinations. Add focused browser assertions for scrolling and active state, collapsed and mobile navigation; preserve all prior tests and behavior. No new dependencies, product scope, real backend or cosmetic redesign.",
+    "Shared staff shell: expanded institutional header at top; compact icon-only sticky header on downward scroll, restored at top/upward intent, no logo or role badge in compact mode. Use short restrained height/width/opacity transitions, stable scroll thresholds and reduced-motion support. Compact desktop target ~36–44 px vs ~68–80 px full; on touch maintain usable ~44 px targets even if not exactly half. Keep header/sidebar synchronized with actual dimensions, avoid oscillation, clipping and content jumps. Top/arrow scrolls to top of current view; Home goes to permitted intranet overview/dashboard and top (not the public landing or external URL), replacing decorative sidebar Navigation heading with the existing overview destination so only one active state. Keep initial setup requirements and permission enforcement intact. User disclosure includes identity/role and Cerrar sesión; keyboard operation, visible focus, Escape/outside dismissal and focus return; mock expiration control stays clearly synthetic in preview toolbar or separated demo area. Preserve theme access in both modes; sun warm amber with sufficient contrast in both themes, moon existing neutral appearance; reuse ThemeToggle with optional compact presentation. No extra shortcut without actual utility, no new account/profile workflow. Implement in existing shared IdentityShell for all subsequent staff pages. Do not redesign gallery AppShell or introduce another shell or dependency. ThemeToggle default appearance/function preserved except requested sun color, optional compact icon-only mode, no duplicate theme state. Keep earlier FileField edit carried forward only for pending digest; no further FileField edits.",
+    "Extend existing browser tests with actual scroll down/up, compact/expanded height and hidden logo, sticky sidebar alignment at settled transition, scroll-to-top staying on view, Home navigation/top/unique active item, user menu accessible keyboard/outside/Escape/logout, compact theme toggle, mobile usability and reduced motion. Adapt existing selectors for moved actions and wait for observable final geometry rather than arbitrary sleeps; preserve all earlier acceptance/regression assertions and test gallery theme switching. No extra modules, real auth, DB, external calls or new packages."
+  ],
+  "gate_ids": [],
+  "file_checks": [
+    {
+      "id": "MOCK-PREVIEW",
+      "path": "tests/Feature/FrontendPreviewTest.php",
+      "operation": "exists",
+      "mandatory": true
+    },
+    {
+      "id": "IDENTITY-UI",
+      "path": "tests/ui/identity.spec.ts",
+      "operation": "exists",
+      "mandatory": true
+    }
+  ],
+  "visual_scenarios": [
+    "Sign in as synthetic administrator, review initial practice setup, edit practice identity and contact details, reload and verify applied colors/logo in both staff shell and public practice preview.",
+    "Try invalid sign-in, expired session and sign-out; check recovery, error messaging, logo validation, light/dark and mobile navigation.",
+    "Switch synthetic professional and dual-role cases, inspect role-specific navigation and access-denied examples for unauthorized clinical area, different practice and disabled module; confirm finance and platform-owner functions absent.",
+    "Scroll a long staff view: the sidebar stays visible; collapse/expand, switch between permitted destinations and verify that only the current menu item is highlighted; on mobile the drawer opens and closes without covering content unintentionally.",
+    "On a long staff page scroll down: header smoothly compacts, practice logo disappears, sidebar stays aligned and width transition is smooth. Arrow returns to top of the same view; Home returns to intranet overview at top. Use account dropdown to sign out, toggle amber sun/neutral moon in both header modes, confirm accessible mobile controls and no unintended layout jumps."
+  ],
+  "publication": "AUTO_GIT",
+  "components": [
+    "brand",
+    "layout",
+    "button",
+    "field",
+    "select",
+    "choice",
+    "form_structure",
+    "upload",
+    "color_picker",
+    "card",
+    "status",
+    "overlay",
+    "feedback"
+  ],
+  "design_changes": [
+    "resources/js/Components/FileField.vue",
+    "resources/js/Components/ThemeToggle.vue"
+  ],
+  "new_components": [],
+  "architecture_refs": []
+}
