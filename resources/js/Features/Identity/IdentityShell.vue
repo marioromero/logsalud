@@ -163,7 +163,7 @@ function goTo(moduleId: string): void {
             :data-testid="'nav-' + item.id"
             :disabled="item.availability === 'unavailable'"
             :aria-current="active === item.id ? 'page' : undefined"
-            :title="item.availability === 'unavailable' ? item.label + ': no disponible en V1' : item.label"
+            :title="item.availability === 'unavailable' ? item.label + ': aún no implementado en esta vista previa' : item.label"
             class="nav-accent flex min-h-10 w-full items-center gap-2 rounded-lg px-2 text-left text-sm font-medium disabled:cursor-not-allowed disabled:opacity-60"
             :class="active === item.id ? 'tint-primary text-primary' : 'text-muted hover:tint-primary hover:text-ink'"
             @click="goTo(item.id)"
@@ -177,7 +177,7 @@ function goTo(moduleId: string): void {
               class="shrink-0 rounded-full border border-line bg-canvas px-1.5 py-0.5 text-[10px] text-muted"
               :class="collapsed ? 'md:sr-only' : ''"
             >
-              No disponible en V1
+              No implementado
             </span>
           </button>
         </nav>

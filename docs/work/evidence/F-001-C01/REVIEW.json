@@ -1,0 +1,53 @@
+{
+  "run": "d316bf764fc9490f8aaa26fd57f75dbb",
+  "packet": "F-001-C01",
+  "reviewer": "hh-reviewer",
+  "verdict": "APPROVED",
+  "checked": [
+    "Local/testing-only /preview entry renders a coherent synthetic staff identity workflow, practice public landing (not corporate marketing), and management shell. Existing /gallery and root behavior remain unchanged; production preview returns 404. No real authentication, APIs, DB, mail, persistence of real data or deployment.",
+    "Staff mock username/password sign-in, invalid credentials, expired session and sign-out with clear recovery; administrator first-run setup for existing provisioned practice, no self-service creation, then subsequent identity/contact/description settings with synthetic persistence across reload.",
+    "Reuse accepted kit: configurable two brand colors with contrast, PNG/JPEG/WebP <=2 MB preview and proportional 5:2/square/vertical logo, responsive bounds and neutral fallback; practice identity shown consistently in shell and single-practice public preview, discreet exact LogSalud wordmark; theme preference and responsive navigation preserved.",
+    "Administrator, professional, dual-role and second-practice synthetic fixtures use typed mock session/practice/role/module capabilities; role-appropriate navigation and denied direct action/view simulations, no clinical access by admin alone, no cross-practice access, no unavailable or unreleased FINANCE/owner tools. Future module destinations are explicitly not implemented, no fake completed workflows.",
+    "Define focused typed mock adapter interfaces and deterministic fixture responses for valid/invalid/expired/forbidden/error/loading cases and future real integration; no duplicated authorization logic or UI-only claims of real security. Add targeted browser contract/workflow checks and local/testing route test; retain all gallery tests and hashes. No new libraries or changes to approved master kit; request scoped extension if truly necessary.",
+    "Resolve actual logo state inconsistency: FileField selection/removal and persisted draft use one authoritative valid selection; removing via either control clears all previews and saved value, including reload; invalid replacement and asynchronous read cannot silently save a stale/unintended logo. Backward-compatible explicit typed selection/clear event or controlled interface in FileField; preserve its current visible appearance and existing gallery behavior, consolidate MIME/size validation ownership without a duplicate rules implementation. No DOM manipulation workaround.",
+    "Mock sign-in generates a fresh finite expiry, stores actual expiry with the fixture, restore rejects past/invalid expiry and presents existing recovery state rather than silently renewing; remove hardcoded expired date. Keep explicit simulation and deterministic tests; no real auth, timers or new library. Guard corrupt/null stored practices and sessions, safely fall back to known synthetic fixtures; do not create unknown practices.",
+    "Correct misleading V1-unavailable wording for already approved later V1 workflows to distinguish not yet implemented in this preview; no extra modules or workflows. Targeted regression assertions in existing suites for removal/save/reload, invalid replacement, expired restored session and null storage; retain prior acceptance and actual independent QA. No unrelated refactor."
+  ],
+  "observed_at": "2026-12-11T18:42:30Z",
+  "findings": [
+    {
+      "severity": "info",
+      "path": "resources/js/Components/FileField.vue",
+      "detail": "Controlled-mode watch on modelValue resets the native input and bumps readToken on an external clear, but leaves localError intact. Sequence: saved logo -> invalid replacement shows format error -> parent 'Quitar logo guardado' (draft.logo=null, logoError=null) leaves the stale '\"Formato no permitido...\"' alert in FileField while selection/previews are empty and save then succeeds. Self-heals on the next valid selection; no regression test covers this specific order, and neither acceptance string requires the error to be cleared by the parent control."
+    },
+    {
+      "severity": "info",
+      "path": "resources/js/Features/Identity/logo.ts",
+      "detail": "validateLogoFile and readLogoAsset remain exported but are no longer imported anywhere after the controlled FileField consolidation (only LOGO_FORMAT_HINT/toLogoAsset/toFileSelection are used). Harmless dead wrappers; single MIME/2 MB rules owner is FileField (FILE_ALLOWED_MIMES/FILE_MAX_BYTES), logo.ts delegates as required."
+    },
+    {
+      "severity": "info",
+      "path": "tests/ui/identity.spec.ts",
+      "detail": "The malformed-expiry branch (Date.parse NaN) is implemented in adapters.restoreSession but not asserted directly: the corrupt-storage test uses unknown fixture 'ghost', which short-circuits at the fixture lookup before expiry validation, and the expired-restore test covers the past-date branch. Required criterion-8 assertions (removal/save/reload, invalid replacement, expired restored session, null storage) are all present."
+    },
+    {
+      "severity": "info",
+      "path": "resources/js/Pages/Identity/Preview.vue",
+      "detail": "Copy mixes 'preview' and 'vista previa' ('No implementado en este preview', 'Aún no implementado en este preview' vs 'aún no implementado en esta vista previa'), and PracticeLanding.vue booking text plus the team 'Invitaciones, permisos y bajas... en V1' line still say 'en V1'; those are outside the reports/messages/clinical wording corrected by criterion 8 and were not claimed as approved later-V1 modules."
+    },
+    {
+      "severity": "info",
+      "path": ".harness/design.json",
+      "detail": "The recorded master-kit digest for resources/js/Components/FileField.vue (3744352d...) predates this correction. The change is authorized (packet design_changes lists FileField.vue, HH-DESIGN-1 passes, visible gallery appearance preserved), but the design record will need re-recording if a later master-kit hash verification is run."
+    },
+    {
+      "severity": "info",
+      "path": ".",
+      "detail": "Candidate/proof consistency verified: HEAD 8ca4e68ee..., digest 0191a5f2..., verify sha256 302ae7da..., run d316bf76..., and `python -m harness proof F-001-C01` reports current_candidate_matches true with all mandatory gates PASS (HH-SCOPE, HH-DIFF, MOCK-PREVIEW, IDENTITY-UI, HH-DESIGN-1, COMPOSER-VALIDATE, PHP-STYLE, PHP-TEST, UI-BUILD, UI-TEST). git status shows exactly the 10 manifest files, no untracked files, no dependency or kit files beyond the authorized FileField.vue; spec files contain 13 gallery + 11 identity tests."
+    }
+  ],
+  "notes": "Reviewed the current working-tree files, not just the diff. Criterion 6: FileField now exports FileSelection/validateFileCandidate/readFileSelection, supports a controlled modelValue with one authoritative draft.logo in IdentitySettingsForm, both removal controls clear selection, all previews and the persisted value (reload verified), invalid replacement preserves the prior valid logo and blocks silent save, an async read token drops stale results, gallery's uncontrolled path is unchanged, logo.ts delegates validation, and the former getElementById workaround is gone. Criterion 7: sign-in generates a 1h expiry persisted with the fixture, the hardcoded 2026-12-11 date is removed, restore rejects past/invalid expiry via the existing session-expired recovery state without renewal, and corrupt/null storage falls back to central/norte without creating unknown practices. Criterion 8: reports/messages/clinical wording now distinguishes 'not implemented in this preview', FINANCE/owner stay hidden, and the four required regression scenarios are asserted in the existing suite. Prior route guard (/preview local/testing-only, production 404), gallery behavior, roles/denials and kit reuse remain intact; the only non-blocking observations are the stale FileField validation message after a parent-side clear, leftover unused logo.ts wrappers, and non-date expiry not being asserted with a known fixture.",
+  "independent": true,
+  "candidate_digest": "0191a5f2cd256b71c267a231e6697094a702ea1f7c3390cc9477b8afe11cdf88",
+  "verify_sha256": "302ae7da7504c162605f70d8103cddb03d289d94a1b11297cabb8c0b61a9d56d"
+}

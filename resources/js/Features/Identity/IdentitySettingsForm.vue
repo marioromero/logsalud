@@ -6,11 +6,11 @@ import AppButton from "../../Components/AppButton.vue";
 import AppCard from "../../Components/AppCard.vue";
 import AppField from "../../Components/AppField.vue";
 import ColorField from "../../Components/ColorField.vue";
-import FileField from "../../Components/FileField.vue";
+import FileField, { type FileSelection } from "../../Components/FileField.vue";
 import FormSection from "../../Components/FormSection.vue";
-import type { IdentitySettingsInput, LogoAsset, PracticeIdentity } from "../Shared/identity";
+import type { IdentitySettingsInput, PracticeIdentity } from "../Shared/identity";
 import { validateIdentityInput } from "./adapters";
-import { LOGO_FORMAT_HINT, readLogoAsset, validateLogoFile } from "./logo";
+import { LOGO_FORMAT_HINT, toFileSelection, toLogoAsset } from "./logo";
 import { useIdentityPreview } from "./useIdentityPreview";
 
 const props = defineProps<{
@@ -33,12 +33,13 @@ const draft = reactive({
   phone: "",
   primaryColor: "#396c91",
   secondaryColor: "#a94f39",
-  logo: null as LogoAsset | null,
+  logo: null as FileSelection | null,
 });
 
 const errors = ref<Partial<Record<keyof IdentitySettingsInput, string>>>({});
 const status = ref("");
 const saveError = ref("");
+const logoError = ref<string | null>(null);
 
 function syncFromPractice(practice: PracticeIdentity): void {
   draft.displayName = practice.displayName;
@@ -47,7 +48,8 @@ function syncFromPractice(practice: PracticeIdentity): void {
   draft.phone = practice.phone;
   draft.primaryColor = practice.primaryColor;
   draft.secondaryColor = practice.secondaryColor;
-  draft.logo = practice.logo;
+  draft.logo = toFileSelection(practice.logo);
+  logoError.value = null;
 }
 
 watch(() => props.practice, syncFromPractice, { immediate: true });
@@ -91,32 +93,21 @@ const ratios = [
   },
 ];
 
-async function onLogoChange(event: Event): Promise<void> {
-  const input = event.target as HTMLInputElement;
-  const file = input.files?.[0];
-  if (!file) {
-    return;
-  }
-  if (validateLogoFile(file)) {
-    return;
-  }
-  try {
-    draft.logo = await readLogoAsset(file);
-    saveError.value = "";
-  } catch {
-    saveError.value = "No fue posible leer la imagen seleccionada.";
-  }
-}
-
 function clearLogo(): void {
   draft.logo = null;
-  const input = document.getElementById("identity-logo") as HTMLInputElement | null;
-  if (input) {
-    input.value = "";
-  }
+  logoError.value = null;
 }
 
 function submit(): void {
+  status.value = "";
+  saveError.value = "";
+
+  if (logoError.value) {
+    // Never persist silently over a rejected replacement.
+    saveError.value = "Corrija la selección de logo antes de guardar los cambios.";
+    return;
+  }
+
   const input: IdentitySettingsInput = {
     displayName: draft.displayName,
     description: draft.description,
@@ -124,12 +115,10 @@ function submit(): void {
     phone: draft.phone,
     primaryColor: draft.primaryColor,
     secondaryColor: draft.secondaryColor,
-    logo: draft.logo,
+    logo: draft.logo ? toLogoAsset(draft.logo) : null,
   };
 
   errors.value = validateIdentityInput(input);
-  status.value = "";
-  saveError.value = "";
 
   if (Object.keys(errors.value).length > 0) {
     return;
@@ -230,9 +219,11 @@ function submit(): void {
       <FormSection legend="Logo de la práctica" description="PNG, JPEG o WebP hasta 2 MB; vista previa local proporcional.">
         <FileField
           id="identity-logo"
+          v-model="draft.logo"
           label="Archivo de logo"
           :help="LOGO_FORMAT_HINT"
-          @change="onLogoChange"
+          :error="logoError ?? ''"
+          @validation="logoError = $event"
         />
         <div class="flex flex-wrap items-center gap-2">
           <p class="text-xs text-muted">

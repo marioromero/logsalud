@@ -169,7 +169,14 @@ interface FixtureDefinition {
   label: string;
   username: string;
   password: string;
-  session: MockSession;
+  session: Omit<MockSession, "expiresAt">;
+}
+
+/** Mock sessions live for one hour; the expiry is generated at sign-in time. */
+const SESSION_TTL_MS = 60 * 60 * 1000;
+
+function freshSessionExpiry(now: number = Date.now()): string {
+  return new Date(now + SESSION_TTL_MS).toISOString();
 }
 
 export const SESSION_FIXTURES: FixtureDefinition[] = [
@@ -187,7 +194,6 @@ export const SESSION_FIXTURES: FixtureDefinition[] = [
       role: "administrator",
       practiceId: "central",
       practiceIds: ["central"],
-      expiresAt: "2026-12-11T18:00:00.000Z",
     },
   },
   {
@@ -204,7 +210,6 @@ export const SESSION_FIXTURES: FixtureDefinition[] = [
       role: "professional",
       practiceId: "central",
       practiceIds: ["central"],
-      expiresAt: "2026-12-11T18:00:00.000Z",
     },
   },
   {
@@ -221,7 +226,6 @@ export const SESSION_FIXTURES: FixtureDefinition[] = [
       role: "dual",
       practiceId: "central",
       practiceIds: ["central"],
-      expiresAt: "2026-12-11T18:00:00.000Z",
     },
   },
   {
@@ -238,7 +242,6 @@ export const SESSION_FIXTURES: FixtureDefinition[] = [
       role: "professional",
       practiceId: "norte",
       practiceIds: ["norte"],
-      expiresAt: "2026-12-11T18:00:00.000Z",
     },
   },
 ];
@@ -287,7 +290,7 @@ export function resolveAccess(
   const definition = MODULE_DEFINITIONS[module];
 
   if (definition.visibility === "hidden") {
-    return forbidden("Este módulo no está disponible en V1.");
+    return forbidden("Este módulo no está disponible en esta vista previa.");
   }
 
   if (!definition.roles.includes(session.role)) {
@@ -386,10 +389,16 @@ export function createMockIdentityAdapter(): IdentityAdapter {
           "Usuario o contraseña incorrectos. Revise las credenciales sintéticas del escenario.",
         );
       }
-      return { status: "valid", data: fixture.session };
+      return {
+        status: "valid",
+        data: { ...fixture.session, expiresAt: freshSessionExpiry() },
+      };
     },
 
-    restoreSession(fixtureId: SessionFixtureId): AdapterResult<MockSession> {
+    restoreSession(
+      fixtureId: SessionFixtureId,
+      expiresAt: string,
+    ): AdapterResult<MockSession> {
       const fixture = SESSION_FIXTURES.find((item) => item.id === fixtureId);
       if (!fixture) {
         return {
@@ -397,7 +406,12 @@ export function createMockIdentityAdapter(): IdentityAdapter {
           message: "El escenario sintético guardado ya no existe. Vuelva a iniciar sesión.",
         };
       }
-      return { status: "valid", data: fixture.session };
+      const expiry = typeof expiresAt === "string" ? Date.parse(expiresAt) : Number.NaN;
+      if (!Number.isFinite(expiry) || expiry <= Date.now()) {
+        // Never renew silently: a past or malformed expiry is an expired session.
+        return expiredSessionResult();
+      }
+      return { status: "valid", data: { ...fixture.session, expiresAt } };
     },
 
     listNavigation(session: MockSession): ModuleCapability[] {
@@ -430,7 +444,7 @@ export function createMockIdentityAdapter(): IdentityAdapter {
       if (result.data.availability === "unavailable") {
         return {
           status: "forbidden",
-          message: `${result.data.label}: no implementado en V1.`,
+          message: `${result.data.label}: aún no implementado en esta vista previa.`,
         };
       }
       return result;

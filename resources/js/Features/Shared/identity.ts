@@ -120,7 +120,10 @@ export interface SignInInput {
 
 export interface IdentityAdapter {
   signIn(input: SignInInput): AdapterResult<MockSession>;
-  restoreSession(fixture: SessionFixtureId): AdapterResult<MockSession>;
+  restoreSession(
+    fixture: SessionFixtureId,
+    expiresAt: string,
+  ): AdapterResult<MockSession>;
   listNavigation(session: MockSession): ModuleCapability[];
   evaluateCapability(
     session: MockSession,

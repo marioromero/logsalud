@@ -1,0 +1,348 @@
+{
+  "schema": 1,
+  "packet": "F-001-C01",
+  "run": "d316bf764fc9490f8aaa26fd57f75dbb",
+  "created": 1797014160.2650034,
+  "candidate": {
+    "head": "8ca4e68ee42425565248e95c0ffb6f839621a1e9",
+    "digest": "0191a5f2cd256b71c267a231e6697094a702ea1f7c3390cc9477b8afe11cdf88",
+    "files": 269
+  },
+  "manifest": [
+    "resources/js/Components/FileField.vue",
+    "resources/js/Features/Identity/IdentitySettingsForm.vue",
+    "resources/js/Features/Identity/IdentityShell.vue",
+    "resources/js/Features/Identity/adapters.ts",
+    "resources/js/Features/Identity/logo.ts",
+    "resources/js/Features/Identity/storage.ts",
+    "resources/js/Features/Identity/useIdentityPreview.ts",
+    "resources/js/Features/Shared/identity.ts",
+    "resources/js/Pages/Identity/Preview.vue",
+    "tests/ui/identity.spec.ts"
+  ],
+  "blobs": {
+    "resources/js/Components/FileField.vue": {
+      "mode": "100644",
+      "blob": "7125d028c49886297d0bd3bdf33a85dfaf9579f3"
+    },
+    "resources/js/Features/Identity/IdentitySettingsForm.vue": {
+      "mode": "100644",
+      "blob": "a51990e3d9b63402dfc4a2e8cefffdec720ed691"
+    },
+    "resources/js/Features/Identity/IdentityShell.vue": {
+      "mode": "100644",
+      "blob": "29268fbd7275c04f5438c9477b084e148deef9c7"
+    },
+    "resources/js/Features/Identity/adapters.ts": {
+      "mode": "100644",
+      "blob": "b62a485891f1960590bc717f5b9d44c5c2929f3b"
+    },
+    "resources/js/Features/Identity/logo.ts": {
+      "mode": "100644",
+      "blob": "49905db753ecdee940e35a73b62bc21f33460448"
+    },
+    "resources/js/Features/Identity/storage.ts": {
+      "mode": "100644",
+      "blob": "9bda8bccc87aa251ee65d20d65d3de2984dccf7e"
+    },
+    "resources/js/Features/Identity/useIdentityPreview.ts": {
+      "mode": "100644",
+      "blob": "b4a16acac63e70c57593aa925596b2793488464e"
+    },
+    "resources/js/Features/Shared/identity.ts": {
+      "mode": "100644",
+      "blob": "5ff8cd4a6dfd3526beda5f1a2e6ca1b3084d0f8a"
+    },
+    "resources/js/Pages/Identity/Preview.vue": {
+      "mode": "100644",
+      "blob": "5285edb977783be874a0484260d4156ab72cd6f1"
+    },
+    "tests/ui/identity.spec.ts": {
+      "mode": "100644",
+      "blob": "50c018b56186f68250836f272162f9fbfc009eb2"
+    }
+  },
+  "runtime": null,
+  "results": [
+    {
+      "id": "HH-SCOPE",
+      "mandatory": true,
+      "status": "PASS",
+      "exit": 0,
+      "seconds": 0.219,
+      "definition": {
+        "id": "HH-SCOPE",
+        "kind": "scope",
+        "mandatory": true,
+        "timeout_s": 30
+      }
+    },
+    {
+      "id": "HH-DIFF",
+      "mandatory": true,
+      "status": "PASS",
+      "exit": 0,
+      "seconds": 0.14,
+      "definition": {
+        "id": "HH-DIFF",
+        "kind": "diff",
+        "mandatory": true,
+        "timeout_s": 30
+      }
+    },
+    {
+      "id": "MOCK-PREVIEW",
+      "mandatory": true,
+      "status": "PASS",
+      "exit": 0,
+      "seconds": 0.172,
+      "definition": {
+        "id": "MOCK-PREVIEW",
+        "path": "tests/Feature/FrontendPreviewTest.php",
+        "operation": "exists",
+        "mandatory": true,
+        "kind": "file_check",
+        "timeout_s": 30
+      }
+    },
+    {
+      "id": "IDENTITY-UI",
+      "mandatory": true,
+      "status": "PASS",
+      "exit": 0,
+      "seconds": 0.188,
+      "definition": {
+        "id": "IDENTITY-UI",
+        "path": "tests/ui/identity.spec.ts",
+        "operation": "exists",
+        "mandatory": true,
+        "kind": "file_check",
+        "timeout_s": 30
+      }
+    },
+    {
+      "id": "HH-DESIGN-1",
+      "mandatory": true,
+      "status": "PASS",
+      "exit": 0,
+      "seconds": 0.187,
+      "definition": {
+        "id": "HH-DESIGN-1",
+        "path": "resources/js/Components/FileField.vue",
+        "operation": "exists",
+        "mandatory": true,
+        "kind": "file_check",
+        "timeout_s": 30
+      }
+    },
+    {
+      "id": "COMPOSER-VALIDATE",
+      "mandatory": true,
+      "status": "PASS",
+      "exit": 0,
+      "seconds": 1.672,
+      "definition": {
+        "id": "COMPOSER-VALIDATE",
+        "argv": [
+          "composer",
+          "validate",
+          "--strict"
+        ],
+        "stages": [
+          "FRONTEND",
+          "BACKEND",
+          "INTEGRATION"
+        ],
+        "covers": [
+          "dependency"
+        ],
+        "mandatory": true,
+        "ci": true,
+        "full_suite": false,
+        "timeout_s": 90,
+        "cwd": ".",
+        "env": {
+          "APP_ENV": "testing",
+          "APP_KEY": "base64:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=",
+          "APP_DEBUG": "false",
+          "DB_CONNECTION": "sqlite",
+          "DB_DATABASE": ":memory:",
+          "CACHE_STORE": "array",
+          "SESSION_DRIVER": "array",
+          "QUEUE_CONNECTION": "sync",
+          "MAIL_MAILER": "array"
+        },
+        "kind": "command",
+        "inherit_env": []
+      }
+    },
+    {
+      "id": "PHP-STYLE",
+      "mandatory": true,
+      "status": "PASS",
+      "exit": 0,
+      "seconds": 1.578,
+      "definition": {
+        "id": "PHP-STYLE",
+        "argv": [
+          "php",
+          "vendor/bin/pint",
+          "--test"
+        ],
+        "stages": [
+          "FRONTEND",
+          "BACKEND",
+          "INTEGRATION"
+        ],
+        "covers": [
+          "lint"
+        ],
+        "mandatory": true,
+        "ci": true,
+        "full_suite": false,
+        "timeout_s": 180,
+        "cwd": ".",
+        "env": {
+          "APP_ENV": "testing",
+          "APP_KEY": "base64:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=",
+          "APP_DEBUG": "false",
+          "DB_CONNECTION": "sqlite",
+          "DB_DATABASE": ":memory:",
+          "CACHE_STORE": "array",
+          "SESSION_DRIVER": "array",
+          "QUEUE_CONNECTION": "sync",
+          "MAIL_MAILER": "array"
+        },
+        "kind": "command",
+        "inherit_env": []
+      }
+    },
+    {
+      "id": "PHP-TEST",
+      "mandatory": true,
+      "status": "PASS",
+      "exit": 0,
+      "seconds": 3.219,
+      "definition": {
+        "id": "PHP-TEST",
+        "argv": [
+          "php",
+          "artisan",
+          "test"
+        ],
+        "stages": [
+          "FRONTEND",
+          "BACKEND",
+          "INTEGRATION"
+        ],
+        "covers": [
+          "test"
+        ],
+        "mandatory": true,
+        "ci": true,
+        "full_suite": true,
+        "timeout_s": 300,
+        "cwd": ".",
+        "env": {
+          "APP_ENV": "testing",
+          "APP_KEY": "base64:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=",
+          "APP_DEBUG": "false",
+          "DB_CONNECTION": "sqlite",
+          "DB_DATABASE": ":memory:",
+          "CACHE_STORE": "array",
+          "SESSION_DRIVER": "array",
+          "QUEUE_CONNECTION": "sync",
+          "MAIL_MAILER": "array"
+        },
+        "kind": "command",
+        "inherit_env": []
+      }
+    },
+    {
+      "id": "UI-BUILD",
+      "mandatory": true,
+      "status": "PASS",
+      "exit": 0,
+      "seconds": 23.906,
+      "definition": {
+        "id": "UI-BUILD",
+        "argv": [
+          "npm",
+          "run",
+          "build"
+        ],
+        "stages": [
+          "FRONTEND",
+          "BACKEND",
+          "INTEGRATION"
+        ],
+        "covers": [
+          "build",
+          "typecheck"
+        ],
+        "mandatory": true,
+        "ci": true,
+        "full_suite": false,
+        "timeout_s": 300,
+        "cwd": ".",
+        "env": {
+          "APP_ENV": "testing",
+          "APP_KEY": "base64:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=",
+          "APP_DEBUG": "false",
+          "DB_CONNECTION": "sqlite",
+          "DB_DATABASE": ":memory:",
+          "CACHE_STORE": "array",
+          "SESSION_DRIVER": "array",
+          "QUEUE_CONNECTION": "sync",
+          "MAIL_MAILER": "array"
+        },
+        "kind": "command",
+        "inherit_env": []
+      }
+    },
+    {
+      "id": "UI-TEST",
+      "mandatory": true,
+      "status": "PASS",
+      "exit": 0,
+      "seconds": 168.235,
+      "definition": {
+        "id": "UI-TEST",
+        "argv": [
+          "npm",
+          "run",
+          "test:ui"
+        ],
+        "stages": [
+          "FRONTEND",
+          "BACKEND",
+          "INTEGRATION"
+        ],
+        "covers": [
+          "test",
+          "contract"
+        ],
+        "mandatory": true,
+        "ci": true,
+        "full_suite": true,
+        "timeout_s": 480,
+        "cwd": ".",
+        "env": {
+          "APP_ENV": "testing",
+          "APP_KEY": "base64:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=",
+          "APP_DEBUG": "false",
+          "DB_CONNECTION": "sqlite",
+          "DB_DATABASE": ":memory:",
+          "CACHE_STORE": "array",
+          "SESSION_DRIVER": "array",
+          "QUEUE_CONNECTION": "sync",
+          "MAIL_MAILER": "array"
+        },
+        "kind": "command",
+        "inherit_env": []
+      }
+    }
+  ],
+  "verdict": "GATES_PASS",
+  "reason": null
+}

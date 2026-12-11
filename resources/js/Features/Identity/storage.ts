@@ -12,11 +12,56 @@ const PRACTICES_KEY = "logsalud.identity.preview.v1.practices";
 interface StoredSession {
   version: 1;
   fixture: SessionFixtureId;
+  expiresAt: string;
 }
 
 interface StoredPractices {
   version: 1;
   practices: Record<string, PracticeIdentity>;
+}
+
+export interface StoredSessionRecord {
+  fixture: SessionFixtureId;
+  expiresAt: string;
+}
+
+const PRACTICE_STRING_FIELDS = [
+  "slug",
+  "displayName",
+  "description",
+  "email",
+  "phone",
+  "plan",
+  "provisionedOn",
+  "primaryColor",
+  "secondaryColor",
+] as const;
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+function isPracticeRecord(value: unknown): value is PracticeIdentity {
+  if (!isRecord(value) || typeof value.id !== "string") {
+    return false;
+  }
+  if (!PRACTICE_STRING_FIELDS.every((field) => typeof value[field] === "string")) {
+    return false;
+  }
+  if (typeof value.setupComplete !== "boolean") {
+    return false;
+  }
+  const logo = value.logo;
+  if (logo === null) {
+    return true;
+  }
+  return (
+    isRecord(logo) &&
+    typeof logo.dataUrl === "string" &&
+    typeof logo.mime === "string" &&
+    typeof logo.name === "string" &&
+    typeof logo.size === "number"
+  );
 }
 
 function readJson<T>(key: string): T | null {
@@ -36,13 +81,25 @@ function writeJson(key: string, value: unknown): void {
   }
 }
 
-export function readStoredSession(): SessionFixtureId | null {
-  const stored = readJson<StoredSession>(SESSION_KEY);
-  return stored && stored.version === 1 ? stored.fixture : null;
+export function readStoredSession(): StoredSessionRecord | null {
+  const stored = readJson<unknown>(SESSION_KEY);
+  if (!isRecord(stored) || stored.version !== 1) {
+    return null;
+  }
+  if (typeof stored.fixture !== "string" || stored.fixture.length === 0) {
+    return null;
+  }
+  if (typeof stored.expiresAt !== "string" || stored.expiresAt.length === 0) {
+    return null;
+  }
+  return {
+    fixture: stored.fixture as SessionFixtureId,
+    expiresAt: stored.expiresAt,
+  };
 }
 
-export function writeStoredSession(fixture: SessionFixtureId): void {
-  writeJson(SESSION_KEY, { version: 1, fixture } satisfies StoredSession);
+export function writeStoredSession(fixture: SessionFixtureId, expiresAt: string): void {
+  writeJson(SESSION_KEY, { version: 1, fixture, expiresAt } satisfies StoredSession);
 }
 
 export function clearStoredSession(): void {
@@ -54,15 +111,24 @@ export function clearStoredSession(): void {
 }
 
 export function readStoredPractices(): Record<string, PracticeIdentity> {
-  const stored = readJson<StoredPractices>(PRACTICES_KEY);
   const practices = defaultPracticeMap();
-  if (!stored || stored.version !== 1 || typeof stored.practices !== "object") {
+  const stored = readJson<unknown>(PRACTICES_KEY);
+  if (!isRecord(stored) || stored.version !== 1) {
     return practices;
   }
-  for (const [id, practice] of Object.entries(stored.practices)) {
-    if (practice && typeof practice === "object" && typeof practice.id === "string") {
-      practices[id] = { ...practices[id], ...practice, id };
+  const snapshot = stored.practices;
+  if (!isRecord(snapshot)) {
+    return practices;
+  }
+  for (const [id, candidate] of Object.entries(snapshot)) {
+    // Only merge known synthetic practices; never create unknown ones.
+    if (!Object.prototype.hasOwnProperty.call(practices, id)) {
+      continue;
     }
+    if (!isPracticeRecord(candidate) || candidate.id !== id) {
+      continue;
+    }
+    practices[id] = { ...practices[id], ...candidate, id };
   }
   return practices;
 }

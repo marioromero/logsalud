@@ -50,13 +50,18 @@ const mode = ref<PreviewMode>("intranet");
 const forcedState = ref("normal");
 const lastSimulation = ref<{ tone: "info" | "danger"; message: string } | null>(null);
 
-const storedFixture = readStoredSession();
-if (storedFixture) {
-  const restored = adapter.restoreSession(storedFixture);
+const storedSession = readStoredSession();
+if (storedSession) {
+  const restored = adapter.restoreSession(storedSession.fixture, storedSession.expiresAt);
   if (restored.status === "valid") {
     session.value = restored.data;
     sessionState.value = "signed_in";
     fixtureId.value = restored.data.fixture;
+  } else if (restored.status === "expired") {
+    // Never renew silently: surface the existing recovery state.
+    clearStoredSession();
+    sessionState.value = "expired";
+    expiredMessage.value = restored.message;
   } else {
     clearStoredSession();
   }
@@ -116,7 +121,7 @@ function signIn(): void {
   session.value = result.data;
   sessionState.value = "signed_in";
   fixtureId.value = result.data.fixture;
-  writeStoredSession(result.data.fixture);
+  writeStoredSession(result.data.fixture, result.data.expiresAt);
   mode.value = "intranet";
   lastSimulation.value = null;
 }

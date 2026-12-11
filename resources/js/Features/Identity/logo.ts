@@ -1,36 +1,41 @@
 import type { LogoAsset } from "../Shared/identity";
-
-const LOGO_ALLOWED_MIMES = ["image/png", "image/jpeg", "image/webp"];
-const LOGO_MAX_BYTES = 2 * 1024 * 1024;
+import type { FileSelection } from "../../Components/FileField.vue";
+import {
+  readFileSelection,
+  validateFileCandidate,
+} from "../../Components/FileField.vue";
 
 export const LOGO_FORMAT_HINT = "PNG, JPEG o WebP hasta 2 MB. Vista previa local; no se sube ningún archivo.";
 
+/**
+ * Logo validation is owned by `FileField`; this module only adapts the shared
+ * selection contract to the persisted `LogoAsset` shape.
+ */
 export function validateLogoFile(file: { type: string; size: number }): string | null {
-  if (!LOGO_ALLOWED_MIMES.includes(file.type)) {
-    return "Formato no permitido. Use PNG, JPEG o WebP.";
-  }
-  if (file.size > LOGO_MAX_BYTES) {
-    return "El archivo supera el máximo de 2 MB.";
-  }
-  return null;
+  return validateFileCandidate(file);
 }
 
-export function readLogoAsset(file: File): Promise<LogoAsset> {
-  return new Promise((resolve, reject) => {
-    const reader = new FileReader();
-    reader.onload = () => {
-      if (typeof reader.result !== "string") {
-        reject(new Error("No fue posible leer la imagen."));
-        return;
-      }
-      resolve({
-        dataUrl: reader.result,
-        mime: file.type,
-        name: file.name,
-        size: file.size,
-      });
-    };
-    reader.onerror = () => reject(new Error("No fue posible leer la imagen."));
-    reader.readAsDataURL(file);
-  });
+export function toLogoAsset(selection: FileSelection): LogoAsset {
+  return {
+    dataUrl: selection.dataUrl,
+    mime: selection.mime,
+    name: selection.name,
+    size: selection.sizeBytes,
+  };
+}
+
+export function toFileSelection(logo: LogoAsset | null): FileSelection | null {
+  if (!logo) {
+    return null;
+  }
+  return {
+    name: logo.name,
+    mime: logo.mime,
+    sizeBytes: logo.size,
+    dataUrl: logo.dataUrl,
+  };
+}
+
+export async function readLogoAsset(file: File): Promise<LogoAsset> {
+  return toLogoAsset(await readFileSelection(file));
 }

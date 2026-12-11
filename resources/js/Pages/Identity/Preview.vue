@@ -259,7 +259,11 @@ function focusContent(): void {
             </p>
           </AppCard>
 
-          <AppCard title="Módulos futuros" caption="Destinos explícitamente no implementados en V1.">
+          <AppCard
+            title="Módulos futuros"
+            caption="Destinos aprobados para V1 aún no implementados en esta vista previa."
+            data-testid="future-modules-card"
+          >
             <div v-if="unavailableModules.length" class="flex flex-wrap gap-2">
               <span
                 v-for="module in unavailableModules"
@@ -267,7 +271,7 @@ function focusContent(): void {
                 class="inline-flex items-center gap-2 rounded-lg border border-line px-2 py-1 text-xs text-muted"
               >
                 {{ module.label }}
-                <StatusBadge label="No disponible en V1" tone="neutral" />
+                <StatusBadge label="No implementado en este preview" tone="neutral" />
               </span>
             </div>
             <p v-else class="text-xs text-muted">Su rol no tiene módulos futuros visibles.</p>
@@ -357,13 +361,17 @@ function focusContent(): void {
           <header>
             <h1 class="text-2xl font-bold tracking-tight text-ink">Área clínica</h1>
           </header>
-          <AppAlert data-testid="clinical-placeholder" title="No disponible en V1" tone="warning">
+          <AppAlert
+            data-testid="clinical-placeholder"
+            title="Aún no implementado en este preview"
+            tone="warning"
+          >
             El área clínica es un marcador de posición; no se registran atenciones ni datos de salud.
           </AppAlert>
         </section>
 
         <section v-else data-testid="unavailable-panel" class="space-y-4">
-          <AppAlert title="No disponible en V1" tone="warning">
+          <AppAlert title="Aún no implementado en este preview" tone="warning">
             Este destino no está implementado en la vista sintética.
           </AppAlert>
         </section>

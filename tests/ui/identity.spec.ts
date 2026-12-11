@@ -5,6 +5,10 @@ const LOGO = Buffer.from(
   "base64",
 );
 
+const SESSION_KEY = "logsalud.identity.preview.v1.session";
+const PRACTICES_KEY = "logsalud.identity.preview.v1.practices";
+const RATIOS = ["5x2", "square", "vertical"];
+
 async function signIn(page: Page, scenario: string): Promise<void> {
   await page.goto("/preview");
   await page.locator("#preview-scenario").selectOption(scenario);
@@ -163,9 +167,23 @@ test("applies role-specific navigation and denies unauthorized direct access", a
   await expect(page.getByTestId("nav-practice_settings")).toHaveCount(0);
   await expect(page.getByTestId("nav-team")).toHaveCount(0);
   await expect(page.getByTestId("nav-reports")).toBeDisabled();
-  await expect(page.getByTestId("nav-reports")).toContainText("No disponible en V1");
+  await expect(page.getByTestId("nav-reports")).toContainText("No implementado");
+  await expect(page.getByTestId("nav-reports")).not.toContainText("No disponible en V1");
+  await expect(page.getByTestId("nav-messages")).toBeDisabled();
+  await expect(page.getByTestId("nav-messages")).toContainText("No implementado");
+  await expect(page.getByTestId("nav-messages")).not.toContainText("No disponible en V1");
   await expect(page.getByTestId("nav-finance")).toHaveCount(0);
   await expect(page.getByTestId("nav-owner_tools")).toHaveCount(0);
+
+  // Approved-for-V1 modules are labeled as not implemented in this preview,
+  // not as unavailable in V1.
+  const futureCard = page.getByTestId("future-modules-card");
+  await expect(futureCard).toBeVisible();
+  await expect(futureCard).toContainText(
+    "Destinos aprobados para V1 aún no implementados en esta vista previa",
+  );
+  await expect(futureCard).toContainText("No implementado en este preview");
+  await expect(futureCard).not.toContainText("No disponible en V1");
 
   await page.getByTestId("attempt-settings").click();
   await expect(page.getByTestId("access-denied")).toContainText("Solo el rol administrativo");
@@ -179,7 +197,7 @@ test("applies role-specific navigation and denies unauthorized direct access", a
   await expect(page.getByTestId("nav-team")).toBeVisible();
   await expect(page.getByTestId("nav-agenda")).toBeVisible();
   await expect(page.getByTestId("nav-clinical")).toBeDisabled();
-  await expect(page.getByTestId("nav-clinical")).toContainText("No disponible en V1");
+  await expect(page.getByTestId("nav-clinical")).toContainText("No implementado");
   await page.getByTestId("nav-team").click();
   await expect(page.getByTestId("team-panel")).toBeVisible();
   await expect(page.getByTestId("nav-team")).toHaveAttribute("aria-current", "page");
@@ -310,4 +328,177 @@ test("surfaces deterministic adapter loading, error and forbidden states", async
   await page.getByTestId("adapter-retry").click();
   await expect(page.getByTestId("overview-panel")).toBeVisible();
   await expect(page.getByTestId("attempt-cross-practice")).toBeVisible();
+});
+
+test("clears every logo preview and saved logo from either removal control", async ({ page }) => {
+  await signIn(page, "admin");
+  await completeAdminSetup(page, "Centro Kinésico Logo");
+  await page.getByTestId("nav-practice_settings").click();
+
+  const input = page.getByTestId("identity-logo-input");
+  await input.setInputFiles({ name: "logo.png", mimeType: "image/png", buffer: LOGO });
+  await expect(page.getByTestId("identity-logo-preview")).toBeVisible();
+  for (const ratio of RATIOS) {
+    await expect(page.getByTestId(`logo-ratio-${ratio}-img`)).toBeVisible();
+  }
+  await page.getByTestId("settings-save").click();
+  await expect(page.getByTestId("settings-status")).toContainText("guardados");
+
+  // FileField "Quitar" clears the single authoritative selection and all previews.
+  await page.getByTestId("identity-logo-clear").click();
+  await expect(page.getByTestId("identity-logo-preview")).toHaveCount(0);
+  for (const ratio of RATIOS) {
+    await expect(page.getByTestId(`logo-ratio-${ratio}-img`)).toHaveCount(0);
+  }
+  await expect(page.getByTestId("logo-clear")).toHaveCount(0);
+  await page.getByTestId("settings-save").click();
+  await expect(page.getByTestId("settings-status")).toContainText("guardados");
+
+  // Save + reload: the practice falls back to the neutral monogram.
+  await page.reload();
+  await expect(page.getByTestId("nav-overview")).toBeVisible();
+  await expect(page.getByTestId("shell-logo-image")).toHaveCount(0);
+  await expect(page.getByTestId("shell-logo-fallback")).toBeVisible();
+  await page.getByTestId("nav-practice_settings").click();
+  await expect(page.getByTestId("identity-logo-preview")).toHaveCount(0);
+  for (const ratio of RATIOS) {
+    await expect(page.getByTestId(`logo-ratio-${ratio}-img`)).toHaveCount(0);
+  }
+
+  // The parent "Quitar logo guardado" also clears the FileField preview.
+  await page
+    .getByTestId("identity-logo-input")
+    .setInputFiles({ name: "logo.png", mimeType: "image/png", buffer: LOGO });
+  await expect(page.getByTestId("identity-logo-preview")).toBeVisible();
+  await page.getByTestId("logo-clear").click();
+  await expect(page.getByTestId("identity-logo-preview")).toHaveCount(0);
+  for (const ratio of RATIOS) {
+    await expect(page.getByTestId(`logo-ratio-${ratio}-img`)).toHaveCount(0);
+  }
+  await expect(page.getByTestId("logo-clear")).toHaveCount(0);
+
+  // The native input was reset, so the same filename can be selected again.
+  await page
+    .getByTestId("identity-logo-input")
+    .setInputFiles({ name: "logo.png", mimeType: "image/png", buffer: LOGO });
+  await expect(page.getByTestId("identity-logo-preview")).toBeVisible();
+});
+
+test("rejects an invalid logo replacement without saving over the valid one", async ({ page }) => {
+  await signIn(page, "admin");
+  await completeAdminSetup(page, "Centro Kinésico Reemplazo");
+  await page.getByTestId("nav-practice_settings").click();
+
+  const input = page.getByTestId("identity-logo-input");
+  await input.setInputFiles({ name: "valido.png", mimeType: "image/png", buffer: LOGO });
+  await expect(page.getByTestId("logo-ratio-5x2-img")).toBeVisible();
+  await page.getByTestId("settings-save").click();
+  await expect(page.getByTestId("settings-status")).toContainText("guardados");
+  const savedLogo = await page.getByTestId("logo-ratio-5x2-img").getAttribute("src");
+  expect(savedLogo).toMatch(/^data:image\/png;base64,/);
+
+  await input.setInputFiles({ name: "notas.txt", mimeType: "text/plain", buffer: Buffer.from("x") });
+  await expect(page.getByTestId("identity-logo-error")).toContainText("PNG, JPEG o WebP");
+  // The rejected replacement leaves the authoritative selection untouched.
+  await expect(page.getByTestId("logo-ratio-5x2-img")).toHaveAttribute("src", savedLogo ?? "");
+
+  await page.getByTestId("settings-save").click();
+  await expect(page.getByTestId("settings-error")).toContainText(
+    "Corrija la selección de logo antes de guardar",
+  );
+  await expect(page.getByTestId("settings-status")).toHaveCount(0);
+
+  // Reload keeps the previous valid logo, never the rejected replacement.
+  await page.reload();
+  await page.getByTestId("nav-practice_settings").click();
+  await expect(page.getByTestId("logo-ratio-5x2-img")).toHaveAttribute("src", savedLogo ?? "");
+  await expect(page.getByTestId("identity-logo-error")).toHaveCount(0);
+});
+
+test("restores a past-expiry session into the recovery state without renewal", async ({ page }) => {
+  await page.goto("/preview");
+  await page.evaluate(
+    ([key]) => {
+      localStorage.setItem(
+        key,
+        JSON.stringify({
+          version: 1,
+          fixture: "admin",
+          expiresAt: "2000-01-01T00:00:00.000Z",
+        }),
+      );
+    },
+    [SESSION_KEY],
+  );
+
+  await page.reload();
+  await expect(page.getByTestId("session-expired")).toContainText("expiró");
+  await expect(page.getByTestId("preview-session")).toContainText("Sesión expirada");
+  await expect(page.getByTestId("identity-shell")).toHaveCount(0);
+  const stored = await page.evaluate(([key]) => localStorage.getItem(key), [SESSION_KEY]);
+  expect(stored).toBeNull();
+
+  // Recovery requires a new explicit sign-in; nothing is renewed silently.
+  await page.getByTestId("session-recover").click();
+  await page.locator("#preview-scenario").selectOption("admin");
+  await expect(page.locator("#signin-username")).toHaveValue("admin");
+  await page.getByTestId("signin-submit").click();
+  await expect(page.getByTestId("identity-shell")).toBeVisible();
+});
+
+test("falls back to known fixtures when stored practices or session are corrupt", async ({ page }) => {
+  await page.goto("/preview");
+  // Malformed JSON and a null session must not crash module initialization.
+  await page.evaluate(
+    ([sessionKey, practicesKey]) => {
+      localStorage.setItem(practicesKey, "{malformed json");
+      localStorage.setItem(sessionKey, "null");
+    },
+    [SESSION_KEY, PRACTICES_KEY],
+  );
+  await page.reload();
+  await expect(page.locator("#signin-username")).toBeVisible();
+  await expect(page.getByTestId("session-expired")).toHaveCount(0);
+
+  // Unknown practice ids and partial records are ignored, never created.
+  await page.evaluate(
+    ([sessionKey, practicesKey]) => {
+      localStorage.setItem(
+        practicesKey,
+        JSON.stringify({
+          version: 1,
+          practices: {
+            ghost: {
+              id: "ghost",
+              slug: "ghost",
+              displayName: "Práctica Fantasma",
+              description: "No debe renderizarse.",
+              email: "ghost@example.test",
+              phone: "+56 2 0000 0000",
+              plan: "V1 · demostración",
+              provisionedOn: "2026-01-01",
+              primaryColor: "#396c91",
+              secondaryColor: "#a94f39",
+              logo: null,
+              setupComplete: true,
+            },
+            central: { id: "central", displayName: "Corrupto" },
+          },
+        }),
+      );
+      localStorage.setItem(
+        sessionKey,
+        JSON.stringify({ version: 1, fixture: "ghost", expiresAt: "not-a-date" }),
+      );
+    },
+    [SESSION_KEY, PRACTICES_KEY],
+  );
+  await page.reload();
+  await expect(page.locator("#signin-username")).toBeVisible();
+  await expect(page.getByText("Práctica Fantasma")).toHaveCount(0);
+
+  await signIn(page, "admin");
+  await expect(page.getByTestId("shell-practice-name")).toHaveText("Centro Kinésico Central");
+  await expect(page.getByTestId("setup-title")).toBeVisible();
+  await expect(page.getByText("Práctica Fantasma")).toHaveCount(0);
 });
