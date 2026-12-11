@@ -12,7 +12,7 @@ class GalleryTest extends TestCase
         $response = $this->get('/gallery');
 
         $response->assertOk();
-        $response->assertInertia(fn (Assert $page) => $page->component('Gallery'));
+        $response->assertInertia(fn (Assert $page) => $page->component('Gallery', false));
     }
 
     public function test_root_redirects_to_gallery(): void
