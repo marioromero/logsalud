@@ -1,0 +1,26 @@
+{
+  "id": "R-007",
+  "description": "Patient portal and private appointment management",
+  "status": "APPROVED",
+  "source": "Approved V1 PRODUCT.md acceptance map and D-039 defaults; referenced owner decisions.",
+  "ui": true,
+  "backend": true,
+  "acceptance": [
+    "Revocable opaque private portal link and short-lived single-use six-digit email code to verified address; resend/attempt limits, expired/invalid/revoked states; no RUT authentication or public record disclosure.",
+    "Patient sees own next appointment, visible history, instructions, shared photos and plan progress only; no finance in V1; private appointment change link obeys cutoff, contact professional if ineligible."
+  ],
+  "spec_refs": [
+    "docs/project/PRODUCT.md",
+    "docs/project/DOMAIN.md",
+    "docs/project/ARCHITECTURE.md"
+  ],
+  "decision_refs": [
+    "D-001",
+    "D-003",
+    "D-011",
+    "D-012",
+    "D-026",
+    "D-028",
+    "D-039"
+  ]
+}

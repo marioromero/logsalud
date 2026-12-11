@@ -1,0 +1,28 @@
+{
+  "id": "R-001",
+  "description": "Staff access, practice identity and role/tenant/module boundary",
+  "status": "APPROVED",
+  "source": "Approved V1 PRODUCT.md acceptance map and D-039 defaults; referenced owner decisions.",
+  "ui": true,
+  "backend": true,
+  "acceptance": [
+    "Staff sign-in/out and invalid/expired session states; first-run administrator practice identity setup and later logo/colors/contact updates with validated responsive preview.",
+    "Admin and professional navigation/permissions reflect role, care and practice; cross-practice and unavailable modules deny direct access; FINANCE and platform owner tools absent."
+  ],
+  "spec_refs": [
+    "docs/project/PRODUCT.md",
+    "docs/project/DOMAIN.md",
+    "docs/project/ARCHITECTURE.md"
+  ],
+  "decision_refs": [
+    "D-009",
+    "D-014",
+    "D-015",
+    "D-028",
+    "D-033",
+    "D-034",
+    "D-035",
+    "D-036",
+    "D-039"
+  ]
+}

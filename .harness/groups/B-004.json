@@ -1,0 +1,18 @@
+{
+  "id": "B-004",
+  "title": "Patient enrollment and consent",
+  "stage": "BACKEND",
+  "requirements": [
+    "R-004"
+  ],
+  "depends_on": [
+    "B-003",
+    "F-008"
+  ],
+  "visual_required": false,
+  "correction_budget": {
+    "epoch": 0,
+    "failures": []
+  },
+  "status": "PLANNED"
+}

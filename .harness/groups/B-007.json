@@ -1,0 +1,19 @@
+{
+  "id": "B-007",
+  "title": "Patient portal and notifications",
+  "stage": "BACKEND",
+  "requirements": [
+    "R-007",
+    "R-008"
+  ],
+  "depends_on": [
+    "B-006",
+    "F-008"
+  ],
+  "visual_required": false,
+  "correction_budget": {
+    "epoch": 0,
+    "failures": []
+  },
+  "status": "PLANNED"
+}

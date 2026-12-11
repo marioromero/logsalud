@@ -1,0 +1,18 @@
+{
+  "id": "D-048",
+  "status": "APPROVED",
+  "actor": "OWNER",
+  "receipt": "Owner explicitly replied 'Aprobado' to the request to inspect and approve the refreshed LogSalud master gallery after SETUP-004. Preview http://127.0.0.1:8010/gallery, source candidate 5b9d2dc729f71721252b12b2c52b04ffd0e22669, OC result 7628729953. Approval applies to master kit only, not future workflows or release.",
+  "observed_at": "2026-12-11",
+  "reason": "Explicit approval after D-046 corrections and SETUP-004.",
+  "affected_requirements": [],
+  "affected_groups": [],
+  "changes": {},
+  "selection": "Approve rendered native Vue master design; preserve source and behavior. Technical inventory validation pending.",
+  "refs": [
+    "D-045",
+    "D-046",
+    ".harness/design.json",
+    "docs/project/UX.md"
+  ]
+}

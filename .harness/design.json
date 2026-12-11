@@ -1,9 +1,14 @@
 {
   "schema": 1,
   "status": "PENDING",
-  "reason": null,
-  "approval": null,
-  "gallery": null,
+  "reason": "Owner accepted rendered kit; exact source digest inventory pending local CHECK before status APPROVED.",
+  "approval": {
+    "actor": "OWNER",
+    "receipt": "Owner explicitly replied 'Aprobado' to the request to inspect and approve the refreshed LogSalud master gallery after SETUP-004. Preview http://127.0.0.1:8010/gallery, source candidate 5b9d2dc729f71721252b12b2c52b04ffd0e22669, OC result 7628729953. Approval applies to master kit only, not future workflows or release.",
+    "observed_at": "2026-12-11",
+    "sha": "5b9d2dc729f71721252b12b2c52b04ffd0e22669"
+  },
+  "gallery": "http://127.0.0.1:8010/gallery",
   "required_controls": [
     "brand",
     "layout",

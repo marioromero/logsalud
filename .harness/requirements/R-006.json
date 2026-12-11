@@ -1,0 +1,24 @@
+{
+  "id": "R-006",
+  "description": "Treatment plans and session grouping",
+  "status": "APPROVED",
+  "source": "Approved V1 PRODUCT.md acceptance map and D-039 defaults; referenced owner decisions.",
+  "ui": true,
+  "backend": true,
+  "acceptance": [
+    "Multiple simultaneous plans per patient; name/objective/planned count and independent progress; assign/move/remove completed sessions with drag and accessible alternative, no duplicate or cross-patient/practice membership.",
+    "Active/paused/completed/cancelled transitions; pause/resume/complete/reopen completed, cancelled historical; explicit expansion at capacity, no planned count below completed, independent attendance remains possible; counts update atomically."
+  ],
+  "spec_refs": [
+    "docs/project/PRODUCT.md",
+    "docs/project/DOMAIN.md",
+    "docs/project/ARCHITECTURE.md"
+  ],
+  "decision_refs": [
+    "D-006",
+    "D-007",
+    "D-017",
+    "D-039",
+    "D-046"
+  ]
+}

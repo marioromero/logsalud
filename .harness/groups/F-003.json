@@ -1,0 +1,17 @@
+{
+  "id": "F-003",
+  "title": "Availability, agenda and bookings",
+  "stage": "FRONTEND",
+  "requirements": [
+    "R-003"
+  ],
+  "depends_on": [
+    "F-002"
+  ],
+  "visual_required": true,
+  "correction_budget": {
+    "epoch": 0,
+    "failures": []
+  },
+  "status": "PLANNED"
+}

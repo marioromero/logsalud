@@ -1,0 +1,26 @@
+{
+  "id": "R-005",
+  "description": "Clinical intake, attendance and private records",
+  "status": "APPROVED",
+  "source": "Approved V1 PRODUCT.md acceptance map and D-039 defaults; referenced owner decisions.",
+  "ui": true,
+  "backend": true,
+  "acceptance": [
+    "Authorized professional reviews/records patient identity and approved clinical intake fields, care assignment, assessment and history; admin without care permission denied, including direct record/media access.",
+    "Record session description, actual clinic/home location, internal vs visible observations, instructions and private photo/document attachments; share explicitly; corrections attributable and historical entries preserved."
+  ],
+  "spec_refs": [
+    "docs/project/PRODUCT.md",
+    "docs/project/DOMAIN.md",
+    "docs/project/ARCHITECTURE.md"
+  ],
+  "decision_refs": [
+    "D-004",
+    "D-009",
+    "D-012",
+    "D-016",
+    "D-018",
+    "D-038",
+    "D-039"
+  ]
+}

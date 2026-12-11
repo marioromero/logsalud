@@ -23,9 +23,34 @@
   },
   "publication": "AUTO_GIT",
   "phase_paths": {
-    "FRONTEND": [],
-    "BACKEND": [],
-    "INTEGRATION": []
+    "FRONTEND": [
+      "resources/js/",
+      "resources/css/",
+      "routes/web.php",
+      "tests/ui/",
+      "tests/Feature/FrontendPreviewTest.php"
+    ],
+    "BACKEND": [
+      "app/",
+      "database/",
+      "config/",
+      "bootstrap/app.php",
+      "routes/",
+      "tests/Feature/",
+      "tests/Unit/"
+    ],
+    "INTEGRATION": [
+      "resources/js/",
+      "resources/css/",
+      "app/",
+      "database/",
+      "config/",
+      "bootstrap/app.php",
+      "routes/",
+      "tests/ui/",
+      "tests/Feature/",
+      "tests/Unit/"
+    ]
   },
   "test_only_paths": [],
   "runtime_probes": [
@@ -87,8 +112,19 @@
     "ttl_seconds": 7200
   },
   "phase_forbidden_paths": {
-    "FRONTEND": [],
-    "BACKEND": [],
+    "FRONTEND": [
+      "app/",
+      "database/",
+      "config/",
+      "bootstrap/",
+      "routes/api.php",
+      "routes/console.php"
+    ],
+    "BACKEND": [
+      "resources/js/",
+      "resources/css/",
+      "tests/ui/"
+    ],
     "INTEGRATION": []
   },
   "toolchain_env": [],
@@ -96,6 +132,6 @@
   "python_command": [
     "python"
   ],
-  "shared_phase_paths_basis": "",
+  "shared_phase_paths_basis": "FRONTEND shares only local/testing-only routes/web.php preview entry and isolated frontend tests; no real endpoints or server-side domain code. BACKEND excludes frontend sources and browser tests; INTEGRATION joins both after all phase barriers. Preserve master source hashes unless specifically authorized and reaccepted.",
   "github_ssh_aliases": []
 }

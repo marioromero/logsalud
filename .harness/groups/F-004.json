@@ -1,0 +1,17 @@
+{
+  "id": "F-004",
+  "title": "Patient enrollment and consent",
+  "stage": "FRONTEND",
+  "requirements": [
+    "R-004"
+  ],
+  "depends_on": [
+    "F-003"
+  ],
+  "visual_required": true,
+  "correction_budget": {
+    "epoch": 0,
+    "failures": []
+  },
+  "status": "PLANNED"
+}

@@ -1,0 +1,22 @@
+{
+  "id": "R-009",
+  "description": "General activity log",
+  "status": "APPROVED",
+  "source": "Approved V1 PRODUCT.md acceptance map and D-039 defaults; referenced owner decisions.",
+  "ui": true,
+  "backend": true,
+  "acceptance": [
+    "Administrator lists own practice actor/date/action/entity and filters create/update/delete events; server-attributed immutable application history, no sensitive clinical payloads or secrets.",
+    "No clinical record access granted by audit log; no ARCO+P, retention engine or dedicated read-audit scope."
+  ],
+  "spec_refs": [
+    "docs/project/PRODUCT.md",
+    "docs/project/DOMAIN.md",
+    "docs/project/ARCHITECTURE.md"
+  ],
+  "decision_refs": [
+    "D-009",
+    "D-015",
+    "D-038"
+  ]
+}

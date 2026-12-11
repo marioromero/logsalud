@@ -1,0 +1,25 @@
+{
+  "id": "R-002",
+  "description": "Professionals, services and treatment modalities",
+  "status": "APPROVED",
+  "source": "Approved V1 PRODUCT.md acceptance map and D-039 defaults; referenced owner decisions.",
+  "ui": true,
+  "backend": true,
+  "acceptance": [
+    "Manage professionals, services, clinic/home variants, duration including travel, professional assignment, enabled state, final CLP price and home coverage/sector rows.",
+    "Show flat price when no sector rows, otherwise selected sector including zero surcharge; validate address/coverage and preserve booking snapshots."
+  ],
+  "spec_refs": [
+    "docs/project/PRODUCT.md",
+    "docs/project/DOMAIN.md",
+    "docs/project/ARCHITECTURE.md"
+  ],
+  "decision_refs": [
+    "D-019",
+    "D-020",
+    "D-021",
+    "D-028",
+    "D-033",
+    "D-039"
+  ]
+}

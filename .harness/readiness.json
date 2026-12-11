@@ -14,10 +14,10 @@
       "observed_at": "2026-12-10"
     },
     "architecture": {
-      "status": "PENDING",
-      "actor": null,
-      "evidence": null,
-      "observed_at": null
+      "status": "PASS",
+      "actor": "ARCH",
+      "evidence": "Reviewed actual SETUP-004 lockfiles, five mandatory gates, native stack, role and phase boundaries; docs/project/ARCHITECTURE.md approved for local/CI development. Production host compatibility and isolated MariaDB backend gate remain explicit later prerequisites, not observed.",
+      "observed_at": "2026-12-11"
     },
     "design": {
       "status": "PENDING",
@@ -26,10 +26,10 @@
       "observed_at": null
     },
     "roadmap": {
-      "status": "PENDING",
-      "actor": null,
-      "evidence": null,
-      "observed_at": null
+      "status": "PASS",
+      "actor": "ARCH",
+      "evidence": "Ten requirements traced to approved V1 PRODUCT/DOMAIN/decisions, 24 ordered groups (8 frontend, 8 backend, 8 integration), front-first and phase-specific dependencies.",
+      "observed_at": "2026-12-11"
     },
     "chat_github": {
       "status": "PASS",

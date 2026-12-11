@@ -1,0 +1,24 @@
+{
+  "id": "R-008",
+  "description": "Transactional notification and invitation delivery",
+  "status": "APPROVED",
+  "source": "Approved V1 PRODUCT.md acceptance map and D-039 defaults; referenced owner decisions.",
+  "ui": true,
+  "backend": true,
+  "acceptance": [
+    "Confirmation, 24-hour reminder, cancel/reschedule, enrollment and verification emails, with scoped copy-link/resend controls; synthetic delivery/error/retry states.",
+    "Reschedule/cancel removes stale reminder; logical event deduplication, failure does not undo valid appointment/patient, no clinical content, codes or credentials in logs."
+  ],
+  "spec_refs": [
+    "docs/project/PRODUCT.md",
+    "docs/project/DOMAIN.md",
+    "docs/project/ARCHITECTURE.md"
+  ],
+  "decision_refs": [
+    "D-001",
+    "D-011",
+    "D-037",
+    "D-038",
+    "D-039"
+  ]
+}

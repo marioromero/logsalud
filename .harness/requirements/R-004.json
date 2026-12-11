@@ -1,0 +1,28 @@
+{
+  "id": "R-004",
+  "description": "Verified patient enrollment and consent preferences",
+  "status": "APPROVED",
+  "source": "Approved V1 PRODUCT.md acceptance map and D-039 defaults; referenced owner decisions.",
+  "ui": true,
+  "backend": true,
+  "acceptance": [
+    "Booking identity cannot disclose or overwrite verified record; normalize RUT, verify identity/contact, avoid duplicates per practice; staff invite/resend/copy and verified representative workflow.",
+    "Versioned privacy notice, purpose-specific consent evidence and optional marketing off by default; authorized withdrawal including scoped unsubscribe; no staff-implied consent or marketing campaigns; transactional mail independent.",
+    "Verified contact changes revoke old links/codes; no history access before verification."
+  ],
+  "spec_refs": [
+    "docs/project/PRODUCT.md",
+    "docs/project/DOMAIN.md",
+    "docs/project/ARCHITECTURE.md"
+  ],
+  "decision_refs": [
+    "D-001",
+    "D-004",
+    "D-005",
+    "D-008",
+    "D-009",
+    "D-037",
+    "D-038",
+    "D-039"
+  ]
+}

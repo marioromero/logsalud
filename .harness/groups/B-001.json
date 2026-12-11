@@ -1,0 +1,17 @@
+{
+  "id": "B-001",
+  "title": "Identity and practice foundation",
+  "stage": "BACKEND",
+  "requirements": [
+    "R-001"
+  ],
+  "depends_on": [
+    "F-008"
+  ],
+  "visual_required": false,
+  "correction_budget": {
+    "epoch": 0,
+    "failures": []
+  },
+  "status": "PLANNED"
+}

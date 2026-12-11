@@ -1,0 +1,31 @@
+{
+  "id": "R-003",
+  "description": "Availability, agenda and appointment booking lifecycle",
+  "status": "APPROVED",
+  "source": "Approved V1 PRODUCT.md acceptance map and D-039 defaults; referenced owner decisions.",
+  "ui": true,
+  "backend": true,
+  "acceptance": [
+    "Daily, weekly and monthly agenda, recurring multiple availability blocks, breaks, exceptions and conflict warning with explicit acknowledgement; existing bookings not moved or cancelled automatically.",
+    "Public and staff book valid assigned slots with mandatory identity/contact and modality/address/price as appropriate; no manual approval; atomic conflict rejection; configurable 15-minute starts, 60-day horizon and 3-hour cancellation/reschedule cutoff.",
+    "Authorized cancellation/reschedule/status corrections retain history; failed reschedule preserves original booking; optional IN_PROGRESS, no-show and blocked availability."
+  ],
+  "spec_refs": [
+    "docs/project/PRODUCT.md",
+    "docs/project/DOMAIN.md",
+    "docs/project/ARCHITECTURE.md"
+  ],
+  "decision_refs": [
+    "D-002",
+    "D-003",
+    "D-005",
+    "D-008",
+    "D-010",
+    "D-016",
+    "D-019",
+    "D-020",
+    "D-021",
+    "D-039",
+    "D-046"
+  ]
+}

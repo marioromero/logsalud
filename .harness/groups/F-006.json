@@ -1,0 +1,17 @@
+{
+  "id": "F-006",
+  "title": "Treatment plans and session grouping",
+  "stage": "FRONTEND",
+  "requirements": [
+    "R-006"
+  ],
+  "depends_on": [
+    "F-005"
+  ],
+  "visual_required": true,
+  "correction_budget": {
+    "epoch": 0,
+    "failures": []
+  },
+  "status": "PLANNED"
+}

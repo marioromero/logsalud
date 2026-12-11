@@ -1,0 +1,18 @@
+{
+  "id": "I-004",
+  "title": "Patient enrollment and consent",
+  "stage": "INTEGRATION",
+  "requirements": [
+    "R-004"
+  ],
+  "depends_on": [
+    "I-003",
+    "B-008"
+  ],
+  "visual_required": true,
+  "correction_budget": {
+    "epoch": 0,
+    "failures": []
+  },
+  "status": "PLANNED"
+}

@@ -4,7 +4,7 @@
   "status": "ONBOARDING",
   "active_packet": null,
   "issue": null,
-  "next_actor": "OWNER",
+  "next_actor": "OC",
   "last_consumed": null,
   "checkpoint": null,
   "next_group": null,
@@ -12,15 +12,15 @@
   "progress_by_phase": {
     "FRONTEND": {
       "verified": 0,
-      "total": 0
+      "total": 8
     },
     "BACKEND": {
       "verified": 0,
-      "total": 0
+      "total": 8
     },
     "INTEGRATION": {
       "verified": 0,
-      "total": 0
+      "total": 8
     }
   },
   "retired_groups": 0

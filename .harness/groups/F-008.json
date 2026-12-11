@@ -1,0 +1,18 @@
+{
+  "id": "F-008",
+  "title": "Dashboard and activity history",
+  "stage": "FRONTEND",
+  "requirements": [
+    "R-009",
+    "R-010"
+  ],
+  "depends_on": [
+    "F-007"
+  ],
+  "visual_required": true,
+  "correction_budget": {
+    "epoch": 0,
+    "failures": []
+  },
+  "status": "PLANNED"
+}

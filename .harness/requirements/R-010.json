@@ -1,0 +1,23 @@
+{
+  "id": "R-010",
+  "description": "Role-appropriate staff dashboard",
+  "status": "APPROVED",
+  "source": "Approved V1 PRODUCT.md acceptance map and D-039 defaults; referenced owner decisions.",
+  "ui": true,
+  "backend": true,
+  "acceptance": [
+    "Administrator practice and professional authorized scope show daily/upcoming appointments, patients, plans, cancellations/no-show and navigation, responsive with empty/error/forbidden states.",
+    "No financial indicators or unreleased modules; counts consistent with agenda and authorized records."
+  ],
+  "spec_refs": [
+    "docs/project/PRODUCT.md",
+    "docs/project/DOMAIN.md",
+    "docs/project/ARCHITECTURE.md"
+  ],
+  "decision_refs": [
+    "D-027",
+    "D-028",
+    "D-033",
+    "D-039"
+  ]
+}

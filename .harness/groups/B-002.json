@@ -1,0 +1,18 @@
+{
+  "id": "B-002",
+  "title": "Professional and treatment catalog",
+  "stage": "BACKEND",
+  "requirements": [
+    "R-002"
+  ],
+  "depends_on": [
+    "B-001",
+    "F-008"
+  ],
+  "visual_required": false,
+  "correction_budget": {
+    "epoch": 0,
+    "failures": []
+  },
+  "status": "PLANNED"
+}

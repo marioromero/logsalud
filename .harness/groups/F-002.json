@@ -1,0 +1,17 @@
+{
+  "id": "F-002",
+  "title": "Professional and treatment catalog",
+  "stage": "FRONTEND",
+  "requirements": [
+    "R-002"
+  ],
+  "depends_on": [
+    "F-001"
+  ],
+  "visual_required": true,
+  "correction_budget": {
+    "epoch": 0,
+    "failures": []
+  },
+  "status": "PLANNED"
+}

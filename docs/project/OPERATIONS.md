@@ -1,5 +1,5 @@
 # Operations
-Status: DRAFT
+Status: APPROVED
 
 ## GitHub relay and publication
 Use the existing harness contracts. The repository is public; never commit credentials, real patient data or private deployment configuration.
@@ -44,3 +44,6 @@ Issue #1, OC comment 7607597867: local clean main 8ff06da, origin/remote exact, 
 
 ## SETUP-001 result and focused correction
 Observed Issue #1 result 7608281929, main 171adcb51ac8441964f8d980ae148462b6889f53, CI 48702599333/48702599460 success. Local gates reported five PASS, but npm build omitted actual typecheck, gallery route not restricted, some required interactions/contrast incomplete. SETUP-002 targets those gaps without reinstalling dependencies or repeating initial setup. Fixed version probe recognizes `v2.5.1` as numeric version; regression tests retain nonzero exit failure and major check. Actual doctor and baseline-clean still pending. Cost USD 0.20 owner-reported; attribution not established, use available existing provider/model usage evidence only, no additional paid requests or new telemetry.
+
+## Current baseline
+SETUP-004 and CHECK-001 prove local tools, synthetic gallery and exact CI. Owner D-048 approves master kit. Final onboarding contract validation remains pending. No production host/DB/mail access verified; hosting compatibility is an explicit release blocker, and isolated CI MariaDB coverage must be approved before BACKEND. Model policy D-047, relay by OK; no additional monitoring.
