@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { computed, reactive, ref } from "vue";
+import { computed, onBeforeUnmount, onMounted, reactive, ref } from "vue";
+import { Layers, Search } from "lucide-vue-next";
 import AppShell from "../Layouts/AppShell.vue";
 import BrandMark from "../Components/BrandMark.vue";
 import ThemeToggle from "../Components/ThemeToggle.vue";
@@ -22,8 +23,19 @@ import PlanCard from "../Components/PlanCard.vue";
 import MediaThumb from "../Components/MediaThumb.vue";
 import Timeline from "../Components/Timeline.vue";
 import CopyCode from "../Components/CopyCode.vue";
+import SectionPanel from "../Components/SectionPanel.vue";
+import SessionBoard from "../Components/SessionBoard.vue";
+import CatalogIcon from "../Components/CatalogIcon.vue";
 import { useBrand } from "../Composables/useBrand";
+import {
+  allSections,
+  controlSections,
+  groups,
+  overview,
+  type CatalogSection,
+} from "../Data/catalog";
 import type {
+  AgendaEvent,
   CalendarSlot,
   PlanSummary,
   TableColumn,
@@ -31,30 +43,6 @@ import type {
   TabItem,
   TimelineItem,
 } from "../Types";
-
-const controls = [
-  { id: "brand", label: "Marca" },
-  { id: "layout", label: "Layout" },
-  { id: "button", label: "Botones" },
-  { id: "field", label: "Campos" },
-  { id: "select", label: "Selección" },
-  { id: "choice", label: "Elección" },
-  { id: "date_time", label: "Fecha y hora" },
-  { id: "form_structure", label: "Formularios" },
-  { id: "upload", label: "Carga de archivos" },
-  { id: "color_picker", label: "Color institucional" },
-  { id: "table", label: "Tabla" },
-  { id: "card", label: "Tarjetas" },
-  { id: "status", label: "Estados" },
-  { id: "tabs", label: "Pestañas" },
-  { id: "overlay", label: "Diálogo" },
-  { id: "feedback", label: "Mensajes" },
-  { id: "calendar", label: "Agenda" },
-  { id: "plan_cards", label: "Planes" },
-  { id: "media", label: "Adjuntos" },
-  { id: "timeline", label: "Actividad" },
-  { id: "link_code", label: "Enlace y código" },
-];
 
 const brand = useBrand();
 const brandInput = brand.input;
@@ -70,7 +58,7 @@ function applyBrandColors(): void {
 
 function resetBrandColors(): void {
   brand.reset();
-  brandStatus.value = "Valores y aplicación restaurados a los predeterminados.";
+  brandStatus.value = "Valores y aplicados restaurados a los predeterminados.";
 }
 
 const form = reactive({
@@ -144,6 +132,42 @@ const calendarSelectedLabel = computed(() => {
   return slot ? `${slot.day} ${slot.time}` : "Ninguno";
 });
 
+const agendaEvents: AgendaEvent[] = [
+  {
+    id: "e1",
+    date: "2026-12-11",
+    start: "09:00",
+    duration: 45,
+    patient: "Paciente sintético A",
+    service: "Kinesiología",
+    status: "Confirmada",
+    tone: "confirmed",
+    state: "busy",
+  },
+  {
+    id: "e2",
+    date: "2026-12-11",
+    start: "11:00",
+    duration: 60,
+    patient: "Paciente sintético B",
+    service: "Rehabilitación",
+    status: "Completada",
+    tone: "completed",
+    state: "busy",
+  },
+  {
+    id: "e3",
+    date: "2026-12-11",
+    start: "15:00",
+    duration: 30,
+    patient: "Paciente sintético C",
+    service: "Masoterapia",
+    status: "No disponible",
+    tone: "warning",
+    state: "blocked",
+  },
+];
+
 const plans = ref<PlanSummary[]>([
   { id: "p1", name: "Plan lumbar", sessions: 10, progress: 40 },
   { id: "p2", name: "Rehabilitación hombro", sessions: 8, progress: 75 },
@@ -186,6 +210,84 @@ function retry(): void {
   retryState.value = "loading";
   window.setTimeout(() => (retryState.value = "done"), 500);
 }
+
+// Catálogo / navegación
+const query = ref("");
+const activeSection = ref(overview.id);
+const closedGroups = reactive<Record<string, boolean>>({});
+
+const searchResults = computed(() => {
+  const term = normalize(query.value);
+  if (!term) {
+    return [];
+  }
+  return allSections.filter((section) =>
+    normalize(`${section.name} ${section.description} ${section.terms}`).includes(term),
+  );
+});
+
+function normalize(value: string): string {
+  return value
+    .toLowerCase()
+    .normalize("NFD")
+    .replace(/\p{Diacritic}/gu, "");
+}
+
+function anchorFor(section: CatalogSection): string {
+  return section.control ? `#control-${section.control}` : `#${section.id}`;
+}
+
+function goTo(section: CatalogSection, close?: () => void): void {
+  query.value = "";
+  activeSection.value = section.id;
+  close?.();
+}
+
+function scrollToControl(control: string): void {
+  document.getElementById(`control-${control}`)?.scrollIntoView({ block: "start" });
+}
+
+function toggleGroup(tone: string): void {
+  closedGroups[tone] = !closedGroups[tone];
+}
+
+function isGroupOpen(tone: string): boolean {
+  return !closedGroups[tone];
+}
+
+function groupContainsCurrent(sectionGroup: { tone: string; sections: CatalogSection[] }): boolean {
+  return sectionGroup.sections.some((section) => section.id === activeSection.value);
+}
+
+function onScroll(): void {
+  const sections = Array.from(document.querySelectorAll<HTMLElement>("[data-section]"));
+  let current = overview.id;
+  for (const section of sections) {
+    if (section.getBoundingClientRect().top <= 148) {
+      current = section.dataset.section ?? current;
+    }
+  }
+  activeSection.value = current;
+}
+
+onMounted(() => {
+  window.addEventListener("scroll", onScroll, { passive: true });
+  onScroll();
+});
+onBeforeUnmount(() => window.removeEventListener("scroll", onScroll));
+
+const featured = [
+  { control: "brand", title: "Identidad y color", description: "Paleta, tokens semánticos y marca institucional.", icon: "palette" as const },
+  { control: "layout", title: "Layout y navegación", description: "Estructuras para escritorio, tablet y móvil.", icon: "layout" as const },
+  { control: "button", title: "Botones y acciones", description: "Variantes, jerarquías y estados de interacción.", icon: "pointer" as const },
+  { control: "field", title: "Campos y formularios", description: "Entradas, selectores y validación de datos.", icon: "form" as const },
+  { control: "status", title: "Estados semánticos", description: "Etiquetas con significado fijo, ajenas a la marca.", icon: "status" as const },
+  { control: "calendar", title: "Calendario y agenda", description: "Vista diaria, semanal y mensual de disponibilidad.", icon: "calendar" as const },
+];
+
+const remaining = computed(() =>
+  controlSections.filter((section) => !featured.some((card) => card.control === section.control)),
+);
 </script>
 
 <template>
@@ -201,30 +303,179 @@ function retry(): void {
     <template #actions>
       <ThemeToggle />
     </template>
-    <template #sidebar="{ close }">
-      <nav class="space-y-1 text-sm" aria-label="Secciones del master kit">
-        <a
-          v-for="control in controls"
-          :key="control.id"
-          :href="'#control-' + control.id"
-          class="block rounded-md px-2 py-1 text-muted hover:tint-primary hover:text-ink"
-          @click="close"
-        >
-          {{ control.label }}
-        </a>
-      </nav>
+    <template #sidebar-brand="{ collapsed }">
+      <div class="flex min-w-0 items-center gap-2" :class="collapsed ? 'md:justify-center' : ''">
+        <span class="grid size-8 shrink-0 place-items-center rounded-lg bg-brand text-[var(--ls-primary-ink)]">
+          <Layers class="size-4" aria-hidden="true" />
+        </span>
+        <span v-if="!collapsed" class="min-w-0 leading-tight">
+          <span class="block truncate text-sm font-semibold text-ink">Sistema de diseño</span>
+          <span class="block truncate text-[11px] text-muted">Biblioteca de componentes</span>
+        </span>
+      </div>
+    </template>
+    <template #sidebar="{ close, collapsed }">
+      <div class="flex h-full flex-col">
+        <div class="border-b border-line px-3 py-3">
+          <label class="relative block">
+            <Search class="pointer-events-none absolute left-2.5 top-1/2 size-4 -translate-y-1/2 text-muted" aria-hidden="true" />
+            <input
+              v-model="query"
+              data-testid="catalog-search"
+              type="search"
+              aria-label="Buscar componentes"
+              placeholder="Buscar componentes…"
+              class="w-full rounded-lg border border-line bg-canvas py-1.5 pl-8 pr-2 text-sm text-ink placeholder:text-muted focus-visible:border-[var(--ls-focus)]"
+            />
+          </label>
+          <div v-if="query.trim()" class="mt-2 rounded-lg border border-line bg-surface p-1 shadow-sm" data-testid="catalog-results">
+            <a
+              v-for="result in searchResults"
+              :key="result.id"
+              :href="anchorFor(result)"
+              class="flex min-h-9 items-center gap-2 rounded-md px-2 text-sm text-ink hover:tint-primary"
+              @click="goTo(result, close)"
+            >
+              <CatalogIcon :name="result.icon" class="size-4 text-muted" />
+              <span class="truncate">{{ result.name }}</span>
+            </a>
+            <p v-if="!searchResults.length" class="px-2 py-1 text-sm text-muted" role="status">Sin coincidencias.</p>
+          </div>
+        </div>
+
+        <nav class="min-h-0 flex-1 space-y-1 overflow-y-auto px-3 py-3" aria-label="Catálogo de componentes">
+          <a
+            :href="anchorFor(overview)"
+            class="nav-accent flex min-h-10 items-center gap-2 rounded-lg px-2 text-sm font-medium"
+            :class="activeSection === overview.id ? 'tint-primary text-primary' : 'text-muted hover:tint-primary hover:text-ink'"
+            :aria-current="activeSection === overview.id ? 'page' : undefined"
+            @click="goTo(overview, close)"
+          >
+            <CatalogIcon :name="overview.icon" class="size-4" />
+            <span :class="collapsed ? 'md:sr-only' : ''">Vista general</span>
+          </a>
+
+          <section
+            v-for="group in groups"
+            :key="group.tone"
+            class="nav-accent pt-1"
+            :data-tone="group.tone"
+          >
+            <h2>
+              <button
+                type="button"
+                class="flex min-h-9 w-full items-center gap-2 rounded-lg px-2 text-left text-[11px] font-bold uppercase tracking-[.09em]"
+                :class="groupContainsCurrent(group) && !isGroupOpen(group.tone) ? 'tint-primary text-primary' : 'text-muted hover:tint-primary'"
+                :aria-expanded="isGroupOpen(group.tone)"
+                :aria-controls="'nav-group-' + group.tone"
+                @click="toggleGroup(group.tone)"
+              >
+                <span class="size-2 shrink-0 rounded-full bg-[var(--nav-mark)]" aria-hidden="true" />
+                <span class="flex-1" :class="collapsed ? 'md:sr-only' : ''">{{ group.name }}</span>
+                <span class="text-[10px]" :class="isGroupOpen(group.tone) ? 'rotate-90' : ''" aria-hidden="true">›</span>
+              </button>
+            </h2>
+            <ul v-show="isGroupOpen(group.tone)" :id="'nav-group-' + group.tone" class="ml-2 space-y-0.5 border-l border-[var(--nav-line)] pl-1">
+              <li v-for="section in group.sections" :key="section.id">
+                <a
+                  :href="anchorFor(section)"
+                  class="flex min-h-9 items-center gap-2 rounded-lg px-2 text-sm"
+                  :class="activeSection === section.id ? 'tint-primary font-semibold text-primary' : 'text-muted hover:tint-primary hover:text-ink'"
+                  :aria-current="activeSection === section.id ? 'page' : undefined"
+                  @click="goTo(section, close)"
+                >
+                  <CatalogIcon :name="section.icon" class="size-4 shrink-0" />
+                  <span class="truncate" :class="collapsed ? 'md:sr-only' : ''">{{ section.name }}</span>
+                </a>
+              </li>
+            </ul>
+          </section>
+        </nav>
+      </div>
     </template>
 
     <div class="space-y-6">
-      <header class="space-y-1">
-        <h1 data-testid="gallery-title" class="text-2xl font-semibold text-ink">Master kit LogSalud</h1>
-        <p class="text-sm text-muted">
-          Catálogo de controles reutilizables, estados y temas claro/oscuro con datos sintéticos. Sin flujos de producto, backend real ni datos clínicos.
-        </p>
-      </header>
+      <section id="overview" data-section="overview" class="space-y-6">
+        <div class="relative isolate overflow-hidden rounded-2xl border border-line bg-surface">
+          <div class="absolute inset-0 -z-10 bg-[linear-gradient(120deg,var(--ls-primary-soft),transparent_60%)]" aria-hidden="true" />
+          <svg aria-hidden="true" viewBox="0 0 580 280" preserveAspectRatio="xMaxYMid slice" class="pointer-events-none absolute inset-y-0 right-0 -z-10 h-full w-3/5 text-primary opacity-20 max-sm:hidden">
+            <g fill="none" stroke="currentColor" stroke-width=".8">
+              <path v-for="row in 12" :key="row" :d="`M0 ${180 + row * 8} C 130 ${240 + row * 5}, 220 ${232 - row * 3}, 300 ${150 + row * 6} S 455 ${10 + row * 12}, 590 ${80 + row * 5}`" :opacity="0.2 + row * 0.02" />
+            </g>
+            <g fill="currentColor" opacity=".5">
+              <circle v-for="i in 120" :key="i" :cx="6 + (i % 24) * 24" :cy="18 + Math.floor(i / 24) * 26" :r="i % 11 === 0 ? 1.6 : 0.9" />
+            </g>
+          </svg>
+          <div class="px-6 py-8 sm:px-9 sm:py-9">
+            <span class="inline-flex items-center gap-2 rounded-full border border-line bg-surface/70 px-3 py-1 text-[11px] font-semibold uppercase tracking-[.09em] text-primary">
+              <Layers class="size-3.5" aria-hidden="true" /> Biblioteca de interfaz
+              <span class="rounded-full tint-primary px-1.5 py-0.5 tracking-normal normal-case">v1.0</span>
+            </span>
+            <h1 id="gallery-title" data-testid="gallery-title" class="mt-4 max-w-2xl text-3xl font-bold tracking-tight text-ink sm:text-4xl">Master kit LogSalud</h1>
+            <p class="mt-3 max-w-2xl text-sm leading-6 text-muted">
+              Catálogo de controles reutilizables, estados y temas claro/oscuro con datos sintéticos. Sin flujos de producto, backend real ni datos clínicos.
+            </p>
+            <div class="mt-4 flex flex-wrap gap-2">
+              <button type="button" class="inline-flex min-h-11 items-center gap-2 rounded-lg bg-brand px-4 text-sm font-semibold text-[var(--ls-primary-ink)]" @click="scrollToControl('brand')">
+                Explorar componentes
+              </button>
+              <button type="button" class="inline-flex min-h-11 items-center gap-2 rounded-lg border border-line bg-surface px-4 text-sm font-semibold text-ink" @click="scrollToControl('calendar')">
+                Ver agenda
+              </button>
+            </div>
+            <dl class="mt-6 grid max-w-lg grid-cols-3 gap-3 text-sm">
+              <div><dt class="text-xs text-muted">Controles</dt><dd class="text-xl font-semibold text-ink">21</dd></div>
+              <div><dt class="text-xs text-muted">Temas</dt><dd class="text-xl font-semibold text-ink">2</dd></div>
+              <div><dt class="text-xs text-muted">Grupos</dt><dd class="text-xl font-semibold text-ink">3</dd></div>
+            </dl>
+          </div>
+        </div>
 
-      <section id="control-brand" data-control="brand" class="space-y-3">
-        <h2 class="text-lg font-semibold text-ink">Marca</h2>
+        <div>
+          <div class="mb-4 flex flex-wrap items-end justify-between gap-2">
+            <div>
+              <p class="flex items-center gap-2 text-[11px] font-bold uppercase tracking-[.13em] text-primary"><span class="h-0.5 w-4 rounded bg-primary" aria-hidden="true" /> Catálogo interactivo</p>
+              <h2 class="mt-1 text-2xl font-bold tracking-tight text-ink">Explora la biblioteca</h2>
+              <p class="mt-1 text-sm text-muted">Una referencia práctica para diseñar y construir con LogSalud.</p>
+            </div>
+            <span class="rounded-full border border-line tint-secondary px-3 py-1 text-xs font-medium text-secondary">21 familias de componentes</span>
+          </div>
+          <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
+            <button
+              v-for="card in featured"
+              :key="card.control"
+              type="button"
+              class="group flex flex-col rounded-xl border border-line bg-surface p-4 text-left shadow-sm hover:border-[var(--ls-focus)] hover:shadow-md"
+              @click="scrollToControl(card.control)"
+            >
+              <div class="flex items-center justify-between">
+                <span class="grid size-9 place-items-center rounded-lg tint-primary text-primary">
+                  <CatalogIcon :name="card.icon" class="size-4" />
+                </span>
+                <span class="text-muted group-hover:text-primary" aria-hidden="true">↗</span>
+              </div>
+              <h3 class="mt-3 text-base font-semibold tracking-tight text-ink">{{ card.title }}</h3>
+              <p class="mt-0.5 flex-1 text-sm text-muted">{{ card.description }}</p>
+            </button>
+          </div>
+
+          <div class="mt-4 grid gap-2 sm:grid-cols-2 xl:grid-cols-3">
+            <button
+              v-for="section in remaining"
+              :key="section.id"
+              type="button"
+              class="flex min-h-10 items-center gap-2 rounded-lg px-2 text-left text-sm font-medium text-primary hover:tint-primary"
+              @click="scrollToControl(section.control ?? section.id)"
+            >
+              <CatalogIcon :name="section.icon" class="size-4" />
+              <span class="truncate">{{ section.name }}</span>
+              <span class="ml-auto" aria-hidden="true">→</span>
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <SectionPanel id="brand" control="brand" title="Identidad y color" description="Paleta semántica, marca institucional y proporciones del logo." tone="primary" icon-name="palette">
         <AppCard title="Wordmark LogSalud" caption="Cabin Medium 500, minúsculas, sin icono; soporte neutro cuando el contraste lo requiere.">
           <div class="flex flex-wrap items-center gap-6">
             <span class="rounded-md bg-white px-3 py-2"><BrandMark class="text-3xl" /></span>
@@ -254,10 +505,30 @@ function retry(): void {
             </div>
           </div>
         </AppCard>
-      </section>
+      </SectionPanel>
 
-      <section id="control-layout" data-control="layout" class="space-y-3">
-        <h2 class="text-lg font-semibold text-ink">Layout</h2>
+      <SectionPanel id="typography" title="Tipografía" description="Escala tipográfica, pesos y ritmo de espaciado de Inter." tone="primary" icon-name="type">
+        <div class="grid gap-3 lg:grid-cols-2">
+          <AppCard title="Escala tipográfica" caption="Inter para la interfaz; Cabin Medium 500 solo para el wordmark.">
+            <div class="divide-y divide-line">
+              <div v-for="row in [['Título de página', '32 px · 700', 'text-3xl font-bold tracking-tight'], ['Título de sección', '24 px · 700', 'text-2xl font-bold tracking-tight'], ['Título de tarjeta', '18 px · 600', 'text-lg font-semibold'], ['Texto de lectura', '16 px · 400', 'text-base'], ['Texto de interfaz', '14 px · 400', 'text-sm']]" :key="row[0]" class="grid gap-0.5 py-2">
+                <span :class="row[2]">{{ row[0] }}</span>
+                <span class="text-xs text-muted">{{ row[1] }}</span>
+              </div>
+            </div>
+          </AppCard>
+          <AppCard title="Espaciado y ritmo" caption="Unidad base de 4 px; incrementos de 8, 12, 16, 24 y 32 px.">
+            <div class="grid gap-3">
+              <div v-for="n in [4, 8, 12, 16, 24, 32]" :key="n" class="flex items-center gap-4">
+                <span class="w-12 tabular-nums text-xs text-muted">{{ n }} px</span>
+                <span class="rounded-sm bg-brand" :style="{ width: n * 4 + 'px', height: '12px' }" />
+              </div>
+            </div>
+          </AppCard>
+        </div>
+      </SectionPanel>
+
+      <SectionPanel id="layout" control="layout" title="Layout y navegación" description="Estructuras adaptables, encabezado y navegación móvil." tone="primary" icon-name="layout">
         <AppCard title="Contenedor de aplicación" caption="Navegación plegable en escritorio y menú móvil accesible; contenido público sin sidebar." accent="primary">
           <div class="grid gap-2 sm:grid-cols-[140px_1fr]">
             <div class="rounded-lg border border-line tint-primary p-2 text-xs text-primary">Navegación</div>
@@ -265,10 +536,9 @@ function retry(): void {
           </div>
           <p class="mt-2 text-xs text-muted">Use el botón de menú en móvil o el control de plegado en escritorio.</p>
         </AppCard>
-      </section>
+      </SectionPanel>
 
-      <section id="control-button" data-control="button" class="space-y-3">
-        <h2 class="text-lg font-semibold text-ink">Botones</h2>
+      <SectionPanel id="button" control="button" title="Botones y acciones" description="Jerarquías de acción, estados y carga." tone="secondary" icon-name="pointer">
         <AppCard>
           <div class="flex flex-wrap items-center gap-2">
             <AppButton>Primario</AppButton>
@@ -280,10 +550,9 @@ function retry(): void {
             <AppButton size="sm">Pequeño</AppButton>
           </div>
         </AppCard>
-      </section>
+      </SectionPanel>
 
-      <section id="control-field" data-control="field" class="space-y-3">
-        <h2 class="text-lg font-semibold text-ink">Campos</h2>
+      <SectionPanel id="field" control="field" title="Campos y formularios" description="Entradas, ayuda, error, solo lectura y deshabilitado." tone="secondary" icon-name="form">
         <AppCard>
           <div class="grid gap-4 sm:grid-cols-2">
             <AppField id="field-name" v-model="form.patient" label="Nombre" placeholder="Nombre sintético" required help="Texto de ayuda" />
@@ -296,10 +565,9 @@ function retry(): void {
             <AppField id="field-phone" v-model="form.phone" label="Teléfono" type="tel" placeholder="+56 9 0000 0000" />
           </div>
         </AppCard>
-      </section>
+      </SectionPanel>
 
-      <section id="control-select" data-control="select" class="space-y-3">
-        <h2 class="text-lg font-semibold text-ink">Selección</h2>
+      <SectionPanel id="select" control="select" title="Selección" description="Lista nativa con estados vacío, carga, error y deshabilitado." tone="secondary" icon-name="select">
         <AppCard>
           <div class="grid gap-4 sm:grid-cols-2">
             <AppSelect id="select-service" v-model="form.service" label="Servicio" :options="serviceOptions" required help="Teclado nativo disponible." />
@@ -309,10 +577,9 @@ function retry(): void {
             <AppSelect id="select-disabled" label="Deshabilitado" :options="serviceOptions" disabled />
           </div>
         </AppCard>
-      </section>
+      </SectionPanel>
 
-      <section id="control-choice" data-control="choice" class="space-y-3">
-        <h2 class="text-lg font-semibold text-ink">Elección</h2>
+      <SectionPanel id="choice" control="choice" title="Controles de selección" description="Checkbox, interruptores y botones de opción independientes." tone="secondary" icon-name="toggle">
         <AppCard>
           <div class="space-y-3">
             <AppChoice id="choice-consent" v-model="form.consent" label="Consentimiento informado" help="Voluntario y no premarcado." />
@@ -326,10 +593,9 @@ function retry(): void {
             <AppChoice id="choice-error" :model-value="false" label="Debe aceptar para continuar" error="Campo obligatorio (demostración)" />
           </div>
         </AppCard>
-      </section>
+      </SectionPanel>
 
-      <section id="control-date_time" data-control="date_time" class="space-y-3">
-        <h2 class="text-lg font-semibold text-ink">Fecha y hora</h2>
+      <SectionPanel id="date_time" control="date_time" title="Fecha y hora" description="Fecha, hora, rango y estados de error." tone="secondary" icon-name="date">
         <AppCard>
           <div class="grid gap-4 sm:grid-cols-3">
             <AppDate id="date-main" v-model="form.date" label="Fecha" />
@@ -340,10 +606,9 @@ function retry(): void {
             <AppDate id="date-error" :model-value="''" label="Fecha no disponible" error="Seleccione otro día" />
           </div>
         </AppCard>
-      </section>
+      </SectionPanel>
 
-      <section id="control-form_structure" data-control="form_structure" class="space-y-3">
-        <h2 class="text-lg font-semibold text-ink">Formularios</h2>
+      <SectionPanel id="form_structure" control="form_structure" title="Estructura de formularios" description="Agrupación por pasos y resumen de validación." tone="secondary" icon-name="steps">
         <FormSection legend="Datos del paciente" step="Paso 1 de 2" description="Agrupación y resumen de validación.">
           <div class="grid gap-4 sm:grid-cols-2">
             <AppField id="form-name" v-model="form.patient" label="Nombre" />
@@ -357,17 +622,15 @@ function retry(): void {
         <FormSection legend="Resumen de validación" description="Ejemplo de errores agrupados." error="Revise los campos marcados antes de continuar.">
           <AppField id="form-rut" :model-value="''" label="RUT" error="Formato inválido" />
         </FormSection>
-      </section>
+      </SectionPanel>
 
-      <section id="control-upload" data-control="upload" class="space-y-3">
-        <h2 class="text-lg font-semibold text-ink">Carga de archivos</h2>
+      <SectionPanel id="upload" control="upload" title="Carga de archivos" description="Validación local de imagen, vista previa y descarte." tone="secondary" icon-name="upload">
         <AppCard>
           <FileField id="upload-logo" label="Logo de la consulta" help="PNG, JPEG o WebP hasta 2 MB. Vista previa local; no se sube ningún archivo." />
         </AppCard>
-      </section>
+      </SectionPanel>
 
-      <section id="control-color_picker" data-control="color_picker" class="space-y-3">
-        <h2 class="text-lg font-semibold text-ink">Color institucional</h2>
+      <SectionPanel id="color_picker" control="color_picker" title="Color institucional" description="HEX validado y contraste derivado en ambos temas." tone="secondary" icon-name="color">
         <AppCard title="Acentos dinámicos" caption="HEX validado; se derivan texto, borde, foco y foreground accesibles para cada tema.">
           <div class="grid gap-4 sm:grid-cols-2">
             <ColorField id="color-primary" v-model="brandInput.primary" label="Color primario" :error="brandErrors.primary" help="Predeterminado #396c91." />
@@ -390,23 +653,9 @@ function retry(): void {
                 {{ preview.theme === "light" ? "Tema claro" : "Tema oscuro" }}
               </p>
               <div class="flex flex-wrap items-center gap-2">
-                <span
-                  class="rounded px-2 py-1 text-sm"
-                  :style="{ backgroundColor: preview.tokens.brandPrimary, color: preview.tokens.primaryInk }"
-                >
-                  Acción
-                </span>
-                <span
-                  class="rounded border px-2 py-1 text-xs"
-                  :style="{ borderColor: preview.tokens.primaryLine, color: preview.tokens.primary }"
-                >
-                  Texto de acento
-                </span>
-                <span
-                  class="size-5 rounded-full border"
-                  :style="{ backgroundColor: preview.tokens.brandSecondary, borderColor: preview.tokens.secondaryLine }"
-                  aria-hidden="true"
-                />
+                <span class="rounded px-2 py-1 text-sm" :style="{ backgroundColor: preview.tokens.brandPrimary, color: preview.tokens.primaryInk }">Acción</span>
+                <span class="rounded border px-2 py-1 text-xs" :style="{ borderColor: preview.tokens.primaryLine, color: preview.tokens.primary }">Texto de acento</span>
+                <span class="size-5 rounded-full border" :style="{ backgroundColor: preview.tokens.brandSecondary, borderColor: preview.tokens.secondaryLine }" aria-hidden="true" />
               </div>
               <p class="text-xs" :style="{ color: preview.tokens.muted }">
                 Texto primario {{ preview.primaryContrast.toFixed(2) }}:1 · borde {{ preview.borderContrast.toFixed(2) }}:1
@@ -414,26 +663,34 @@ function retry(): void {
             </div>
           </div>
         </AppCard>
-      </section>
+      </SectionPanel>
 
-      <section id="control-table" data-control="table" class="space-y-3">
-        <h2 class="text-lg font-semibold text-ink">Tabla</h2>
-        <DataTable
-          :columns="columns"
-          :rows="rows"
-          searchable
-          filter-key="status"
-          :page-size="2"
-        />
+      <SectionPanel id="dashboard" title="Tablero de indicadores" description="Composición representativa con métricas y progreso sintético." tone="blend" icon-name="dashboard">
+        <div class="grid gap-3 sm:grid-cols-3">
+          <AppCard title="Sesiones" metric="24" accent="primary" caption="Este mes" />
+          <AppCard title="Pendientes" metric="3" accent="secondary" caption="Requieren confirmación" />
+          <AppCard title="Completadas" metric="21" highlight caption="Tasa de 87%" />
+        </div>
+        <AppCard title="Ocupación de la semana" caption="Barras ilustrativas; no representan datos reales.">
+          <div class="flex h-28 items-end gap-2">
+            <div v-for="(value, index) in [42, 68, 55, 80, 72, 30]" :key="index" class="flex flex-1 flex-col items-center gap-1">
+              <span class="w-full rounded-t bg-brand" :style="{ height: value + '%' }" />
+              <span class="text-[11px] text-muted">{{ days[index] }}</span>
+            </div>
+          </div>
+        </AppCard>
+      </SectionPanel>
+
+      <SectionPanel id="table" control="table" title="Datos e indicadores" description="Tabla con búsqueda, filtro, orden, paginación y estados." tone="blend" icon-name="table">
+        <DataTable :columns="columns" :rows="rows" searchable filter-key="status" :page-size="2" />
         <div class="grid gap-3 sm:grid-cols-3">
           <DataTable :columns="columns" :rows="[]" empty-label="Sin registros" />
           <DataTable :columns="columns" :rows="[]" loading />
           <DataTable :columns="columns" :rows="[]" error="No fue posible cargar la tabla" />
         </div>
-      </section>
+      </SectionPanel>
 
-      <section id="control-card" data-control="card" class="space-y-3">
-        <h2 class="text-lg font-semibold text-ink">Tarjetas</h2>
+      <SectionPanel id="card" control="card" title="Tarjetas" description="Métricas, acentos, selección y estados vacíos." tone="blend" icon-name="card">
         <div class="grid gap-3 sm:grid-cols-3">
           <AppCard title="Sesiones" metric="24" accent="primary" caption="Este mes" />
           <AppCard title="Pendientes" metric="3" accent="secondary" />
@@ -442,25 +699,24 @@ function retry(): void {
           <AppCard title="Sin datos" metric="0" caption="Estado cero" />
           <AppCard title="En pausa" metric="—" caption="Pendiente de programación" />
         </div>
-      </section>
+      </SectionPanel>
 
-      <section id="control-status" data-control="status" class="space-y-3">
-        <h2 class="text-lg font-semibold text-ink">Estados</h2>
+      <SectionPanel id="status" control="status" title="Estados semánticos" description="Etiquetas con significado fijo, independientes de los colores de la marca." tone="blend" icon-name="status">
         <AppCard>
           <div class="flex flex-wrap gap-2">
-            <StatusBadge label="Confirmada" tone="success" />
+            <StatusBadge label="Confirmada" tone="confirmed" />
+            <StatusBadge label="Completada" tone="completed" />
+            <StatusBadge label="Activo" tone="active" />
             <StatusBadge label="En atención" tone="info" />
-            <StatusBadge label="Completada" tone="success" />
             <StatusBadge label="Cancelada" tone="danger" />
             <StatusBadge label="No asistió" tone="warning" />
-            <StatusBadge label="Activo" tone="success" />
             <StatusBadge label="Pausa" tone="neutral" />
           </div>
+          <p class="mt-3 text-xs text-muted">Confirmada (azul), Completada (verde) y Activo (teal) conservan su tono aunque cambie la marca de la consulta.</p>
         </AppCard>
-      </section>
+      </SectionPanel>
 
-      <section id="control-tabs" data-control="tabs" class="space-y-3">
-        <h2 class="text-lg font-semibold text-ink">Pestañas</h2>
+      <SectionPanel id="tabs" control="tabs" title="Pestañas" description="Navegación por teclado con relaciones ARIA." tone="blend" icon-name="tabs">
         <AppCard>
           <AppTabs v-model="activeTab" :tabs="tabs" label="Secciones de la ficha">
             <template #default="{ active }">
@@ -470,10 +726,9 @@ function retry(): void {
             </template>
           </AppTabs>
         </AppCard>
-      </section>
+      </SectionPanel>
 
-      <section id="control-overlay" data-control="overlay" class="space-y-3">
-        <h2 class="text-lg font-semibold text-ink">Diálogo</h2>
+      <SectionPanel id="overlay" control="overlay" title="Navegación y diálogos" description="Diálogo modal con foco atrapado y retorno." tone="blend" icon-name="overlay">
         <AppCard>
           <div class="flex flex-wrap gap-2">
             <AppButton data-testid="modal-trigger" @click="openModal('default')">Abrir diálogo</AppButton>
@@ -487,10 +742,9 @@ function retry(): void {
             <AppButton :variant="modalTone === 'danger' ? 'danger' : 'primary'" @click="modalOpen = false">Confirmar</AppButton>
           </template>
         </AppModal>
-      </section>
+      </SectionPanel>
 
-      <section id="control-feedback" data-control="feedback" class="space-y-3">
-        <h2 class="text-lg font-semibold text-ink">Mensajes</h2>
+      <SectionPanel id="feedback" control="feedback" title="Estados y feedback" description="Alertas, esqueleto, aviso y reintento." tone="blend" icon-name="feedback">
         <div class="grid gap-2 sm:grid-cols-2">
           <AppAlert title="Información" tone="info">Mensaje informativo sintético.</AppAlert>
           <AppAlert title="Éxito" tone="success">Operación completada.</AppAlert>
@@ -513,21 +767,60 @@ function retry(): void {
             </AppAlert>
           </div>
         </AppCard>
-      </section>
+      </SectionPanel>
 
-      <section id="control-calendar" data-control="calendar" class="space-y-3">
-        <h2 class="text-lg font-semibold text-ink">Agenda</h2>
-        <AppCard title="Semana sintética" caption="Agrupada por día; sólo los horarios libres son seleccionables.">
-          <WeekCalendar v-model="calendarSelected" :days="days" :slots="slots" />
+      <SectionPanel id="portal" title="Portal del paciente" description="Composición de resumen de planes y sesiones, sin datos clínicos." tone="blend" icon-name="portal">
+        <div class="rounded-xl border border-line bg-surface p-4 sm:p-5">
+          <div class="flex flex-wrap items-start justify-between gap-3">
+            <div>
+              <span class="inline-flex items-center gap-1 rounded-full border border-line tint-primary px-2 py-0.5 text-xs font-medium text-primary">Consulta Norte · Vista de ejemplo</span>
+              <h3 class="mt-2 text-xl font-bold tracking-tight text-ink">Resumen de atención</h3>
+              <p class="mt-1 text-sm text-muted">Modelo visual para el portal; sin datos de pacientes ni acciones clínicas.</p>
+            </div>
+            <StatusBadge label="Activo" tone="active" />
+          </div>
+          <div class="mt-4 grid gap-3 lg:grid-cols-2">
+            <AppCard title="Plan de atención" accent="primary" caption="Estado semántico y progreso derivado.">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <p class="text-sm font-semibold text-ink">Plan de movilidad · Ejemplo</p>
+                <StatusBadge label="Activo" tone="active" />
+              </div>
+              <div class="mt-3 h-2 overflow-hidden rounded-full bg-canvas" role="progressbar" aria-valuenow="50" aria-valuemin="0" aria-valuemax="100" aria-label="Progreso del plan de ejemplo">
+                <div class="h-full bg-brand" style="width: 50%" />
+              </div>
+              <p class="mt-1 text-xs text-muted">3 de 6 sesiones completadas</p>
+            </AppCard>
+            <AppCard title="Estados de sesión" accent="secondary" caption="El color de la consulta enmarca el resumen sin cambiar el significado.">
+              <ul class="grid gap-2">
+                <li class="flex items-center justify-between gap-2 rounded-lg border border-line px-2 py-2">
+                  <span class="text-sm text-ink">Próxima sesión de ejemplo</span>
+                  <StatusBadge label="Confirmada" tone="confirmed" />
+                </li>
+                <li class="flex items-center justify-between gap-2 rounded-lg border border-line px-2 py-2">
+                  <span class="text-sm text-ink">Sesión de seguimiento</span>
+                  <StatusBadge label="Completada" tone="completed" />
+                </li>
+                <li class="flex items-center justify-between gap-2 rounded-lg border border-line px-2 py-2">
+                  <span class="text-sm text-ink">Sesión anterior</span>
+                  <StatusBadge label="Cancelada" tone="danger" />
+                </li>
+              </ul>
+            </AppCard>
+          </div>
+        </div>
+      </SectionPanel>
+
+      <SectionPanel id="calendar" control="calendar" title="Calendario y agenda" description="Vista diaria por horas, semanal y mensual expandible; disponibilidad y detalle de solo lectura." tone="blend" icon-name="calendar">
+        <AppCard title="Agenda reutilizable" caption="Vistas día, semana y mes; navegación de fechas y detalle expandible. Todo sintético.">
+          <WeekCalendar v-model="calendarSelected" :days="days" :slots="slots" :events="agendaEvents" />
           <p class="mt-3 text-sm text-ink" data-testid="calendar-selected">
             Seleccionado: <strong>{{ calendarSelectedLabel }}</strong>
           </p>
         </AppCard>
-      </section>
+      </SectionPanel>
 
-      <section id="control-plan_cards" data-control="plan_cards" class="space-y-3">
-        <h2 class="text-lg font-semibold text-ink">Planes</h2>
-        <AppCard title="Movimiento local" caption="Reordenamiento por botones o Alt+↑/↓; sin arrastre obligatorio.">
+      <SectionPanel id="plan_cards" control="plan_cards" title="Planes y sesiones" description="Tarjetas de plan con movimiento local y tablero de sesiones arrastrable entre grupos." tone="blend" icon-name="plans">
+        <AppCard title="Movimiento local de planes" caption="Reordenamiento por botones o Alt+↑/↓; sin arrastre obligatorio.">
           <div class="grid gap-3 sm:grid-cols-2" data-testid="plan-list">
             <PlanCard
               v-for="(plan, index) in plans"
@@ -541,10 +834,12 @@ function retry(): void {
           </div>
           <p class="mt-2 text-xs text-muted" data-testid="plan-order">{{ planOrder }}</p>
         </AppCard>
-      </section>
+        <AppCard title="Sesiones arrastrables" caption="Arrastra desde el asa dentro o entre grupos y sin asignar. Alternativa por menú y teclado.">
+          <SessionBoard />
+        </AppCard>
+      </SectionPanel>
 
-      <section id="control-media" data-control="media" class="space-y-3">
-        <h2 class="text-lg font-semibold text-ink">Adjuntos</h2>
+      <SectionPanel id="media" control="media" title="Archivos y adjuntos" description="Miniaturas, documentos y estados de carga." tone="blend" icon-name="media">
         <AppCard>
           <div class="grid grid-cols-2 gap-3 sm:grid-cols-4">
             <MediaThumb name="estudio.png" kind="image" />
@@ -553,17 +848,15 @@ function retry(): void {
             <MediaThumb name="error.pdf" kind="document" state="error" />
           </div>
         </AppCard>
-      </section>
+      </SectionPanel>
 
-      <section id="control-timeline" data-control="timeline" class="space-y-3">
-        <h2 class="text-lg font-semibold text-ink">Actividad</h2>
+      <SectionPanel id="timeline" control="timeline" title="Actividad" description="Línea de tiempo de registros sintéticos." tone="blend" icon-name="timeline">
         <AppCard>
           <Timeline :items="activity" />
         </AppCard>
-      </section>
+      </SectionPanel>
 
-      <section id="control-link_code" data-control="link_code" class="space-y-3">
-        <h2 class="text-lg font-semibold text-ink">Enlace y código</h2>
+      <SectionPanel id="link_code" control="link_code" title="Enlace y código" description="Copiar enlace y estados de verificación." tone="blend" icon-name="link">
         <AppCard>
           <div class="space-y-4">
             <CopyCode label="Enlace de invitación" value="https://example.test/invitacion/demo" />
@@ -579,7 +872,7 @@ function retry(): void {
             </div>
           </div>
         </AppCard>
-      </section>
+      </SectionPanel>
     </div>
 
     <template #footer>

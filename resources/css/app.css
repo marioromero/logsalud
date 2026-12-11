@@ -14,9 +14,10 @@
   --color-brand-secondary: var(--ls-brand-secondary);
   --color-log: #bf6248;
   --color-salud: #396c91;
-  --color-success: #15803d;
-  --color-warning: #92400e;
-  --color-danger: #b91c1c;
+  --color-info: var(--ls-status-confirmed);
+  --color-success: var(--ls-status-completed);
+  --color-warning: var(--ls-status-warning);
+  --color-danger: var(--ls-status-danger);
 }
 
 :root {
@@ -36,6 +37,28 @@
   --ls-primary-ink: #ffffff;
   --ls-secondary-ink: #ffffff;
   --ls-focus: #396c91;
+  --ls-brand-blend: color-mix(in oklab, var(--ls-brand-primary), var(--ls-brand-secondary));
+  --ls-blend-soft: color-mix(in srgb, var(--ls-brand-blend) 14%, var(--ls-surface));
+  --ls-blend-line: color-mix(in srgb, var(--ls-brand-blend) 45%, var(--ls-border));
+  --ls-blend-ink: color-mix(in srgb, var(--ls-brand-blend) 32%, var(--ls-ink));
+  --ls-status-confirmed: #1d4ed8;
+  --ls-status-confirmed-soft: #e8efff;
+  --ls-status-confirmed-line: #b8cdf8;
+  --ls-status-completed: #15803d;
+  --ls-status-completed-soft: #e9f7ef;
+  --ls-status-completed-line: #b7e2c6;
+  --ls-status-active: #0f766e;
+  --ls-status-active-soft: #e6f7f4;
+  --ls-status-active-line: #a9ded7;
+  --ls-status-warning: #92400e;
+  --ls-status-warning-soft: #fff3df;
+  --ls-status-warning-line: #f3d3a3;
+  --ls-status-danger: #b91c1c;
+  --ls-status-danger-soft: #fdedee;
+  --ls-status-danger-line: #f3b9bd;
+  --ls-status-neutral: #475569;
+  --ls-status-neutral-soft: #eef2f6;
+  --ls-status-neutral-line: #d3dbe3;
   color-scheme: light;
 }
 
@@ -50,6 +73,27 @@
   --ls-primary-line: #6ea3c8;
   --ls-secondary-line: #d08a73;
   --ls-focus: #7fb0d2;
+  --ls-blend-soft: color-mix(in srgb, var(--ls-brand-blend) 22%, var(--ls-surface));
+  --ls-blend-line: color-mix(in srgb, var(--ls-brand-blend) 55%, var(--ls-border));
+  --ls-blend-ink: color-mix(in srgb, var(--ls-brand-blend) 55%, var(--ls-ink));
+  --ls-status-confirmed: #93c5fd;
+  --ls-status-confirmed-soft: #1b3358;
+  --ls-status-confirmed-line: #315a8f;
+  --ls-status-completed: #86e3a5;
+  --ls-status-completed-soft: #173828;
+  --ls-status-completed-line: #2f6b47;
+  --ls-status-active: #5eead4;
+  --ls-status-active-soft: #113c38;
+  --ls-status-active-line: #267c72;
+  --ls-status-warning: #f6c580;
+  --ls-status-warning-soft: #412f19;
+  --ls-status-warning-line: #6f5127;
+  --ls-status-danger: #ff9f9f;
+  --ls-status-danger-soft: #49252c;
+  --ls-status-danger-line: #8a3f47;
+  --ls-status-neutral: #c4cfda;
+  --ls-status-neutral-soft: #26343f;
+  --ls-status-neutral-line: #40566a;
   color-scheme: dark;
 }
 
@@ -84,6 +128,31 @@ body {
 
 .tint-secondary {
   background: var(--ls-secondary-soft);
+}
+
+.tint-blend {
+  background: var(--ls-blend-soft);
+}
+
+.nav-accent {
+  --nav-ink: var(--ls-primary);
+  --nav-fill: var(--ls-primary-soft);
+  --nav-line: var(--ls-primary-line);
+  --nav-mark: var(--ls-brand-primary);
+}
+
+.nav-accent[data-tone="secondary"] {
+  --nav-ink: var(--ls-secondary);
+  --nav-fill: var(--ls-secondary-soft);
+  --nav-line: var(--ls-secondary-line);
+  --nav-mark: var(--ls-brand-secondary);
+}
+
+.nav-accent[data-tone="blend"] {
+  --nav-ink: var(--ls-blend-ink);
+  --nav-fill: var(--ls-blend-soft);
+  --nav-line: var(--ls-blend-line);
+  --nav-mark: var(--ls-brand-blend);
 }
 
 @media (prefers-reduced-motion: reduce) {

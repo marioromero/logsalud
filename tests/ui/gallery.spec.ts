@@ -221,6 +221,123 @@ test("groups the agenda, moves plans locally, and keeps choice states independen
   await expect(page.getByRole("radio", { name: "Teléfono" })).toBeChecked();
 });
 
+test("keeps semantic status tones distinct and independent from the brand", async ({ page }) => {
+  await page.goto("/gallery");
+
+  const status = page.locator('[data-control="status"]');
+  await expect(status).toBeVisible();
+
+  const badges = await status.locator("[data-tone]").evaluateAll((elements) =>
+    elements.map((element) => ({
+      tone: element.getAttribute("data-tone"),
+      label: (element.textContent ?? "").trim(),
+      color: getComputedStyle(element).color,
+    })),
+  );
+
+  const find = (label: string) => badges.find((badge) => badge.label === label);
+  expect(find("Confirmada")?.tone).toBe("confirmed");
+  expect(find("Completada")?.tone).toBe("completed");
+  expect(find("Activo")?.tone).toBe("active");
+
+  const colors = ["Confirmada", "Completada", "Activo"].map((label) => find(label)?.color);
+  expect(new Set(colors).size).toBe(3);
+
+  // Cambiar la marca no altera el significado de los estados.
+  await page.getByTestId("color-primary-hex").fill("#7b1fa2");
+  await page.getByRole("button", { name: "Aplicar colores" }).click();
+  const afterBrand = await status.locator("[data-tone]").evaluateAll((elements) =>
+    elements.map((element) => ({ tone: element.getAttribute("data-tone"), label: (element.textContent ?? "").trim(), color: getComputedStyle(element).color })),
+  );
+  const afterConfirmed = afterBrand.find((badge) => badge.label === "Confirmada")?.color;
+  expect(afterConfirmed).toBe(find("Confirmada")?.color);
+});
+
+test("searches and navigates the grouped catalog", async ({ page }) => {
+  await page.goto("/gallery");
+
+  const search = page.getByTestId("catalog-search");
+  await search.fill("agenda");
+  const results = page.getByTestId("catalog-results");
+  await expect(results).toBeVisible();
+  await results.getByRole("link", { name: /Calendario y agenda/ }).click();
+  await expect(page).toHaveURL(/#control-calendar$/);
+  await expect(page.locator('[data-control="calendar"]')).toBeInViewport();
+
+  const group = page.getByRole("button", { name: /Componentes/ });
+  await expect(group).toHaveAttribute("aria-expanded", "true");
+  await group.click();
+  await expect(group).toHaveAttribute("aria-expanded", "false");
+  await group.click();
+  await expect(group).toHaveAttribute("aria-expanded", "true");
+});
+
+test("switches agenda views, expands read-only detail and navigates dates", async ({ page }) => {
+  await page.goto("/gallery");
+
+  const agenda = page.locator('[data-control="calendar"]');
+  await expect(agenda.getByTestId("agenda-view-week")).toHaveAttribute("aria-pressed", "true");
+
+  await agenda.getByTestId("agenda-view-day").click();
+  await expect(agenda.getByTestId("agenda-view-day")).toHaveAttribute("aria-pressed", "true");
+  await expect(agenda.getByTestId("agenda-event-e1")).toBeVisible();
+  await agenda.getByTestId("agenda-event-detail-e1").click();
+  await expect(agenda.getByTestId("agenda-event-panel-e1")).toContainText("Solo lectura");
+  await expect(agenda.getByTestId("agenda-event-panel-e1")).toContainText("min");
+
+  await agenda.getByTestId("agenda-view-month").click();
+  await expect(agenda.getByTestId("agenda-month-day-2026-12-11")).toBeVisible();
+  await agenda.getByTestId("agenda-month-day-2026-12-11").click();
+  await expect(agenda.getByTestId("agenda-view-day")).toHaveAttribute("aria-pressed", "true");
+
+  await agenda.getByTestId("agenda-today").click();
+  const today = new Date();
+  const key = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, "0")}-${String(today.getDate()).padStart(2, "0")}`;
+  await expect(agenda.getByTestId("agenda-date")).toHaveValue(key);
+
+  await agenda.getByTestId("agenda-view-week").click();
+  await expect(agenda.getByTestId("slot-s1")).toHaveCount(1);
+  await agenda.getByTestId("agenda-availability").uncheck();
+  await expect(agenda.getByTestId("slot-s1")).toHaveCount(0);
+  await expect(agenda.getByTestId("slot-s2")).toHaveCount(1);
+  await agenda.getByTestId("agenda-availability").check();
+  await expect(agenda.getByTestId("slot-s1")).toHaveCount(1);
+});
+
+test("drags a session between plans and moves another with the keyboard menu", async ({ page }) => {
+  await page.goto("/gallery");
+
+  const board = page.getByTestId("session-board");
+  await board.scrollIntoViewIfNeeded();
+  await expect(board.getByTestId("session-group-g1").getByTestId("session-s1")).toHaveCount(1);
+  await expect(board.getByTestId("session-group-unassigned").getByTestId("session-s4")).toHaveCount(1);
+
+  const handle = page.getByRole("button", { name: "Arrastrar Evaluación inicial" });
+  const target = page.getByTestId("session-group-g2");
+  await target.scrollIntoViewIfNeeded();
+  await handle.scrollIntoViewIfNeeded();
+  const from = await handle.boundingBox();
+  const to = await target.boundingBox();
+  expect(from).not.toBeNull();
+  expect(to).not.toBeNull();
+  if (from && to) {
+    await page.mouse.move(from.x + from.width / 2, from.y + from.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(to.x + to.width / 2, to.y + 90, { steps: 12 });
+    await page.mouse.up();
+  }
+
+  await expect(target.getByTestId("session-s1")).toHaveCount(1);
+  await expect(page.getByTestId("session-s1")).toHaveCount(1);
+  await expect(page.getByTestId("session-group-g1").getByTestId("session-s1")).toHaveCount(0);
+
+  const menu = page.getByLabel("Mover Revisión de ejercicios a otro grupo");
+  await menu.selectOption("g3");
+  await expect(page.getByTestId("session-group-g3").getByTestId("session-s4")).toHaveCount(1);
+  await expect(page.getByTestId("session-s4")).toHaveCount(1);
+  await expect(page.getByTestId("session-status")).toContainText("Plan cervical");
+});
+
 test("filters, sorts, paginates, and shows table states", async ({ page }) => {
   await page.goto("/gallery");
 
