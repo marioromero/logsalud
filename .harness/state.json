@@ -4,7 +4,7 @@
   "status": "ONBOARDING",
   "active_packet": null,
   "issue": null,
-  "next_actor": "OC",
+  "next_actor": "OWNER",
   "last_consumed": null,
   "checkpoint": null,
   "next_group": null,

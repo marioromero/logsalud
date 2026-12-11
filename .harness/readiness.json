@@ -40,14 +40,14 @@
     "opencode_github": {
       "status": "PASS",
       "actor": "ARCH",
-      "evidence": "Observed real OC issue result 7608281929, setup publication main 171adcb51ac8441964f8d980ae148462b6889f53, exact remote head and successful CI runs 48702599333/48702599460. Relay and scoped write proven. Master-kit approval and corrected baseline still pending.",
+      "evidence": "Observed real OC issue result 7608281929, setup publication main 171adcb51ac8441964f8d980ae148462b6889f53, exact remote head and successful CI runs 48702599333/48702599460. Relay and scoped write proven. Master-kit approval and corrected baseline still pending. Directed CHECK-001 relay matched task comment 7625450470 and result 7625660335, confirming live synchronization and result readback.",
       "observed_at": "2026-12-11"
     },
     "local_toolchain": {
-      "status": "PENDING",
-      "actor": null,
-      "evidence": null,
-      "observed_at": null
+      "status": "PASS",
+      "actor": "ARCH",
+      "evidence": "CHECK-001 result 7625660335, exact local/remote d618d2243331e2424fad6077fc66f7b8579bf724: all doctor probes PASS including OpenCode 2.5.1, clean baseline; previous diagnostics and setup actual locked installation and browser execution observed. Local synthetic gallery and assets HTTP 200. Production host verification separate.",
+      "observed_at": "2026-12-11"
     },
     "local_baseline": {
       "status": "PASS",
