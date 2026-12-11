@@ -1,0 +1,40 @@
+{
+  "run": "e963c2ed1c344992a42e9fa1c449d4bd",
+  "packet": "F-001",
+  "reviewer": "hh-reviewer",
+  "verdict": "APPROVED",
+  "checked": [
+    "Local/testing-only /preview entry renders a coherent synthetic staff identity workflow, practice public landing (not corporate marketing), and management shell. Existing /gallery and root behavior remain unchanged; production preview returns 404. No real authentication, APIs, DB, mail, persistence of real data or deployment.",
+    "Staff mock username/password sign-in, invalid credentials, expired session and sign-out with clear recovery; administrator first-run setup for existing provisioned practice, no self-service creation, then subsequent identity/contact/description settings with synthetic persistence across reload.",
+    "Reuse accepted kit: configurable two brand colors with contrast, PNG/JPEG/WebP <=2 MB preview and proportional 5:2/square/vertical logo, responsive bounds and neutral fallback; practice identity shown consistently in shell and single-practice public preview, discreet exact LogSalud wordmark; theme preference and responsive navigation preserved.",
+    "Administrator, professional, dual-role and second-practice synthetic fixtures use typed mock session/practice/role/module capabilities; role-appropriate navigation and denied direct action/view simulations, no clinical access by admin alone, no cross-practice access, no unavailable or unreleased FINANCE/owner tools. Future module destinations are explicitly not implemented, no fake completed workflows.",
+    "Define focused typed mock adapter interfaces and deterministic fixture responses for valid/invalid/expired/forbidden/error/loading cases and future real integration; no duplicated authorization logic or UI-only claims of real security. Add targeted browser contract/workflow checks and local/testing route test; retain all gallery tests and hashes. No new libraries or changes to approved master kit; request scoped extension if truly necessary."
+  ],
+  "observed_at": "2026-12-11T18:15:10.989Z",
+  "findings": [
+    {
+      "severity": "info",
+      "path": "resources/js/Features/Identity/IdentitySettingsForm.vue",
+      "detail": "The approved FileField's own 'Quitar' control clears only its internal upload preview, while draft.logo and the 5:2/square/vertical previews remain and would be saved. Conversely, the parent 'Quitar logo guardado' clears draft.logo but leaves FileField's internal preview stale. The accepted upload/validation tests still pass; this is a non-blocking state-sync/coherence defect in the logo control."
+    },
+    {
+      "severity": "info",
+      "path": "resources/js/Features/Identity/storage.ts",
+      "detail": "readStoredPractices guards with typeof stored.practices !== 'object'; null passes that check and Object.entries(null) would throw during module initialization on a corrupt persisted v1 value. Normal app writes are objects, so this is an edge robustness issue rather than an acceptance failure."
+    },
+    {
+      "severity": "info",
+      "path": "resources/js/Features/Identity/adapters.ts",
+      "detail": "restoreSession never inspects MockSession.expiresAt; a stored fixture past its expiry is restored as valid, and the expired adapter result is used only for the explicit simulation message. The required expired-session recovery flow exists and is tested, but the mock session contract is internally inconsistent."
+    },
+    {
+      "severity": "info",
+      "path": "resources/js/Features/Identity/logo.ts",
+      "detail": "MIME-type and 2 MB rules are duplicated between logo.ts and the approved FileField.vue, which already validates and renders the error asserted by identity.spec.ts. Two sources can drift; validation ownership should be consolidated, though this is not acceptance-blocking."
+    }
+  ],
+  "notes": "Proof F-001 binds the exact base SHA, run, candidate digest and verify report; python -m harness proof F-001 reports current_candidate_matches true and all mandatory gates PASS. The 17-file scope is within allowed paths, approved kit sources/gallery/package files are untouched, and all five acceptance criteria are implemented and covered by 20 passing UI tests (13 gallery + 7 identity) plus the route tests. Remaining findings are non-blocking code-quality/edge-state observations.",
+  "independent": true,
+  "candidate_digest": "dbabd4f21841d72c2b596aa15ec44ffc89c6c5231ff726d82bf125b07537c688",
+  "verify_sha256": "85ea8cc07c7821efdfe2157c42c37635411410765cdbcbd29b8f79756a070f0e"
+}

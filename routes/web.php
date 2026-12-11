@@ -14,3 +14,9 @@ Route::get('/gallery', function () {
 
     return Inertia::render('Gallery');
 })->name('gallery');
+
+Route::get('/preview', function () {
+    abort_unless(app()->environment(['local', 'testing']), 404);
+
+    return Inertia::render('Identity/Preview');
+})->name('preview');
