@@ -1,0 +1,18 @@
+{
+  "id": "D-051",
+  "status": "APPROVED",
+  "actor": "OWNER",
+  "receipt": "Owner explicitly requests finishing all executable architect work per interaction and only asking for OK in OpenCode or necessary clarification/visual acceptance; no redundant OK in architect unless a genuine quality/context limitation requires a specific action.",
+  "observed_at": "2026-12-11",
+  "reason": "Reduce owner-mediated steps without compromising checks, task granularity or quality.",
+  "affected_requirements": [],
+  "affected_groups": [],
+  "changes": {},
+  "selection": "Drain all currently executable architect-owned work within the same owner interaction: consume valid results, reconcile evidence, commit accepted state, finish approved maintenance and prepare/dispatch the next eligible packet, in dependency order. Keep atomic transitions and exact technical/visual gates; granularity is internal, not a reason to ask the owner for another OK in this architect chat. Continue independent safe work while external prerequisites are pending; observe actual CI before dependent transitions, never invent PASS, background completion, or a task merely to keep the relay moving. End with one concrete owner action only: OK in OpenCode when a valid directed task is ready, a focused material question, or an explicit visual/functional acceptance request for the exact preview. A real inaccessible prerequisite or context boundary may require a specific owner action/restart; name the precise blocker and checkpoint, not a generic same-chat OK. If no owner action is actually possible, report that fact truthfully and identify the pending dependency; never manufacture a confirmation or weaken quality to avoid a wait. No redundant prompts, duplicate work, or parallel competing tasks.",
+  "refs": [
+    "AGENTS.md",
+    "docs/harness/ARCHITECT.md",
+    "docs/harness/HANDOFF.md",
+    "docs/harness/CONTEXT.md"
+  ]
+}
