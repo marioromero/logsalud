@@ -1,14 +1,11 @@
 {
-  "id": "SETUP-002",
+  "id": "SETUP-003",
   "status": "APPROVED",
-  "approval_basis": "Architect review of SETUP-001 exact candidate 171adcb51ac8441964f8d980ae148462b6889f53 and Issue #1 result 7608281929. Complete previously approved D-044/D-045 master kit contract and actual typecheck; no new product scope, no dependency upgrade or reinstall. See directed issue comment for acceptance.",
+  "approval_basis": "D-046 explicit owner feedback on native gallery; original Figma source catalog.ts, App.tsx, patterns.tsx and board.tsx reopened by ARCH, confirming missing navigation/drag/daily patterns. Preserve existing native controls and verified behavior. Visual/interaction correction only, no reinstall or dependencies.",
   "issue": 1,
   "allowed_paths": [
-    "package.json",
-    "routes/web.php",
     "resources/css/",
     "resources/js/",
-    "tests/Feature/GalleryTest.php",
     "tests/ui/"
   ],
   "commands": [],

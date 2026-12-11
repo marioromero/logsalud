@@ -33,7 +33,7 @@
   "triage": {
     "status": "APPROVED",
     "actor": "OWNER",
-    "receipt": "D-033–D-036 owner approved practice branding, 5:2 logo, minimalist light UI, Inter, Vue/Tailwind/CSS variables/Lucide; D-043 selected Cabin retaining colors; D-044 owner says 'perfecto, solo que dejañla en medium 500 continua con lo siguiente' after visual palette and type proposal. Technical inventory and gallery composition derived from approved V1 workflows. D-045: owner reports Figma light/dark modes look good and requests more visible, dynamically configurable practice-brand accents; provides revised code.zip for review. Keep light/dark as shared theme variants, not new business functionality.",
+    "receipt": "D-033–D-036 owner approved practice branding, 5:2 logo, minimalist light UI, Inter, Vue/Tailwind/CSS variables/Lucide; D-043 selected Cabin retaining colors; D-044 owner says 'perfecto, solo que dejañla en medium 500 continua con lo siguiente' after visual palette and type proposal. Technical inventory and gallery composition derived from approved V1 workflows. D-045: owner reports Figma light/dark modes look good and requests more visible, dynamically configurable practice-brand accents; provides revised code.zip for review. Keep light/dark as shared theme variants, not new business functionality. D-046: owner requests visual corrections, distinct statuses, richer calendar and actual session dragging; gallery not yet accepted.",
     "observed_at": "2026-12-10",
     "visual_direction": "Clara, profesional y minimalista; modos claro y oscuro sobre los mismos componentes. Base neutra con acentos institucionales visibles y moderados en bordes, paneles, tarjetas, encabezados, navegación, agenda y selección. Densidad moderada, esquinas suavemente redondeadas, sin animaciones decorativas. Identidad de la consulta dominante y LogSalud discreto.",
     "audience_devices": "Administración y profesionales en escritorio/tablet, pacientes principalmente móvil. Responsive también para toda la interfaz.",
@@ -42,7 +42,7 @@
     "styling": "Tailwind CSS v4 y variables CSS semánticas centralizadas, componentes propios reutilizables, sin biblioteca UI completa; temas institucionales dinámicos mediante variables validadas y foreground legible. Modo claro y oscuro mediante un único conjunto de componentes y variables semánticas; claro como predeterminado, preferencia local de tema propuesta.",
     "frontend_target": "Vue 3 + TypeScript, componentes SFC, objetivo de integración Laravel/Inertia; Figma solo catálogo visual con datos sintéticos, no backend.",
     "rationale": "Reuse a single modest kit across staff and public views; avoid dependencies and full product prototypes.",
-    "gallery_structure": "Un catálogo navegable con categorías: identidad/tokens/layout, formularios, acciones/feedback, datos/navegación, agenda/planes/adjuntos. Ejemplos aislados de cada componente y sus estados, no pantallas funcionales. Mostrar tamaños móvil, tablet y escritorio.",
+    "gallery_structure": "Un catálogo navegable con categorías: identidad/tokens/layout, formularios, acciones/feedback, datos/navegación, agenda/planes/adjuntos. Ejemplos aislados de cada componente y sus estados, no pantallas funcionales. Mostrar tamaños móvil, tablet y escritorio. D-046: preserve Figma catalog.ts / App.tsx visual hierarchy (overview, grouped collapsible icon navigation, selected accents, search, organized views, typography/spacing examples, reference dashboard/portal component compositions); existing 21 control IDs and native component states remain. Gallery navigation is not product navigation.",
     "export_strategy": "Exportar ZIP de Figma Make con código, tokens, índice de componentes, licencias y guía de ejecución. Si exporta React u otro stack, conservar como referencia aislada y adaptar a Vue sin instalar sus dependencias en LogSalud. No reemplazar repositorio, no credenciales ni datos reales. Revisar antes de ejecutar. Referencia Figma recibida: conservar fuentes revisadas localmente en carpeta independiente, sin ejecutar scripts, configuraciones ni dependencias React; portar a SFC y tokens nativos. Verificar manifiesto de fuentes y documentar mapeo en kit.",
     "tokens_direction": "Paleta exacta de roles abajo. Inter para UI; Cabin 500 exclusivamente marca. Espaciado base 4 px; radios moderados 6–12 px como propuesta técnica; foco perceptible, sombras discretas, tamaños responsive y etiquetas legibles. Los bordes claros son separadores, reforzar contraste de límites interactivos cuando corresponda. Colores de estado fijos no dependen de la marca de consulta. No usar terracota del wordmark como texto pequeño normal si falla contraste. Colores institucionales solo sustituyen primario/secundario con comprobación de contraste. D-045: reutilizar contrato --brand-primary/secondary, sus soft, border, foreground e ink derivados; contraste probado sobre cada tema, incluso colores institucionales extremos. Base oscura de referencia: canvas #101922, surface #162330, ink #F0F5FA, muted #B3C2D0, border #334659. Mantener los colores exactos del wordmark; si su contraste es insuficiente, utilizar soporte neutro adecuado, no alterar su identidad. Color de estado independiente.",
     "controls": [
@@ -156,7 +156,8 @@
         "description": "Etiquetas de estado y avisos semánticos",
         "states": [
           "confirmada, en atención, completada, cancelada, no asistió, activo, pausa",
-          "texto además de color"
+          "texto además de color",
+          "confirmada, completada y activo diferenciados en ambos temas; paleta de estado fija independiente de marca"
         ]
       },
       "tabs": {
@@ -181,14 +182,16 @@
         "description": "Primitivas reutilizables de agenda y horarios",
         "states": [
           "día/semana, slot libre/ocupado/bloqueado, ahora, seleccionable, conflicto, móvil lista",
-          "datos sintéticos"
+          "datos sintéticos",
+          "día por hora con duración y detalle de citas, semana con horarios, mes en cuadrícula con recuento/resumen por día y detalle expandible, hoy/anterior/siguiente/fecha, disponibilidad y adaptación móvil"
         ]
       },
       "plan_cards": {
         "description": "Tarjetas de sesión y agrupación con progreso",
         "states": [
           "sin asignar, en grupo, movible, seleccionado, progreso",
-          "alternativa por menú/teclado al arrastre"
+          "alternativa por menú/teclado al arrastre",
+          "arrastre real de tarjetas de sesión entre planes y sin asignar, zona destino visible, alternativa menú/teclado, recuentos y progreso actualizados sin duplicar sesiones"
         ]
       },
       "media": {

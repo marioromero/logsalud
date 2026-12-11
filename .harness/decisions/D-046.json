@@ -1,0 +1,19 @@
+{
+  "id": "D-046",
+  "status": "APPROVED",
+  "actor": "OWNER",
+  "receipt": "Owner visual review: distinguish Confirmada, Completada and Activo with different tones; robust daily hourly, weekly and expandable monthly calendar; drag sessions between plans; notes Figma menu and visual detail were lost in native gallery. Feedback is correction request, not acceptance.",
+  "observed_at": "2026-12-11",
+  "reason": "Preserve reviewed Figma visual and interaction richness in Vue and fulfill approved session grouping; extend reusable calendar presentation without changing business rules.",
+  "affected_requirements": [],
+  "affected_groups": [],
+  "changes": {},
+  "selection": "Recover Figma catalog visual hierarchy and reusable patterns, distinct fixed semantic state colors, day/week/month agenda, session drag-and-drop across plans and unassigned with accessible move alternative. Synthetic gallery only; existing product rules and stack unchanged. Master kit remains PENDING.",
+  "refs": [
+    "D-045",
+    "D-007",
+    "D-017",
+    ".harness/design.json",
+    "docs/project/UX.md"
+  ]
+}
