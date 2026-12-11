@@ -1,4 +1,6 @@
-@import "tailwindcss";
+@import "tailwindcss" source(none);
+@source "../js";
+@source "../views";
 
 @theme {
   --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif;

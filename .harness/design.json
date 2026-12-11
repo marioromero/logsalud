@@ -40,7 +40,7 @@
   "sources": [
     {
       "path": "resources/css/app.css",
-      "sha256": "088dbc7413c6347c824df4efaa7d85cb6c0fd8fe708d21b9948be4c573561430"
+      "sha256": "f393474c178792c86534d0abc2db117435f07911ddca1381394e84d2008b15e6"
     },
     {
       "path": "resources/js/Components/AppAlert.vue",
