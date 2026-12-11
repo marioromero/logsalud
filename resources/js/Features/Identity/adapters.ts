@@ -95,6 +95,14 @@ const MODULE_DEFINITIONS: Record<ModuleId, ModuleDefinition> = {
     visibility: "visible",
     roles: ["administrator", "dual"],
   },
+  services: {
+    id: "services",
+    label: "Servicios",
+    group: "practice",
+    availability: "available",
+    visibility: "visible",
+    roles: ["administrator", "dual"],
+  },
   agenda: {
     id: "agenda",
     label: "Mi agenda",
@@ -157,6 +165,7 @@ const NAVIGATION_ORDER: ModuleId[] = [
   "overview",
   "practice_settings",
   "team",
+  "services",
   "agenda",
   "patients",
   "clinical",
@@ -262,8 +271,8 @@ function roleDeniedMessage(module: ModuleId): string {
   if (module === "clinical") {
     return "El rol administrativo no puede acceder al área clínica. Se requiere rol profesional.";
   }
-  if (module === "practice_settings" || module === "team") {
-    return "Solo el rol administrativo puede gestionar la práctica y su equipo.";
+  if (module === "practice_settings" || module === "team" || module === "services") {
+    return "Solo el rol administrativo puede gestionar la práctica, su equipo y sus servicios.";
   }
   return "Su rol no permite acceder a esta sección.";
 }

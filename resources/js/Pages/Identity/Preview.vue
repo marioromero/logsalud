@@ -1,10 +1,12 @@
 <script setup lang="ts">
 import { computed, ref, watch } from "vue";
-import { ShieldAlert, Stethoscope, Users } from "lucide-vue-next";
+import { ShieldAlert, Stethoscope } from "lucide-vue-next";
 import AppAlert from "../../Components/AppAlert.vue";
 import AppButton from "../../Components/AppButton.vue";
 import AppCard from "../../Components/AppCard.vue";
 import StatusBadge from "../../Components/StatusBadge.vue";
+import TeamPanel from "../../Features/Catalog/TeamPanel.vue";
+import ServicesPanel from "../../Features/Catalog/ServicesPanel.vue";
 import { deriveBrand } from "../../Composables/useBrand";
 import { useTheme } from "../../Composables/useTheme";
 import IdentityShell from "../../Features/Identity/IdentityShell.vue";
@@ -69,15 +71,12 @@ const adapterMessage = computed(() => {
   return state && state.status !== "valid" ? state.message : "";
 });
 
+const catalogView = computed(() => view.value === "team" || view.value === "services");
+const catalogForcedState = computed<ForcedState>(() => forcedState.value as ForcedState);
+
 const unavailableModules = computed(() =>
   navigation.value.filter((module) => module.availability === "unavailable"),
 );
-
-const team = [
-  { name: "Camila Rojas", role: "Administradora", tone: "info" as const },
-  { name: "Tomás Pérez", role: "Profesional", tone: "active" as const },
-  { name: "Valentina Soto", role: "Administradora y profesional", tone: "confirmed" as const },
-];
 
 watch(session, () => {
   view.value = entryView();
@@ -161,7 +160,7 @@ function focusContent(): void {
       <SignInPanel v-else-if="!session" />
 
       <IdentityShell v-else :active="view" @navigate="navigate">
-        <section v-if="adapterState" data-testid="adapter-state" class="space-y-3">
+        <section v-if="adapterState && !catalogView" data-testid="adapter-state" class="space-y-3">
           <div v-if="adapterState.status === 'loading'" data-testid="adapter-loading" role="status" class="space-y-3">
             <p class="text-sm text-muted">Cargando identidad sintética…</p>
             <div class="h-20 animate-pulse rounded-xl bg-surface" />
@@ -313,22 +312,31 @@ function focusContent(): void {
           <header>
             <p class="text-xs font-semibold uppercase tracking-wide text-primary">Administración</p>
             <h1 class="mt-1 text-2xl font-bold tracking-tight text-ink">Equipo de la práctica</h1>
-            <p class="mt-1 text-sm text-muted">Listado sintético y de solo lectura.</p>
+            <p class="mt-1 text-sm text-muted">
+              Profesionales sintéticos de esta práctica; sin invitaciones ni cuentas reales.
+            </p>
           </header>
-          <AppCard title="Integrantes" caption="Sin datos personales reales.">
-            <ul class="divide-y divide-line">
-              <li v-for="member in team" :key="member.name" class="flex flex-wrap items-center justify-between gap-2 py-2">
-                <span class="flex items-center gap-2 text-sm text-ink">
-                  <Users class="size-4 text-muted" aria-hidden="true" />
-                  {{ member.name }}
-                </span>
-                <StatusBadge :label="member.role" :tone="member.tone" />
-              </li>
-            </ul>
-            <AppAlert title="Gestión de accesos" tone="neutral" class="mt-3">
-              Invitaciones, permisos y bajas de integrantes no están implementados en V1.
-            </AppAlert>
-          </AppCard>
+          <TeamPanel
+            :practice-id="activePractice.id"
+            :forced-state="catalogForcedState"
+            @retry="resetForced"
+          />
+        </section>
+
+        <section v-else-if="view === 'services'" data-testid="services-panel" class="space-y-4">
+          <header>
+            <p class="text-xs font-semibold uppercase tracking-wide text-primary">Administración</p>
+            <h1 class="mt-1 text-2xl font-bold tracking-tight text-ink">Servicios y tratamientos</h1>
+            <p class="mt-1 text-sm text-muted">
+              Variantes CLINIC y HOME independientes, asignaciones y cobertura sintéticas. Sin
+              reserva ni agenda real en esta vista.
+            </p>
+          </header>
+          <ServicesPanel
+            :practice-id="activePractice.id"
+            :forced-state="catalogForcedState"
+            @retry="resetForced"
+          />
         </section>
 
         <section v-else-if="view === 'agenda'" data-testid="agenda-panel" class="space-y-4">

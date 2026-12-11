@@ -1,0 +1,204 @@
+import type { AdapterResult, MockSession } from "./identity";
+
+/**
+ * Synthetic professional/service catalog contracts.
+ *
+ * All data is demo-only. A single adapter owns authorization, validation and
+ * quote pricing so UI components never duplicate those rules.
+ */
+
+export const TREATMENT_VARIANTS = ["clinic", "home"] as const;
+
+export type TreatmentVariant = (typeof TREATMENT_VARIANTS)[number];
+
+export const VARIANT_LABELS: Record<TreatmentVariant, string> = {
+  clinic: "CLINIC · presencial",
+  home: "HOME · domicilio",
+};
+
+export interface Professional {
+  id: string;
+  name: string;
+  email: string;
+  active: boolean;
+}
+
+export interface ProfessionalInput {
+  name: string;
+  email: string;
+}
+
+export interface TreatmentVariantConfig {
+  enabled: boolean;
+  /** Reserved minutes; HOME includes travel time. */
+  durationMinutes: number;
+  /** Final CLP price for this modality. */
+  priceClp: number;
+}
+
+export interface Treatment {
+  id: string;
+  name: string;
+  description: string;
+  active: boolean;
+  clinic: TreatmentVariantConfig;
+  home: TreatmentVariantConfig;
+}
+
+export interface TreatmentInput {
+  name: string;
+  description: string;
+  active: boolean;
+  clinic: TreatmentVariantConfig;
+  home: TreatmentVariantConfig;
+  /** Professional ids already saved per modality; disabled ones are preserved. */
+  assignments: Record<TreatmentVariant, string[]>;
+}
+
+export interface SectorRow {
+  id: string;
+  description: string;
+  surchargeClp: number;
+}
+
+export interface HomeCoverage {
+  text: string;
+  sectors: SectorRow[];
+}
+
+export interface Assignment {
+  treatmentId: string;
+  professionalId: string;
+  variant: TreatmentVariant;
+}
+
+export interface CatalogState {
+  version: 1;
+  practiceId: string;
+  professionals: Professional[];
+  treatments: Treatment[];
+  assignments: Assignment[];
+  homeCoverage: HomeCoverage;
+}
+
+export interface QuoteRequest {
+  treatmentId: string;
+  variant: TreatmentVariant;
+  professionalId: string;
+  /** Required only for HOME when sectors exist; `"outside"` simulates mismatch. */
+  sectorId: string;
+  address: string;
+  coverageConfirmed: boolean;
+}
+
+export interface QuoteSnapshot {
+  id: string;
+  practiceId: string;
+  createdAt: string;
+  treatmentId: string;
+  treatmentName: string;
+  variant: TreatmentVariant;
+  professionalId: string;
+  professionalName: string;
+  sectorId: string | null;
+  sectorDescription: string | null;
+  baseClp: number;
+  surchargeClp: number;
+  totalClp: number;
+  durationMinutes: number;
+  address: string;
+  coverageConfirmed: boolean;
+  status: "synthetic_quote";
+}
+
+export interface CatalogAdapter {
+  load(
+    session: MockSession,
+    practiceId: string,
+    module?: "team" | "services",
+  ): AdapterResult<CatalogState>;
+  saveProfessional(
+    session: MockSession,
+    practiceId: string,
+    input: ProfessionalInput,
+    professionalId?: string,
+  ): AdapterResult<Professional>;
+  setProfessionalActive(
+    session: MockSession,
+    practiceId: string,
+    professionalId: string,
+    active: boolean,
+  ): AdapterResult<Professional>;
+  saveTreatment(
+    session: MockSession,
+    practiceId: string,
+    input: TreatmentInput,
+    treatmentId?: string,
+  ): AdapterResult<Treatment>;
+  setTreatmentActive(
+    session: MockSession,
+    practiceId: string,
+    treatmentId: string,
+    active: boolean,
+  ): AdapterResult<Treatment>;
+  saveCoverage(
+    session: MockSession,
+    practiceId: string,
+    coverage: HomeCoverage,
+  ): AdapterResult<HomeCoverage>;
+  quote(
+    session: MockSession,
+    practiceId: string,
+    request: QuoteRequest,
+  ): AdapterResult<QuoteSnapshot>;
+}
+
+export function formatClp(value: number): string {
+  return `$${value.toLocaleString("es-CL")}`;
+}
+
+export function isAssigned(
+  assignments: Assignment[],
+  treatmentId: string,
+  professionalId: string,
+  variant: TreatmentVariant,
+): boolean {
+  return assignments.some(
+    (assignment) =>
+      assignment.treatmentId === treatmentId &&
+      assignment.professionalId === professionalId &&
+      assignment.variant === variant,
+  );
+}
+
+/**
+ * Single full eligibility rule shared by UI options/counts and the quote
+ * adapter: active treatment, enabled variant, active professional and a saved
+ * assignment for the treatment/variant tuple.
+ */
+export function isEligible(
+  catalog: CatalogState,
+  treatmentId: string,
+  professionalId: string,
+  variant: TreatmentVariant,
+): boolean {
+  const treatment = catalog.treatments.find((item) => item.id === treatmentId);
+  if (!treatment || !treatment.active || !treatment[variant].enabled) {
+    return false;
+  }
+  const professional = catalog.professionals.find((item) => item.id === professionalId);
+  if (!professional || !professional.active) {
+    return false;
+  }
+  return isAssigned(catalog.assignments, treatmentId, professionalId, variant);
+}
+
+export function assignedProfessionals(
+  catalog: CatalogState,
+  treatmentId: string,
+  variant: TreatmentVariant,
+): Professional[] {
+  return catalog.professionals.filter((professional) =>
+    isEligible(catalog, treatmentId, professional.id, variant),
+  );
+}

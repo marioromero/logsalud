@@ -283,6 +283,10 @@ test("shows the synthetic banner and rejects invalid credentials", async ({ page
 });
 
 test("persists admin identity, logo, colors and theme across reload", async ({ page }) => {
+  // F-002-C01 authorizes a bounded per-test deadline for this long scenario;
+  // measured isolated duration ~21-24s, while accumulated full-suite load can
+  // exceed the global 30s without any assertion or app failure.
+  test.setTimeout(45_000);
   await signIn(page, "admin");
   await completeAdminSetup(page, "Centro Kinésico Demo");
 
@@ -409,7 +413,7 @@ test("applies role-specific navigation and denies unauthorized direct access", a
   await page.getByTestId("nav-team").click();
   await expect(page.getByTestId("team-panel")).toBeVisible();
   await expect(page.getByTestId("nav-team")).toHaveAttribute("aria-current", "page");
-  await expect(page.getByText("Invitaciones, permisos y bajas")).toBeVisible();
+  await expect(page.getByTestId("team-row").first()).toBeVisible();
 
   await signOutViaMenu(page);
   await page.locator("#preview-scenario").selectOption("admin");

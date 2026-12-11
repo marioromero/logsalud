@@ -36,6 +36,7 @@ export type ModuleId =
   | "overview"
   | "practice_settings"
   | "team"
+  | "services"
   | "agenda"
   | "patients"
   | "clinical"
