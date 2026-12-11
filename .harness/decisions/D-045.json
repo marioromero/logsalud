@@ -1,0 +1,22 @@
+{
+  "id": "D-045",
+  "status": "APPROVED",
+  "actor": "OWNER",
+  "receipt": "Owner reports Figma result generally good but too monochromatic, says requested day/night modes and they worked well, requests more visible accents dynamically determined by each practice; supplies revised code.zip for review.",
+  "observed_at": "2026-12-10",
+  "reason": "Strengthen practice identity and retain requested light/dark variants without per-client duplication or React adoption.",
+  "affected_requirements": [],
+  "affected_groups": [],
+  "changes": {},
+  "selection": "Shared light/dark theme variants; two practice colors drive reusable accents on borders/cards/panels/navigation/agenda with separate semantic statuses. Static Figma reference reviewed; port to Vue using native architecture, fix accessibility/validation gaps, no exported tooling or business functionality. Master-kit acceptance remains PENDING.",
+  "refs": [
+    "D-033",
+    "D-035",
+    "D-036",
+    "D-044",
+    ".harness/design.json",
+    "docs/project/UX.md",
+    "docs/project/PRODUCT.md",
+    "docs/project/ARCHITECTURE.md"
+  ]
+}
