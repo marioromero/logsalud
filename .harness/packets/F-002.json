@@ -1,0 +1,64 @@
+{
+  "id": "F-002",
+  "group_id": "F-002",
+  "title": "Professional and treatment catalog",
+  "status": "APPROVED",
+  "stage": "FRONTEND",
+  "approval_basis": "R-002 approved V1 baseline D-019/D-020/D-021/D-039; F-001 verified and explicit owner acceptance at 9a9f2054cc328911cfab56feeaa13ed27f93fdcd; D-050 and D-051 govern efficiency and relay. No scope change.",
+  "requirements": [
+    "R-002"
+  ],
+  "depends_on": [
+    "F-001"
+  ],
+  "allowed_paths": [
+    "resources/js/Features/Catalog/",
+    "resources/js/Features/Shared/catalog.ts",
+    "resources/js/Features/Shared/identity.ts",
+    "resources/js/Features/Identity/adapters.ts",
+    "resources/js/Features/Identity/IdentityShell.vue",
+    "resources/js/Pages/Identity/Preview.vue",
+    "tests/ui/catalog.spec.ts",
+    "tests/ui/identity.spec.ts"
+  ],
+  "acceptance": [
+    "Implement the administrator's practice-scoped synthetic professional/team and service catalog workflows in the accepted staff shell. List/search, create, edit and enable/disable professionals and services; meaningful validation, empty/loading/error/forbidden states, safe confirmation of deactivation and no hard deletion of referenced records. Replace team placeholder with actual mock management, retaining role boundary and stable F-001 session fixtures; no real account invitations/credentials, clinical access or provisioning. Only administrator/dual role manages, no cross-practice records or assignments; use the existing centralized capability resolution for nav and adapter actions.",
+    "One treatment record supports enabled CLINIC and HOME variants independently, each with positive integer reserved minutes (HOME includes travel) and configured nonnegative integer CLP final price; name/description and enabled state, no duplicate treatment for modality. Assign eligible active professionals independently per treatment and modality; validate membership, variant enablement and unique tuple, prevent stale/disabled combinations being eligible while preserving historical references. Show clear disabled/unassigned state, not global home-care flag.",
+    "HOME coverage text and editable rows with exactly sector description and nonnegative integer CLP surcharge. A shared typed mock quote/eligibility adapter and visible compact customer-facing quote preview: no sectors => flat base; sectors => require configured choice including zero; address only for HOME and explicit coverage confirmation, outside/mismatch => contact practice, no valid quote/booking confirmation. Show base + surcharge = final CLP, reserved duration and eligible assigned professionals. Quote snapshot carries variant/sector/base/surcharge/total/duration and remains independent of later catalog edits. No actual booking/scheduling until F-003, no geolocation, tax engine, discount, payment or finance.",
+    "Reuse existing accepted components, theme, brand and shared responsive navigation; extend only necessary capability definitions and route view/labels/icons to expose team and services; preserve unique active destination and F-001 visual/functional behavior. Use typed contracts and synthetic per-practice persistence, validate in one adapter boundary, no duplicated authorization/pricing logic or new dependencies. Demonstrate ordinary and invalid flows with focused assertions in existing/new catalog test scenarios, retain previous 33 UI scenarios and all mandatory gates; do not run a second full UI suite during implementation. No backend routes, database, API, actual patient records, email or deployment."
+  ],
+  "gate_ids": [],
+  "file_checks": [
+    {
+      "id": "CATALOG-UI",
+      "path": "tests/ui/catalog.spec.ts",
+      "operation": "exists",
+      "mandatory": true
+    }
+  ],
+  "visual_scenarios": [
+    "As admin, create/edit/deactivate a professional and service, search/filter lists, observe validation and clear states; switch roles/practice and confirm unauthorized actions/data denied.",
+    "Configure clinic and home variants of a single treatment, distinct duration and prices; assign different professionals to each, disable one and confirm eligible combinations update without losing saved references.",
+    "Review HOME quote with no sectors, with a zero and nonzero surcharge, missing/outside/mismatched address/sector, and CLINIC quote; verify exact final amount and duration and saved quote snapshot after changing the catalog, without creating a booking.",
+    "Verify responsive shell, theme/branding and active navigation, accessible forms and all accepted F-001 controls remain usable."
+  ],
+  "publication": "AUTO_GIT",
+  "components": [
+    "layout",
+    "brand",
+    "button",
+    "field",
+    "select",
+    "choice",
+    "form_structure",
+    "table",
+    "card",
+    "status",
+    "tabs",
+    "overlay",
+    "feedback"
+  ],
+  "design_changes": [],
+  "new_components": [],
+  "architecture_refs": []
+}
