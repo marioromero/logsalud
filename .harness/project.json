@@ -98,9 +98,17 @@
     "reuse_pr_merge": false,
     "pr_merge_reviewed_basis": "",
     "control": {
-      "enabled": false,
-      "reviewed_basis": "",
-      "paths": []
+      "enabled": true,
+      "reviewed_basis": "D-050 maintenance candidate: Tailwind sources explicitly limited to resources/js and resources/views; current product entrypoints, Composer/npm scripts, Vite/TS/PHPUnit/Playwright configuration and all existing product test files reviewed for administrative input dependency. Only normal A/M files on approved control paths may classify CONTROL_ONLY, with current structural validation. Never acceptance evidence; unknown/deletion/mixed/product/config/workflow changes remain FULL. Require full exact candidate CI and a real administrative classification smoke before adoption. Reassess before introducing any product/test/build dependency on these paths.",
+      "paths": [
+        ".harness/state.json",
+        ".harness/groups/",
+        ".harness/packets/",
+        ".harness/decisions.json",
+        ".harness/decisions/",
+        ".harness/design.json",
+        "docs/work/evidence/"
+      ]
     }
   },
   "reuse": {
