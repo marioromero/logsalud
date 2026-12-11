@@ -276,8 +276,7 @@
           "resource": "py -3 -m harness deliver *",
           "effect": "deny"
         }
-      ],
-      "model": "deepseek/deepseek-flash"
+      ]
     },
     "hh-orchestrator": {
       "permissions": [
@@ -391,8 +390,7 @@
           "resource": "py -3 -m harness stage-publication *",
           "effect": "deny"
         }
-      ],
-      "model": "deepseek/deepseek-flash"
+      ]
     },
     "build": {
       "permissions": [
@@ -515,8 +513,7 @@
           "resource": "*",
           "effect": "deny"
         }
-      ],
-      "model": "opencode/deepseek-v4.1-flash-free"
+      ]
     },
     "hh-explorer": {
       "permissions": [
@@ -575,8 +572,7 @@
           "resource": "py -3 -m harness context*",
           "effect": "allow"
         }
-      ],
-      "model": "opencode/deepseek-v4.1-flash-free"
+      ]
     },
     "hh-setup": {
       "permissions": [
@@ -590,9 +586,8 @@
           "resource": "*",
           "effect": "deny"
         }
-      ],
-      "model": "opencode/deepseek-v4.1-flash-free"
+      ]
     }
   },
-  "model": "deepseek/deepseek-flash"
+  "model": "opencode/deepseek-v4.1-flash-free"
 }

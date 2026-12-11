@@ -50,16 +50,16 @@
       "observed_at": "2026-12-11"
     },
     "local_baseline": {
-      "status": "PENDING",
-      "actor": null,
-      "evidence": null,
-      "observed_at": null
+      "status": "PASS",
+      "actor": "ARCH",
+      "evidence": "SETUP-004 result 7628729953 at 5b9d2dc729f71721252b12b2c52b04ffd0e22669: five gates PASS, 13/13 UI tests, BASELINE_CLEAN, refreshed local synthetic preview. Shared date-keyed fixtures and view filtering inspected by ARCH. Final readiness baseline still required.",
+      "observed_at": "2026-12-11"
     },
     "ci_baseline": {
-      "status": "PENDING",
-      "actor": null,
-      "evidence": null,
-      "observed_at": null
+      "status": "PASS",
+      "actor": "ARCH",
+      "evidence": "Independently verified exact setup candidate 5b9d2dc729f71721252b12b2c52b04ffd0e22669: runs 48828313236 (Validate project contracts) and 48828313300 (Full project gates / Execute full project gate plan) success. Final readiness baseline still required.",
+      "observed_at": "2026-12-11"
     },
     "harness_config": {
       "status": "PENDING",

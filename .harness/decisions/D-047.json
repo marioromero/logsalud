@@ -1,0 +1,20 @@
+{
+  "id": "D-047",
+  "status": "APPROVED",
+  "actor": "OWNER",
+  "receipt": "Owner 2026-12-11: free quota exhausted; use daily free quota first and switch to paid as soon as exhausted.",
+  "observed_at": "2026-12-11",
+  "reason": "Minimize paid usage while preserving continuity and independent review.",
+  "affected_requirements": [],
+  "affected_groups": [],
+  "changes": {},
+  "selection": "Supersedes D-042 model allocation only. Free-first for all OC roles; root free default, subagents inherit actual primary session model. After confirmed daily free quota exhaustion, only approved direct deepseek/deepseek-flash, until provider reset or next local workday if reset unknown. No native automatic quota fallback verified; same-session manual model selection if needed. No extra plugins, agents, polling, auto retries or permissions changes. Resume exact checkpoint; retain independent QA.",
+  "refs": [
+    "D-042",
+    "opencode.json",
+    ".harness/project.json",
+    "docs/project/ARCHITECTURE.md",
+    "docs/harness/SETUP.md",
+    "docs/harness/EXECUTION.md"
+  ]
+}

@@ -13,8 +13,8 @@
       "context_limit": null
     },
     "opencode": {
-      "name": "deepseek/deepseek-flash",
-      "context_limit": 1048576
+      "name": "opencode/deepseek-v4.1-flash-free",
+      "context_limit": 200000
     },
     "reviewer": {
       "name": "opencode/deepseek-v4.1-flash-free",
