@@ -1,0 +1,66 @@
+{
+  "id": "F-001",
+  "group_id": "F-001",
+  "title": "Identity and practice foundation",
+  "status": "APPROVED",
+  "stage": "FRONTEND",
+  "approval_basis": "D-048 master kit acceptance; R-001 approved V1 PRODUCT/DOMAIN baseline D-039, roadmap F-001, exact READY CI 48838479541/48838479657 successful at b50ebbe94e7e81f596a134a568f6e52317d8cdfd",
+  "requirements": [
+    "R-001"
+  ],
+  "depends_on": [],
+  "allowed_paths": [
+    "resources/js/Pages/Identity/",
+    "resources/js/Features/Identity/",
+    "resources/js/Features/Shared/",
+    "routes/web.php",
+    "tests/Feature/FrontendPreviewTest.php",
+    "tests/ui/identity.spec.ts"
+  ],
+  "acceptance": [
+    "Local/testing-only /preview entry renders a coherent synthetic staff identity workflow, practice public landing (not corporate marketing), and management shell. Existing /gallery and root behavior remain unchanged; production preview returns 404. No real authentication, APIs, DB, mail, persistence of real data or deployment.",
+    "Staff mock username/password sign-in, invalid credentials, expired session and sign-out with clear recovery; administrator first-run setup for existing provisioned practice, no self-service creation, then subsequent identity/contact/description settings with synthetic persistence across reload.",
+    "Reuse accepted kit: configurable two brand colors with contrast, PNG/JPEG/WebP <=2 MB preview and proportional 5:2/square/vertical logo, responsive bounds and neutral fallback; practice identity shown consistently in shell and single-practice public preview, discreet exact LogSalud wordmark; theme preference and responsive navigation preserved.",
+    "Administrator, professional, dual-role and second-practice synthetic fixtures use typed mock session/practice/role/module capabilities; role-appropriate navigation and denied direct action/view simulations, no clinical access by admin alone, no cross-practice access, no unavailable or unreleased FINANCE/owner tools. Future module destinations are explicitly not implemented, no fake completed workflows.",
+    "Define focused typed mock adapter interfaces and deterministic fixture responses for valid/invalid/expired/forbidden/error/loading cases and future real integration; no duplicated authorization logic or UI-only claims of real security. Add targeted browser contract/workflow checks and local/testing route test; retain all gallery tests and hashes. No new libraries or changes to approved master kit; request scoped extension if truly necessary."
+  ],
+  "gate_ids": [],
+  "file_checks": [
+    {
+      "id": "MOCK-PREVIEW",
+      "path": "tests/Feature/FrontendPreviewTest.php",
+      "operation": "exists",
+      "mandatory": true
+    },
+    {
+      "id": "IDENTITY-UI",
+      "path": "tests/ui/identity.spec.ts",
+      "operation": "exists",
+      "mandatory": true
+    }
+  ],
+  "visual_scenarios": [
+    "Sign in as synthetic administrator, review initial practice setup, edit practice identity and contact details, reload and verify applied colors/logo in both staff shell and public practice preview.",
+    "Try invalid sign-in, expired session and sign-out; check recovery, error messaging, logo validation, light/dark and mobile navigation.",
+    "Switch synthetic professional and dual-role cases, inspect role-specific navigation and access-denied examples for unauthorized clinical area, different practice and disabled module; confirm finance and platform-owner functions absent."
+  ],
+  "publication": "AUTO_GIT",
+  "components": [
+    "brand",
+    "layout",
+    "button",
+    "field",
+    "select",
+    "choice",
+    "form_structure",
+    "upload",
+    "color_picker",
+    "card",
+    "status",
+    "overlay",
+    "feedback"
+  ],
+  "design_changes": [],
+  "new_components": [],
+  "architecture_refs": []
+}
