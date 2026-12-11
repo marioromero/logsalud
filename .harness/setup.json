@@ -1,12 +1,14 @@
 {
-  "id": "SETUP-003",
+  "id": "SETUP-004",
   "status": "APPROVED",
-  "approval_basis": "D-046 explicit owner feedback on native gallery; original Figma source catalog.ts, App.tsx, patterns.tsx and board.tsx reopened by ARCH, confirming missing navigation/drag/daily patterns. Preserve existing native controls and verified behavior. Visual/interaction correction only, no reinstall or dependencies.",
+  "approval_basis": "D-046 already-approved calendar interaction: SETUP-003 result 7626865663 and actual WeekCalendar.vue review reveal fixed weekly data, unfiltered daily events, invented month counts and hardcoded calendar test date. Correct these only; no product work or new dependencies.",
   "issue": 1,
   "allowed_paths": [
-    "resources/css/",
-    "resources/js/",
-    "tests/ui/"
+    "resources/js/Components/WeekCalendar.vue",
+    "resources/js/Pages/Gallery.vue",
+    "resources/js/Types/",
+    "resources/js/Data/",
+    "tests/ui/gallery.spec.ts"
   ],
   "commands": [],
   "publication": "AUTO_GIT"
