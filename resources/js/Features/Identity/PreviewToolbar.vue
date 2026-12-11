@@ -6,7 +6,8 @@ import { SESSION_FIXTURES } from "./adapters";
 import { useIdentityPreview } from "./useIdentityPreview";
 
 const preview = useIdentityPreview();
-const { fixtureId, forcedState, mode, session, sessionState, scenarioNotice, setMode } = preview;
+const { fixtureId, forcedState, mode, session, sessionState, scenarioNotice, setMode, expireSession } =
+  preview;
 
 const scenarioOptions = SESSION_FIXTURES.map((fixture) => ({
   value: fixture.id,
@@ -66,6 +67,17 @@ const sessionLabel = computed(() => {
           >
             Práctica pública
           </AppButton>
+        </div>
+        <div v-if="session" class="flex flex-col items-start gap-1">
+          <AppButton
+            variant="ghost"
+            size="sm"
+            data-testid="session-expire"
+            @click="expireSession"
+          >
+            Simular expiración
+          </AppButton>
+          <span class="text-[10px] uppercase tracking-wide">Acción sintética de demostración</span>
         </div>
       </div>
     </div>

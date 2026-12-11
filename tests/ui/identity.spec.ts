@@ -50,6 +50,44 @@ function scopedContrast(page: Page): Promise<number> {
   });
 }
 
+/** Contrast of the configured amber sun against the toggle's surface token. */
+function sunContrast(page: Page): Promise<number> {
+  return page.getByTestId("theme-toggle").evaluate((button) => {
+    const parse = (value: string): number[] => {
+      const trimmed = value.trim();
+      if (trimmed.startsWith("rgb")) {
+        const channels = trimmed.match(/[\d.]+/g) ?? [];
+        return channels.slice(0, 3).map(Number);
+      }
+      const raw = trimmed.replace("#", "");
+      const hex =
+        raw.length === 3
+          ? raw
+              .split("")
+              .map((channel) => channel + channel)
+              .join("")
+          : raw;
+      if (hex.length !== 6) {
+        return [0, 0, 0];
+      }
+      return [0, 2, 4].map((index) => Number.parseInt(hex.slice(index, index + 2), 16));
+    };
+    const luminance = (rgb: number[]): number => {
+      const channels = rgb.map((channel) => {
+        const value = channel / 255;
+        return value <= 0.03928 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4;
+      });
+      return 0.2126 * channels[0]! + 0.7152 * channels[1]! + 0.0722 * channels[2]!;
+    };
+    const sun = button.getAttribute("data-sun-color") ?? "#b45309";
+    const foreground = luminance(parse(sun));
+    const background = luminance(parse(getComputedStyle(button).backgroundColor));
+    const lighter = Math.max(foreground, background);
+    const darker = Math.min(foreground, background);
+    return (lighter + 0.05) / (darker + 0.05);
+  });
+}
+
 interface StickyLayout {
   headerTop: number;
   headerBottom: number;
@@ -96,7 +134,67 @@ function readStickyLayout(page: Page): Promise<StickyLayout> {
 }
 
 function activeNavItems(page: Page) {
-  return page.locator('[data-testid="identity-sidebar"] nav button[aria-current="page"]');
+  return page.locator('[data-testid="identity-sidebar"] button[aria-current="page"]');
+}
+
+interface HeaderLayout {
+  height: number;
+  compact: string | undefined;
+  brandWidth: number;
+  roleWidth: number;
+  scrollY: number;
+}
+
+function readHeader(page: Page): Promise<HeaderLayout> {
+  return page.evaluate(() => {
+    const rect = (testId: string): DOMRect | null => {
+      const element = document.querySelector(`[data-testid="${testId}"]`);
+      return element ? element.getBoundingClientRect() : null;
+    };
+    const header = document.querySelector('[data-testid="identity-header"]') as HTMLElement;
+    const headerRect = header.getBoundingClientRect();
+    return {
+      height: headerRect.height,
+      compact: header.dataset.compact,
+      brandWidth: rect("header-brand")?.width ?? 0,
+      roleWidth: rect("header-role")?.width ?? 0,
+      scrollY: window.scrollY,
+    };
+  });
+}
+
+async function waitForCompact(page: Page, compact: boolean): Promise<void> {
+  await expect
+    .poll(async () => (await readHeader(page)).compact)
+    .toBe(compact ? "true" : "false");
+}
+
+async function expectHeaderHeight(page: Page, min: number, max: number): Promise<void> {
+  await expect
+    .poll(async () => {
+      const height = (await readHeader(page)).height;
+      return height >= min && height <= max;
+    })
+    .toBe(true);
+}
+
+async function expectSidebarAligned(page: Page): Promise<void> {
+  await expect
+    .poll(async () => {
+      const layout = await readStickyLayout(page);
+      return Math.abs(layout.sidebarTop - layout.headerBottom);
+    })
+    .toBeLessThanOrEqual(1);
+}
+
+async function openUserMenu(page: Page): Promise<void> {
+  await page.getByTestId("user-menu-trigger").click();
+  await expect(page.getByTestId("user-menu-panel")).toBeVisible();
+}
+
+async function signOutViaMenu(page: Page): Promise<void> {
+  await openUserMenu(page);
+  await page.getByTestId("session-signout").click();
 }
 
 async function expectStickySidebar(page: Page): Promise<void> {
@@ -104,10 +202,9 @@ async function expectStickySidebar(page: Page): Promise<void> {
     window.scrollTo(0, document.documentElement.scrollHeight);
     await new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
   });
+  await expectSidebarAligned(page);
   const layout = await readStickyLayout(page);
   expect(layout.scrollY).toBeGreaterThan(0);
-  // The sidebar stays pinned below the actual (possibly wrapped) header.
-  expect(Math.abs(layout.sidebarTop - layout.headerBottom)).toBeLessThanOrEqual(2);
   expect(layout.sidebarBottom).toBeLessThanOrEqual(layout.viewportHeight + 1);
   // It never overlaps the main column or footer and does not overflow horizontally.
   expect(layout.sidebarRight).toBeLessThanOrEqual(layout.mainLeft + 1);
@@ -215,7 +312,7 @@ test("recovers from expired sessions and signs out cleanly", async ({ page }) =>
   await page.getByTestId("signin-submit").click();
   await expect(page.getByTestId("identity-shell")).toBeVisible();
 
-  await page.getByTestId("session-signout").click();
+  await signOutViaMenu(page);
   await expect(page.getByTestId("signin-signed-out")).toContainText("cerrada");
   await expect(page.getByTestId("identity-shell")).toHaveCount(0);
 
@@ -255,7 +352,7 @@ test("applies role-specific navigation and denies unauthorized direct access", a
   await page.getByTestId("denied-back").click();
   await expect(page.getByTestId("overview-panel")).toBeVisible();
 
-  await page.getByTestId("session-signout").click();
+  await signOutViaMenu(page);
   await page.locator("#preview-scenario").selectOption("dual");
   await page.getByTestId("signin-submit").click();
   await expect(page.getByTestId("nav-practice_settings")).toBeVisible();
@@ -268,7 +365,7 @@ test("applies role-specific navigation and denies unauthorized direct access", a
   await expect(page.getByTestId("nav-team")).toHaveAttribute("aria-current", "page");
   await expect(page.getByText("Invitaciones, permisos y bajas")).toBeVisible();
 
-  await page.getByTestId("session-signout").click();
+  await signOutViaMenu(page);
   await page.locator("#preview-scenario").selectOption("admin");
   await page.getByTestId("signin-submit").click();
   await expect(page.getByTestId("nav-clinical")).toHaveCount(0);
@@ -372,6 +469,9 @@ test("validates logos, preserves proportions and keeps responsive accessible nav
   await expect(collapse).toHaveAttribute("aria-pressed", "false");
   await collapse.click();
   await expect(collapse).toHaveAttribute("aria-pressed", "true");
+  await expect
+    .poll(async () => (await sidebar.boundingBox())?.width ?? expandedWidth)
+    .toBeLessThan(120);
   const collapsedWidth = (await sidebar.boundingBox())?.width ?? expandedWidth;
   expect(collapsedWidth).toBeLessThan(expandedWidth);
   expect(collapsedWidth).toBeLessThan(120);
@@ -438,7 +538,7 @@ test("derives a single active destination from setup through navigation and deni
   }
 
   // A denied direct action keeps the actual permitted view active.
-  await page.getByTestId("session-signout").click();
+  await signOutViaMenu(page);
   await page.locator("#preview-scenario").selectOption("professional");
   await page.getByTestId("signin-submit").click();
   await expect(page.getByTestId("overview-panel")).toBeVisible();
@@ -473,6 +573,9 @@ test("keeps the active destination and bounded layout when the sidebar is collap
   await collapse.click();
   await expect(collapse).toHaveAttribute("aria-pressed", "true");
 
+  await expect
+    .poll(async () => (await sidebar.boundingBox())?.width ?? expandedWidth)
+    .toBeLessThan(120);
   const collapsedWidth = (await sidebar.boundingBox())?.width ?? expandedWidth;
   expect(collapsedWidth).toBeLessThan(expandedWidth);
   expect(collapsedWidth).toBeLessThan(120);
@@ -488,12 +591,246 @@ test("keeps the active destination and bounded layout when the sidebar is collap
 
   await collapse.click();
   await expect(collapse).toHaveAttribute("aria-pressed", "false");
+  await expect
+    .poll(async () => (await sidebar.boundingBox())?.width ?? 0)
+    .toBeGreaterThanOrEqual(expandedWidth - 1);
   const restoredWidth = (await sidebar.boundingBox())?.width ?? 0;
   expect(restoredWidth).toBeGreaterThanOrEqual(expandedWidth - 1);
   const overflowFree = await page.evaluate(
     () => document.documentElement.scrollWidth <= window.innerWidth + 1,
   );
   expect(overflowFree).toBe(true);
+});
+
+test("compacts the shared header on scroll and restores at top or on upward intent", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1280, height: 720 });
+  await signIn(page, "admin");
+  await completeAdminSetup(page, "Centro Kinésico Compacto");
+  await page.getByTestId("nav-practice_settings").click();
+  await expect(page.getByTestId("practice-settings-panel")).toBeVisible();
+
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await waitForCompact(page, false);
+  await expectHeaderHeight(page, 68, 80);
+  const expanded = await readHeader(page);
+  expect(expanded.brandWidth).toBeGreaterThan(40);
+  expect(expanded.roleWidth).toBeGreaterThan(20);
+
+  const maxScroll = await page.evaluate(
+    () => document.documentElement.scrollHeight - window.innerHeight,
+  );
+  expect(maxScroll).toBeGreaterThan(240);
+  const down = Math.round(maxScroll * 0.7);
+  const up = Math.max(0, down - 160);
+
+  await page.evaluate((y) => window.scrollTo(0, y), down);
+  await waitForCompact(page, true);
+  await expectHeaderHeight(page, 36, 45);
+  const compact = await readHeader(page);
+  expect(compact.brandWidth).toBeLessThanOrEqual(1);
+  expect(compact.roleWidth).toBeLessThanOrEqual(1);
+  await expectSidebarAligned(page);
+  const layout = await readStickyLayout(page);
+  expect(layout.sidebarRight).toBeLessThanOrEqual(layout.mainLeft + 1);
+  expect(layout.scrollWidth).toBeLessThanOrEqual(layout.viewportWidth + 1);
+
+  // Clear upward intent restores the institutional header.
+  await page.evaluate((y) => window.scrollTo(0, y), up);
+  await waitForCompact(page, false);
+  await expectHeaderHeight(page, 68, 80);
+
+  // Returning to the top also restores it and allows compacting again.
+  await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+  await waitForCompact(page, true);
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await waitForCompact(page, false);
+  await expectHeaderHeight(page, 68, 80);
+});
+
+test("offers scroll-to-top and home controls without losing the current destination", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1280, height: 720 });
+  await signIn(page, "admin");
+  await completeAdminSetup(page, "Centro Kinésico Navegación");
+  await page.getByTestId("nav-practice_settings").click();
+  await expect(page.getByTestId("practice-settings-panel")).toBeVisible();
+
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await waitForCompact(page, false);
+  await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+  await waitForCompact(page, true);
+  await page.getByTestId("scroll-top").click();
+  await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(0);
+  await expect(page.getByTestId("practice-settings-panel")).toBeVisible();
+  await expect(page.getByTestId("nav-practice_settings")).toHaveAttribute("aria-current", "page");
+  await expect(activeNavItems(page)).toHaveCount(1);
+
+  await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+  await waitForCompact(page, true);
+  await page.getByTestId("header-home").click();
+  await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(0);
+  await expect(page.getByTestId("overview-panel")).toBeVisible();
+  await expect(page.getByTestId("nav-overview")).toHaveAttribute("aria-current", "page");
+  await expect(page.getByTestId("nav-home")).toHaveCount(0);
+  await expect(activeNavItems(page)).toHaveCount(1);
+  await expect(page.getByTestId("public-practice-name")).toHaveCount(0);
+});
+
+test("exposes an accessible user menu with disclosure, dismissal and logout", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await signIn(page, "professional");
+
+  const trigger = page.getByTestId("user-menu-trigger");
+  await expect(trigger).toHaveAttribute("aria-expanded", "false");
+  await trigger.focus();
+  await page.keyboard.press("Enter");
+  await expect(trigger).toHaveAttribute("aria-expanded", "true");
+  const panel = page.getByTestId("user-menu-panel");
+  await expect(panel).toBeVisible();
+  await expect(page.getByTestId("user-menu-name")).toHaveText("Tomás Pérez");
+  await expect(page.getByTestId("user-menu-role")).toHaveText("Profesional");
+
+  await page.keyboard.press("Escape");
+  await expect(panel).toHaveCount(0);
+  await expect(trigger).toBeFocused();
+
+  // ArrowDown opens the menu and moves focus to the logout item.
+  await trigger.focus();
+  await page.keyboard.press("ArrowDown");
+  await expect(panel).toBeVisible();
+  await expect(page.getByTestId("session-signout")).toBeFocused();
+  await page.keyboard.press("Escape");
+  await expect(trigger).toBeFocused();
+
+  // Outside click dismisses without leaving the panel open.
+  await trigger.click();
+  await expect(panel).toBeVisible();
+  await page.getByTestId("overview-panel").click({ position: { x: 10, y: 10 } });
+  await expect(panel).toHaveCount(0);
+
+  await openUserMenu(page);
+  await page.getByTestId("session-signout").click();
+  await expect(
+    page.getByRole("heading", { name: "Ingreso sintético a la intranet" }),
+  ).toBeVisible();
+  await expect(page.getByTestId("identity-shell")).toHaveCount(0);
+});
+
+test("keeps an amber sun, neutral moon and theme access in compact mode", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 720 });
+  await signIn(page, "admin");
+  await completeAdminSetup(page, "Centro Kinésico Tema");
+  await page.getByTestId("nav-practice_settings").click();
+  const toggle = page.getByTestId("theme-toggle");
+
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
+  await expect(toggle).toHaveAttribute("data-sun-color", "#b45309");
+  const sunColor = await toggle
+    .locator("svg")
+    .evaluate((element) => getComputedStyle(element).color);
+  expect(sunColor).toBe("rgb(180, 83, 9)");
+  expect(await sunContrast(page)).toBeGreaterThanOrEqual(3);
+
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await waitForCompact(page, false);
+  await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+  await waitForCompact(page, true);
+  await expect(toggle).toBeVisible();
+  const box = await toggle.boundingBox();
+  expect(box).not.toBeNull();
+  if (box) {
+    expect(box.width).toBeGreaterThanOrEqual(40);
+    expect(box.height).toBeGreaterThanOrEqual(40);
+  }
+
+  await toggle.click();
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
+  await expect(toggle).toHaveAttribute("data-sun-color", "#fbbf24");
+  expect(await sunContrast(page)).toBeGreaterThanOrEqual(3);
+  // The moon keeps its inherited neutral appearance (no inline colour).
+  await expect(toggle.locator("svg")).not.toHaveAttribute("style");
+  const moonColor = await toggle
+    .locator("svg")
+    .evaluate((element) => getComputedStyle(element).color);
+  const toggleColor = await toggle.evaluate((element) => getComputedStyle(element).color);
+  expect(moonColor).toBe(toggleColor);
+});
+
+test("honours reduced motion while the compact header still works", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.setViewportSize({ width: 1280, height: 720 });
+  await signIn(page, "admin");
+  await completeAdminSetup(page, "Centro Kinésico Sin Movimiento");
+  await page.getByTestId("nav-practice_settings").click();
+
+  const transition = await page.getByTestId("identity-header").evaluate((element) => {
+    const style = getComputedStyle(element);
+    return { property: style.transitionProperty, duration: style.transitionDuration };
+  });
+  expect(transition.property === "none" || transition.duration === "0s").toBe(true);
+
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await waitForCompact(page, false);
+  await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+  await waitForCompact(page, true);
+  await expectHeaderHeight(page, 36, 45);
+  await page.getByTestId("scroll-top").click();
+  await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(0);
+  await waitForCompact(page, false);
+});
+
+test("keeps mobile controls usable, compact and the drawer accessible", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await signIn(page, "admin");
+  await completeAdminSetup(page, "Centro Kinésico Móvil");
+
+  const controls = [
+    "identity-nav-toggle",
+    "theme-toggle",
+    "user-menu-trigger",
+    "scroll-top",
+    "header-home",
+  ];
+  for (const id of controls) {
+    const box = await page.getByTestId(id).boundingBox();
+    expect(box).not.toBeNull();
+    if (box) {
+      expect(box.width).toBeGreaterThanOrEqual(40);
+      expect(box.height).toBeGreaterThanOrEqual(40);
+    }
+  }
+
+  const sidebar = page.getByTestId("identity-sidebar");
+  await expect(sidebar).toBeHidden();
+  await page.getByTestId("identity-nav-toggle").click();
+  await expect(sidebar).toBeVisible();
+  await page.getByTestId("nav-practice_settings").click();
+  await expect(page.getByTestId("practice-settings-panel")).toBeVisible();
+  await expect(sidebar).toBeHidden();
+
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await waitForCompact(page, false);
+  await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+  await waitForCompact(page, true);
+  for (const id of controls) {
+    const box = await page.getByTestId(id).boundingBox();
+    expect(box).not.toBeNull();
+    if (box) {
+      expect(box.width).toBeGreaterThanOrEqual(40);
+      expect(box.height).toBeGreaterThanOrEqual(40);
+    }
+  }
+  expect(
+    await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1),
+  ).toBe(true);
+
+  await page.getByTestId("identity-nav-toggle").click();
+  await expect(sidebar).toBeVisible();
+  await page.getByTestId("identity-nav-close").click();
+  await expect(sidebar).toBeHidden();
 });
 
 test("surfaces deterministic adapter loading, error and forbidden states", async ({ page }) => {
