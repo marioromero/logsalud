@@ -100,7 +100,7 @@
     },
     {
       "path": "resources/js/Components/FileField.vue",
-      "sha256": "3744352d1a891c5fdf9d3efc3055cfeb9d10345b279619f6d8fa62ed1cfac30d"
+      "sha256": "b8b173094434525ca586b5b888de098becc8b0db7327991effa05b50db56c9c1"
     },
     {
       "path": "resources/js/Components/FormSection.vue",
@@ -128,7 +128,7 @@
     },
     {
       "path": "resources/js/Components/ThemeToggle.vue",
-      "sha256": "473493d9f5f8bd696e6360a5132160d442586e789461444e3da000d6e4f83d13"
+      "sha256": "a4620fc8194feea8da0265dc3ac340b0f03ec42de8fc3b9c8d95e6af602797c9"
     },
     {
       "path": "resources/js/Components/Timeline.vue",

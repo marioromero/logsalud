@@ -1,0 +1,31 @@
+{
+  "group_id": "F-001",
+  "packet_id": "F-001-C04",
+  "packet_blob": "d959d8a95907f3b447a8dafdf864903b2aee0697",
+  "published_sha": "9a9f2054cc328911cfab56feeaa13ed27f93fdcd",
+  "gates": "GATES_PASS",
+  "qa": "APPROVED",
+  "ci": "SUCCESS",
+  "ci_runs": [
+    48874911676,
+    48874911979
+  ],
+  "review_ref": "docs/work/evidence/F-001-C04/REVIEW.json",
+  "verify_ref": "docs/work/evidence/F-001-C04/VERIFY.json",
+  "owner_acceptance": {
+    "decision": "ACCEPTED",
+    "actor": "OWNER",
+    "sha": "9a9f2054cc328911cfab56feeaa13ed27f93fdcd",
+    "receipt": "Owner: 'Ok aprobado', in response to request to review http://127.0.0.1:8010/preview and approve the updated F-001 after C04; all five final packet visual scenarios.",
+    "observed_at": "2026-12-11",
+    "scenarios": [
+      "Sign in as synthetic administrator, review initial practice setup, edit practice identity and contact details, reload and verify applied colors/logo in both staff shell and public practice preview.",
+      "Try invalid sign-in, expired session and sign-out; check recovery, error messaging, logo validation, light/dark and mobile navigation.",
+      "Switch synthetic professional and dual-role cases, inspect role-specific navigation and access-denied examples for unauthorized clinical area, different practice and disabled module; confirm finance and platform-owner functions absent.",
+      "Scroll a long staff view: the sidebar stays visible; collapse/expand, switch between permitted destinations and verify that only the current menu item is highlighted; on mobile the drawer opens and closes without covering content unintentionally.",
+      "On a long staff page scroll down: header smoothly compacts, practice logo disappears, sidebar stays aligned and width transition is smooth. Arrow returns to top of the same view; Home returns to intranet overview at top. Use account dropdown to sign out, toggle amber sun/neutral moon in both header modes, confirm accessible mobile controls and no unintended layout jumps."
+    ]
+  },
+  "issue": 2,
+  "result_comment": 7634868700
+}

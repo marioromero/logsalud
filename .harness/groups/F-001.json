@@ -13,5 +13,6 @@
       "F-001-C03:3874cb124d4c9a33790391b46708a576f98d32fb:CI"
     ]
   },
-  "status": "VISUAL_PENDING"
+  "status": "VERIFIED",
+  "evidence_ref": "docs/work/evidence/F-001/ACCEPTANCE.json"
 }
