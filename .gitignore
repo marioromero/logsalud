@@ -14,3 +14,11 @@ vendor/
 
 # Local connection configuration (never commit real values)
 /.scr
+
+# Project build/test outputs
+/public/build
+/test-results/
+/playwright-report/
+/.phpunit.cache
+/.phpunit.result.cache
+/bootstrap/cache/*.php

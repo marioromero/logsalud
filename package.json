@@ -1,0 +1,27 @@
+{
+  "name": "logsalud/ui",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "typecheck": "vue-tsc --noEmit",
+    "test:ui": "playwright test"
+  },
+  "dependencies": {
+    "@fontsource/cabin": "5.3.1",
+    "@fontsource/inter": "5.3.1",
+    "@inertiajs/vue3": "3.11.0",
+    "lucide-vue-next": "1.0.0",
+    "vue": "3.5.43"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.66.0",
+    "@tailwindcss/vite": "4.3.5",
+    "@vitejs/plugin-vue": "6.1.1",
+    "tailwindcss": "4.3.5",
+    "typescript": "5.9.3",
+    "vite": "7.3.7",
+    "vue-tsc": "3.4.1"
+  }
+}

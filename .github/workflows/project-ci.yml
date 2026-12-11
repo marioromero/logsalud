@@ -1,0 +1,59 @@
+name: Project CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: project-ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  APP_ENV: testing
+  APP_KEY: "base64:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA="
+  APP_DEBUG: "false"
+  DB_CONNECTION: sqlite
+  DB_DATABASE: ":memory:"
+  CACHE_STORE: array
+  SESSION_DRIVER: array
+  QUEUE_CONNECTION: sync
+  MAIL_MAILER: array
+
+jobs:
+  project:
+    name: Full project gates
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: "24"
+          cache: npm
+      - name: Validate Composer manifest
+        run: composer validate --strict
+      - name: Install PHP dependencies
+        run: composer install --no-interaction --prefer-dist --no-scripts
+      - name: Discover Laravel packages
+        run: php artisan package:discover --ansi
+      - name: Check PHP style
+        run: vendor/bin/pint --test
+      - name: Run PHP tests
+        run: php artisan test
+      - name: Install JS dependencies
+        run: npm ci --no-audit --no-fund
+      - name: Build assets
+        run: npm run build
+      - name: Typecheck
+        run: npm run typecheck
+      - name: Install Playwright browser
+        run: npx playwright install --with-deps chromium
+      - name: Run UI tests
+        run: npm run test:ui
