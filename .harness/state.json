@@ -1,10 +1,10 @@
 {
   "schema": 1,
   "phase": "FRONTEND",
-  "status": "ACTIVE",
+  "status": "VISUAL_PENDING",
   "active_packet": "F-001-C02",
-  "next_actor": "OC",
-  "last_consumed": "006",
+  "next_actor": "OWNER",
+  "last_consumed": "008",
   "checkpoint": null,
   "next_group": null,
   "correction_epoch": 0,
