@@ -50,6 +50,71 @@ function scopedContrast(page: Page): Promise<number> {
   });
 }
 
+interface StickyLayout {
+  headerTop: number;
+  headerBottom: number;
+  sidebarTop: number;
+  sidebarBottom: number;
+  sidebarRight: number;
+  sidebarWidth: number;
+  mainLeft: number;
+  footerLeft: number;
+  viewportHeight: number;
+  viewportWidth: number;
+  scrollWidth: number;
+  scrollY: number;
+}
+
+function readStickyLayout(page: Page): Promise<StickyLayout> {
+  return page.evaluate(() => {
+    const rect = (testId: string): DOMRect => {
+      const element = document.querySelector(`[data-testid="${testId}"]`);
+      if (!element) {
+        throw new Error(`Missing ${testId}`);
+      }
+      return element.getBoundingClientRect();
+    };
+    const header = rect("identity-header");
+    const sidebar = rect("identity-sidebar");
+    const main = rect("identity-main");
+    const footer = rect("identity-footer");
+    return {
+      headerTop: header.top,
+      headerBottom: header.bottom,
+      sidebarTop: sidebar.top,
+      sidebarBottom: sidebar.bottom,
+      sidebarRight: sidebar.right,
+      sidebarWidth: sidebar.width,
+      mainLeft: main.left,
+      footerLeft: footer.left,
+      viewportHeight: window.innerHeight,
+      viewportWidth: window.innerWidth,
+      scrollWidth: document.documentElement.scrollWidth,
+      scrollY: window.scrollY,
+    };
+  });
+}
+
+function activeNavItems(page: Page) {
+  return page.locator('[data-testid="identity-sidebar"] nav button[aria-current="page"]');
+}
+
+async function expectStickySidebar(page: Page): Promise<void> {
+  await page.evaluate(async () => {
+    window.scrollTo(0, document.documentElement.scrollHeight);
+    await new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
+  });
+  const layout = await readStickyLayout(page);
+  expect(layout.scrollY).toBeGreaterThan(0);
+  // The sidebar stays pinned below the actual (possibly wrapped) header.
+  expect(Math.abs(layout.sidebarTop - layout.headerBottom)).toBeLessThanOrEqual(2);
+  expect(layout.sidebarBottom).toBeLessThanOrEqual(layout.viewportHeight + 1);
+  // It never overlaps the main column or footer and does not overflow horizontally.
+  expect(layout.sidebarRight).toBeLessThanOrEqual(layout.mainLeft + 1);
+  expect(layout.footerLeft).toBeGreaterThanOrEqual(layout.sidebarRight - 1);
+  expect(layout.scrollWidth).toBeLessThanOrEqual(layout.viewportWidth + 1);
+}
+
 test("shows the synthetic banner and rejects invalid credentials", async ({ page }) => {
   await page.goto("/preview");
 
@@ -283,6 +348,9 @@ test("validates logos, preserves proportions and keeps responsive accessible nav
   await page.setViewportSize({ width: 390, height: 844 });
   const sidebar = page.getByTestId("identity-sidebar");
   await expect(sidebar).toBeHidden();
+  expect(
+    await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1),
+  ).toBe(true);
   const toggle = page.getByTestId("identity-nav-toggle");
   await expect(toggle).toHaveAttribute("aria-expanded", "false");
   await toggle.click();
@@ -307,6 +375,125 @@ test("validates logos, preserves proportions and keeps responsive accessible nav
   const collapsedWidth = (await sidebar.boundingBox())?.width ?? expandedWidth;
   expect(collapsedWidth).toBeLessThan(expandedWidth);
   expect(collapsedWidth).toBeLessThan(120);
+});
+
+test("keeps the staff sidebar fixed while scrolling long content on desktop and tablet", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1280, height: 720 });
+  await signIn(page, "admin");
+  await completeAdminSetup(page, "Centro Kinésico Scroll");
+  await page.getByTestId("nav-practice_settings").click();
+  await expect(page.getByTestId("practice-settings-panel")).toBeVisible();
+  await expectStickySidebar(page);
+
+  await page.setViewportSize({ width: 820, height: 900 });
+  await expect(page.getByTestId("identity-sidebar")).toBeVisible();
+  await expectStickySidebar(page);
+});
+
+test("derives a single active destination from setup through navigation and denial", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await signIn(page, "admin");
+
+  // Initial setup: the rendered practice settings destination is active.
+  await expect(page.getByTestId("setup-title")).toBeVisible();
+  await expect(page.getByTestId("nav-practice_settings")).toHaveAttribute("aria-current", "page");
+  await expect(page.getByTestId("nav-practice_settings")).toHaveAttribute("data-active", "true");
+  await expect(activeNavItems(page)).toHaveCount(1);
+
+  await completeAdminSetup(page, "Centro Kinésico Activo");
+  await expect(page.getByTestId("nav-overview")).toHaveAttribute("aria-current", "page");
+  await expect(page.getByTestId("nav-overview")).toHaveAttribute("data-active", "true");
+  await expect(page.getByTestId("nav-practice_settings")).not.toHaveAttribute(
+    "aria-current",
+    "page",
+  );
+  await expect(activeNavItems(page)).toHaveCount(1);
+
+  await page.getByTestId("nav-team").click();
+  await expect(page.getByTestId("team-panel")).toBeVisible();
+  await expect(page.getByTestId("nav-team")).toHaveAttribute("aria-current", "page");
+  await expect(page.getByTestId("nav-overview")).not.toHaveAttribute("aria-current", "page");
+  await expect(activeNavItems(page)).toHaveCount(1);
+
+  await page.getByTestId("nav-overview").click();
+  await expect(page.getByTestId("overview-panel")).toBeVisible();
+  await expect(page.getByTestId("nav-overview")).toHaveAttribute("aria-current", "page");
+  await expect(activeNavItems(page)).toHaveCount(1);
+
+  // Disabled/unavailable destinations never become active.
+  for (const moduleId of ["reports", "messages"]) {
+    await expect(page.getByTestId(`nav-${moduleId}`)).toBeDisabled();
+    await expect(page.getByTestId(`nav-${moduleId}`)).not.toHaveAttribute(
+      "aria-current",
+      "page",
+    );
+    await expect(page.getByTestId(`nav-${moduleId}`)).not.toHaveAttribute(
+      "data-active",
+      "true",
+    );
+  }
+
+  // A denied direct action keeps the actual permitted view active.
+  await page.getByTestId("session-signout").click();
+  await page.locator("#preview-scenario").selectOption("professional");
+  await page.getByTestId("signin-submit").click();
+  await expect(page.getByTestId("overview-panel")).toBeVisible();
+  await expect(page.getByTestId("nav-overview")).toHaveAttribute("aria-current", "page");
+
+  await page.getByTestId("attempt-settings").click();
+  await expect(page.getByTestId("access-denied")).toBeVisible();
+  await expect(page.getByTestId("nav-overview")).toHaveAttribute("aria-current", "page");
+  await expect(activeNavItems(page)).toHaveCount(1);
+
+  await page.getByTestId("denied-back").click();
+  await expect(page.getByTestId("overview-panel")).toBeVisible();
+  await expect(page.getByTestId("nav-overview")).toHaveAttribute("aria-current", "page");
+  await expect(activeNavItems(page)).toHaveCount(1);
+});
+
+test("keeps the active destination and bounded layout when the sidebar is collapsed", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1280, height: 720 });
+  await signIn(page, "admin");
+  await completeAdminSetup(page, "Centro Kinésico Plegado");
+  await page.getByTestId("nav-practice_settings").click();
+  await expect(page.getByTestId("practice-settings-panel")).toBeVisible();
+
+  const sidebar = page.getByTestId("identity-sidebar");
+  const expandedWidth = (await sidebar.boundingBox())?.width ?? 0;
+  expect(expandedWidth).toBeGreaterThan(200);
+
+  const collapse = page.getByTestId("identity-nav-collapse");
+  await expect(collapse).toHaveAttribute("aria-pressed", "false");
+  await collapse.click();
+  await expect(collapse).toHaveAttribute("aria-pressed", "true");
+
+  const collapsedWidth = (await sidebar.boundingBox())?.width ?? expandedWidth;
+  expect(collapsedWidth).toBeLessThan(expandedWidth);
+  expect(collapsedWidth).toBeLessThan(120);
+
+  const active = page.getByTestId("nav-practice_settings");
+  await expect(active).toHaveAttribute("aria-current", "page");
+  await expect(active).toHaveAttribute("data-active", "true");
+  await expect(active).toHaveClass(/text-primary/);
+  await expect(active).toHaveClass(/font-semibold/);
+  await expect(activeNavItems(page)).toHaveCount(1);
+
+  await expectStickySidebar(page);
+
+  await collapse.click();
+  await expect(collapse).toHaveAttribute("aria-pressed", "false");
+  const restoredWidth = (await sidebar.boundingBox())?.width ?? 0;
+  expect(restoredWidth).toBeGreaterThanOrEqual(expandedWidth - 1);
+  const overflowFree = await page.evaluate(
+    () => document.documentElement.scrollWidth <= window.innerWidth + 1,
+  );
+  expect(overflowFree).toBe(true);
 });
 
 test("surfaces deterministic adapter loading, error and forbidden states", async ({ page }) => {

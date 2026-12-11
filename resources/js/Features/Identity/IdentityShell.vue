@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, type Component } from "vue";
+import { computed, onBeforeUnmount, onMounted, ref, type Component } from "vue";
 import {
   Activity,
   CalendarDays,
@@ -19,9 +19,10 @@ import StatusBadge from "../../Components/StatusBadge.vue";
 import ThemeToggle from "../../Components/ThemeToggle.vue";
 import AppButton from "../../Components/AppButton.vue";
 import LogoMark from "./LogoMark.vue";
+import type { ModuleCapability } from "../Shared/identity";
 import { useIdentityPreview } from "./useIdentityPreview";
 
-defineProps<{ active: string }>();
+const props = defineProps<{ active: string }>();
 const emit = defineEmits<{ (event: "navigate", moduleId: string): void }>();
 
 const preview = useIdentityPreview();
@@ -29,6 +30,40 @@ const { activePractice, session, navigation, roleLabel, signOut, expireSession }
 
 const mobileOpen = ref(false);
 const collapsed = ref(false);
+
+const FALLBACK_HEADER_HEIGHT = 68;
+const headerHeight = ref(FALLBACK_HEADER_HEIGHT);
+const headerEl = ref<HTMLElement | null>(null);
+let headerObserver: ResizeObserver | null = null;
+
+const shellStyle = computed<Record<string, string>>(() => ({
+  "--identity-header-h": `${headerHeight.value}px`,
+}));
+
+function syncHeaderHeight(): void {
+  const measured = headerEl.value?.offsetHeight ?? 0;
+  headerHeight.value = measured > 0 ? measured : FALLBACK_HEADER_HEIGHT;
+}
+
+onMounted(() => {
+  syncHeaderHeight();
+  if (typeof ResizeObserver !== "undefined" && headerEl.value) {
+    headerObserver = new ResizeObserver(syncHeaderHeight);
+    headerObserver.observe(headerEl.value);
+  }
+  window.addEventListener("resize", syncHeaderHeight);
+});
+
+onBeforeUnmount(() => {
+  headerObserver?.disconnect();
+  headerObserver = null;
+  window.removeEventListener("resize", syncHeaderHeight);
+});
+
+function isActive(item: ModuleCapability): boolean {
+  // Only the rendered destination is highlighted; disabled modules never are.
+  return item.availability === "available" && props.active === item.id;
+}
 
 const icons: Record<string, Component> = {
   overview: LayoutDashboard,
@@ -52,8 +87,14 @@ function goTo(moduleId: string): void {
 </script>
 
 <template>
-  <div data-testid="identity-shell" class="min-h-dvh bg-canvas text-ink">
+  <div
+    data-testid="identity-shell"
+    class="min-h-dvh bg-canvas text-ink"
+    :style="shellStyle"
+  >
     <header
+      ref="headerEl"
+      data-testid="identity-header"
       class="sticky top-0 z-20 flex min-h-[68px] flex-wrap items-center justify-between gap-2 border-b border-line bg-surface px-3 sm:gap-3 sm:px-7"
     >
       <div class="flex min-w-0 items-center gap-2">
@@ -125,7 +166,7 @@ function goTo(moduleId: string): void {
       <aside
         id="identity-sidebar"
         data-testid="identity-sidebar"
-        class="shrink-0 flex-col border-r border-line bg-surface"
+        class="shrink-0 flex-col border-r border-line bg-surface md:sticky md:top-[var(--identity-header-h)] md:z-10 md:h-[calc(100dvh-var(--identity-header-h))] md:self-start md:overflow-hidden"
         :class="[
           mobileOpen ? 'fixed inset-y-0 left-0 z-40 flex w-64 overflow-y-auto shadow-xl' : 'hidden md:flex',
           collapsed ? 'md:w-[76px]' : 'md:w-[248px]',
@@ -161,13 +202,19 @@ function goTo(moduleId: string): void {
             :key="item.id"
             type="button"
             :data-testid="'nav-' + item.id"
+            :data-active="isActive(item) ? 'true' : undefined"
             :disabled="item.availability === 'unavailable'"
-            :aria-current="active === item.id ? 'page' : undefined"
+            :aria-current="isActive(item) ? 'page' : undefined"
             :title="item.availability === 'unavailable' ? item.label + ': aún no implementado en esta vista previa' : item.label"
-            class="nav-accent flex min-h-10 w-full items-center gap-2 rounded-lg px-2 text-left text-sm font-medium disabled:cursor-not-allowed disabled:opacity-60"
-            :class="active === item.id ? 'tint-primary text-primary' : 'text-muted hover:tint-primary hover:text-ink'"
+            class="nav-accent relative flex min-h-10 w-full items-center gap-2 rounded-lg px-2 text-left text-sm font-medium disabled:cursor-not-allowed disabled:opacity-60"
+            :class="isActive(item) ? 'tint-primary font-semibold text-primary' : 'text-muted hover:tint-primary hover:text-ink'"
             @click="goTo(item.id)"
           >
+            <span
+              v-if="isActive(item)"
+              aria-hidden="true"
+              class="absolute inset-y-1 left-0 w-0.5 rounded-full bg-brand"
+            />
             <component :is="icons[item.id]" class="size-4 shrink-0" aria-hidden="true" />
             <span class="min-w-0 flex-1 truncate" :class="collapsed ? 'md:sr-only' : ''">
               {{ item.label }}
@@ -192,20 +239,26 @@ function goTo(moduleId: string): void {
         </div>
       </aside>
 
-      <main
-        id="identity-main"
-        tabindex="-1"
-        class="min-w-0 flex-1 px-4 py-6 outline-none sm:px-7 lg:px-9 lg:py-8"
-      >
-        <slot />
-      </main>
-    </div>
+      <div class="flex min-w-0 flex-1 flex-col">
+        <main
+          id="identity-main"
+          data-testid="identity-main"
+          tabindex="-1"
+          class="min-w-0 flex-1 px-4 py-6 outline-none sm:px-7 lg:px-9 lg:py-8"
+        >
+          <slot />
+        </main>
 
-    <footer class="border-t border-line bg-surface px-4 py-4 text-center text-xs text-muted sm:px-7">
-      <span>Servicio implementado por </span>
-      <span class="rounded bg-white px-1.5 py-0.5">
-        <BrandMark class="text-sm" data-testid="shell-wordmark" />
-      </span>
-    </footer>
+        <footer
+          data-testid="identity-footer"
+          class="border-t border-line bg-surface px-4 py-4 text-center text-xs text-muted sm:px-7"
+        >
+          <span>Servicio implementado por </span>
+          <span class="rounded bg-white px-1.5 py-0.5">
+            <BrandMark class="text-sm" data-testid="shell-wordmark" />
+          </span>
+        </footer>
+      </div>
+    </div>
   </div>
 </template>
