@@ -5,6 +5,22 @@ const PNG = Buffer.from(
   "base64",
 );
 
+const WEEKDAYS = ["Dom", "Lun", "Mar", "Mié", "Jue", "Vie", "Sáb"];
+
+function keyOf(date: Date): string {
+  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
+}
+
+function shiftedKey(days: number): string {
+  const date = new Date();
+  date.setHours(12, 0, 0, 0);
+  date.setDate(date.getDate() + days);
+  return keyOf(date);
+}
+
+const TODAY = shiftedKey(0);
+const TODAY_WEEKDAY = WEEKDAYS[new Date().getDay()];
+
 function tokenContrast(page: Page, foreground: string, background: string): Promise<number> {
   return page.evaluate(
     ([fg, bg]) => {
@@ -195,11 +211,16 @@ test("offers collapsible mobile navigation", async ({ page }) => {
 test("groups the agenda, moves plans locally, and keeps choice states independent", async ({ page }) => {
   await page.goto("/gallery");
 
-  await expect(page.locator('[data-day="Lun"] [data-testid^="slot-"]')).toHaveCount(2);
-  await page.getByTestId("slot-s1").click();
-  await expect(page.getByTestId("calendar-selected")).toContainText("Lun 09:00");
-  await expect(page.getByTestId("slot-s2")).toBeDisabled();
-  await expect(page.getByTestId("slot-s4")).toBeDisabled();
+  const agenda = page.locator('[data-control="calendar"]');
+  await expect(agenda.locator("[data-day]")).toHaveCount(7);
+  const freeSlot = agenda.getByTestId(`slot-${TODAY}T09:00`);
+  await expect(freeSlot).toHaveCount(1);
+  await freeSlot.click();
+  await expect(page.getByTestId("calendar-selected")).toContainText(TODAY_WEEKDAY);
+  await expect(page.getByTestId("calendar-selected")).toContainText("09:00");
+  // Las horas ocupadas se renderizan como sesión, no como cupo libre.
+  await expect(agenda.getByTestId(`slot-${TODAY}T10:00`)).toHaveCount(0);
+  await expect(agenda.getByTestId("agenda-event-e1")).toBeVisible();
 
   await expect(page.getByTestId("plan-order")).toContainText(
     "Plan lumbar · Rehabilitación hombro · Plan cervical",
@@ -281,27 +302,52 @@ test("switches agenda views, expands read-only detail and navigates dates", asyn
   await agenda.getByTestId("agenda-view-day").click();
   await expect(agenda.getByTestId("agenda-view-day")).toHaveAttribute("aria-pressed", "true");
   await expect(agenda.getByTestId("agenda-event-e1")).toBeVisible();
-  await agenda.getByTestId("agenda-event-detail-e1").click();
-  await expect(agenda.getByTestId("agenda-event-panel-e1")).toContainText("Solo lectura");
-  await expect(agenda.getByTestId("agenda-event-panel-e1")).toContainText("min");
+  await expect(agenda.getByTestId("agenda-event-e1")).toContainText("10:00");
+  await agenda.getByTestId("agenda-detail-e1").click();
+  await expect(agenda.getByTestId("agenda-readonly-e1")).toContainText("Solo lectura");
+  await expect(agenda.getByTestId("agenda-readonly-e1")).toContainText("45 min");
 
+  // El bloqueo se conserva como detalle de solo lectura, sin acción de reserva.
+  await expect(agenda.getByTestId("agenda-event-e2")).toContainText("No disponible");
+  await agenda.getByTestId("agenda-detail-e2").click();
+  await expect(agenda.getByTestId("agenda-readonly-e2")).toContainText("bloque confirmado");
+
+  // El mes deriva sus conteos de las mismas sesiones y abre la vista diaria.
   await agenda.getByTestId("agenda-view-month").click();
-  await expect(agenda.getByTestId("agenda-month-day-2026-12-11")).toBeVisible();
-  await agenda.getByTestId("agenda-month-day-2026-12-11").click();
+  const todayCell = agenda.getByTestId(`agenda-month-day-${TODAY}`);
+  await expect(todayCell).toBeVisible();
+  await expect(todayCell).toHaveAttribute("data-count", "3");
+  await expect(agenda.getByTestId(`agenda-month-day-${shiftedKey(1)}`)).toHaveAttribute("data-count", "0");
+
+  // Un mes sin fixtures no inventa conteos.
+  await agenda.getByTestId("agenda-next").click();
+  await agenda.getByTestId("agenda-next").click();
+  const counts = await agenda.locator("[data-count]").evaluateAll((cells) =>
+    cells.map((cell) => cell.getAttribute("data-count")),
+  );
+  expect(counts.every((count) => count === "0")).toBe(true);
+
+  await agenda.getByTestId("agenda-prev").click();
+  await agenda.getByTestId("agenda-prev").click();
+  await todayCell.click();
   await expect(agenda.getByTestId("agenda-view-day")).toHaveAttribute("aria-pressed", "true");
 
   await agenda.getByTestId("agenda-today").click();
-  const today = new Date();
-  const key = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, "0")}-${String(today.getDate()).padStart(2, "0")}`;
-  await expect(agenda.getByTestId("agenda-date")).toHaveValue(key);
+  await expect(agenda.getByTestId("agenda-date")).toHaveValue(TODAY);
 
+  await agenda.getByTestId("agenda-prev").click();
+  await expect(agenda.getByTestId("agenda-date")).toHaveValue(shiftedKey(-1));
+  await agenda.getByTestId("agenda-next").click();
+  await expect(agenda.getByTestId("agenda-date")).toHaveValue(TODAY);
+
+  // La disponibilidad solo alterna cupos libres; las sesiones permanecen.
   await agenda.getByTestId("agenda-view-week").click();
-  await expect(agenda.getByTestId("slot-s1")).toHaveCount(1);
+  await expect(agenda.getByTestId(`slot-${TODAY}T09:00`)).toHaveCount(1);
   await agenda.getByTestId("agenda-availability").uncheck();
-  await expect(agenda.getByTestId("slot-s1")).toHaveCount(0);
-  await expect(agenda.getByTestId("slot-s2")).toHaveCount(1);
+  await expect(agenda.getByTestId(`slot-${TODAY}T09:00`)).toHaveCount(0);
+  await expect(agenda.getByTestId("agenda-event-e1")).toBeVisible();
   await agenda.getByTestId("agenda-availability").check();
-  await expect(agenda.getByTestId("slot-s1")).toHaveCount(1);
+  await expect(agenda.getByTestId(`slot-${TODAY}T09:00`)).toHaveCount(1);
 });
 
 test("drags a session between plans and moves another with the keyboard menu", async ({ page }) => {

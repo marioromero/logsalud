@@ -35,14 +35,13 @@ import {
   type CatalogSection,
 } from "../Data/catalog";
 import type {
-  AgendaEvent,
-  CalendarSlot,
   PlanSummary,
   TableColumn,
   TableRow,
   TabItem,
   TimelineItem,
 } from "../Types";
+import { agendaEvents, formatSlotLabel, WEEKDAY_LABELS } from "../Data/agenda";
 
 const brand = useBrand();
 const brandInput = brand.input;
@@ -114,59 +113,10 @@ function openModal(tone: "default" | "danger"): void {
   modalOpen.value = true;
 }
 
-const days = ["Lun", "Mar", "Mié", "Jue", "Vie", "Sáb"];
-const slots: CalendarSlot[] = [
-  { id: "s1", day: "Lun", time: "09:00", state: "free", now: true },
-  { id: "s2", day: "Lun", time: "10:00", state: "busy" },
-  { id: "s3", day: "Mar", time: "09:00", state: "free" },
-  { id: "s4", day: "Mar", time: "10:00", state: "blocked" },
-  { id: "s5", day: "Mié", time: "09:00", state: "busy" },
-  { id: "s6", day: "Mié", time: "10:00", state: "free" },
-  { id: "s7", day: "Jue", time: "09:00", state: "free" },
-  { id: "s8", day: "Vie", time: "10:00", state: "free" },
-  { id: "s9", day: "Sáb", time: "11:00", state: "blocked" },
-];
 const calendarSelected = ref<string | null>(null);
-const calendarSelectedLabel = computed(() => {
-  const slot = slots.find((item) => item.id === calendarSelected.value);
-  return slot ? `${slot.day} ${slot.time}` : "Ninguno";
-});
-
-const agendaEvents: AgendaEvent[] = [
-  {
-    id: "e1",
-    date: "2026-12-11",
-    start: "09:00",
-    duration: 45,
-    patient: "Paciente sintético A",
-    service: "Kinesiología",
-    status: "Confirmada",
-    tone: "confirmed",
-    state: "busy",
-  },
-  {
-    id: "e2",
-    date: "2026-12-11",
-    start: "11:00",
-    duration: 60,
-    patient: "Paciente sintético B",
-    service: "Rehabilitación",
-    status: "Completada",
-    tone: "completed",
-    state: "busy",
-  },
-  {
-    id: "e3",
-    date: "2026-12-11",
-    start: "15:00",
-    duration: 30,
-    patient: "Paciente sintético C",
-    service: "Masoterapia",
-    status: "No disponible",
-    tone: "warning",
-    state: "blocked",
-  },
-];
+const calendarSelectedLabel = computed(() =>
+  calendarSelected.value ? formatSlotLabel(calendarSelected.value) : "Ninguno",
+);
 
 const plans = ref<PlanSummary[]>([
   { id: "p1", name: "Plan lumbar", sessions: 10, progress: 40 },
@@ -675,7 +625,7 @@ const remaining = computed(() =>
           <div class="flex h-28 items-end gap-2">
             <div v-for="(value, index) in [42, 68, 55, 80, 72, 30]" :key="index" class="flex flex-1 flex-col items-center gap-1">
               <span class="w-full rounded-t bg-brand" :style="{ height: value + '%' }" />
-              <span class="text-[11px] text-muted">{{ days[index] }}</span>
+              <span class="text-[11px] text-muted">{{ WEEKDAY_LABELS[index] }}</span>
             </div>
           </div>
         </AppCard>
@@ -812,7 +762,7 @@ const remaining = computed(() =>
 
       <SectionPanel id="calendar" control="calendar" title="Calendario y agenda" description="Vista diaria por horas, semanal y mensual expandible; disponibilidad y detalle de solo lectura." tone="blend" icon-name="calendar">
         <AppCard title="Agenda reutilizable" caption="Vistas día, semana y mes; navegación de fechas y detalle expandible. Todo sintético.">
-          <WeekCalendar v-model="calendarSelected" :days="days" :slots="slots" :events="agendaEvents" />
+          <WeekCalendar v-model="calendarSelected" :events="agendaEvents" />
           <p class="mt-3 text-sm text-ink" data-testid="calendar-selected">
             Seleccionado: <strong>{{ calendarSelectedLabel }}</strong>
           </p>
