@@ -4,7 +4,7 @@
   "status": "ACTIVE",
   "active_packet": "F-001-C01",
   "next_actor": "OC",
-  "last_consumed": "002",
+  "last_consumed": "004",
   "checkpoint": null,
   "next_group": null,
   "correction_epoch": 0,

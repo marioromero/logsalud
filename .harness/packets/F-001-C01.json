@@ -4,7 +4,7 @@
   "title": "Identity and practice foundation",
   "status": "APPROVED",
   "stage": "FRONTEND",
-  "approval_basis": "ARCH review of published F-001 result 7630346522, exact candidate 5135d99ac2de68329f2e7be429a0657dd45bcb9a; all gates and independent reviewer APPROVED, exact full CI 48845477145/48845477207 SUCCESS. Correct concrete state-consistency findings before first owner visual acceptance; no new product scope. Preserve original packet and evidence.",
+  "approval_basis": "ARCH review of published F-001 result 7630346522, exact candidate 5135d99ac2de68329f2e7be429a0657dd45bcb9a; all gates and independent reviewer APPROVED, exact full CI 48845477145/48845477207 SUCCESS. Correct concrete state-consistency findings before first owner visual acceptance; no new product scope. Preserve original packet and evidence. Scope reconciliation after BLOCK 7630654774: unpublished packet reused, add only Preview.vue for already required truthful later-V1 placeholder wording. Retain local work and budget epoch 0 with no failures.",
   "requirements": [
     "R-001"
   ],
@@ -14,7 +14,8 @@
     "resources/js/Features/Shared/identity.ts",
     "resources/js/Components/FileField.vue",
     "tests/ui/identity.spec.ts",
-    "tests/ui/gallery.spec.ts"
+    "tests/ui/gallery.spec.ts",
+    "resources/js/Pages/Identity/Preview.vue"
   ],
   "acceptance": [
     "Local/testing-only /preview entry renders a coherent synthetic staff identity workflow, practice public landing (not corporate marketing), and management shell. Existing /gallery and root behavior remain unchanged; production preview returns 404. No real authentication, APIs, DB, mail, persistence of real data or deployment.",
