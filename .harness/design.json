@@ -1,7 +1,7 @@
 {
   "schema": 1,
-  "status": "PENDING",
-  "reason": "Owner accepted rendered kit; exact source digest inventory pending local CHECK before status APPROVED.",
+  "status": "APPROVED",
+  "reason": "Owner D-048 accepted exact native master kit; CHECK-002 verified all 34 source digests and 21 controls; ARCH independently verified identical Git blob inventory at accepted and CHECK SHA.",
   "approval": {
     "actor": "OWNER",
     "receipt": "Owner explicitly replied 'Aprobado' to the request to inspect and approve the refreshed LogSalud master gallery after SETUP-004. Preview http://127.0.0.1:8010/gallery, source candidate 5b9d2dc729f71721252b12b2c52b04ffd0e22669, OC result 7628729953. Approval applies to master kit only, not future workflows or release.",
@@ -32,9 +32,351 @@
     "timeline",
     "link_code"
   ],
-  "tokens": [],
-  "sources": [],
-  "components": [],
+  "tokens": [
+    "resources/css/app.css",
+    "resources/js/Composables/useBrand.ts",
+    "resources/js/Composables/useTheme.ts"
+  ],
+  "sources": [
+    {
+      "path": "resources/css/app.css",
+      "sha256": "088dbc7413c6347c824df4efaa7d85cb6c0fd8fe708d21b9948be4c573561430"
+    },
+    {
+      "path": "resources/js/Components/AppAlert.vue",
+      "sha256": "ff7a377f6d2b3239da5e70bf5120e07af2abd6d6cff952752d3a26fbaf61d119"
+    },
+    {
+      "path": "resources/js/Components/AppButton.vue",
+      "sha256": "f30946a73ca82f12b5bdb891d36b055d542c6170b8bd15d8be8ba15e546fea9c"
+    },
+    {
+      "path": "resources/js/Components/AppCard.vue",
+      "sha256": "a6381097809b177459e2733a3e7512c0c6093302e3e589d17f3b60456de3f907"
+    },
+    {
+      "path": "resources/js/Components/AppChoice.vue",
+      "sha256": "772e095f746897a21f239b8d2229113344546771f30bcb98a2b5e10aca8d0dc2"
+    },
+    {
+      "path": "resources/js/Components/AppDate.vue",
+      "sha256": "f2ba9de227cddf4e64bf3e2a90250f423766142ac4d56121abd59f7136fac5bd"
+    },
+    {
+      "path": "resources/js/Components/AppField.vue",
+      "sha256": "c1f454e434c89b859a078698e493d583eb9bd9b5c959b8d5bae30623d199d210"
+    },
+    {
+      "path": "resources/js/Components/AppModal.vue",
+      "sha256": "a7fc41150e97e42bb4648cb4d42b7ed322fa26d74445babd504ebe51144b18a2"
+    },
+    {
+      "path": "resources/js/Components/AppSelect.vue",
+      "sha256": "d7bfee708d65fcb5cff3f09f7bb5df61fdc6b9590e2be039b2595e158940bd94"
+    },
+    {
+      "path": "resources/js/Components/AppTabs.vue",
+      "sha256": "d5f669df55902fab4a5e5d84d6dd793c22a9f19f7985f88646c730e7d05d973c"
+    },
+    {
+      "path": "resources/js/Components/BrandMark.vue",
+      "sha256": "89792e2a957df874368adc2ac6223f10279098904024af758ed7402f2b0488d4"
+    },
+    {
+      "path": "resources/js/Components/CatalogIcon.vue",
+      "sha256": "81b9c336bdedd5bb8b8b64552b0be0077be5099358097ccd159e7651a59ff624"
+    },
+    {
+      "path": "resources/js/Components/ColorField.vue",
+      "sha256": "718d76b641fd079b14bf0d282e2f7451b133c0bb9a8b02e702803c7044b6db4a"
+    },
+    {
+      "path": "resources/js/Components/CopyCode.vue",
+      "sha256": "5fa6f4424dac11529e5ca196281d2066114112cbbe7dd4e1f3a1612f84e87460"
+    },
+    {
+      "path": "resources/js/Components/DataTable.vue",
+      "sha256": "acaaed7ce30eb69bf3e00ec445216d65f8dfe4ea1378a9cd9f76d4533ac38dbb"
+    },
+    {
+      "path": "resources/js/Components/FileField.vue",
+      "sha256": "3744352d1a891c5fdf9d3efc3055cfeb9d10345b279619f6d8fa62ed1cfac30d"
+    },
+    {
+      "path": "resources/js/Components/FormSection.vue",
+      "sha256": "9682d0ca75f369080b19e8eb2621a1a662872b4630f055f5e2c0dff3eeb0ade4"
+    },
+    {
+      "path": "resources/js/Components/MediaThumb.vue",
+      "sha256": "5b61db348c6fb94c330ff3fb1b5f54cf966872eb02b0b4606af867256d9ea28d"
+    },
+    {
+      "path": "resources/js/Components/PlanCard.vue",
+      "sha256": "fd2c4931d1b1eb3c6343ded681d5c1df61c2897a64f4bfca3aa81a179c6938e6"
+    },
+    {
+      "path": "resources/js/Components/SectionPanel.vue",
+      "sha256": "8007baa92be7bf235c0dff3ea673f2c452b23eeb3eb4fe8b9a29351b827d9702"
+    },
+    {
+      "path": "resources/js/Components/SessionBoard.vue",
+      "sha256": "dc16430fff0dbb78bc440a2e05146202bf63874c3c4433f9ddad2730022e17d8"
+    },
+    {
+      "path": "resources/js/Components/StatusBadge.vue",
+      "sha256": "c6f37c8cf53e2e66e40e18e9ae4d7b23530f92736059721a1bf1c95f13421a17"
+    },
+    {
+      "path": "resources/js/Components/ThemeToggle.vue",
+      "sha256": "473493d9f5f8bd696e6360a5132160d442586e789461444e3da000d6e4f83d13"
+    },
+    {
+      "path": "resources/js/Components/Timeline.vue",
+      "sha256": "fb13a5ee4e4dfb62f3ba84b6998025259c4ea47434fae428a009c64f64c0efca"
+    },
+    {
+      "path": "resources/js/Components/WeekCalendar.vue",
+      "sha256": "0781c037afd3c01dd4375ed3cb0eec34fdf608bb01a57a3b843017245edab88c"
+    },
+    {
+      "path": "resources/js/Composables/useBrand.ts",
+      "sha256": "57693d8c75e47a55ac0b042661961f6f06aeacc7fe0e4de5d05e8f87f697d698"
+    },
+    {
+      "path": "resources/js/Composables/useTheme.ts",
+      "sha256": "5225646876589750e050b97200dee8ca90bf4d344ddf576423dfbd94d0b384c5"
+    },
+    {
+      "path": "resources/js/Data/agenda.ts",
+      "sha256": "f2c9fdd501d3a47e2e79850f0ee14a013490b8d84ddc586eed45e783529272df"
+    },
+    {
+      "path": "resources/js/Data/catalog.ts",
+      "sha256": "ccb0baa8587cd529a28c45941f023057cd82d370222a3a6b3383a9df4ae2d6de"
+    },
+    {
+      "path": "resources/js/Layouts/AppShell.vue",
+      "sha256": "35e0ec8dbd2d2c112e966fdebb57e6c0e4f573d5ebebb64372d45e5c523a6ec1"
+    },
+    {
+      "path": "resources/js/Pages/Gallery.vue",
+      "sha256": "3c2e8a9c83c72bae67d3d6028283dffab886650ac4f74bdcb226e464e7e64e41"
+    },
+    {
+      "path": "resources/js/Types/index.ts",
+      "sha256": "953e44b5e782b985046bac7b948294501e1b6085edefe3d065f296492b41e404"
+    },
+    {
+      "path": "resources/js/app.ts",
+      "sha256": "5f8ecb9aa6f6aa85e569cb594570ec86d5dcc218f25926b61d7e9e0db6b1d23a"
+    },
+    {
+      "path": "resources/js/vite-env.d.ts",
+      "sha256": "144cd674a13fe7c4152e6263ec484009f965a0be21e21c6bf6a0abeb3f318cb5"
+    }
+  ],
+  "components": [
+    {
+      "id": "brand",
+      "source": "resources/js/Components/BrandMark.vue",
+      "variants": [
+        "wordmark en superficie neutra clara/oscura",
+        "tamaños base/xl/3xl",
+        "cajas 5:2, 1:1, 2:3"
+      ],
+      "gallery_locator": "#control-brand"
+    },
+    {
+      "id": "layout",
+      "source": "resources/js/Layouts/AppShell.vue",
+      "variants": [
+        "sidebar escritorio, rail colapsado, drawer móvil, contenido sin sidebar"
+      ],
+      "gallery_locator": "#control-layout"
+    },
+    {
+      "id": "button",
+      "source": "resources/js/Components/AppButton.vue",
+      "variants": [
+        "primary/secondary/ghost/danger",
+        "default/sm",
+        "disabled/loading"
+      ],
+      "gallery_locator": "#control-button"
+    },
+    {
+      "id": "field",
+      "source": "resources/js/Components/AppField.vue",
+      "variants": [
+        "texto/email/tel/password/multilínea",
+        "help/error/required/readonly/disabled"
+      ],
+      "gallery_locator": "#control-field"
+    },
+    {
+      "id": "select",
+      "source": "resources/js/Components/AppSelect.vue",
+      "variants": [
+        "normal, vacío, loading, error, required, disabled"
+      ],
+      "gallery_locator": "#control-select"
+    },
+    {
+      "id": "choice",
+      "source": "resources/js/Components/AppChoice.vue",
+      "variants": [
+        "checkbox/switch/radio",
+        "help/error/disabled"
+      ],
+      "gallery_locator": "#control-choice"
+    },
+    {
+      "id": "date_time",
+      "source": "resources/js/Components/AppDate.vue",
+      "variants": [
+        "date/time/datetime-local",
+        "min/max",
+        "error"
+      ],
+      "gallery_locator": "#control-date_time"
+    },
+    {
+      "id": "form_structure",
+      "source": "resources/js/Components/FormSection.vue",
+      "variants": [
+        "paso con descripción",
+        "resumen de validación con error"
+      ],
+      "gallery_locator": "#control-form_structure"
+    },
+    {
+      "id": "upload",
+      "source": "resources/js/Components/FileField.vue",
+      "variants": [
+        "preview/nombre/limpiar",
+        "error de tipo",
+        "error de tamaño"
+      ],
+      "gallery_locator": "#control-upload"
+    },
+    {
+      "id": "color_picker",
+      "source": "resources/js/Components/ColorField.vue",
+      "variants": [
+        "HEX válido, error de formato, previews claro/oscuro, aplicar/restaurar"
+      ],
+      "gallery_locator": "#control-color_picker"
+    },
+    {
+      "id": "table",
+      "source": "resources/js/Components/DataTable.vue",
+      "variants": [
+        "búsqueda, filtro, orden, paginación",
+        "vacío/loading/error"
+      ],
+      "gallery_locator": "#control-table"
+    },
+    {
+      "id": "card",
+      "source": "resources/js/Components/AppCard.vue",
+      "variants": [
+        "acento primary/secondary",
+        "highlight",
+        "selected",
+        "métrica/caption",
+        "cero/vacío"
+      ],
+      "gallery_locator": "#control-card"
+    },
+    {
+      "id": "status",
+      "source": "resources/js/Components/StatusBadge.vue",
+      "variants": [
+        "tonos fijos confirmed/completed/active/info/danger/warning/neutral"
+      ],
+      "gallery_locator": "#control-status"
+    },
+    {
+      "id": "tabs",
+      "source": "resources/js/Components/AppTabs.vue",
+      "variants": [
+        "flechas/Home/End",
+        "ARIA tab/tabpanel"
+      ],
+      "gallery_locator": "#control-tabs"
+    },
+    {
+      "id": "overlay",
+      "source": "resources/js/Components/AppModal.vue",
+      "variants": [
+        "default/danger",
+        "foco atrapado",
+        "Escape",
+        "retorno de foco"
+      ],
+      "gallery_locator": "#control-overlay"
+    },
+    {
+      "id": "feedback",
+      "source": "resources/js/Components/AppAlert.vue",
+      "variants": [
+        "info/success/warning/danger/neutral",
+        "role status/alert",
+        "esqueleto",
+        "reintento"
+      ],
+      "gallery_locator": "#control-feedback"
+    },
+    {
+      "id": "calendar",
+      "source": "resources/js/Components/WeekCalendar.vue",
+      "variants": [
+        "día/semana/mes",
+        "anterior/siguiente/Hoy/fecha",
+        "disponibilidad",
+        "detalle read-only"
+      ],
+      "gallery_locator": "#control-calendar"
+    },
+    {
+      "id": "plan_cards",
+      "source": "resources/js/Components/SessionBoard.vue",
+      "variants": [
+        "plan arriba/abajo",
+        "sesión arrastrable pointer/touch entre grupos",
+        "alternativa teclado/menú"
+      ],
+      "gallery_locator": "#control-plan_cards"
+    },
+    {
+      "id": "media",
+      "source": "resources/js/Components/MediaThumb.vue",
+      "variants": [
+        "imagen/documento",
+        "compartido",
+        "loading/error"
+      ],
+      "gallery_locator": "#control-media"
+    },
+    {
+      "id": "timeline",
+      "source": "resources/js/Components/Timeline.vue",
+      "variants": [
+        "registros con fecha/usuario/acción/estado"
+      ],
+      "gallery_locator": "#control-timeline"
+    },
+    {
+      "id": "link_code",
+      "source": "resources/js/Components/CopyCode.vue",
+      "variants": [
+        "copiar enlace",
+        "código incompleto/válido/expirado",
+        "reenvío deshabilitado"
+      ],
+      "gallery_locator": "#control-link_code"
+    }
+  ],
   "triage": {
     "status": "APPROVED",
     "actor": "OWNER",

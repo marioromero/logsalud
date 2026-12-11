@@ -31,4 +31,4 @@ SETUP-003 result 7626865663 at c6bb561fc01986b60b6b50925878065029ef126b: five ga
 
 ## D-048 — master gallery acceptance
 Owner explicitly replied 'Aprobado' to the request to inspect and approve the refreshed LogSalud master gallery after SETUP-004. Preview http://127.0.0.1:8010/gallery, source candidate 5b9d2dc729f71721252b12b2c52b04ffd0e22669, OC result 7628729953. Approval applies to master kit only, not future workflows or release.
-Exact digests and component inventory to be checked against native source by OC and ARCH before READY. Future workflow acceptance remains separate.
+CHECK-002 result 7629132579 supplies all 34 source digests and 21 component mappings; ARCH verified exact source blob identity against the accepted candidate. Inventory is approved in .harness/design.json. Future workflow acceptance remains separate.

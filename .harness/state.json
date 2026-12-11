@@ -1,13 +1,13 @@
 {
   "schema": 1,
-  "phase": "ONBOARDING",
-  "status": "ONBOARDING",
+  "phase": "FRONTEND",
+  "status": "READY",
   "active_packet": null,
   "issue": null,
-  "next_actor": "OC",
+  "next_actor": "ARCH",
   "last_consumed": null,
   "checkpoint": null,
-  "next_group": null,
+  "next_group": "F-001",
   "correction_epoch": 0,
   "progress_by_phase": {
     "FRONTEND": {

@@ -20,10 +20,10 @@
       "observed_at": "2026-12-11"
     },
     "design": {
-      "status": "PENDING",
-      "actor": null,
-      "evidence": null,
-      "observed_at": null
+      "status": "PASS",
+      "actor": "ARCH",
+      "evidence": "D-048 owner acceptance of 5b9d2dc729f71721252b12b2c52b04ffd0e22669; CHECK-002 result 7629132579 verified 34 source digests and 21 control mappings; ARCH compared all exact Git blob identities and inventory to accepted candidate.",
+      "observed_at": "2026-12-11"
     },
     "roadmap": {
       "status": "PASS",
@@ -58,14 +58,14 @@
     "ci_baseline": {
       "status": "PASS",
       "actor": "ARCH",
-      "evidence": "Independently verified exact setup candidate 5b9d2dc729f71721252b12b2c52b04ffd0e22669: runs 48828313236 (Validate project contracts) and 48828313300 (Full project gates / Execute full project gate plan) success. Final readiness baseline still required.",
+      "evidence": "CHECK-002 exact base 9f7f15182047d5217dc32dd5f847cba98129ec98; independently observed harness run 48837437766 Validate project contracts and project run 48837437672 Full project gates / Execute full project gate plan SUCCESS. Final READY structural validation/full CI required before first dispatch.",
       "observed_at": "2026-12-11"
     },
     "harness_config": {
-      "status": "PENDING",
-      "actor": null,
-      "evidence": null,
-      "observed_at": null
+      "status": "PASS",
+      "actor": "ARCH",
+      "evidence": "CHECK-002 result 7629132579: clean synced main, config effective default free, paid fallback session authorized D-047, independent permissions intact, 24 groups/10 requirements and references valid, baseline-clean and validate pass. Runtime subagent model inheritance not independently exercised; preserve separate reviewer role. Exact ready structural validation required in CI before dispatch.",
+      "observed_at": "2026-12-11"
     }
   }
 }
