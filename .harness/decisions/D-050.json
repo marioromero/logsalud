@@ -1,0 +1,19 @@
+{
+  "id": "D-050",
+  "status": "APPROVED",
+  "actor": "OWNER",
+  "receipt": "Owner: 'Ok, procede. Entonces' after ARCH read-only performance diagnosis and recommendation to repair C03 first, then optimize harness without losing working controls.",
+  "observed_at": "2026-12-11",
+  "reason": "Reduce avoidable cost/time for small iterative design changes without sacrificing independent QA, exact-candidate CI, full regression or visual acceptance.",
+  "affected_requirements": [],
+  "affected_groups": [],
+  "changes": {},
+  "selection": "Authorize focused C04 repair first. After current F-001 is accepted/closed, before dispatching F-002, review and implement only independently justified efficiency improvements in a separate bounded harness change. Inspect existing timing evidence and local logs if needed (no always-on telemetry or paid model probes). Review existing control-only CI option for strictly independent administrative paths; proportional test additions; delta-focused independent review backed by unchanged source/evidence and current full regression. Preserve mandatory product gates, exact SHA proof, independent reviewer, correction budget, onboarding, recovery and visual acceptance. Do not automatically reduce coverage or enable reuse from assumptions. Verify regression and actual CI evidence before adoption; if unsafe retain current behavior. No change to active harness core in C04.",
+  "refs": [
+    "D-049",
+    ".harness/packets/F-001-C04.json",
+    "docs/harness/EXECUTION.md",
+    "docs/harness/HANDOFF.md",
+    "docs/harness/READING-MAP.md"
+  ]
+}
