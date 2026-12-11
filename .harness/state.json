@@ -2,12 +2,12 @@
   "schema": 1,
   "phase": "FRONTEND",
   "status": "ACTIVE",
-  "active_packet": "F-002",
+  "active_packet": "F-002-C01",
   "next_actor": "OC",
-  "last_consumed": null,
+  "last_consumed": "002",
   "checkpoint": null,
   "next_group": null,
-  "correction_epoch": 0,
+  "correction_epoch": 1,
   "progress_by_phase": {
     "FRONTEND": {
       "verified": 1,
