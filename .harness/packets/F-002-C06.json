@@ -1,0 +1,87 @@
+{
+  "id": "F-002-C06",
+  "group_id": "F-002",
+  "title": "Centralize professional recycle bin in administrator settings",
+  "status": "APPROVED",
+  "stage": "FRONTEND",
+  "approval_basis": "D-057 owner-requested presentation relocation after exact C05 pagination accepted; D-056 fresh-session measured functional pilot. R-002 already requires recycle bin in admin configuration. Current product candidate d43a8124bede2070dba17d09ae53254f965cfaa6.",
+  "requirements": [
+    "R-002",
+    "R-001"
+  ],
+  "depends_on": [
+    "F-001"
+  ],
+  "allowed_paths": [
+    "resources/js/Features/Catalog/TeamPanel.vue",
+    "resources/js/Features/Catalog/AdminRecycleBin.vue",
+    "resources/js/Pages/Identity/Preview.vue",
+    "tests/ui/catalog.spec.ts"
+  ],
+  "acceptance": [
+    "Move the existing professional recycle disclosure/search/pagination/restore UI and its state into AdminRecycleBin.vue, mounted only within the existing authorized post-setup practice_settings branch in Preview.vue, outside the identity form. Use title Papelera and group Profesionales; no placeholder future entities. Remove duplicate recycle listing/restore state from TeamPanel; keep team create/edit/toggle/delete and accepted five-per-page search unchanged. Deletion feedback points to Ajustes > Papelera. No new navigation module, master control, adapter/storage/auth contract or unrelated styling changes.",
+    "Reuse existing createMockCatalogAdapter load(...,'team') and restoreProfessional authorization; load fresh for active practice on mount (key by practice), fail closed on absent session/failed load, clear stale data on failure. Only deleted records, prior active state, full search, five/page reset/clamp, confirmation and error/success feedback. Preserve role/tenant boundaries, IDs, assignments, existing deletion/eligibility behavior and no purge. No real data or backend.",
+    "Adapt only the two existing catalog scenarios for moved navigation/restore confirmation; keep their titles, existing pagination, prior active/inactive restoration, persistence, eligibility and historical assertions. Assert no recycle list in Equipo, presence in authorized Ajustes, absence for nonauthorized roles using existing role scenario if needed within same test file. Preserve all 46 test obligations; no new broad suite or weakened assertion."
+  ],
+  "gate_ids": [],
+  "file_checks": [
+    {
+      "id": "CATALOG-UI",
+      "path": "tests/ui/catalog.spec.ts",
+      "operation": "exists",
+      "mandatory": true
+    }
+  ],
+  "visual_scenarios": [
+    "As authorized admin, Equipo retains approved five-item paginator and deletion action but no recycle list. Delete a professional; Ajustes de la práctica > Papelera > Profesionales shows that record, supports search and five-item pagination, confirmation restores original status and returning to Equipo shows restored record; previous treatment assignments/eligibility stay correct. No purge or duplicate trash; nonadmin cannot access the admin settings/trash."
+  ],
+  "publication": "AUTO_GIT",
+  "components": [
+    "card",
+    "button",
+    "field",
+    "status",
+    "overlay",
+    "collapsible_section",
+    "form_structure",
+    "feedback"
+  ],
+  "design_changes": [],
+  "new_components": [],
+  "architecture_refs": [],
+  "focus": {
+    "paths": [
+      "resources/js/Features/Catalog/TeamPanel.vue",
+      "resources/js/Features/Catalog/AdminRecycleBin.vue",
+      "resources/js/Pages/Identity/Preview.vue",
+      "tests/ui/catalog.spec.ts"
+    ],
+    "review_first": true
+  },
+  "execution": {
+    "mode": "BOUNDED_FUNCTIONAL",
+    "fresh_session": true,
+    "audit": true,
+    "intermediate": "ARCH_EXACT_TWO_SCENARIOS_ONCE",
+    "targeted_argv": [
+      "npm",
+      "run",
+      "test:ui",
+      "--",
+      "tests/ui/catalog.spec.ts",
+      "--grep",
+      "(?:manages professionals with validation, logical deletion, recycle bin and states|deleting or deactivating a professional updates eligibility without losing links)$"
+    ],
+    "reason": "Existing changed navigation/restore scenarios only; D-053 broad file dependency review and full final regression unchanged. D-057 explicitly overrides intermediate argv only.",
+    "prior_candidate": "d43a8124bede2070dba17d09ae53254f965cfaa6",
+    "prior_verify": "docs/work/evidence/F-002-C05/VERIFY.json",
+    "prior_review": "docs/work/evidence/F-002-C05/REVIEW.json",
+    "prior_acceptance": "docs/work/evidence/F-002-C05/ACCEPTANCE.json",
+    "implementation_plan": [
+      "Extract existing recycle state/computed/watchers, disclosure and restore confirmation into one dedicated feature panel; reuse original test IDs where practical, separate restore confirmation ID if needed. No generic framework or adapter changes.",
+      "Mount panel in Preview.vue practice_settings non-setup branch immediately after IdentitySettingsForm; key by activePractice.id. Keep outer authorization and forced-state behavior unchanged.",
+      "Remove restore-only code and disclosure from TeamPanel, preserve paginator logic byte-for-byte where practical, update deletion notice location.",
+      "In the two catalog scenarios navigate via existing openSection helper between team/settings only where necessary, adapt restore dialog and retain original assertions; role checks can be appended to existing role test if required, no extra broad run."
+    ]
+  }
+}

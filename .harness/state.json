@@ -1,13 +1,13 @@
 {
   "schema": 1,
   "phase": "FRONTEND",
-  "status": "VISUAL_PENDING",
-  "active_packet": "F-002-C05",
-  "next_actor": "OWNER",
+  "status": "ACTIVE",
+  "active_packet": "F-002-C06",
+  "next_actor": "OC",
   "last_consumed": "004",
   "checkpoint": null,
   "next_group": null,
-  "correction_epoch": 2,
+  "correction_epoch": 3,
   "progress_by_phase": {
     "FRONTEND": {
       "verified": 1,

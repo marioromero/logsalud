@@ -1,0 +1,30 @@
+{
+  "group_id": "F-002",
+  "packet_id": "F-002-C05",
+  "packet_blob": "f58f786ae0b35669a60166f968f3ce64b5f3f495",
+  "published_sha": "d43a8124bede2070dba17d09ae53254f965cfaa6",
+  "gates": "GATES_PASS",
+  "qa": "APPROVED",
+  "ci": "SUCCESS",
+  "ci_runs": [
+    49006415834,
+    49006415799
+  ],
+  "review_ref": "docs/work/evidence/F-002-C05/REVIEW.json",
+  "verify_ref": "docs/work/evidence/F-002-C05/VERIFY.json",
+  "owner_acceptance": {
+    "decision": "ACCEPTED",
+    "actor": "OWNER",
+    "sha": "d43a8124bede2070dba17d09ae53254f965cfaa6",
+    "receipt": "Owner explicitly approved the requested pagination visual check: 'ok, esa accion te servirá para seguir diagnosticando? está bien el paginador'. Prior C03 visual acceptance preserved; C05 changed only test settlement. Owner did not separately report each subcheck.",
+    "observed_at": "2026-12-12",
+    "scenarios": [
+      "Equipo: create/search or use existing six-plus synthetic professionals; see five per page, navigate forward/back and search by name/email across pages, including no matches. Delete the only item on a last page and see valid prior page; restore from Papelera and confirm retained prior status/relations. Check independent recycle navigation and search; inspect desktop and mobile, keyboard and both themes, without changing previously accepted unrelated areas."
+    ]
+  },
+  "issue": 6,
+  "result_comment": 7656903092,
+  "prior_acceptance_refs": [
+    "docs/work/evidence/F-002-C03/ACCEPTANCE.json"
+  ]
+}

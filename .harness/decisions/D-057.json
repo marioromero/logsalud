@@ -1,0 +1,30 @@
+{
+  "id": "D-057",
+  "status": "APPROVED",
+  "actor": "OWNER",
+  "receipt": "Owner proposed centralizing the recycle bin in administrator settings rather than per module; approved proceeding after C05 pagination acceptance. Architect chooses minimal standalone feature panel in existing settings view, grouped Profesionales section, reuse existing adapter and selectors. No new deletion semantics.",
+  "observed_at": "2026-12-12",
+  "reason": "Single discoverable admin location, shared future convention, real measured functional pilot after D-056.",
+  "affected_requirements": [
+    "R-001",
+    "R-002"
+  ],
+  "affected_groups": [
+    "F-002",
+    "B-002",
+    "I-002"
+  ],
+  "changes": {},
+  "selection": "Central administrative recycle bin, Ajustes de la práctica → Papelera; only entities for which reversible logical deletion is explicitly authorized. Group by entity type, practice-scoped administrator/dual role, full-collection search, five per page per D-054, restore with confirmation and original relationships/status, no purge. Ordinary modules may delete where authorized but do not embed a second trash list. Do not introduce logical deletion into clinical/financial records or other future entities without their own explicit domain rules.",
+  "future_obligation": "Apply to each future group when reversible deletion is explicitly approved; do not create extra entity types, delete permissions, purge or clinical deletion behavior. Real backend must enforce existing tenant/role/history rules.",
+  "execution_policy": "For C06 only, architect selects the two existing changed browser scenarios for a single intermediate invocation, rather than the broader D-053 file-level selection (which includes shared dependents). All actual affected modules, independent pre-review and full final local gates/full exact CI still required. No additional benchmark or repeated passing run. Fresh primary session, D-055 audit ON. D-056 no new subsystem.",
+  "refs": [
+    "D-052",
+    "D-053",
+    "D-054",
+    "D-055",
+    "D-056",
+    ".harness/requirements/R-002.json",
+    "docs/work/evidence/F-002-C05/ACCEPTANCE.json"
+  ]
+}

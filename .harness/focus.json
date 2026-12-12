@@ -6,7 +6,11 @@
   "anchors": {
     "C03-ACCEPTED": {
       "sha": "13e26f756989011e59b72c8145a778d19578bc58",
-      "receipt": "docs/work/evidence/F-002/ACCEPTANCE.json"
+      "receipt": "docs/work/evidence/F-002-C03/ACCEPTANCE.json"
+    },
+    "C05-ACCEPTED": {
+      "sha": "d43a8124bede2070dba17d09ae53254f965cfaa6",
+      "receipt": "docs/work/evidence/F-002-C05/ACCEPTANCE.json"
     }
   },
   "global_paths": [
@@ -79,9 +83,7 @@
       ],
       "depends_on": [],
       "basis": [
-        2,
-        5,
-        6
+        2
       ],
       "tests": [
         {
@@ -117,7 +119,15 @@
           "title": "surfaces deterministic adapter loading, error and forbidden states"
         }
       ],
-      "anchor": "C03-ACCEPTED"
+      "anchor": "C05-ACCEPTED",
+      "prior_basis": {
+        "anchor": "C03-ACCEPTED",
+        "basis": [
+          2,
+          5,
+          6
+        ]
+      }
     },
     {
       "id": "IDENTITY-BRAND",
@@ -144,8 +154,7 @@
         "IDENTITY-AUTH"
       ],
       "basis": [
-        3,
-        5
+        2
       ],
       "tests": [
         {
@@ -173,7 +182,14 @@
           "title": "rejects an invalid logo replacement without saving over the valid one"
         }
       ],
-      "anchor": "C03-ACCEPTED"
+      "anchor": "C05-ACCEPTED",
+      "prior_basis": {
+        "anchor": "C03-ACCEPTED",
+        "basis": [
+          3,
+          5
+        ]
+      }
     },
     {
       "id": "STAFF-SHELL",
@@ -193,9 +209,7 @@
         "IDENTITY-BRAND"
       ],
       "basis": [
-        2,
-        3,
-        5
+        2
       ],
       "tests": [
         {
@@ -235,7 +249,15 @@
           "title": "keeps mobile controls usable, compact and the drawer accessible"
         }
       ],
-      "anchor": "C03-ACCEPTED"
+      "anchor": "C05-ACCEPTED",
+      "prior_basis": {
+        "anchor": "C03-ACCEPTED",
+        "basis": [
+          2,
+          3,
+          5
+        ]
+      }
     },
     {
       "id": "CATALOG-DATA",
@@ -255,11 +277,7 @@
         "IDENTITY-AUTH"
       ],
       "basis": [
-        1,
-        2,
-        4,
-        5,
-        6
+        2
       ],
       "tests": [
         {
@@ -275,14 +293,25 @@
           "title": "quotes Consulta/Domicilio, coverage scenarios, snapshots and flat pricing"
         }
       ],
-      "anchor": "C03-ACCEPTED"
+      "anchor": "C05-ACCEPTED",
+      "prior_basis": {
+        "anchor": "C03-ACCEPTED",
+        "basis": [
+          1,
+          2,
+          4,
+          5,
+          6
+        ]
+      }
     },
     {
       "id": "TEAM-MANAGEMENT",
       "title": "Team and recycle bin",
-      "rule": "Hide logically deleted professionals from ordinary lists and choices, restore prior state, retain history.",
+      "rule": "Hide logically deleted professionals from ordinary lists/choices; central administrator settings recycle bin, restore prior state and retain history (D-057).",
       "paths": [
-        "resources/js/Features/Catalog/TeamPanel.vue"
+        "resources/js/Features/Catalog/TeamPanel.vue",
+        "resources/js/Features/Catalog/AdminRecycleBin.vue"
       ],
       "context": [
         "resources/js/Features/Shared/catalog.ts"
@@ -292,8 +321,7 @@
         "CONTROL-DISCLOSURE"
       ],
       "basis": [
-        1,
-        5
+        2
       ],
       "tests": [
         {
@@ -305,7 +333,14 @@
           "title": "deleting or deactivating a professional updates eligibility without losing links"
         }
       ],
-      "anchor": "C03-ACCEPTED"
+      "anchor": "C05-ACCEPTED",
+      "prior_basis": {
+        "anchor": "C03-ACCEPTED",
+        "basis": [
+          1,
+          5
+        ]
+      }
     },
     {
       "id": "CONTROL-AUTOCOMPLETE",
@@ -403,10 +438,7 @@
         "CONTROL-MONEY"
       ],
       "basis": [
-        2,
-        4,
-        5,
-        6
+        2
       ],
       "tests": [
         {
@@ -418,7 +450,16 @@
           "title": "sector surcharge validation survives add/remove and blocks stale saves"
         }
       ],
-      "anchor": "C03-ACCEPTED"
+      "anchor": "C05-ACCEPTED",
+      "prior_basis": {
+        "anchor": "C03-ACCEPTED",
+        "basis": [
+          2,
+          4,
+          5,
+          6
+        ]
+      }
     },
     {
       "id": "QUOTE-PREVIEW",
@@ -436,10 +477,7 @@
         "CONTROL-MONEY"
       ],
       "basis": [
-        2,
-        4,
-        5,
-        6
+        2
       ],
       "tests": [
         {
@@ -447,7 +485,16 @@
           "title": "quotes Consulta/Domicilio, coverage scenarios, snapshots and flat pricing"
         }
       ],
-      "anchor": "C03-ACCEPTED"
+      "anchor": "C05-ACCEPTED",
+      "prior_basis": {
+        "anchor": "C03-ACCEPTED",
+        "basis": [
+          2,
+          4,
+          5,
+          6
+        ]
+      }
     },
     {
       "id": "MASTER-GALLERY",
@@ -490,9 +537,7 @@
         "IDENTITY-BRAND"
       ],
       "basis": [
-        2,
-        3,
-        5
+        2
       ],
       "tests": [
         {
@@ -552,7 +597,15 @@
           "title": "filters, sorts, paginates, and shows table states"
         }
       ],
-      "anchor": "C03-ACCEPTED"
+      "anchor": "C05-ACCEPTED",
+      "prior_basis": {
+        "anchor": "C03-ACCEPTED",
+        "basis": [
+          2,
+          3,
+          5
+        ]
+      }
     }
   ],
   "runner": {
