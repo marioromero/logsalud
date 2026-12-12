@@ -207,6 +207,8 @@ def post(root,pid,kind,body,*,observed=None,checked=None):
         body="GATES_PASS; QA APPROVED; CI SUCCESS\n"+json.dumps(checked,ensure_ascii=False)+"\n"+json.dumps(observed,ensure_ascii=False)+"\n"+body
     need(isinstance(body,str) and len(body)<=10000 and not any(x.startswith("HH1|") for x in body.splitlines()),
          "reply must be compact evidence/preview details, not another handoff")
+    from .audit import auto_report
+    body+=auto_report(root,pid,comments)
     line=header(task,kind,sha)
     body="HH1-BUDGET "+json.dumps(proof.correction_snapshot(root,pid),separators=(",",":"))+"\n"+body
     result=gh_json("api","--method","POST",f"repos/{p['repository']}/issues/{state['issue']}/comments",
