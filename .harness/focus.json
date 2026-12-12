@@ -288,7 +288,8 @@
         "resources/js/Features/Shared/catalog.ts"
       ],
       "depends_on": [
-        "CATALOG-DATA"
+        "CATALOG-DATA",
+        "CONTROL-DISCLOSURE"
       ],
       "basis": [
         1,
@@ -392,7 +393,8 @@
         "resources/js/Features/Shared/catalog.ts",
         "resources/js/Components/AppMoneyField.vue",
         "resources/js/Components/AppAutocomplete.vue",
-        "resources/js/Components/AppDisclosure.vue"
+        "resources/js/Components/AppDisclosure.vue",
+        "resources/js/Features/Catalog/QuotePreview.vue"
       ],
       "depends_on": [
         "CATALOG-DATA",
@@ -474,7 +476,9 @@
         "resources/js/Components/SessionBoard.vue",
         "resources/js/Components/StatusBadge.vue",
         "resources/js/Components/Timeline.vue",
-        "resources/js/Components/WeekCalendar.vue"
+        "resources/js/Components/WeekCalendar.vue",
+        "resources/js/Layouts/AppShell.vue",
+        "resources/js/Components/ThemeToggle.vue"
       ],
       "context": [
         "resources/js/Data/catalog.ts"

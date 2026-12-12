@@ -202,7 +202,14 @@ def bind_pre_review(root,pid,response):
     need(review_first(q),"packet has no approved review-first mode")
     _,budget=correction_count(root,pid)
     need(len(budget["failures"])<3,"three technical failures recorded")
-    candidate=fingerprint(root,pid)
+    from .focus import plan as focus_plan
+    impact_plan=focus_plan(root,pid,actual=True)
+    candidate=impact_plan["candidate"]
+    need(response.get("focus_mode")==impact_plan["mode"] and isinstance(response.get("checked_modules"),list),
+         "pre-review must identify actual deterministic focus mode and checked modules")
+    if impact_plan["mode"]=="FOCUSED" and response.get("verdict")=="APPROVED":
+        need(set(response["checked_modules"])==set(impact_plan["review"]),
+             "pre-review omitted or invented affected modules")
     need(response.get("packet")==pid and response.get("reviewer")=="hh-reviewer"
          and response.get("verdict") in ("APPROVED","CHANGES_REQUIRED")
          and response.get("candidate_digest")==candidate["digest"]
@@ -216,6 +223,7 @@ def bind_pre_review(root,pid,response):
          "previously rejected exact candidate needs a meaningful change or architect reconciliation")
     manifest=scope(root,pid,q)
     record={"candidate":candidate,"manifest":manifest,"blobs":changed_blobs(root,manifest),
+            "focus":{k:impact_plan[k] for k in ("mode","review","preserve","prerequisites","tests","anchors","preserved_evidence") if k in impact_plan},
             "response":response}
     write(root,local(pid,"pre-review.json"),record)
     if response["verdict"]=="CHANGES_REQUIRED":
@@ -234,6 +242,11 @@ def pre_review(root,pid,q):
          and response.get("verdict")=="APPROVED" and response.get("observed_at"),
          "approved pre-review missing or candidate changed")
     check_review_criteria(q,response)
+    selected=record["focus"]
+    need(response.get("focus_mode")==selected["mode"] and isinstance(response.get("checked_modules"),list),
+         "pre-review focus binding missing")
+    if selected["mode"]=="FOCUSED":
+        need(set(response["checked_modules"])==set(selected["review"]),"pre-review focus coverage changed")
     return record
 
 
@@ -444,6 +457,7 @@ def approved(root,pid):
         early=pre_review(root,pid,q)
         need(review.get("review_order")=="PRE_GATE"
              and review.get("pre_review_sha256")==hash_file(root/local(pid,"pre-review.json"))
+             and review.get("focus")==early["focus"]
              and all(review.get(k)==v for k,v in pre_review_response(early,report["run"]).items()),
              "pre-gate independent review binding mismatch")
     return p,q,report,review
@@ -471,6 +485,7 @@ def bind_review(root,pid,response):
         early=pre_review(root,pid,q)
         need(response==pre_review_response(early,report["run"]),"must bind actual pre-gate response")
         review["pre_review_sha256"]=hash_file(root/local(pid,"pre-review.json"))
+        review["focus"]=early["focus"]
     write(root,local(pid,"review.json"),review)
     if review["verdict"]=="CHANGES_REQUIRED":
         record_failure(root,pid,report["run"],"QA")

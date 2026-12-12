@@ -10,7 +10,9 @@ CORE = "docs/project/architecture/FRONTEND-CORE.md"
 # (including configuration, generated sources, dependencies) widen to FULL.
 ADMIN = ("harness/", "templates/", "tests/harness/", "docs/harness/", ".opencode/",
          "AGENTS.md", "START-HERE.md", "opencode.json", "opencode.jsonc",
-         ".harness/", "docs/work/evidence/", CORE)
+         ".harness/state.json", ".harness/groups/", ".harness/packets/",
+         ".harness/decisions.json", ".harness/decisions/", ".harness/design.json",
+         ".harness/roadmap.json", MATRIX, "docs/work/evidence/", CORE)
 
 
 def intersects(a, b):
@@ -197,11 +199,14 @@ def plan(root, pid=None, explicit=(), actual=False):
         deltas = {k: sorted(set(names(git(root, "diff", "--no-renames", "--name-only", "-z",
                                          a["sha"], "HEAD", "--"))) | set(local))
                   for k, a in anchors.items()}
+        test_sources={}
         for row in rows.values():
             need(max(row["basis"]) <= len(anchors[row["anchor"]]["criteria"]), "focus criterion outside anchor")
             for test in row["tests"]:
-                source=safe_file(root,test["file"]).read_text(encoding="utf-8-sig")
-                need(test["title"] in source, "focus test selector missing: "+test["title"])
+                path=test["file"]
+                if path not in test_sources:
+                    test_sources[path]=safe_file(root,path).read_text(encoding="utf-8-sig")
+                need(test["title"] in test_sources[path], "focus test selector missing: "+test["title"])
         result = select(matrix, deltas, planned)
         if result["mode"] == "FOCUSED":
             if not result["review"]:

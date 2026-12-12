@@ -140,6 +140,7 @@ class Fixture(unittest.TestCase):
         self.write_text("app/model.py","value = 2\n")
         response={"packet":"F-001","reviewer":"hh-reviewer","verdict":"APPROVED",
                   "checked":["workflow"],"observed_at":"2026-12-12",
+                  "focus_mode":"FULL","checked_modules":[],
                   "candidate_digest":c.fingerprint(self.root,"F-001")["digest"]}
         with self.assertRaises((c.Block,OSError)):
             proof.verify(self.root,"F-001")
@@ -170,6 +171,46 @@ class Fixture(unittest.TestCase):
         self.assertEqual(proof.resume_step(self.root,"F-001"),"DELIVER")
         # A missing historical anchor never becomes a selective pass.
         self.assertEqual(focus.plan(self.root,"F-001")["mode"],"FULL")
+
+    def test_focus_exact_accepted_anchor_and_actual_dirty_paths(self):
+        from harness import focus
+        self.ready()
+        self.write_text("app/other.py","value = 2\n")
+        with contextlib.redirect_stdout(io.StringIO()):
+            v=proof.verify(self.root,"F-001")
+        proof.bind_review(self.root,"F-001",{"packet":"F-001","run":v["run"],"reviewer":"hh-reviewer",
+                 "verdict":"APPROVED","checked":["workflow"],"observed_at":"2026-12-12"})
+        prefix="docs/work/evidence/F-001/"
+        (self.root/prefix).mkdir(parents=True)
+        for name,local_name in (("VERIFY.json","latest.json"),("REVIEW.json","review.json")):
+            shutil.copyfile(self.root/proof.local("F-001",local_name),self.root/(prefix+name))
+        self.commit()
+        anchor=c.head(self.root)
+        receipt={"group_id":"F-001","packet_id":"F-001","packet_blob":self.git("rev-parse","HEAD:.harness/packets/F-001.json").decode().strip(),
+                 "published_sha":anchor,"gates":"GATES_PASS","qa":"APPROVED","ci":"SUCCESS","ci_runs":[1,2],
+                 "review_ref":prefix+"REVIEW.json","verify_ref":prefix+"VERIFY.json",
+                 "owner_acceptance":{"actor":"OWNER","decision":"ACCEPTED","sha":anchor,"receipt":"synthetic fixture"}}
+        c.write(self.root,prefix+"ACCEPTANCE.json",receipt)
+        def mod(key,path):
+            return {"id":key,"title":key,"rule":"rule","paths":[path],"context":[],"depends_on":[],
+                    "anchor":"BASE-001","basis":[1],"tests":[{"file":"app/tests/test_example.py","title":"test_real"}]}
+        matrix={"schema":1,"status":"APPROVED","actor":"ARCH","decision":"D-053",
+                "anchors":{"BASE-001":{"sha":anchor,"receipt":prefix+"ACCEPTANCE.json"}},
+                "global_paths":["app/config.py"],"modules":[mod("AAA","app/model.py"),mod("BBB","app/other.py")]}
+        self.put("focus",matrix)
+        self.commit()
+        selected=focus.plan(self.root,explicit=["app/model.py"])
+        self.assertEqual(selected["mode"],"FOCUSED",selected)
+        self.assertEqual(selected["review"],["AAA"])
+        self.assertEqual(selected["preserve"],["BBB"])
+        self.write_text("app/other.py","value = 3\n")
+        self.assertEqual(focus.plan(self.root,explicit=["app/model.py"])["review"],["AAA","BBB"])
+        self.write_text("app/unmapped.py","value = 4\n")
+        self.assertEqual(focus.plan(self.root,explicit=["app/model.py"])["mode"],"FULL")
+        (self.root/"app/unmapped.py").unlink()
+        receipt["published_sha"]="b"*40
+        c.write(self.root,prefix+"ACCEPTANCE.json",receipt)
+        self.assertEqual(focus.plan(self.root,explicit=["app/model.py"])["mode"],"FULL")
 
     def test_focus_targeted_argv_uses_registry_and_literal_titles(self):
         from harness import focus
