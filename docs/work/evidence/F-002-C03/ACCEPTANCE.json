@@ -1,0 +1,34 @@
+{
+  "group_id": "F-002",
+  "packet_id": "F-002-C03",
+  "packet_blob": "14bfe9d882b4b291e2418b696134d99130e5d55c",
+  "published_sha": "13e26f756989011e59b72c8145a778d19578bc58",
+  "gates": "GATES_PASS",
+  "qa": "APPROVED",
+  "ci": "SUCCESS",
+  "ci_runs": [
+    48986069974,
+    48986069950
+  ],
+  "review_ref": "docs/work/evidence/F-002-C03/REVIEW.json",
+  "verify_ref": "docs/work/evidence/F-002-C03/VERIFY.json",
+  "owner_acceptance": {
+    "decision": "ACCEPTED",
+    "actor": "OWNER",
+    "sha": "13e26f756989011e59b72c8145a778d19578bc58",
+    "receipt": "Owner explicitly replied 'ok aprobado' to the request to inspect the C03 preview and gallery; accepted current candidate with all eight packet scenarios, affected F-001 identity and updated kit. Owner notes additional minor design observations to be handled in a later correction after harness maintenance; no details yet, no invented requirements.",
+    "observed_at": "2026-12-12",
+    "scenarios": [
+      "As admin, create/edit/deactivate a professional and service, search/filter lists, observe validation and clear states; switch roles/practice and confirm unauthorized actions/data denied.",
+      "Configure clinic and home variants of a single treatment, distinct duration and prices; assign different professionals to each, disable one and confirm eligible combinations update without losing saved references.",
+      "Review HOME quote with no sectors, with a zero and nonzero surcharge, missing/outside/mismatched address/sector, and CLINIC quote; verify exact final amount and duration and saved quote snapshot after changing the catalog, without creating a booking.",
+      "Verify responsive shell, theme/branding and active navigation, accessible forms and all accepted F-001 controls remain usable.",
+      "Delete a professional logically, confirm absent from active lists and selectable/eligible results, inspect retained relationships; administrator opens Papelera and restores, verify previous status and permissions, second practice/professional denied.",
+      "Search treatments in their list, navigate pages of five with more than five entries, select several professionals via text autocomplete and remove an item; expand/collapse subsections, ensure entered data remains; check prices like $0 and $25.000 in inputs, table and quote; normal UI contains no brown toolbar or redundant mock copy.",
+      "Inspect actual LogSalud typography and transparent dark wordmark with lighter terracotta/blue, gallery new controls, upload optional dark practice logo then remove it and verify normal-logo fallback; inspect sign-in, first-run/settings, landing, shell and both themes/responsive. Explicitly reaccept affected F-001 and gallery identity/controls.",
+      "From ordinary overview confirm clean product copy. In Domicilio coverage enter invalid surcharge, add/remove a different row and attempt save: field error remains and no stale amount is saved; correct it (including $0) and save successfully."
+    ]
+  },
+  "issue": 4,
+  "result_comment": 7653385031
+}

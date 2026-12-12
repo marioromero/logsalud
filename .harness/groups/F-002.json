@@ -36,6 +36,12 @@
       }
     }
   },
-  "status": "VERIFIED",
-  "evidence_ref": "docs/work/evidence/F-002/ACCEPTANCE.json"
+  "status": "APPROVED",
+  "evidence_ref": "docs/work/evidence/F-002/ACCEPTANCE.json",
+  "prior_acceptance_refs": [
+    "docs/work/evidence/F-002-C03/ACCEPTANCE.json"
+  ],
+  "decision_refs": [
+    "D-054"
+  ]
 }

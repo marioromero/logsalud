@@ -13,5 +13,11 @@
     "epoch": 0,
     "failures": []
   },
-  "status": "PLANNED"
+  "status": "PLANNED",
+  "planning_decision_refs": [
+    "D-054"
+  ],
+  "planning_notes": [
+    "R-006: paginate program card collections and independent chronological session/history lists. Do not paginate drag/drop boards or split individual treatment compositions/active session editing in ways that break membership or selection; use bounded groups/disclosure and explicit navigation. Apply D-054 general rule; carry approved list contracts into corresponding B/I."
+  ]
 }

@@ -14,5 +14,11 @@
     "epoch": 0,
     "failures": []
   },
-  "status": "PLANNED"
+  "status": "PLANNED",
+  "planning_decision_refs": [
+    "D-054"
+  ],
+  "planning_notes": [
+    "R-007/R-008: paginate patient-visible appointment history, instructions, shared photo/document cards and program history when growing; next appointment is a single card. If an existing approved notification delivery/retry history is presented as a list, paginate it; no new admin notification module. Apply D-054 general rule; carry approved list contracts into corresponding B/I."
+  ]
 }

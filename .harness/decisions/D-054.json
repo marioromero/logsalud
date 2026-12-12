@@ -1,0 +1,60 @@
+{
+  "id": "D-054",
+  "status": "APPROVED",
+  "actor": "OWNER",
+  "receipt": "Owner requests pagination for user lists and review of other card lists in the requirements; previous D-052 establishes five treatments per page. Architect chooses consistent five-item default for growing entity/card collections and differentiated navigation for calendar/board/summary.",
+  "observed_at": "2026-12-12",
+  "reason": "Prevent unbounded lists and keep cross-product navigation consistent without disrupting task-specific UX.",
+  "affected_requirements": [
+    "R-002",
+    "R-003",
+    "R-004",
+    "R-005",
+    "R-006",
+    "R-007",
+    "R-008",
+    "R-009",
+    "R-010"
+  ],
+  "affected_groups": [
+    "F-002",
+    "F-003",
+    "F-004",
+    "F-005",
+    "F-006",
+    "F-007",
+    "F-008",
+    "B-002",
+    "B-003",
+    "B-004",
+    "B-005",
+    "B-006",
+    "B-007",
+    "B-008",
+    "I-002",
+    "I-003",
+    "I-004",
+    "I-005",
+    "I-006",
+    "I-007",
+    "I-008"
+  ],
+  "changes": {},
+  "selection": "D-054: paginate growing entity/card lists after authorization/filtering/stable ordering, default 5 visible records/cards per page. Search/filter full permitted collection before slice; reset page on filter change and clamp after mutations; correct empty/no-result/last-page states and accessible responsive previous/next/count. Hide unnecessary pagination controls for single-page/empty collections where appropriate. Retain historical links and permissions; backend list query must apply tenant/role scope before counting/paging and keep deterministic ordering with a tie-breaker. No new feature or premature backend. Calendars use date navigation, drag/drop boards preserve their cross-column interactions, selected autocomplete items and bounded editors do not use generic pagination. Dashboard summary uses a short bounded preview with link to full paginated collection.",
+  "future_group_obligations": {
+    "F-003": "R-003: paginate growing list/agenda-list views of appointments, availability rules and exceptions when needed; keep day/week/month calendar navigation and slot selection intact.",
+    "F-004": "R-004: paginate patient/user directory and invitations/verification records if shown as growing lists; filter only authorized patients, with full-collection search.",
+    "F-005": "R-005: paginate clinical history/session lists, assessment records if listed, and attachment/photo galleries, newest-first where appropriate; retain permission and historical ordering; do not paginate individual form fields.",
+    "F-006": "R-006: paginate program card collections and independent chronological session/history lists. Do not paginate drag/drop boards or split individual treatment compositions/active session editing in ways that break membership or selection; use bounded groups/disclosure and explicit navigation.",
+    "F-007": "R-007/R-008: paginate patient-visible appointment history, instructions, shared photo/document cards and program history when growing; next appointment is a single card. If an existing approved notification delivery/retry history is presented as a list, paginate it; no new admin notification module.",
+    "F-008": "R-009/R-010: paginate filtered activity-log records. Dashboard shows a bounded summary (up to five items per growing card collection) with link to relevant existing full list rather than multiple dashboard paginators; aggregate counts cover authorized data, not just the visible page."
+  },
+  "backend_integration": "At the corresponding B/I groups use each accepted frontend list contract, scoped server-side pagination and full-collection authorized search/filter/count, tests for cross-practice leaks and ordering. No actual API/database in C04. Existing future requirements remain immutable; group planning notes link this decision and must be consumed when preparing their packets.",
+  "refs": [
+    "D-052",
+    "D-053",
+    ".harness/requirements/R-002.json",
+    ".harness/packets/F-002-C04.json",
+    ".harness/focus.json"
+  ]
+}

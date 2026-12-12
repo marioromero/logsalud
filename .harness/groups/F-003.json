@@ -13,5 +13,11 @@
     "epoch": 0,
     "failures": []
   },
-  "status": "PLANNED"
+  "status": "PLANNED",
+  "planning_decision_refs": [
+    "D-054"
+  ],
+  "planning_notes": [
+    "R-003: paginate growing list/agenda-list views of appointments, availability rules and exceptions when needed; keep day/week/month calendar navigation and slot selection intact. Apply D-054 general rule; carry approved list contracts into corresponding B/I."
+  ]
 }

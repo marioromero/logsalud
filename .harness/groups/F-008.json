@@ -14,5 +14,11 @@
     "epoch": 0,
     "failures": []
   },
-  "status": "PLANNED"
+  "status": "PLANNED",
+  "planning_decision_refs": [
+    "D-054"
+  ],
+  "planning_notes": [
+    "R-009/R-010: paginate filtered activity-log records. Dashboard shows a bounded summary (up to five items per growing card collection) with link to relevant existing full list rather than multiple dashboard paginators; aggregate counts cover authorized data, not just the visible page. Apply D-054 general rule; carry approved list contracts into corresponding B/I."
+  ]
 }

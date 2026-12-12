@@ -13,5 +13,11 @@
     "epoch": 0,
     "failures": []
   },
-  "status": "PLANNED"
+  "status": "PLANNED",
+  "planning_decision_refs": [
+    "D-054"
+  ],
+  "planning_notes": [
+    "R-004: paginate patient/user directory and invitations/verification records if shown as growing lists; filter only authorized patients, with full-collection search. Apply D-054 general rule; carry approved list contracts into corresponding B/I."
+  ]
 }

@@ -13,5 +13,11 @@
     "epoch": 0,
     "failures": []
   },
-  "status": "PLANNED"
+  "status": "PLANNED",
+  "planning_decision_refs": [
+    "D-054"
+  ],
+  "planning_notes": [
+    "R-005: paginate clinical history/session lists, assessment records if listed, and attachment/photo galleries, newest-first where appropriate; retain permission and historical ordering; do not paginate individual form fields. Apply D-054 general rule; carry approved list contracts into corresponding B/I."
+  ]
 }

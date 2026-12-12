@@ -1,0 +1,57 @@
+{
+  "id": "F-002-C04",
+  "group_id": "F-002",
+  "title": "Professional list pagination — bounded D-053 pilot",
+  "status": "APPROVED",
+  "stage": "FRONTEND",
+  "approval_basis": "D-054 actual owner request after accepted C03. Exact accepted product 13e26f756989011e59b72c8145a778d19578bc58; prior immutable packet and accepted evidence preserved. D-053 first focused pilot. Current main exact full/core CI 48991313952/48991313932 successful. No new workflow or future list implementation.",
+  "requirements": [
+    "R-002",
+    "R-001"
+  ],
+  "depends_on": [
+    "F-001"
+  ],
+  "allowed_paths": [
+    "resources/js/Features/Catalog/TeamPanel.vue",
+    "tests/ui/catalog.spec.ts"
+  ],
+  "acceptance": [
+    "Paginate the non-deleted professional list (active and inactive) at five records per page; search name/email across all authorized rows before slicing. Preserve stable existing ordering, reset to page one on search change, clamp after create/delete/restore or data refresh, show clear page/count and accessible previous/next controls with correct disabled boundaries. No invisible results, duplicate rows or dead empty page. Keep the existing recycle-bin five-per-page behavior independent, reset recycle search to page one and clamp on restoration; do not change logical deletion, eligibility, adapter authorization or IDs/relations.",
+    "Extend the existing catalog UI regression (preserve its title and all previous assertions) using deterministic isolated synthetic data with >5 professionals; verify first/next/previous, searching a later-page name/email, filter reset and no-results, last-page deletion/restore and no stale page. Verify recycle pagination/search with >5 deleted rows if needed for the changed watcher, using existing test fixtures/validated synthetic state, not repeated setup or real data. Preserve all 46 existing test obligations, existing authorization, role/practice scopes and accepted C03 behavior. No new component, library, backend, treatment UI redesign or changes outside the two approved files.",
+    "Run D-053 derived targeted plan once for stable candidate during implementation; exact actual plan and independent pre-review, then full mandatory verify and full exact CI. Report actual focused mode, selected module IDs/test titles and any widening; preserve prior exact evidence for unaffected modules. Record actual elapsed time and existing session/token stats when available, plus targeted test, independent review, final gate and publication intervals separately. No extra benchmark, raw transcripts, secret inspection, repeated passing checks, test skips or weakened assertions. If metrics unavailable state so."
+  ],
+  "gate_ids": [],
+  "file_checks": [
+    {
+      "id": "CATALOG-UI",
+      "path": "tests/ui/catalog.spec.ts",
+      "operation": "exists",
+      "mandatory": true
+    }
+  ],
+  "visual_scenarios": [
+    "Equipo: create/search or use existing six-plus synthetic professionals; see five per page, navigate forward/back and search by name/email across pages, including no matches. Delete the only item on a last page and see valid prior page; restore from Papelera and confirm retained prior status/relations. Check independent recycle navigation and search; inspect desktop and mobile, keyboard and both themes, without changing previously accepted unrelated areas."
+  ],
+  "publication": "AUTO_GIT",
+  "components": [
+    "card",
+    "button",
+    "field",
+    "status",
+    "overlay",
+    "collapsible_section",
+    "form_structure",
+    "feedback"
+  ],
+  "design_changes": [],
+  "new_components": [],
+  "architecture_refs": [],
+  "focus": {
+    "paths": [
+      "resources/js/Features/Catalog/TeamPanel.vue",
+      "tests/ui/catalog.spec.ts"
+    ],
+    "review_first": true
+  }
+}
