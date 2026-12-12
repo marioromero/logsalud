@@ -11,18 +11,29 @@
   ],
   "visual_required": true,
   "correction_budget": {
-    "epoch": 1,
+    "epoch": 2,
     "failures": [],
     "reconciliation": {
-      "reason": "ARCH reconciliation of BLOCK 002 / 7638651487: preserve all epoch-0 failure keys and unfinished corrected candidate in local worktree. Two complete suite attempts on same reported fingerprint failed per-test 30-second Playwright deadlines, not gate process timeout (exit 124) or demonstrated assertion defects. Prior independent QA eligibility defects reportedly corrected, not yet accepted. Isolated cases passed (identity 20.9/23.5s; catalog 12.7s); full suite 37/38 and 36/38. Authorize one new epoch with a changed, justified test-capacity approach, no blind rerun of unchanged candidate, no waived gates or QA. Reconcile evidence and actual cause before verification; old failures retained in issue and this receipt.",
-      "prior_epoch": 0,
+      "reason": "ARCH reconciliation of BLOCK 006 / 7645519732: preserve the unpublished C02 worktree and all prior corrections. Full latest gate run 0cc924103e974ad19886e1276364ba62 reported 13/13 PASS and 45/45 UI tests, but independent QA is CHANGES_REQUIRED (three actual QA failures, not infrastructure). Two concrete residual defects are reported: ordinary overview mock wording and invalid sector surcharge discarded on row mutations then saved as previous valid value. Reconcile by targeted code and regression checks for these defects, not by retrying unchanged proof or relaxing acceptance. Approve one bounded epoch 2 recovery; prior epoch 0 reconciliation and all epoch 1 failure keys preserved. No published C02 proof or valid final QA to inherit. If the same defect persists or any prior finding is unresolved, stop with precise evidence, no automatic retry/re-epoch.",
+      "prior_epoch": 1,
       "prior_failures": [
-        "F-002:1bf6aba4b2dd46c983db9a4151a0bfe2:GATES",
-        "F-002:614c7c05de1e42ddaa3619e5ac408366:GATES",
-        "F-002:a678664ea92f4b53af7773184658ea38:QA"
+        "F-002-C02:0cc924103e974ad19886e1276364ba62:QA",
+        "F-002-C02:5afcce549b3b40f69c4d26c4c856b190:QA",
+        "F-002-C02:c487cc0903f947d79232af04b21b2b27:QA"
       ],
-      "block_comment": 7638651487,
-      "observed_at": "2026-12-11"
+      "block_comment": 7645519732,
+      "observed_at": "2026-12-12",
+      "earlier_reconciliation": {
+        "reason": "ARCH reconciliation of BLOCK 002 / 7638651487: preserve all epoch-0 failure keys and unfinished corrected candidate in local worktree. Two complete suite attempts on same reported fingerprint failed per-test 30-second Playwright deadlines, not gate process timeout (exit 124) or demonstrated assertion defects. Prior independent QA eligibility defects reportedly corrected, not yet accepted. Isolated cases passed (identity 20.9/23.5s; catalog 12.7s); full suite 37/38 and 36/38. Authorize one new epoch with a changed, justified test-capacity approach, no blind rerun of unchanged candidate, no waived gates or QA. Reconcile evidence and actual cause before verification; old failures retained in issue and this receipt.",
+        "prior_epoch": 0,
+        "prior_failures": [
+          "F-002:1bf6aba4b2dd46c983db9a4151a0bfe2:GATES",
+          "F-002:614c7c05de1e42ddaa3619e5ac408366:GATES",
+          "F-002:a678664ea92f4b53af7773184658ea38:QA"
+        ],
+        "block_comment": 7638651487,
+        "observed_at": "2026-12-11"
+      }
     }
   },
   "status": "APPROVED"

@@ -1,0 +1,125 @@
+{
+  "id": "F-002-C03",
+  "group_id": "F-002",
+  "title": "Professional and treatment catalog",
+  "status": "APPROVED",
+  "stage": "FRONTEND",
+  "approval_basis": "ARCH reconciliation of BLOCK 006 / 7645519732: preserve the unpublished C02 worktree and all prior corrections. Full latest gate run 0cc924103e974ad19886e1276364ba62 reported 13/13 PASS and 45/45 UI tests, but independent QA is CHANGES_REQUIRED (three actual QA failures, not infrastructure). Two concrete residual defects are reported: ordinary overview mock wording and invalid sector surcharge discarded on row mutations then saved as previous valid value. Reconcile by targeted code and regression checks for these defects, not by retrying unchanged proof or relaxing acceptance. Approve one bounded epoch 2 recovery; prior epoch 0 reconciliation and all epoch 1 failure keys preserved. No published C02 proof or valid final QA to inherit. If the same defect persists or any prior finding is unresolved, stop with precise evidence, no automatic retry/re-epoch. Preserve immutable C02 acceptance, all seven visual scenarios, exact earlier published C01 evidence, and pending master source changes; D-052 unchanged.",
+  "requirements": [
+    "R-002",
+    "R-001"
+  ],
+  "depends_on": [
+    "F-001"
+  ],
+  "allowed_paths": [
+    "resources/js/Features/Catalog/",
+    "resources/js/Features/Shared/catalog.ts",
+    "resources/js/Features/Shared/identity.ts",
+    "resources/js/Features/Identity/adapters.ts",
+    "resources/js/Features/Identity/IdentityShell.vue",
+    "resources/js/Pages/Identity/Preview.vue",
+    "tests/ui/catalog.spec.ts",
+    "tests/ui/identity.spec.ts",
+    "resources/js/Features/Identity/",
+    "resources/js/Composables/formatClp.ts",
+    "resources/css/app.css",
+    "resources/js/Components/BrandMark.vue",
+    "resources/js/Pages/Gallery.vue",
+    "resources/js/Data/catalog.ts",
+    "resources/js/app.ts",
+    "resources/js/Components/AppAutocomplete.vue",
+    "resources/js/Components/AppDisclosure.vue",
+    "resources/js/Components/AppMoneyField.vue",
+    "tests/ui/gallery.spec.ts"
+  ],
+  "acceptance": [
+    "Administrator/dual-role practice-scoped reversible logical professional deletion distinct from enable/disable; confirm deletion, hide from ordinary team lists and all new assignments/eligibility/search, retain stable identity and every existing relationship, no physical deletion, no silent cancellation or rewriting history. Recycle bin in admin configuration lists deleted professionals only for own practice, searchable/bounded and restore with confirmation; no permanent purge. Restore prior enabled state, keep existing assignments/reference IDs, re-evaluate valid eligibility against current treatment/variant/practice; no privilege changes or automatic new bookings. Deny direct or cross-practice delete/restore/read and deleted professional eligibility, preserve historical display with clear unavailable/deleted label where needed. Keep disabled but nondeleted distinct. Later real backend must enforce the same rules and audit meaningful delete/restore; existing future bookings remain visible and not silently cancelled, availability excludes deleted professionals.",
+    "Use end-user es-CL vocabulary Tratamientos (individual catalog item), Programas (patient treatment plans), Consulta/Domicilio (keep stable internal keys). No duplicate headings, developer/mock/synthetic labels, obvious filler or persistent preview controls on normal product screens. Keep actual error/help and safety information. Demo controls accessible only via explicit local/testing opt-in (e.g. ?qa=1) and sign-in with existing demo accounts; no product navigation entry, banner, or public deployment. All visible CLP values, including zero, use $ and Chilean thousands separators (e.g. $25.000); shared format/parser and reusable money input, integer nonnegative model/validation, no locale strings in persistence. For potentially many options and one or multiple accumulating selections use accessible predictive autocomplete, removable selected chips/items, exclude already selected and unavailable choices, empty/loading/error/keyboard/focus states, stable IDs; no unbounded checkbox wall or native select for this use case. Small fixed choice sets remain simple. Bounded searchable lists, default five treatments/page; search actually filters full eligible list and resets/clamps page after changes, placed within relevant list, not redundant detached controls. Meaningful subsections expandable/collapsible and initially expanded; accessible heading/button aria-expanded, keyboard and state preservation; avoid wrapping every tiny field. Apply to current real UI and reusable gallery patterns and all future eligible workflows.",
+    "Preserve D-043/D-044 approved local Cabin upright Medium 500, exact original light palette, lowercase and normal width/spacing. Inspect actual loaded font and glyphs in browser against approved reference (owner reports straight lower-case l missing subtle curve), fix fallback/CSS/asset fidelity, do not draw arbitrary glyph or silently change font; report if approved font truly differs. No white chip/background behind LogSalud wordmark in dark mode, use shared accessible lighter terracotta log and pale sky-blue salud; proposed visual defaults #E49B86 and #A9D9F5, verify contrast and owner reacceptance. Optional independently validated dark-mode practice logo in first-run/setup/settings, same type/size/contain validation, theme-aware display in all current identity surfaces/previews, fallback to normal logo when absent (or existing initial if neither), legacy mock storage compatible and no mandatory second upload. No distortion, credentials or new dependencies.",
+    "In current catalog move functional search into Tratamientos list, eliminate duplicate titles/captions, show 5 results per page, sort/filter across entire collection, handle no results and page clamp. Use autocomplete for per-modality professional assignments and any analogous current accumulating selections; preserve historical unavailable links without making them selectable. Use initial-open reusable disclosure on meaningful catalog subsections and applicable current admin settings, no unnecessary extra panel clutter. Apply $ formatting to list, quote, sector surcharge, all money fields/labels, including typed entry, zero, invalid values, edits and exact quote totals. No untranslated CLINIC/HOME or synthetic wording in default user interface. Retain access to testing-only forced states and demo sessions via explicit opt-in URL; adapt tests to exercise normal UI via sign-out and sign-in, preserve all prior scenarios including actual error/forbidden/expired/cross-practice checks. Move any necessary one-time preview limitations outside ordinary product screens, no security claim for mocks.",
+    "Preserve all unaffected criteria and scenarios of immutable F-002-C01 at prior published SHA and exact VERIFY/REVIEW; preserve accepted F-001 identity, permissions, shell, session/brand behavior and existing gallery coverage except deliberate D-052 changes. Add targeted tests for direct negative adapter authorization, deletion/restore and retained links, search across >5 items, pagination, autocomplete keyboard and multiple values, money round-trip/zero, disclosure form preservation, actual loaded font and theme-specific logo fallback + upload validation, test controls absent by default, and updated visible terminology. Maintain all 38 prior scenario obligations (update assertions only for approved changed UI). No new libraries, backend, actual patient data, credentials, external services or program/agenda implementation. Do not rerun complete suite during implementation; one final full applicable verify, exact independent review and exact full CI. Retain justified per-test deadlines from C01 only for affected scenarios; no global increase, sleeps, skips, retries-as-pass, or weakened tests.",
+    "Recover the actual unpublished C02 candidate using safe sync --carry only for disjoint authorized control changes; preserve 45 reported UI scenario obligations and all planned design sources. Inspect retained independent QA findings and verify earlier corrections remain present; do not redo feature or broad UX changes. In normal overview replace Expiración simulada and other actual residual mock wording with product copy; expand existing normal-UI copy scan to overview and relevant simulated-language variants, including accents/case, without hiding legitimate errors. In ServicesPanel.vue retain/revalidate invalid raw surcharge drafts and row-specific errors across add/remove of other rows; removing the offending row clears only its error. Revalidate all current raw rows at save boundary, block invalid/negative inputs with visible error and no stale-value persistence or success notice; preserve valid zero, formatted CLP, previous saved coverage and unrelated draft values. Add targeted regression assertions for invalid input then add/remove another row then attempted save, verify no mutation or success, correct value and save successfully; use stable row identity where needed. Inspect affected AppMoneyField contract and adapter boundary; edit only necessary code and existing targeted tests for these residual findings, retain all inherited allowed paths solely for carry and preservation. One focused check for changed behavior, then one full applicable verification and independent exact-candidate QA. Full CI on publication; if same defect remains or previous QA findings unresolved, BLOCK rather than blindly retry. No new scope, no weaker tests, no generic timeout increase."
+  ],
+  "gate_ids": [],
+  "file_checks": [
+    {
+      "id": "CATALOG-UI",
+      "path": "tests/ui/catalog.spec.ts",
+      "operation": "exists",
+      "mandatory": true
+    }
+  ],
+  "visual_scenarios": [
+    "As admin, create/edit/deactivate a professional and service, search/filter lists, observe validation and clear states; switch roles/practice and confirm unauthorized actions/data denied.",
+    "Configure clinic and home variants of a single treatment, distinct duration and prices; assign different professionals to each, disable one and confirm eligible combinations update without losing saved references.",
+    "Review HOME quote with no sectors, with a zero and nonzero surcharge, missing/outside/mismatched address/sector, and CLINIC quote; verify exact final amount and duration and saved quote snapshot after changing the catalog, without creating a booking.",
+    "Verify responsive shell, theme/branding and active navigation, accessible forms and all accepted F-001 controls remain usable.",
+    "Delete a professional logically, confirm absent from active lists and selectable/eligible results, inspect retained relationships; administrator opens Papelera and restores, verify previous status and permissions, second practice/professional denied.",
+    "Search treatments in their list, navigate pages of five with more than five entries, select several professionals via text autocomplete and remove an item; expand/collapse subsections, ensure entered data remains; check prices like $0 and $25.000 in inputs, table and quote; normal UI contains no brown toolbar or redundant mock copy.",
+    "Inspect actual LogSalud typography and transparent dark wordmark with lighter terracotta/blue, gallery new controls, upload optional dark practice logo then remove it and verify normal-logo fallback; inspect sign-in, first-run/settings, landing, shell and both themes/responsive. Explicitly reaccept affected F-001 and gallery identity/controls.",
+    "From ordinary overview confirm clean product copy. In Domicilio coverage enter invalid surcharge, add/remove a different row and attempt save: field error remains and no stale amount is saved; correct it (including $0) and save successfully."
+  ],
+  "publication": "AUTO_GIT",
+  "components": [
+    "layout",
+    "brand",
+    "button",
+    "field",
+    "select",
+    "choice",
+    "form_structure",
+    "table",
+    "card",
+    "status",
+    "tabs",
+    "overlay",
+    "feedback",
+    "autocomplete_multi",
+    "collapsible_section",
+    "money_field",
+    "upload",
+    "color_picker"
+  ],
+  "design_changes": [
+    "resources/css/app.css",
+    "resources/js/Components/BrandMark.vue",
+    "resources/js/Pages/Gallery.vue",
+    "resources/js/Data/catalog.ts",
+    "resources/js/app.ts",
+    "resources/js/Components/AppAutocomplete.vue",
+    "resources/js/Components/AppDisclosure.vue",
+    "resources/js/Components/AppMoneyField.vue"
+  ],
+  "new_components": [
+    {
+      "id": "autocomplete_multi",
+      "source": "resources/js/Components/AppAutocomplete.vue",
+      "variants": [
+        "search and one/multiple accumulating choices",
+        "removable items, no duplicates, keyboard navigation",
+        "empty/loading/error/disabled, accessible focus"
+      ],
+      "gallery_locator": "#control-autocomplete_multi"
+    },
+    {
+      "id": "collapsible_section",
+      "source": "resources/js/Components/AppDisclosure.vue",
+      "variants": [
+        "initially expanded, collapsed, accessible heading/button",
+        "responsive and preserved form state"
+      ],
+      "gallery_locator": "#control-collapsible_section"
+    },
+    {
+      "id": "money_field",
+      "source": "resources/js/Components/AppMoneyField.vue",
+      "variants": [
+        "es-CL $ and thousands separator, zero",
+        "editable integer model, invalid/disabled/error"
+      ],
+      "gallery_locator": "#control-money_field"
+    }
+  ],
+  "architecture_refs": []
+}
