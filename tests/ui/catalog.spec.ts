@@ -21,6 +21,12 @@ async function openSection(page: Page, section: "team" | "services" | "settings"
   const panelId = section === "settings" ? "practice-settings-panel" : `${section}-panel`;
   await page.getByTestId(`nav-${navId}`).click();
   await expect(page.getByTestId(panelId)).toBeVisible();
+  if (section === "settings") {
+    // The recycle bin lives in Administrador > Papelera.
+    await expect(page.getByTestId("nav-practice_settings")).toContainText("Administrador");
+    await page.getByRole("tab", { name: "Papelera" }).click();
+    await expect(page.getByTestId("admin-recycle-bin")).toBeVisible();
+  }
 }
 
 function teamRow(page: Page, text: string) {
@@ -126,7 +132,7 @@ test("manages professionals with validation, logical deletion, recycle bin and s
   await expect(page.getByTestId("team-recycle-list")).toHaveCount(0);
   await expect(page.locator("#team-recycle-search")).toHaveCount(0);
 
-  // Restore from Ajustes de la práctica > Papelera > Profesionales.
+  // Restore from Administrador > Papelera > Profesionales.
   await openSection(page, "settings");
   await expect(page.getByTestId("admin-recycle-bin")).toContainText("Papelera");
   await expect(page.getByTestId("admin-recycle-bin")).toContainText("Profesionales");
@@ -626,6 +632,9 @@ test("quotes Consulta/Domicilio, coverage scenarios, snapshots and flat pricing"
   // Domicilio with a zero surcharge sector.
   await page.locator("#quote-variant").selectOption("home");
   await expect(page.getByTestId("quote-coverage-text")).toContainText("Cobertura");
+  await expect(page.getByTestId("quote-coverage-text")).toContainText(
+    "sectores urbanos cercanos a la consulta",
+  );
   await page.locator("#quote-professional").selectOption("pro-valentina");
   await page.locator("#quote-sector").selectOption("sec-centro");
   await page.locator("#quote-address").fill("Av. Demo 123, Santiago");
@@ -663,7 +672,7 @@ test("quotes Consulta/Domicilio, coverage scenarios, snapshots and flat pricing"
   await page.getByTestId("quote-coverage").check();
   await page.locator("#quote-sector").selectOption("outside");
   await page.getByTestId("quote-generate").click();
-  await expect(page.getByTestId("quote-error")).toContainText("Contacte a la práctica");
+  await expect(page.getByTestId("quote-error")).toContainText("Contacte a la consulta");
   await expect(page.getByTestId("quote-snapshot")).toHaveCount(0);
 
   // Save a valid snapshot, then edit the catalog and verify it is unchanged.
@@ -759,5 +768,5 @@ test("keeps catalog role boundaries, unique navigation and direct adapter denial
   await expect(secondPracticeProbe).toContainText("crossDelete:forbidden");
   await expect(secondPracticeProbe).toContainText("crossRestore:forbidden");
   await page.getByTestId("attempt-cross-practice").click();
-  await expect(page.getByTestId("access-denied")).toContainText("otra práctica");
+  await expect(page.getByTestId("access-denied")).toContainText("otra consulta");
 });

@@ -725,7 +725,7 @@ test("limits the second-practice fixture to its own practice", async ({ page }) 
   await expect(page.getByTestId("nav-practice_settings")).toHaveCount(0);
 
   await page.getByTestId("attempt-cross-practice").click();
-  await expect(page.getByTestId("access-denied")).toContainText("otra práctica");
+  await expect(page.getByTestId("access-denied")).toContainText("otra consulta");
   await page.getByTestId("denied-back").click();
 
   await page.getByTestId("mode-public").click();
@@ -842,11 +842,24 @@ test("derives a single active destination from setup through navigation and deni
   await page.setViewportSize({ width: 1280, height: 800 });
   await signIn(page, "admin");
 
-  // Initial setup: the rendered practice settings destination is active.
+  // Initial setup: the rendered administrator destination is active.
   await expect(page.getByTestId("setup-title")).toBeVisible();
+  await expect(page.getByTestId("nav-practice_settings")).toContainText("Administrador");
+  await expect(page.getByTestId("settings-title")).toHaveText("Administrador");
   await expect(page.getByTestId("nav-practice_settings")).toHaveAttribute("aria-current", "page");
   await expect(page.getByTestId("nav-practice_settings")).toHaveAttribute("data-active", "true");
   await expect(activeNavItems(page)).toHaveCount(1);
+
+  // The Papelera tab is reachable before initial setup completes.
+  await page.getByRole("tab", { name: "Papelera" }).click();
+  await expect(page.getByTestId("admin-recycle-bin")).toBeVisible();
+  await expect(page.getByTestId("setup-title")).toBeHidden();
+  await expect(activeNavItems(page)).toHaveCount(1);
+
+  // Returning to Ajustes still shows the uncompleted setup wizard.
+  await page.getByRole("tab", { name: "Ajustes" }).click();
+  await expect(page.getByTestId("setup-title")).toBeVisible();
+  await expect(page.getByTestId("settings-title")).toHaveText("Administrador");
 
   await completeAdminSetup(page, "Centro Kinésico Activo");
   await expect(page.getByTestId("nav-overview")).toHaveAttribute("aria-current", "page");

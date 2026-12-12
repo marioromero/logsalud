@@ -132,7 +132,7 @@ function confirmRestore(): void {
 
 <template>
   <section data-testid="admin-recycle-bin" class="space-y-4" aria-label="Papelera">
-    <AppCard title="Papelera" caption="Elementos eliminados de la práctica.">
+    <AppCard title="Papelera" caption="Elementos eliminados de la consulta.">
       <AppAlert
         v-if="loadError"
         data-testid="admin-recycle-bin-error"
@@ -158,7 +158,7 @@ function confirmRestore(): void {
         <AppDisclosure
           id="admin-recycle-professionals"
           title="Profesionales"
-          :description="`${deletedProfessionals.length} profesional(es) eliminado(s) en esta práctica.`"
+          :description="`${deletedProfessionals.length} profesional(es) eliminado(s) en esta consulta.`"
         >
           <AppField
             id="team-recycle-search"

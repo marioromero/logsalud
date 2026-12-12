@@ -35,7 +35,7 @@ const bookingOpen = ref(false);
           </div>
         </div>
         <div class="flex items-center gap-2">
-          <nav aria-label="Navegación pública de la práctica" class="hidden items-center gap-3 text-sm sm:flex">
+          <nav aria-label="Navegación pública de la consulta" class="hidden items-center gap-3 text-sm sm:flex">
             <a href="#public-main" class="font-medium text-primary" aria-current="page">Inicio</a>
             <a href="#public-contact" class="text-muted hover:text-ink">Contacto</a>
           </nav>
@@ -51,7 +51,7 @@ const bookingOpen = ref(false);
       <section class="grid gap-5 lg:grid-cols-[1.3fr_1fr]">
         <div class="rounded-xl border border-line bg-surface p-5 shadow-sm practice-accent-top">
           <p class="text-xs font-semibold uppercase tracking-wide text-primary">
-            Portada pública de una sola práctica
+            Portada pública de una sola consulta
           </p>
           <h1 class="mt-2 text-3xl font-bold tracking-tight text-ink">
             {{ activePractice.displayName }}
@@ -69,7 +69,7 @@ const bookingOpen = ref(false);
           </p>
         </div>
 
-        <AppCard id="public-contact" title="Contacto de la práctica" accent="secondary">
+        <AppCard id="public-contact" title="Contacto de la consulta" accent="secondary">
           <ul class="space-y-3 text-sm">
             <li class="flex items-start gap-2">
               <Mail class="mt-0.5 size-4 shrink-0 text-primary" aria-hidden="true" />
@@ -94,14 +94,14 @@ const bookingOpen = ref(false);
             </li>
           </ul>
           <p class="mt-3 text-xs text-muted">
-            Esta portada representa solo a la práctica; la marca LogSalud aparece como proveedor
+            Esta portada representa solo a la consulta; la marca LogSalud aparece como proveedor
             del servicio.
           </p>
         </AppCard>
       </section>
 
       <section class="grid gap-3 sm:grid-cols-2">
-        <AppCard title="Atención presencial" caption="Contenido de la práctica.">
+        <AppCard title="Atención presencial" caption="Contenido de la consulta.">
           <p class="text-sm text-ink">
             Evaluación, tratamiento y seguimiento kinésico ambulatorio.
           </p>

@@ -11,9 +11,9 @@ import {
   LogOut,
   Menu,
   MessagesSquare,
-  Palette,
   PanelLeftClose,
   PanelLeftOpen,
+  Settings,
   SquareStack,
   Table,
   Users,
@@ -214,7 +214,7 @@ function isActive(item: ModuleCapability): boolean {
 
 const icons: Record<string, Component> = {
   overview: LayoutDashboard,
-  practice_settings: Palette,
+  practice_settings: Settings,
   team: Users,
   services: ClipboardList,
   agenda: CalendarDays,
@@ -262,7 +262,7 @@ function goTo(moduleId: string): void {
           class="inline-flex size-11 items-center justify-center rounded-lg border border-line text-ink md:hidden"
           aria-controls="identity-sidebar"
           :aria-expanded="mobileOpen"
-          aria-label="Abrir menú de navegación de la práctica"
+          aria-label="Abrir menú de navegación de la consulta"
           @click="mobileOpen = !mobileOpen"
         >
           <Menu class="size-5" aria-hidden="true" />
@@ -283,7 +283,7 @@ function goTo(moduleId: string): void {
             <p data-testid="shell-practice-name" class="truncate text-sm font-semibold text-ink">
               {{ activePractice.displayName }}
             </p>
-            <p class="truncate text-xs text-muted">Intranet de la práctica</p>
+            <p class="truncate text-xs text-muted">Intranet de la consulta</p>
           </div>
         </div>
       </div>
@@ -311,8 +311,8 @@ function goTo(moduleId: string): void {
           type="button"
           data-testid="header-home"
           class="inline-flex size-11 items-center justify-center rounded-lg border border-line bg-surface text-ink hover:tint-primary"
-          aria-label="Ir al resumen de la práctica"
-          title="Ir al resumen de la práctica"
+          aria-label="Ir al resumen de la consulta"
+          title="Ir al resumen de la consulta"
           @click="goHome"
         >
           <House class="size-5" aria-hidden="true" />
@@ -360,7 +360,7 @@ function goTo(moduleId: string): void {
             <p data-testid="user-menu-role" class="mt-0.5 text-xs text-primary">{{ roleLabel }}</p>
             <p class="mt-1 truncate text-xs text-muted">{{ activePractice.displayName }}</p>
             <p class="mt-2 rounded-md bg-canvas px-2 py-1 text-[11px] text-muted">
-              Sesión de la práctica.
+              Sesión de la consulta.
             </p>
             <button
               type="button"
@@ -370,7 +370,7 @@ function goTo(moduleId: string): void {
               @click="closeMenu(); emit('view-public')"
             >
               <House class="size-4" aria-hidden="true" />
-              Ver práctica pública
+              Ver consulta pública
             </button>
             <button
               ref="logoutButton"
@@ -415,7 +415,7 @@ function goTo(moduleId: string): void {
           mobileOpen ? 'fixed inset-y-0 left-0 z-40 flex w-64 overflow-y-auto shadow-xl' : 'hidden md:flex',
           collapsed ? 'md:w-[76px]' : 'md:w-[248px]',
         ]"
-        aria-label="Navegación de la práctica"
+        aria-label="Navegación de la consulta"
       >
         <div class="flex h-[68px] shrink-0 items-center justify-between gap-2 border-b border-line px-2">
           <button
@@ -451,7 +451,7 @@ function goTo(moduleId: string): void {
           </button>
         </div>
 
-        <nav class="min-h-0 flex-1 space-y-1 overflow-y-auto px-3 py-3" aria-label="Secciones de la práctica">
+        <nav class="min-h-0 flex-1 space-y-1 overflow-y-auto px-3 py-3" aria-label="Secciones de la consulta">
           <button
             v-for="item in secondaryNavigation"
             :key="item.id"
@@ -489,7 +489,7 @@ function goTo(moduleId: string): void {
             Sesión de {{ session?.displayName }}
           </p>
           <p class="mt-1 text-xs text-muted" :class="collapsed ? 'md:sr-only' : ''">
-            Práctica asignada: {{ activePractice.displayName }}
+            Consulta asignada: {{ activePractice.displayName }}
           </p>
         </div>
       </aside>

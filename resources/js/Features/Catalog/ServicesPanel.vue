@@ -425,7 +425,7 @@ function variantSummary(treatment: Treatment, variant: TreatmentVariant): string
       tone="warning"
       role="alert"
     >
-      <p>No tiene permisos para gestionar los tratamientos de esta práctica.</p>
+      <p>No tiene permisos para gestionar los tratamientos de esta consulta.</p>
       <AppButton data-testid="services-retry" variant="secondary" size="sm" class="mt-2" @click="emit('retry')">
         Reintentar
       </AppButton>
@@ -458,7 +458,7 @@ function variantSummary(treatment: Treatment, variant: TreatmentVariant): string
         <AppField id="svc-description" v-model="draft.description" label="Descripción" multiline />
 
         <div class="grid gap-4 sm:grid-cols-2">
-          <AppDisclosure id="svc-clinic-section" title="Consulta" description="Atención presencial en la práctica.">
+          <AppDisclosure id="svc-clinic-section" title="Consulta" description="Atención presencial en la consulta.">
             <div class="space-y-2">
               <AppChoice id="svc-clinic-enabled" v-model="draft.clinicEnabled" kind="switch" label="Habilitar Consulta" />
               <AppField id="svc-clinic-duration" v-model="draft.clinicDuration" label="Minutos reservados" type="number" />

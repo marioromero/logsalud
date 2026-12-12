@@ -40,7 +40,7 @@ const {
           Volver a iniciar sesión
         </AppButton>
         <AppButton variant="ghost" data-testid="expired-public" @click="setMode('public')">
-          Ver práctica pública
+          Ver consulta pública
         </AppButton>
       </div>
     </section>
@@ -52,8 +52,8 @@ const {
         <p class="mt-1 text-sm text-muted">
           {{
             qaMode
-              ? "Práctica aprovisionada de demostración. No existe autenticación real, correo ni recuperación de contraseña."
-              : "Acceso del personal de la práctica."
+              ? "Consulta aprovisionada de demostración. No existe autenticación real, correo ni recuperación de contraseña."
+              : "Acceso del personal de la consulta."
           }}
         </p>
       </header>
@@ -73,10 +73,10 @@ const {
           <p><span class="font-medium text-ink">Administrador:</span> admin / demo-admin</p>
           <p><span class="font-medium text-ink">Profesional:</span> pro / demo-pro</p>
           <p><span class="font-medium text-ink">Doble rol:</span> dual / demo-dual</p>
-          <p><span class="font-medium text-ink">Segunda práctica:</span> norte / demo-norte</p>
+          <p><span class="font-medium text-ink">Segunda consulta:</span> norte / demo-norte</p>
         </div>
         <p class="mt-2 text-xs text-muted">
-          Cuentas ficticias de vista previa; no corresponden a personas ni prácticas reales.
+          Cuentas ficticias de vista previa; no corresponden a personas ni consultas reales.
         </p>
       </AppCard>
 
@@ -103,7 +103,7 @@ const {
             Ingresar
           </AppButton>
           <AppButton variant="ghost" data-testid="signin-public" @click="setMode('public')">
-            Ver práctica pública
+            Ver consulta pública
           </AppButton>
         </div>
       </form>

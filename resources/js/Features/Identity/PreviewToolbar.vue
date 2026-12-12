@@ -185,7 +185,7 @@ const sessionLabel = computed(() => {
             :aria-pressed="mode === 'public'"
             @click="setMode('public')"
           >
-            Práctica pública
+            Consulta pública
           </AppButton>
         </div>
         <div v-if="session" class="flex flex-col items-start gap-1">
@@ -234,7 +234,7 @@ const sessionLabel = computed(() => {
       </div>
       <div class="rounded-lg border border-line bg-surface px-3 py-2 text-xs text-muted">
         <p class="font-medium text-ink">Alcance</p>
-        <p>Sin creación de prácticas, sin datos reales y sin operaciones de producción.</p>
+        <p>Sin creación de consultas, sin datos reales y sin operaciones de producción.</p>
       </div>
     </div>
 

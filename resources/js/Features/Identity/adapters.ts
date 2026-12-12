@@ -83,7 +83,7 @@ const MODULE_DEFINITIONS: Record<ModuleId, ModuleDefinition> = {
   },
   practice_settings: {
     id: "practice_settings",
-    label: "Identidad de la práctica",
+    label: "Administrador",
     group: "practice",
     availability: "available",
     visibility: "visible",
@@ -274,7 +274,7 @@ function roleDeniedMessage(module: ModuleId): string {
     return "El rol administrativo no puede acceder al área clínica. Se requiere rol profesional.";
   }
   if (module === "practice_settings" || module === "team" || module === "services") {
-    return "Solo el rol administrativo puede gestionar la práctica, su equipo y sus tratamientos.";
+    return "Solo el rol administrativo puede gestionar la consulta, su equipo y sus tratamientos.";
   }
   return "Su rol no permite acceder a esta sección.";
 }
@@ -294,7 +294,7 @@ export function resolveAccess(
 
   if (targetPracticeId && !session.practiceIds.includes(targetPracticeId)) {
     return forbidden(
-      "No tiene acceso a datos de otra práctica. La sesión está limitada a su práctica asignada.",
+      "No tiene acceso a datos de otra consulta. La sesión está limitada a su consulta asignada.",
     );
   }
 
@@ -342,7 +342,7 @@ export function validateIdentityInput(
   const errors: Partial<Record<keyof IdentitySettingsInput, string>> = {};
 
   if (input.displayName.trim().length < 2) {
-    errors.displayName = "Indique el nombre visible de la práctica.";
+    errors.displayName = "Indique el nombre visible de la consulta.";
   }
   if (!EMAIL.test(input.email.trim())) {
     errors.email = "Ingrese un correo de contacto válido.";
@@ -468,7 +468,7 @@ export function createMockIdentityAdapter(): IdentityAdapter {
       }
       const practice = PRACTICE_FIXTURES[practiceId];
       if (!practice) {
-        return { status: "error", message: "Práctica no encontrada." };
+        return { status: "error", message: "Consulta no encontrada." };
       }
       return { status: "valid", data: { ...practice } };
     },
@@ -484,7 +484,7 @@ export function createMockIdentityAdapter(): IdentityAdapter {
       }
       const practice = PRACTICE_FIXTURES[practiceId];
       if (!practice) {
-        return { status: "error", message: "Práctica no encontrada." };
+        return { status: "error", message: "Consulta no encontrada." };
       }
 
       const errors = validateIdentityInput(input);

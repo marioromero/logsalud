@@ -1,0 +1,271 @@
+{
+  "packet": "F-002-C08",
+  "reviewer": "hh-reviewer",
+  "candidate_digest": "0c3bbeca54cc1d1014f3622962ca5045bf8d5f4d827aeef17dde075fed2a34a2",
+  "focus_mode": "FOCUSED",
+  "checked_modules": [
+    "CATALOG-DATA",
+    "IDENTITY-AUTH",
+    "IDENTITY-BRAND",
+    "MASTER-GALLERY",
+    "QUOTE-PREVIEW",
+    "STAFF-SHELL",
+    "TEAM-MANAGEMENT",
+    "TREATMENT-COVERAGE"
+  ],
+  "verdict": "APPROVED",
+  "checked": [
+    "Visible sidebar entry Administrador with settings/gear icon replaces legacy Identidad de la práctica entry (keep internal practice_settings capability and test IDs). Admin page heading Administrador and existing accessible AppTabs: Ajustes (default, first-run/setup or existing identity form) and Papelera (existing AdminRecycleBin), independently selectable before and after initial setup. Do not bypass, auto-complete or duplicate first-run; preserve completion, return to overview, identity persistence and role/tenant authorization. Reset tab on session/destination entry; do not expose admin tabs to unauthorized roles.",
+    "Use consulta instead of práctica wherever the healthcare business is referred to in current user-visible Spanish UI: labels, initial wizard, errors, captions, ARIA and QA. Keep internal English IDs, types, storage keys, fixture IDs and business rules. Retain ordinary adjective 'práctica' if not a business label. Keep C06 trash, restoration/authorization/relationship behavior, C05 paginator, design kit, all unrelated workflows unchanged.",
+    "Update existing identity/catalog tests for new visible wording/tab navigation without removing assertions or changing test titles. Add assertions in existing initial setup/active destination scenario: Administrador present, Papelera accessible before setup completion, return to Ajustes still shows wizard, setup proceeds normally. Existing restore scenarios navigate through Administrador > Papelera; verify no unauthorized admin access, no duplicate trash, prior persistence/eligibility and pagination. Keep 46 test obligations. No extra library or backend."
+  ],
+  "findings": [],
+  "observed_at": "2026-12-12T19:08:38.848Z",
+  "notes": "Read-only FOCUSED pre-gate review of the exact C08 candidate. Reviewed the brief's exact hunks for all 15 changed paths and directly inspected Preview.vue tab/reset/authorization flow, AppTabs/TabItem, IdentityShell label/icon, fixture coverage rendering in QuotePreview, and the changed tests. The C07 blocker is resolved: both fixture coverage strings now use 'consulta' while fixture IDs, sectors, prices and business rules are unchanged. The only remaining 'práctica' in resources is the ordinary adjective in Gallery. Administrador/gear, practice_settings capability/test IDs, Ajustes/Papelera defaulting/reset, and admin-only exposure remain intact. Test obligations remain 46 (23 identity + 17 gallery + 6 catalog), no test title changed, and no dependency/backend file is in the changed manifest. The reported build and focused quote test are consistent with the source, but were not independently rerun; final verify, exact CI and owner acceptance are not claimed.",
+  "run": "8c00cba43a6448688389e562c51f942f",
+  "review_order": "PRE_GATE",
+  "independent": true,
+  "verify_sha256": "d8a980b9898c5d8f512684e6054a8a202ed08df0c2fd6c6d47a076406745b1b2",
+  "pre_review_sha256": "6ed072c011685e34e9a5ed51fd6279b6a4993c937560649a947e0be1a5f0f94d",
+  "focus": {
+    "mode": "FOCUSED",
+    "review": [
+      "CATALOG-DATA",
+      "IDENTITY-AUTH",
+      "IDENTITY-BRAND",
+      "MASTER-GALLERY",
+      "QUOTE-PREVIEW",
+      "STAFF-SHELL",
+      "TEAM-MANAGEMENT",
+      "TREATMENT-COVERAGE"
+    ],
+    "preserve": [
+      "CONTROL-AUTOCOMPLETE",
+      "CONTROL-DISCLOSURE",
+      "CONTROL-MONEY"
+    ],
+    "prerequisites": [
+      "CONTROL-AUTOCOMPLETE",
+      "CONTROL-DISCLOSURE",
+      "CONTROL-MONEY"
+    ],
+    "tests": [
+      {
+        "file": "tests/ui/catalog.spec.ts",
+        "title": "deleting or deactivating a professional updates eligibility without losing links"
+      },
+      {
+        "file": "tests/ui/catalog.spec.ts",
+        "title": "keeps catalog role boundaries, unique navigation and direct adapter denials"
+      },
+      {
+        "file": "tests/ui/catalog.spec.ts",
+        "title": "manages professionals with validation, logical deletion, recycle bin and states"
+      },
+      {
+        "file": "tests/ui/catalog.spec.ts",
+        "title": "manages treatments with search, pagination, money, autocomplete and disclosures"
+      },
+      {
+        "file": "tests/ui/catalog.spec.ts",
+        "title": "quotes Consulta/Domicilio, coverage scenarios, snapshots and flat pricing"
+      },
+      {
+        "file": "tests/ui/catalog.spec.ts",
+        "title": "sector surcharge validation survives add/remove and blocks stale saves"
+      },
+      {
+        "file": "tests/ui/gallery.spec.ts",
+        "title": "drags a session between plans and moves another with the keyboard menu"
+      },
+      {
+        "file": "tests/ui/gallery.spec.ts",
+        "title": "filters, sorts, paginates, and shows table states"
+      },
+      {
+        "file": "tests/ui/gallery.spec.ts",
+        "title": "groups the agenda, moves plans locally, and keeps choice states independent"
+      },
+      {
+        "file": "tests/ui/gallery.spec.ts",
+        "title": "keeps semantic status tones distinct and independent from the brand"
+      },
+      {
+        "file": "tests/ui/gallery.spec.ts",
+        "title": "loads the locked brand fonts and theme-aware wordmark without white chips"
+      },
+      {
+        "file": "tests/ui/gallery.spec.ts",
+        "title": "offers collapsible mobile navigation"
+      },
+      {
+        "file": "tests/ui/gallery.spec.ts",
+        "title": "renders the master gallery and all required control sections"
+      },
+      {
+        "file": "tests/ui/gallery.spec.ts",
+        "title": "searches and navigates the grouped catalog"
+      },
+      {
+        "file": "tests/ui/gallery.spec.ts",
+        "title": "supports keyboard tabs with ARIA relationships"
+      },
+      {
+        "file": "tests/ui/gallery.spec.ts",
+        "title": "switches agenda views, expands read-only detail and navigates dates"
+      },
+      {
+        "file": "tests/ui/gallery.spec.ts",
+        "title": "toggles between light and dark themes"
+      },
+      {
+        "file": "tests/ui/gallery.spec.ts",
+        "title": "traps modal focus and restores it to the trigger"
+      },
+      {
+        "file": "tests/ui/gallery.spec.ts",
+        "title": "validates brand HEX, derives accessible contrast for extremes, and restores defaults"
+      },
+      {
+        "file": "tests/ui/gallery.spec.ts",
+        "title": "validates logo type and size with local preview and clear"
+      },
+      {
+        "file": "tests/ui/identity.spec.ts",
+        "title": "applies role-specific navigation and denies unauthorized direct access"
+      },
+      {
+        "file": "tests/ui/identity.spec.ts",
+        "title": "clears every logo preview and saved logo from either removal control"
+      },
+      {
+        "file": "tests/ui/identity.spec.ts",
+        "title": "compacts the shared header on scroll and restores at top or on upward intent"
+      },
+      {
+        "file": "tests/ui/identity.spec.ts",
+        "title": "default preview hides QA controls but supports normal sign-in, public view and sign-out"
+      },
+      {
+        "file": "tests/ui/identity.spec.ts",
+        "title": "derives a single active destination from setup through navigation and denial"
+      },
+      {
+        "file": "tests/ui/identity.spec.ts",
+        "title": "exposes an accessible user menu with disclosure, dismissal and logout"
+      },
+      {
+        "file": "tests/ui/identity.spec.ts",
+        "title": "falls back to known fixtures when stored practices or session are corrupt"
+      },
+      {
+        "file": "tests/ui/identity.spec.ts",
+        "title": "honours reduced motion while the compact header still works"
+      },
+      {
+        "file": "tests/ui/identity.spec.ts",
+        "title": "keeps an amber sun, neutral moon and theme access in compact mode"
+      },
+      {
+        "file": "tests/ui/identity.spec.ts",
+        "title": "keeps mobile controls usable, compact and the drawer accessible"
+      },
+      {
+        "file": "tests/ui/identity.spec.ts",
+        "title": "keeps the active destination and bounded layout when the sidebar is collapsed"
+      },
+      {
+        "file": "tests/ui/identity.spec.ts",
+        "title": "keeps the staff sidebar fixed while scrolling long content on desktop and tablet"
+      },
+      {
+        "file": "tests/ui/identity.spec.ts",
+        "title": "limits the second-practice fixture to its own practice"
+      },
+      {
+        "file": "tests/ui/identity.spec.ts",
+        "title": "loads the approved brand fonts and theme-aware wordmark tokens"
+      },
+      {
+        "file": "tests/ui/identity.spec.ts",
+        "title": "offers scroll-to-top and home controls without losing the current destination"
+      },
+      {
+        "file": "tests/ui/identity.spec.ts",
+        "title": "persists admin identity, logo, colors and theme across reload"
+      },
+      {
+        "file": "tests/ui/identity.spec.ts",
+        "title": "recovers from expired sessions and signs out cleanly"
+      },
+      {
+        "file": "tests/ui/identity.spec.ts",
+        "title": "rejects an invalid logo replacement without saving over the valid one"
+      },
+      {
+        "file": "tests/ui/identity.spec.ts",
+        "title": "restores a past-expiry session into the recovery state without renewal"
+      },
+      {
+        "file": "tests/ui/identity.spec.ts",
+        "title": "shows the QA banner and rejects invalid credentials"
+      },
+      {
+        "file": "tests/ui/identity.spec.ts",
+        "title": "surfaces deterministic adapter loading, error and forbidden states"
+      },
+      {
+        "file": "tests/ui/identity.spec.ts",
+        "title": "uses an optional dark logo by theme with fallback, removal and legacy storage"
+      },
+      {
+        "file": "tests/ui/identity.spec.ts",
+        "title": "validates logos, preserves proportions and keeps responsive accessible navigation"
+      }
+    ],
+    "anchors": {
+      "C03-ACCEPTED": {
+        "sha": "13e26f756989011e59b72c8145a778d19578bc58",
+        "receipt": "docs/work/evidence/F-002-C03/ACCEPTANCE.json",
+        "review_ref": "docs/work/evidence/F-002-C03/REVIEW.json",
+        "packet": "F-002-C03"
+      },
+      "C05-ACCEPTED": {
+        "sha": "d43a8124bede2070dba17d09ae53254f965cfaa6",
+        "receipt": "docs/work/evidence/F-002-C05/ACCEPTANCE.json",
+        "review_ref": "docs/work/evidence/F-002-C05/REVIEW.json",
+        "packet": "F-002-C05"
+      }
+    },
+    "preserved_evidence": [
+      {
+        "id": "CONTROL-AUTOCOMPLETE",
+        "anchor": "C03-ACCEPTED",
+        "basis": [
+          2,
+          4,
+          5
+        ]
+      },
+      {
+        "id": "CONTROL-DISCLOSURE",
+        "anchor": "C03-ACCEPTED",
+        "basis": [
+          2,
+          4,
+          5
+        ]
+      },
+      {
+        "id": "CONTROL-MONEY",
+        "anchor": "C03-ACCEPTED",
+        "basis": [
+          2,
+          4,
+          5,
+          6
+        ]
+      }
+    ]
+  }
+}

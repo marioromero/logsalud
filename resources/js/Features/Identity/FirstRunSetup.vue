@@ -25,19 +25,19 @@ function onSaved(): void {
     <header>
       <p class="text-xs font-semibold uppercase tracking-wide text-primary">Primer inicio</p>
       <h1 data-testid="setup-title" class="mt-1 text-2xl font-bold tracking-tight text-ink">
-        Configuración inicial de la práctica
+        Configuración inicial de la consulta
       </h1>
       <p class="mt-1 text-sm text-muted">
-        La práctica fue aprovisionada previamente. Complete su identidad visible antes de usar la
+        La consulta fue aprovisionada previamente. Complete su identidad visible antes de usar la
         intranet.
       </p>
     </header>
 
     <template v-if="step === 1">
       <AppCard
-        title="Práctica aprovisionada"
+        title="Consulta aprovisionada"
         accent="primary"
-        caption="No hay autoservicio de alta ni creación de una segunda práctica desde este asistente."
+        caption="No hay autoservicio de alta ni creación de una segunda consulta desde este asistente."
       >
         <dl class="grid gap-2 text-sm sm:grid-cols-2">
           <div>
@@ -69,7 +69,7 @@ function onSaved(): void {
 
     <template v-else>
       <AppAlert v-if="saved" data-testid="setup-saved" title="Configuración inicial guardada" tone="success">
-        La identidad ya se aplica en la intranet y en la portada pública de esta práctica.
+        La identidad ya se aplica en la intranet y en la portada pública de esta consulta.
       </AppAlert>
       <IdentitySettingsForm
         :practice="practice"
@@ -78,7 +78,7 @@ function onSaved(): void {
         @preview="emit('preview', $event)"
       />
       <AppButton v-if="saved" data-testid="setup-finish" @click="emit('done')">
-        Ir al resumen de la práctica
+        Ir al resumen de la consulta
       </AppButton>
     </template>
   </section>

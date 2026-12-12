@@ -29,7 +29,7 @@ import { readCatalogState, writeCatalogState } from "./storage";
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const OUTSIDE_SECTOR = "outside";
 const OUTSIDE_MESSAGE =
-  "La dirección o el sector están fuera de la cobertura. Contacte a la práctica; no se generó una cotización válida.";
+  "La dirección o el sector están fuera de la cobertura. Contacte a la consulta; no se generó una cotización válida.";
 
 function invalid<T = never>(message: string, field?: string): AdapterResult<T> {
   return field

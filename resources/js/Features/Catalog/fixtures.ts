@@ -102,7 +102,7 @@ function central(): CatalogState {
       { treatmentId: "tr-respiratoria", professionalId: "pro-tomas", variant: "clinic" },
     ],
     homeCoverage: {
-      text: "Cobertura en sectores urbanos cercanos a la práctica.",
+      text: "Cobertura en sectores urbanos cercanos a la consulta.",
       sectors: [
         { id: "sec-centro", description: "Sector Centro", surchargeClp: 0 },
         { id: "sec-norte", description: "Sector Norte", surchargeClp: 5000 },
@@ -155,7 +155,7 @@ function norte(): CatalogState {
       { treatmentId: "tr-respiratoria", professionalId: "pro-ignacio", variant: "clinic" },
     ],
     homeCoverage: {
-      text: "Cobertura en el sector norte de la práctica.",
+      text: "Cobertura en el sector norte de la consulta.",
       sectors: [
         { id: "sec-norte", description: "Sector Norte", surchargeClp: 0 },
         { id: "sec-periferia", description: "Periferia", surchargeClp: 4000 },

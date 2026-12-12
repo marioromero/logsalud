@@ -4,6 +4,7 @@ import { ShieldAlert, Stethoscope } from "lucide-vue-next";
 import AppAlert from "../../Components/AppAlert.vue";
 import AppButton from "../../Components/AppButton.vue";
 import AppCard from "../../Components/AppCard.vue";
+import AppTabs from "../../Components/AppTabs.vue";
 import StatusBadge from "../../Components/StatusBadge.vue";
 import AdminRecycleBin from "../../Features/Catalog/AdminRecycleBin.vue";
 import TeamPanel from "../../Features/Catalog/TeamPanel.vue";
@@ -21,6 +22,7 @@ import { brandStyle } from "../../Features/Identity/brandStyle";
 import { isQaMode } from "../../Features/Identity/qa";
 import { useIdentityPreview } from "../../Features/Identity/useIdentityPreview";
 import type { ForcedState, ModuleId } from "../../Features/Shared/identity";
+import type { TabItem } from "../../Types";
 
 const preview = useIdentityPreview();
 const {
@@ -46,6 +48,11 @@ function entryView(): ModuleId {
 
 const view = ref<ModuleId>(entryView());
 const setupFlow = ref(view.value === "practice_settings" && !activePractice.value.setupComplete);
+const adminTab = ref("ajustes");
+const adminTabs: TabItem[] = [
+  { id: "ajustes", label: "Ajustes" },
+  { id: "papelera", label: "Papelera" },
+];
 const deniedMessage = ref("");
 const simulationNotice = ref("");
 const brandOverride = ref<{ primary: string; secondary: string } | null>(null);
@@ -85,6 +92,7 @@ const unavailableModules = computed(() =>
 watch(session, () => {
   view.value = entryView();
   setupFlow.value = view.value === "practice_settings" && !activePractice.value.setupComplete;
+  adminTab.value = "ajustes";
   deniedMessage.value = "";
   simulationNotice.value = "";
   brandOverride.value = null;
@@ -96,6 +104,9 @@ function navigate(moduleId: string): void {
   if (result.status === "valid") {
     view.value = target;
     setupFlow.value = target === "practice_settings" && !activePractice.value.setupComplete;
+    if (target === "practice_settings") {
+      adminTab.value = "ajustes";
+    }
     deniedMessage.value = "";
     simulationNotice.value = "";
     if (target !== "practice_settings") {
@@ -220,7 +231,7 @@ function focusContent(): void {
           <header class="flex flex-wrap items-end justify-between gap-2">
             <div>
               <p class="text-xs font-semibold uppercase tracking-wide text-primary">Intranet</p>
-              <h1 class="mt-1 text-2xl font-bold tracking-tight text-ink">Resumen de la práctica</h1>
+              <h1 class="mt-1 text-2xl font-bold tracking-tight text-ink">Resumen de la consulta</h1>
               <p class="mt-1 text-sm text-muted">
                 {{ activePractice.displayName }} · sesión de {{ session?.displayName }}
               </p>
@@ -229,7 +240,7 @@ function focusContent(): void {
           </header>
 
           <div class="grid gap-3 sm:grid-cols-3">
-            <AppCard title="Práctica" accent="primary" :caption="activePractice.plan">
+            <AppCard title="Consulta" accent="primary" :caption="activePractice.plan">
               <p class="text-sm font-medium text-ink">{{ activePractice.displayName }}</p>
               <p class="mt-1 text-xs text-muted">Aprovisionada: {{ activePractice.provisionedOn }}</p>
             </AppCard>
@@ -258,11 +269,11 @@ function focusContent(): void {
                 Intentar área clínica
               </AppButton>
               <AppButton variant="secondary" data-testid="attempt-settings" @click="runSimulation('practice_settings')">
-                Intentar ajustes de práctica
+                Intentar ajustes de consulta
               </AppButton>
               <AppButton variant="secondary" data-testid="attempt-cross-practice" @click="simulateCrossPractice">
                 <ShieldAlert class="size-4" aria-hidden="true" />
-                Intentar otra práctica
+                Intentar otra consulta
               </AppButton>
             </div>
             <AppAlert v-if="simulationNotice" data-testid="access-allowed" title="Acción permitida" tone="info" class="mt-3">
@@ -297,39 +308,45 @@ function focusContent(): void {
         </section>
 
         <section v-else-if="view === 'practice_settings'" data-testid="practice-settings-panel" class="space-y-4">
-          <FirstRunSetup
-            v-if="setupFlow"
-            :practice="activePractice"
-            @preview="onBrandPreview"
-            @done="finishSetup"
-          />
-          <template v-else>
-            <header>
-              <p class="text-xs font-semibold uppercase tracking-wide text-primary">Administración</p>
-              <h1 data-testid="settings-title" class="mt-1 text-2xl font-bold tracking-tight text-ink">
-                Identidad de la práctica
-              </h1>
-              <p class="mt-1 text-sm text-muted">
-                Edite nombre, descripción, contacto, logo y colores. Los cambios se guardan en este
-                navegador.
-              </p>
-            </header>
-            <IdentitySettingsForm
-              :practice="activePractice"
-              mode="settings"
-              @preview="onBrandPreview"
-              @saved="onSaved"
-            />
-            <AdminRecycleBin :practice-id="activePractice.id" :key="activePractice.id" />
-          </template>
+          <header>
+            <p class="text-xs font-semibold uppercase tracking-wide text-primary">Administración</p>
+            <h1 data-testid="settings-title" class="mt-1 text-2xl font-bold tracking-tight text-ink">
+              Administrador
+            </h1>
+            <p class="mt-1 text-sm text-muted">
+              Identidad y papelera de la consulta. Los cambios se guardan en este navegador.
+            </p>
+          </header>
+          <AppTabs v-model="adminTab" :tabs="adminTabs" label="Secciones de administrador">
+            <template #default="{ active }">
+              <div v-show="active === 'ajustes'" data-testid="admin-settings-tab" class="space-y-4">
+                <FirstRunSetup
+                  v-if="setupFlow"
+                  :practice="activePractice"
+                  @preview="onBrandPreview"
+                  @done="finishSetup"
+                />
+                <IdentitySettingsForm
+                  v-else
+                  :practice="activePractice"
+                  mode="settings"
+                  @preview="onBrandPreview"
+                  @saved="onSaved"
+                />
+              </div>
+              <div v-show="active === 'papelera'" data-testid="admin-recycle-tab" class="space-y-4">
+                <AdminRecycleBin :practice-id="activePractice.id" :key="activePractice.id" />
+              </div>
+            </template>
+          </AppTabs>
         </section>
 
         <section v-else-if="view === 'team'" data-testid="team-panel" class="space-y-4">
           <header>
             <p class="text-xs font-semibold uppercase tracking-wide text-primary">Administración</p>
-            <h1 class="mt-1 text-2xl font-bold tracking-tight text-ink">Equipo de la práctica</h1>
+            <h1 class="mt-1 text-2xl font-bold tracking-tight text-ink">Equipo de la consulta</h1>
             <p class="mt-1 text-sm text-muted">
-              Profesionales de esta práctica.
+              Profesionales de esta consulta.
             </p>
           </header>
           <TeamPanel
@@ -360,9 +377,9 @@ function focusContent(): void {
             <p class="text-xs font-semibold uppercase tracking-wide text-primary">Área profesional</p>
             <h1 class="mt-1 text-2xl font-bold tracking-tight text-ink">Mi agenda</h1>
           </header>
-          <AppCard title="Agenda" caption="Agenda de la práctica.">
+          <AppCard title="Agenda" caption="Agenda de la consulta.">
             <p class="text-sm text-ink">
-              La agenda de la práctica estará disponible próximamente. Esta vista no crea horas ni
+              La agenda de la consulta estará disponible próximamente. Esta vista no crea horas ni
               confirma atenciones.
             </p>
           </AppCard>

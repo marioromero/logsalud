@@ -171,7 +171,7 @@ const confirmDescription = computed(() => {
     return "";
   }
   if (confirmAction.value === "delete") {
-    return `${target.name} pasará a la papelera. Sus asignaciones se conservan y deja de ser elegible. Puede restaurarlo en Ajustes > Papelera.`;
+    return `${target.name} pasará a la papelera. Sus asignaciones se conservan y deja de ser elegible. Puede restaurarlo en Administrador > Papelera.`;
   }
   return `${target.name}: ${target.active ? "se desactivará" : "se reactivará"} en el equipo.`;
 });
@@ -194,7 +194,7 @@ function confirm(): void {
   refreshCatalog();
   notice.value =
     action === "delete"
-      ? "Profesional enviado a la papelera. Las asignaciones se conservan. Puede restaurarlo en Ajustes > Papelera."
+      ? "Profesional enviado a la papelera. Las asignaciones se conservan. Puede restaurarlo en Administrador > Papelera."
       : result.data.active
         ? "Profesional reactivado."
         : "Profesional desactivado. Las asignaciones se conservan.";
@@ -230,7 +230,7 @@ function confirm(): void {
       tone="warning"
       role="alert"
     >
-      <p>No tiene permisos para gestionar el equipo de esta práctica.</p>
+      <p>No tiene permisos para gestionar el equipo de esta consulta.</p>
       <AppButton data-testid="team-retry" variant="secondary" size="sm" class="mt-2" @click="emit('retry')">
         Reintentar
       </AppButton>
@@ -283,7 +283,7 @@ function confirm(): void {
         {{ notice }}
       </p>
 
-      <AppCard title="Profesionales" caption="Equipo activo de la práctica.">
+      <AppCard title="Profesionales" caption="Equipo activo de la consulta.">
         <ul v-if="pagedProfessionals.length" class="divide-y divide-line" data-testid="team-list">
           <li
             v-for="professional in pagedProfessionals"
@@ -354,7 +354,7 @@ function confirm(): void {
         </div>
         <p class="mt-3 text-xs text-muted" data-testid="team-no-delete">
           La eliminación es reversible: no se borran físicamente los registros ni sus asignaciones.
-          Puede restaurarlo en Ajustes > Papelera.
+          Puede restaurarlo en Administrador > Papelera.
         </p>
       </AppCard>
     </template>
@@ -368,7 +368,7 @@ function confirm(): void {
       <p class="text-sm text-ink">
         {{
           confirmAction === "delete"
-            ? "El profesional saldrá de las listas, búsquedas y nuevas asignaciones. Sus vínculos históricos se conservan y puede restaurarse desde Ajustes > Papelera."
+            ? "El profesional saldrá de las listas, búsquedas y nuevas asignaciones. Sus vínculos históricos se conservan y puede restaurarse desde Administrador > Papelera."
             : "Esta acción conserva los registros y asignaciones existentes."
         }}
       </p>

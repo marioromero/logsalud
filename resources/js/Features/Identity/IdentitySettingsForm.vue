@@ -160,13 +160,13 @@ function submit(): void {
   <div class="space-y-4">
     <AppCard
       v-if="mode === 'setup'"
-      title="Práctica ya aprovisionada"
+      title="Consulta ya aprovisionada"
       accent="primary"
-      caption="La práctica ya está creada; no se crea una nueva desde esta pantalla."
+      caption="La consulta ya está creada; no se crea una nueva desde esta pantalla."
     >
       <dl class="grid gap-2 text-sm sm:grid-cols-2">
         <div>
-          <dt class="text-xs text-muted">Práctica</dt>
+          <dt class="text-xs text-muted">Consulta</dt>
           <dd class="font-medium text-ink">{{ practice.displayName }}</dd>
         </div>
         <div>
@@ -183,7 +183,7 @@ function submit(): void {
         </div>
       </dl>
       <p class="mt-3 text-xs text-muted" data-testid="setup-provisioned-note">
-        No existe autoservicio de creación de prácticas ni cambio de titularidad en esta vista.
+        No existe autoservicio de creación de consultas ni cambio de titularidad en esta vista.
       </p>
     </AppCard>
 
@@ -191,7 +191,7 @@ function submit(): void {
       <FormSection
         legend="Identidad y contacto"
         :step="mode === 'setup' ? 'Paso 2' : ''"
-        description="Nombre visible, descripción y datos de contacto de la práctica."
+        description="Nombre visible, descripción y datos de contacto de la consulta."
       >
         <AppField
           id="identity-name"
@@ -205,7 +205,7 @@ function submit(): void {
           v-model="draft.description"
           label="Descripción"
           multiline
-          help="Se muestra en la portada pública de la práctica."
+          help="Se muestra en la portada pública de la consulta."
         />
         <div class="grid gap-3 sm:grid-cols-2">
           <AppField
@@ -229,7 +229,7 @@ function submit(): void {
         </div>
       </FormSection>
 
-      <FormSection legend="Logo de la práctica" description="PNG, JPEG o WebP hasta 2 MB; vista local proporcional.">
+      <FormSection legend="Logo de la consulta" description="PNG, JPEG o WebP hasta 2 MB; vista local proporcional.">
         <FileField
           id="identity-logo"
           v-model="draft.logo"
@@ -243,7 +243,7 @@ function submit(): void {
             {{
               draft.logo
                 ? "Logo guardado en este navegador."
-                : "Sin logo: se muestra un monograma neutro con la inicial de la práctica."
+                : "Sin logo: se muestra un monograma neutro con la inicial de la consulta."
             }}
           </p>
           <AppButton
@@ -334,7 +334,7 @@ function submit(): void {
             Contraste texto/fondo: {{ contrast.toFixed(2) }}:1 (mínimo 4.5:1).
           </p>
           <p class="mt-1">
-            La marca se aplica a la intranet de la práctica; la galería conserva sus tokens.
+            La marca se aplica a la intranet de la consulta; la galería conserva sus tokens.
           </p>
         </div>
       </FormSection>
