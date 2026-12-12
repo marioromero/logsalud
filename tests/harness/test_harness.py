@@ -171,6 +171,20 @@ class Fixture(unittest.TestCase):
         # A missing historical anchor never becomes a selective pass.
         self.assertEqual(focus.plan(self.root,"F-001")["mode"],"FULL")
 
+    def test_focus_targeted_argv_uses_registry_and_literal_titles(self):
+        from harness import focus
+        gates={"UI-TEST":{"argv":["npm","run","test:ui"],"full_suite":True}}
+        runner={"gate":"UI-TEST","style":"FILE_TITLE_REGEX"}
+        tests=[{"file":"tests/ui/a.spec.ts","title":"handles (zero) + errors"},
+               {"file":"tests/ui/a.spec.ts","title":"plain title"}]
+        argv=focus.targeted_argv(gates,runner,tests)
+        self.assertEqual(argv[:6],["npm","run","test:ui","--","tests/ui/a.spec.ts","--grep"])
+        import re
+        self.assertIsNotNone(re.search(argv[-1],"a.spec.ts handles (zero) + errors"))
+        self.assertIsNone(re.search(argv[-1],"a.spec.ts handles zero errors"))
+        with self.assertRaises(c.Block):
+            focus.targeted_argv({},runner,tests)
+
     def test_focus_dependency_closure_and_conservative_fallback(self):
         from harness import focus
         def mod(key,path,deps,test):

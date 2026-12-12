@@ -161,6 +161,18 @@ def select(matrix, deltas, planned):
             "tests": [{"file": f, "title": t} for f, t in sorted(tests)]}
 
 
+def targeted_argv(gates, runner, tests):
+    need(runner=={"gate":"UI-TEST","style":"FILE_TITLE_REGEX"}, "unsupported focus runner")
+    selected=gates.get(runner["gate"])
+    need(selected and selected["full_suite"],"focus runner gate missing")
+    files=sorted({t["file"] for t in tests})
+    titles=sorted({t["title"] for t in tests})
+    need(files and titles,"empty focus test selection")
+    # Escape JavaScript regex metacharacters, not ordinary spaces.
+    expression="(?:"+"|".join(re.sub(r"([\\.^$*+?{}\[\]|()])",r"\\\1",t) for t in titles)+")$"
+    return selected["argv"]+["--"]+files+["--grep",expression]
+
+
 def plan(root, pid=None, explicit=(), actual=False):
     q = None
     if pid is not None:
@@ -212,13 +224,7 @@ def plan(root, pid=None, explicit=(), actual=False):
                     # Only output argv; this command never runs a shell or tests.
                     need(runner=={"gate":"UI-TEST","style":"FILE_TITLE_REGEX"}, "unsupported focus runner")
                     from .gates import registry
-                    gs=registry(root,profile(root))
-                    selected=[g for g in gs if g["id"]==runner["gate"] and g["full_suite"]]
-                    need(len(selected)==1,"focus runner gate missing")
-                    files=sorted({t["file"] for t in result["tests"]})
-                    titles=sorted({t["title"] for t in result["tests"]})
-                    expression="(?:"+"|".join(re.escape(t) for t in titles)+")$"
-                    result["targeted_argv"]=selected[0]["argv"]+["--"]+files+["--grep",expression]
+                    result["targeted_argv"]=targeted_argv(registry(root,profile(root)),runner,result["tests"])
         if pid and actual:
             result["candidate"] = fingerprint(root, pid)
         result["final_gates"] = "FULL"
