@@ -84,7 +84,10 @@
     "resources/js/Components/BrandMark.vue",
     "resources/js/Pages/Gallery.vue",
     "resources/js/Data/catalog.ts",
-    "resources/js/app.ts"
+    "resources/js/app.ts",
+    "resources/js/Components/AppAutocomplete.vue",
+    "resources/js/Components/AppDisclosure.vue",
+    "resources/js/Components/AppMoneyField.vue"
   ],
   "new_components": [
     {
