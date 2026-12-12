@@ -12,7 +12,10 @@
   "visual_required": true,
   "correction_budget": {
     "epoch": 2,
-    "failures": [],
+    "failures": [
+      "F-002-C04:1b45b2225c3d988f03bdc7a954987796:QA",
+      "F-002-C04:595d04fec129a174a82f3d3db0ec03064e9eeea7:CI"
+    ],
     "reconciliation": {
       "reason": "ARCH reconciliation of BLOCK 006 / 7645519732: preserve the unpublished C02 worktree and all prior corrections. Full latest gate run 0cc924103e974ad19886e1276364ba62 reported 13/13 PASS and 45/45 UI tests, but independent QA is CHANGES_REQUIRED (three actual QA failures, not infrastructure). Two concrete residual defects are reported: ordinary overview mock wording and invalid sector surcharge discarded on row mutations then saved as previous valid value. Reconcile by targeted code and regression checks for these defects, not by retrying unchanged proof or relaxing acceptance. Approve one bounded epoch 2 recovery; prior epoch 0 reconciliation and all epoch 1 failure keys preserved. No published C02 proof or valid final QA to inherit. If the same defect persists or any prior finding is unresolved, stop with precise evidence, no automatic retry/re-epoch.",
       "prior_epoch": 1,
@@ -36,7 +39,7 @@
       }
     }
   },
-  "status": "APPROVED",
+  "status": "BLOCKED",
   "evidence_ref": "docs/work/evidence/F-002/ACCEPTANCE.json",
   "prior_acceptance_refs": [
     "docs/work/evidence/F-002-C03/ACCEPTANCE.json"
