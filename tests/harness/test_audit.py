@@ -52,6 +52,7 @@ class DeepAudit(unittest.TestCase):
         report={"sessions":[parent,child]}
         result=audit.summarize(report["sessions"],1000,5000)
         self.assertEqual(result["observed_activity_union_s"],4)
+        self.assertEqual(audit.summarize(report["sessions"],1200,2500)["observed_activity_union_s"],1.3)
         self.assertEqual(result["agents"]["hh-implementer"]["steps"],1)
         self.assertEqual(result["agents"]["hh-implementer"]["tools"],3)
         self.assertEqual(result["agents"]["hh-implementer"]["failed_tools"],1)
@@ -76,7 +77,7 @@ class DeepAudit(unittest.TestCase):
                 return {"info":info(sid,None if sid==rootid else rootid),"messages":[]}
             sid=next(x.split("=")[1] for x in args if x.startswith("parentID="))
             return {"data":[dict(info(childid,rootid),time={"created":2000,"updated":3000})] if sid==rootid else [],"cursor":{}}
-        with mock.patch.object(audit,"opencode_json",side_effect=native),mock.patch.object(audit,"source_names",return_value=[]):
+        with mock.patch.object(audit,"opencode_json",side_effect=native),mock.patch.object(audit,"git",return_value=b""):
             rows=audit.native_sessions(self.root,1000,4000)
             self.assertEqual([(x["session"],x["parent"]) for x in rows],[("S01",None),("S02","S01")])
             with self.assertRaises(Block):

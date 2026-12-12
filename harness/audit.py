@@ -39,6 +39,7 @@ def enabled(root):
 
 
 def toggle(root,value):
+    safe_file(root,FLAG)
     write(root,FLAG,{"enabled":value})
     return {"deep_audit":"ON" if value else "OFF","native_history_unchanged":True}
 
@@ -276,7 +277,7 @@ def native_sessions(root,lo,hi,session=None):
     queue=[(chosen["id"],None)]
     seen=set()
     aliases={chosen["id"]:"S01"}
-    known={p for p in source_names(root) if not sensitive(p)}
+    known={p for p in names(git(root,"ls-files","--cached","-z")) if not sensitive(p)}
     sessions=[]
     while queue:
         sid,parent=queue.pop(0)
@@ -309,6 +310,9 @@ def native_sessions(root,lo,hi,session=None):
 
 def summarize(sessions,lo,hi):
     rows=[r for s in sessions for r in s["events"]]
+    def clipped(r):
+        a,b=r["start_ms"],r["end_ms"]
+        return (max(lo,a),min(hi,b)) if a is not None and b is not None else (None,None)
     by=defaultdict(lambda:{"steps":0,"tools":0,"failed_tools":0,"tokens":Counter(),
                            "step_intervals":[],"tool_intervals":[],"provider_stream_s":0.0,
                            "provider_stream_observed":0,"missing_duration":0})
@@ -321,11 +325,11 @@ def summarize(sessions,lo,hi):
             if r["stream_s"] is not None:
                 a["provider_stream_s"]+=r["stream_s"]
                 a["provider_stream_observed"]+=1
-            a["step_intervals"].append((r["start_ms"],r["end_ms"]))
+            a["step_intervals"].append(clipped(r))
         elif r["kind"] in ("tool","shell"):
             a["tools"]+=1
             a["failed_tools"]+=int(r.get("status")=="error")
-            a["tool_intervals"].append((r["start_ms"],r["end_ms"]))
+            a["tool_intervals"].append(clipped(r))
             if r.get("path") and r.get("tool") in ("read","file.read","fs.read"):
                 reads[(r["agent"],r["path"])]+=1
         if r["kind"] in ("model-step","tool","shell","reasoning-interval") and r["seconds"] is None:
@@ -337,7 +341,7 @@ def summarize(sessions,lo,hi):
                       "tool_union_s":union_ms(a["tool_intervals"])/1000,
                       "provider_stream_s":round(a["provider_stream_s"],3) if a["provider_stream_observed"] else None,
                       "provider_stream_observed":a["provider_stream_observed"],"missing_duration":a["missing_duration"]}
-    intervals=[(r["start_ms"],r["end_ms"]) for r in rows if r["kind"] in ("model-step","tool","shell")]
+    intervals=[clipped(r) for r in rows if r["kind"] in ("model-step","tool","shell")]
     return {"sessions":len(sessions),"events":len(rows),"agents":agents,
             "window_s":duration(lo,hi),"observed_activity_union_s":union_ms(intervals)/1000,
             "repeated_reads":[{"agent":a,"path":p,"count":n} for (a,p),n in reads.most_common(30) if n>1],
@@ -405,6 +409,7 @@ def collect(root,pid,comments,session=None,provisional=False):
             "summary":summary,"sessions":sessions,"harness_cli":cli_events(root,lo,hi),
             "collection_s":round(time.monotonic()-started,3)}
     path=BASE+pid+"-AUDIT.json"
+    safe_file(root,path)
     write(root,path,report)
     return report,path
 
@@ -412,8 +417,11 @@ def collect(root,pid,comments,session=None,provisional=False):
 def public_report(report,path,*,include_timeline=True):
     # Structured whitelist was applied before this point. No source text,
     # reasoning text, commands, prompts, API keys, user messages or absolute paths.
-    text="DEEP-AUDIT "+report["packet"]+"\n"+json.dumps(
-        {k:report[k] for k in ("source","window","summary","harness_cli","collection_s")},ensure_ascii=False,separators=(",",":"))
+    brief={k:report[k] for k in ("source","window","summary","collection_s")}
+    brief["session_tree"]=[{"session":s["session"],"parent":s["parent"]} for s in report["sessions"]]
+    brief["harness_cli"]=report["harness_cli"][:100]
+    brief["harness_cli_omitted"]=max(0,len(report["harness_cli"])-100)
+    text="DEEP-AUDIT "+report["packet"]+"\n"+json.dumps(brief,ensure_ascii=False,separators=(",",":"))
     if include_timeline:
         rows=sorted((r for s in report["sessions"] for r in s["events"]),
                     key=lambda r:(r["start_ms"] is None,r["start_ms"] or 0))
