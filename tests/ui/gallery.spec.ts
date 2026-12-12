@@ -65,8 +65,201 @@ test("renders the master gallery and all required control sections", async ({ pa
   await page.goto("/gallery");
 
   await expect(page.getByTestId("gallery-title")).toBeVisible();
-  await expect(page.locator("[data-control]")).toHaveCount(21);
+  await expect(page.locator("[data-control]")).toHaveCount(24);
   await expect(page.getByTestId("wordmark")).toBeVisible();
+});
+
+test("loads the locked brand fonts and theme-aware wordmark without white chips", async ({
+  page,
+}) => {
+  await page.goto("/gallery");
+
+  const light = await page.evaluate(async () => {
+    await document.fonts.ready;
+    const wordmark = document.querySelector('[data-testid="wordmark"]') as HTMLElement;
+    const children = Array.from(wordmark.children) as HTMLElement[];
+    const resources = performance
+      .getEntriesByType("resource")
+      .map((entry) => entry.name)
+      .filter((name) => name.includes("cabin") || name.includes("inter-latin"));
+    return {
+      status: document.fonts.status,
+      cabin: document.fonts.check('500 16px "LogSalud Cabin"'),
+      inter400: document.fonts.check('400 16px "LogSalud Inter"'),
+      inter500: document.fonts.check('500 16px "LogSalud Inter"'),
+      inter600: document.fonts.check('600 16px "LogSalud Inter"'),
+      family: getComputedStyle(wordmark).fontFamily,
+      weight: getComputedStyle(wordmark).fontWeight,
+      text: (wordmark.textContent ?? "").trim(),
+      parentBg: getComputedStyle(wordmark.parentElement as HTMLElement).backgroundColor,
+      log: getComputedStyle(children[0]!).color,
+      salud: getComputedStyle(children[1]!).color,
+      resources,
+    };
+  });
+
+  expect(light.status).toBe("loaded");
+  expect(light.cabin).toBe(true);
+  expect(light.inter400).toBe(true);
+  expect(light.inter500).toBe(true);
+  expect(light.inter600).toBe(true);
+  expect(light.family).toContain("LogSalud Cabin");
+  expect(light.weight).toBe("500");
+  expect(light.text).toBe("logsalud");
+  expect(light.parentBg).toBe("rgba(0, 0, 0, 0)");
+  expect(light.log).toBe("rgb(191, 98, 72)");
+  expect(light.salud).toBe("rgb(57, 108, 145)");
+  expect(light.resources.some((name) => name.includes("/build/assets/cabin-latin-500"))).toBe(true);
+  expect(light.resources.some((name) => name.includes("/build/assets/inter-latin-400"))).toBe(true);
+  expect(light.resources.every((name) => name.includes("/build/assets/"))).toBe(true);
+
+  await page.getByTestId("theme-toggle").click();
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
+
+  const dark = await page.evaluate(() => {
+    const wordmark = document.querySelector('[data-testid="wordmark"]') as HTMLElement;
+    const children = Array.from(wordmark.children) as HTMLElement[];
+    const style = getComputedStyle(document.documentElement);
+    const parse = (value: string): number[] => {
+      const trimmed = value.trim();
+      if (trimmed.startsWith("#")) {
+        const hex = trimmed.slice(1);
+        return [0, 2, 4].map((index) => Number.parseInt(hex.slice(index, index + 2), 16));
+      }
+      return (trimmed.match(/\d+/g) ?? []).slice(0, 3).map(Number);
+    };
+    const luminance = (rgb: number[]): number => {
+      const channels = rgb.map((channel) => {
+        const value = channel / 255;
+        return value <= 0.03928 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4;
+      });
+      return 0.2126 * channels[0]! + 0.7152 * channels[1]! + 0.0722 * channels[2]!;
+    };
+    const contrast = (foreground: string, background: string): number => {
+      const first = luminance(parse(foreground));
+      const second = luminance(parse(background));
+      const lighter = Math.max(first, second);
+      const darker = Math.min(first, second);
+      return (lighter + 0.05) / (darker + 0.05);
+    };
+    const background = style.getPropertyValue("--ls-surface").trim();
+    const log = getComputedStyle(children[0]!).color;
+    const salud = getComputedStyle(children[1]!).color;
+    return {
+      log,
+      salud,
+      logContrast: contrast(log, background),
+      saludContrast: contrast(salud, background),
+      parentBg: getComputedStyle(wordmark.parentElement as HTMLElement).backgroundColor,
+    };
+  });
+
+  expect(dark.log).toBe("rgb(228, 155, 134)");
+  expect(dark.salud).toBe("rgb(169, 217, 245)");
+  expect(dark.parentBg).toBe("rgba(0, 0, 0, 0)");
+  expect(dark.logContrast).toBeGreaterThanOrEqual(4.5);
+  expect(dark.saludContrast).toBeGreaterThanOrEqual(4.5);
+});
+
+test("autocompletes multiple selections, excludes unavailable options and removes chips", async ({
+  page,
+}) => {
+  await page.goto("/gallery");
+  const control = page.locator("#control-autocomplete_multi");
+  await control.scrollIntoViewIfNeeded();
+  const input = page.getByTestId("demo-autocomplete-input");
+
+  await input.fill("Bru");
+  await page.getByTestId("demo-autocomplete-option-bruno").click();
+  await expect(page.getByTestId("demo-autocomplete-chip-bruno")).toBeVisible();
+
+  await input.fill("Car");
+  await page.getByTestId("demo-autocomplete-option-carla").click();
+  await expect(page.getByTestId("demo-autocomplete-value")).toContainText("ana, bruno, carla");
+
+  await input.fill("Diego");
+  await expect(page.getByTestId("demo-autocomplete-empty")).toBeVisible();
+
+  await page.getByTestId("demo-autocomplete-remove-ana").click();
+  await expect(page.getByTestId("demo-autocomplete-chip-ana")).toHaveCount(0);
+  await expect(page.getByTestId("demo-autocomplete-value")).toContainText("bruno, carla");
+
+  await page.getByTestId("demo-autocomplete-remove-carla").click();
+  await input.fill("Car");
+  await page.keyboard.press("ArrowDown");
+  await page.keyboard.press("Enter");
+  await expect(page.getByTestId("demo-autocomplete-chip-carla")).toBeVisible();
+
+  // Loading, error and disabled states are visible and accessible.
+  await expect(page.getByTestId("demo-autocomplete-loading-loading")).toBeVisible();
+  await expect(page.getByTestId("demo-autocomplete-loading-input")).toBeDisabled();
+  await expect(page.getByTestId("demo-autocomplete-error-error")).toContainText(
+    "No se pudieron cargar",
+  );
+  await expect(page.getByTestId("demo-autocomplete-error-input")).toHaveAttribute(
+    "aria-invalid",
+    "true",
+  );
+  await expect(page.getByTestId("demo-autocomplete-error-input")).toHaveAttribute(
+    "aria-describedby",
+    "demo-autocomplete-error-error",
+  );
+  await expect(page.getByTestId("demo-autocomplete-disabled-input")).toBeDisabled();
+  await expect(page.getByTestId("demo-autocomplete-disabled-chip-ana")).toBeVisible();
+  await expect(page.getByTestId("demo-autocomplete-disabled-remove-ana")).toHaveCount(0);
+});
+
+test("preserves disclosure content while collapsing and expanding", async ({ page }) => {
+  await page.goto("/gallery");
+  const control = page.locator("#control-collapsible_section");
+  await control.scrollIntoViewIfNeeded();
+  const field = page.locator("#demo-disclosure-field");
+  await field.fill("Nota conservada");
+  await page.getByTestId("demo-disclosure-toggle").click();
+  await expect(page.getByTestId("demo-disclosure-content")).toBeHidden();
+  await expect(page.getByTestId("demo-disclosure-toggle")).toHaveAttribute("aria-expanded", "false");
+  await page.getByTestId("demo-disclosure-toggle").click();
+  await expect(page.getByTestId("demo-disclosure-content")).toBeVisible();
+  await expect(field).toHaveValue("Nota conservada");
+});
+
+test("formats money zero and thousands separators and rejects invalid entry", async ({ page }) => {
+  await page.goto("/gallery");
+  const control = page.locator("#control-money_field");
+  await control.scrollIntoViewIfNeeded();
+  const field = page.locator("#demo-money");
+
+  await field.fill("0");
+  await field.blur();
+  await expect(field).toHaveValue("$0");
+
+  await field.fill("$25.000");
+  await field.blur();
+  await expect(page.getByTestId("demo-money-value")).toContainText("$25.000");
+
+  await field.fill("abc");
+  await expect(page.getByTestId("demo-money-error")).toBeVisible();
+  await expect(page.getByTestId("demo-money-value")).toContainText("$25.000");
+  await expect(page.getByTestId("demo-money-value")).not.toContainText("$NaN");
+  await expect(field).toHaveValue("abc");
+
+  await field.fill("1.2.3");
+  await expect(page.getByTestId("demo-money-error")).toBeVisible();
+  await field.fill("25.0000");
+  await expect(page.getByTestId("demo-money-error")).toBeVisible();
+  await expect(page.getByTestId("demo-money-value")).not.toContainText("$0");
+  await expect(page.getByTestId("demo-money-value")).not.toContainText("$NaN");
+
+  await field.fill("$0");
+  await field.blur();
+  await expect(page.getByTestId("demo-money-error")).toHaveCount(0);
+  await expect(field).toHaveValue("$0");
+  await expect(page.getByTestId("demo-money-value")).toContainText("$0");
+
+  await field.fill("$25.000");
+  await field.blur();
+  await expect(field).toHaveValue("$25.000");
+  await expect(page.getByTestId("demo-money-value")).toContainText("$25.000");
 });
 
 test("toggles between light and dark themes", async ({ page }) => {

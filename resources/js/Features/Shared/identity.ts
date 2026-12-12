@@ -89,6 +89,8 @@ export interface PracticeIdentity {
   primaryColor: string;
   secondaryColor: string;
   logo: LogoAsset | null;
+  /** Optional logo variant used on dark themes; null falls back to `logo`. */
+  darkLogo: LogoAsset | null;
   setupComplete: boolean;
 }
 
@@ -100,6 +102,7 @@ export interface IdentitySettingsInput {
   primaryColor: string;
   secondaryColor: string;
   logo: LogoAsset | null;
+  darkLogo: LogoAsset | null;
 }
 
 export interface MockSession {

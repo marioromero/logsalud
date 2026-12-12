@@ -41,6 +41,16 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
+function isLogoAsset(value: unknown): value is PracticeIdentity["logo"] {
+  return (
+    isRecord(value) &&
+    typeof value.dataUrl === "string" &&
+    typeof value.mime === "string" &&
+    typeof value.name === "string" &&
+    typeof value.size === "number"
+  );
+}
+
 function isPracticeRecord(value: unknown): value is PracticeIdentity {
   if (!isRecord(value) || typeof value.id !== "string") {
     return false;
@@ -51,17 +61,14 @@ function isPracticeRecord(value: unknown): value is PracticeIdentity {
   if (typeof value.setupComplete !== "boolean") {
     return false;
   }
-  const logo = value.logo;
-  if (logo === null) {
-    return true;
+  if (value.logo !== null && !isLogoAsset(value.logo)) {
+    return false;
   }
-  return (
-    isRecord(logo) &&
-    typeof logo.dataUrl === "string" &&
-    typeof logo.mime === "string" &&
-    typeof logo.name === "string" &&
-    typeof logo.size === "number"
-  );
+  // Legacy records had no darkLogo; accept and normalize to null on read.
+  if (value.darkLogo !== undefined && value.darkLogo !== null && !isLogoAsset(value.darkLogo)) {
+    return false;
+  }
+  return true;
 }
 
 function readJson<T>(key: string): T | null {
@@ -128,7 +135,12 @@ export function readStoredPractices(): Record<string, PracticeIdentity> {
     if (!isPracticeRecord(candidate) || candidate.id !== id) {
       continue;
     }
-    practices[id] = { ...practices[id], ...candidate, id };
+    practices[id] = {
+      ...practices[id],
+      ...candidate,
+      id,
+      darkLogo: candidate.darkLogo ?? null,
+    };
   }
   return practices;
 }

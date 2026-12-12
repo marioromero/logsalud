@@ -4,8 +4,10 @@ import AppButton from "../../Components/AppButton.vue";
 import AppCard from "../../Components/AppCard.vue";
 import AppField from "../../Components/AppField.vue";
 import BrandMark from "../../Components/BrandMark.vue";
+import { isQaMode } from "./qa";
 import { useIdentityPreview } from "./useIdentityPreview";
 
+const qaMode = isQaMode();
 const preview = useIdentityPreview();
 const {
   form,
@@ -27,7 +29,7 @@ const {
       <h1 class="text-2xl font-bold tracking-tight text-ink">Sesión expirada</h1>
       <AppAlert
         data-testid="session-expired"
-        title="La sesión sintética expiró"
+        title="La sesión expiró"
         tone="danger"
         role="alert"
       >
@@ -46,10 +48,13 @@ const {
     <section v-else class="space-y-5">
       <header>
         <p class="text-xs font-semibold uppercase tracking-wide text-primary">Acceso del personal</p>
-        <h1 class="mt-1 text-2xl font-bold tracking-tight text-ink">Ingreso sintético a la intranet</h1>
+        <h1 class="mt-1 text-2xl font-bold tracking-tight text-ink">Ingreso a la intranet</h1>
         <p class="mt-1 text-sm text-muted">
-          Práctica aprovisionada de demostración. No existe autenticación real, correo ni
-          recuperación de contraseña.
+          {{
+            qaMode
+              ? "Práctica aprovisionada de demostración. No existe autenticación real, correo ni recuperación de contraseña."
+              : "Acceso del personal de la práctica."
+          }}
         </p>
       </header>
 
@@ -57,13 +62,13 @@ const {
         {{ logoutNotice }}
       </AppAlert>
       <AppAlert v-if="recoveredNotice" data-testid="signin-recovered" title="Sesión recuperable" tone="info">
-        Ingrese nuevamente con las credenciales sintéticas para continuar.
+        Ingrese nuevamente con sus credenciales para continuar.
       </AppAlert>
       <AppAlert v-if="signInError" data-testid="signin-error" title="No fue posible ingresar" tone="danger" role="alert">
         {{ signInError }}
       </AppAlert>
 
-      <AppCard title="Credenciales de demostración" accent="primary">
+      <AppCard v-if="qaMode" title="Credenciales de demostración" accent="primary">
         <div class="grid gap-2 text-sm sm:grid-cols-2">
           <p><span class="font-medium text-ink">Administrador:</span> admin / demo-admin</p>
           <p><span class="font-medium text-ink">Profesional:</span> pro / demo-pro</p>
@@ -81,7 +86,7 @@ const {
           v-model="form.username"
           label="Usuario"
           autocomplete="username"
-          placeholder="admin"
+          :placeholder="qaMode ? 'admin' : ''"
           required
         />
         <AppField
@@ -90,7 +95,7 @@ const {
           label="Contraseña"
           type="password"
           autocomplete="current-password"
-          placeholder="demo-admin"
+          :placeholder="qaMode ? 'demo-admin' : ''"
           required
         />
         <div class="flex flex-wrap items-center gap-2">
@@ -105,7 +110,7 @@ const {
 
       <footer class="pt-2 text-center text-xs text-muted">
         <span>Servicio implementado por </span>
-        <span class="rounded bg-white px-1.5 py-0.5">
+        <span class="px-1.5 py-0.5">
           <BrandMark class="text-sm" data-testid="signin-wordmark" />
         </span>
       </footer>

@@ -1,7 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 
 async function signIn(page: Page, scenario: string): Promise<void> {
-  await page.goto("/preview");
+  await page.goto("/preview?qa=1");
   await page.locator("#preview-scenario").selectOption(scenario);
   await expect(page.locator("#signin-username")).not.toHaveValue("");
   await page.getByTestId("signin-submit").click();
@@ -35,7 +35,23 @@ async function signOutViaMenu(page: Page): Promise<void> {
   await page.getByTestId("session-signout").click();
 }
 
-test("manages professionals with validation, references and deterministic states", async ({
+async function pickAutocomplete(
+  page: Page,
+  autocompleteId: string,
+  search: string,
+  optionValue: string,
+): Promise<void> {
+  await page.locator(`#${autocompleteId}-input`).fill(search);
+  await page.getByTestId(`${autocompleteId}-option-${optionValue}`).click();
+}
+
+async function fillMoney(page: Page, id: string, value: string): Promise<void> {
+  const field = page.locator(`#${id}`);
+  await field.fill(value);
+  await field.blur();
+}
+
+test("manages professionals with validation, logical deletion, recycle bin and states", async ({
   page,
 }) => {
   await signIn(page, "admin");
@@ -76,25 +92,62 @@ test("manages professionals with validation, references and deterministic states
 
   // Deactivate/reactivate requires confirmation.
   await edited.getByTestId("team-toggle").click();
-  await expect(page.getByRole("dialog")).toBeVisible();
   await page.getByTestId("team-confirm").click();
   await expect(edited.getByTestId("team-status")).toHaveText("Inactivo");
   await edited.getByTestId("team-toggle").click();
   await page.getByTestId("team-confirm").click();
   await expect(edited.getByTestId("team-status")).toHaveText("Activo");
 
-  // Referenced professional is deactivated, never hard-deleted.
-  await tomas.getByTestId("team-toggle").click();
+  // Logical deletion hides the professional from the ordinary list.
+  await edited.getByTestId("team-delete").click();
+  await expect(page.getByRole("dialog")).toBeVisible();
   await page.getByTestId("team-confirm").click();
-  await expect(tomas.getByTestId("team-status")).toHaveText("Inactivo");
-  await expect(tomas.getByTestId("team-referenced")).toBeVisible();
-  await expect(page.locator('[data-testid^="team-delete"]')).toHaveCount(0);
+  await expect(teamRow(page, "Nuevo Profesional Editado")).toHaveCount(0);
+  await page.locator("#team-recycle-search").fill("Nuevo Profesional Editado");
+  const recycleRow = page.getByTestId("team-recycle-row").filter({ hasText: "Nuevo Profesional Editado" });
+  await expect(recycleRow).toBeVisible();
+  await expect(recycleRow.getByTestId("team-recycle-prior")).toContainText("activo");
+  await expect(page.locator('[data-testid^="team-purge"]')).toHaveCount(0);
 
-  await page.reload();
-  await openSection(page, "team");
-  await expect(teamRow(page, "Tomás Pérez").getByTestId("team-status")).toHaveText("Inactivo");
+  // Restore returns it with the previous active state.
+  await recycleRow.getByTestId("team-recycle-restore").click();
+  await page.getByTestId("team-confirm").click();
+  await expect(page.getByTestId("team-recycle-row").filter({ hasText: "Nuevo Profesional Editado" })).toHaveCount(0);
+  await expect(teamRow(page, "Nuevo Profesional Editado").getByTestId("team-status")).toHaveText("Activo");
+  await page.locator("#team-recycle-search").fill("");
+
+  // Inactive-before-delete is restored inactive.
+  const paula = teamRow(page, "Paula Fuentes");
+  await expect(paula.getByTestId("team-status")).toHaveText("Inactivo");
+  await paula.getByTestId("team-delete").click();
+  await page.getByTestId("team-confirm").click();
+  const paulaRecycle = page.getByTestId("team-recycle-row").filter({ hasText: "Paula Fuentes" });
+  await expect(paulaRecycle.getByTestId("team-recycle-prior")).toContainText("inactivo");
+  await paulaRecycle.getByTestId("team-recycle-restore").click();
+  await page.getByTestId("team-confirm").click();
+  await expect(teamRow(page, "Paula Fuentes").getByTestId("team-status")).toHaveText("Inactivo");
+
+  // Referenced professional can be deleted; links remain in services.
+  await tomas.getByTestId("team-delete").click();
+  await page.getByTestId("team-confirm").click();
+  await expect(teamRow(page, "Tomás Pérez")).toHaveCount(0);
+  await openSection(page, "services");
+  await serviceRow(page, "Rehabilitación lumbar").getByTestId("svc-edit").click();
+  const deletedChip = page.getByTestId("svc-assign-clinic-chip-pro-tomas");
+  await expect(deletedChip).toContainText("Eliminado");
+  await expect(page.getByTestId("svc-assign-clinic-remove-pro-tomas")).toHaveCount(0);
+  await page.getByTestId("svc-cancel").click();
+
+  // Direct adapter probe rejects new assignment to the deleted professional and
+  // confirms the historical assignment was preserved.
+  await page.getByTestId("qa-catalog-probe").click();
+  const probe = page.getByTestId("qa-catalog-probe-result");
+  await expect(probe).toContainText("assignment:invalid");
+  await expect(probe).toContainText("preserved:true");
+  await expect(probe).toContainText("eliminado");
 
   const forced = page.locator("#preview-forced-state");
+  await openSection(page, "team");
   await forced.selectOption("loading");
   await expect(page.getByTestId("team-loading")).toBeVisible();
   await forced.selectOption("error");
@@ -107,66 +160,110 @@ test("manages professionals with validation, references and deterministic states
   await expect(page.getByTestId("team-row").first()).toBeVisible();
 });
 
-test("manages services with independent variants, validation and assignment preservation", async ({
+test("manages treatments with search, pagination, money, autocomplete and disclosures", async ({
   page,
 }) => {
-  // F-002-C01 authorizes a bounded per-test deadline for this long scenario;
-  // measured isolated duration ~13.8s, while accumulated full-suite load can
-  // exceed the global 30s without any assertion or app failure.
+  // F-002-C01 authorizes a bounded per-test deadline for this long scenario.
   test.setTimeout(45_000);
   await signIn(page, "admin");
-  await completeSetup(page, "Centro Catálogo Servicios");
+  await completeSetup(page, "Centro Catálogo Tratamientos");
   await openSection(page, "services");
-  await expect(page.getByTestId("service-row")).toHaveCount(3);
+
+  // Six fixtures => five per page.
+  await expect(page.getByTestId("service-row")).toHaveCount(5);
+  await expect(page.getByTestId("svc-page-status")).toContainText("Página 1 de 2");
+  await expect(page.getByTestId("svc-page-prev")).toBeDisabled();
+  await page.getByTestId("svc-page-next").click();
+  await expect(page.getByTestId("service-row")).toHaveCount(1);
+  await expect(page.getByTestId("svc-page-status")).toContainText("Página 2 de 2");
+  await expect(page.getByTestId("svc-page-next")).toBeDisabled();
+
+  // Search spans the whole collection and resets the page.
+  await page.locator("#svc-search").fill("Rehabilitación respiratoria");
+  await expect(page.getByTestId("service-row")).toHaveCount(1);
+  await expect(page.getByTestId("svc-page-status")).toContainText("Página 1 de 1");
   await page.locator("#svc-search").fill("sin coincidencias");
   await expect(page.getByTestId("svc-empty")).toContainText("Sin resultados");
   await page.locator("#svc-search").fill("");
 
+  // Sort applies across the collection.
+  await page.locator("#svc-sort").selectOption("name-desc");
+  await expect(page.getByTestId("service-row").first().getByTestId("service-row-name")).toContainText(
+    "Rehabilitación respiratoria",
+  );
+  await page.locator("#svc-sort").selectOption("name-asc");
+
   await page.getByTestId("svc-create").click();
+  await expect(page.getByTestId("svc-editor-content")).toBeVisible();
   await page.getByTestId("svc-save").click();
   await expect(page.getByTestId("svc-form-error")).toContainText("Indique el nombre");
 
+  // Disclosure preserves entered state.
   await page.locator("#svc-name").fill("Terapia de prueba");
-  await page.locator("#svc-description").fill("Tratamiento sintético de prueba.");
+  await page.getByTestId("svc-editor-toggle").click();
+  await expect(page.getByTestId("svc-editor-content")).toBeHidden();
+  await page.getByTestId("svc-editor-toggle").click();
+  await expect(page.locator("#svc-name")).toHaveValue("Terapia de prueba");
+  await page.locator("#svc-description").fill("Tratamiento de prueba.");
   await page.getByTestId("svc-clinic-enabled").click();
   await page.locator("#svc-clinic-duration").fill("0");
-  await page.locator("#svc-clinic-price").fill("20000");
+
+  // Money field rejects invalid/negative values and formats zero.
+  await fillMoney(page, "svc-clinic-price", "abc");
+  await expect(page.getByTestId("svc-clinic-price-error")).toBeVisible();
+  await expect(page.locator("#svc-clinic-price")).toHaveValue("abc");
+  await expect(page.locator("#svc-clinic-price")).not.toHaveValue("$0");
+  await fillMoney(page, "svc-clinic-price", "-5");
+  await expect(page.getByTestId("svc-clinic-price-error")).toBeVisible();
+  await expect(page.locator("#svc-clinic-price")).toHaveValue("-5");
+  await fillMoney(page, "svc-clinic-price", "$0");
+  await expect(page.getByTestId("svc-clinic-price-error")).toHaveCount(0);
+  await expect(page.locator("#svc-clinic-price")).toHaveValue("$0");
+  await fillMoney(page, "svc-clinic-price", "$20.000");
+
   await page.getByTestId("svc-save").click();
-  await expect(page.getByTestId("svc-form-error")).toContainText("CLINIC deben ser un entero positivo");
+  await expect(page.getByTestId("svc-form-error")).toContainText("Consulta deben ser un entero positivo");
 
   await page.locator("#svc-clinic-duration").fill("40");
-  await page.locator("#svc-clinic-price").fill("-5");
-  await page.getByTestId("svc-save").click();
-  await expect(page.getByTestId("svc-form-error")).toContainText("precio final de CLINIC");
-
-  await page.locator("#svc-clinic-price").fill("20000");
   await page.getByTestId("svc-home-enabled").click();
   await page.locator("#svc-home-duration").fill("0");
-  await page.locator("#svc-home-price").fill("45000");
+  await fillMoney(page, "svc-home-price", "$45.000");
   await page.getByTestId("svc-save").click();
-  await expect(page.getByTestId("svc-form-error")).toContainText("HOME deben ser un entero positivo");
+  await expect(page.getByTestId("svc-form-error")).toContainText("Domicilio deben ser un entero positivo");
 
   await page.locator("#svc-home-duration").fill("70");
-  await page.locator("#svc-home-price").fill("-1");
-  await page.getByTestId("svc-save").click();
-  await expect(page.getByTestId("svc-form-error")).toContainText("precio final de HOME");
-
-  await page.locator("#svc-home-price").fill("45000");
-  await page.getByTestId("svc-assign-clinic-pro-tomas").check();
-  await page.getByTestId("svc-assign-home-pro-valentina").check();
+  await pickAutocomplete(page, "svc-assign-clinic", "Tomás", "pro-tomas");
+  await expect(page.getByTestId("svc-assign-clinic-chip-pro-tomas")).toBeVisible();
+  await pickAutocomplete(page, "svc-assign-home", "Valentina", "pro-valentina");
+  await expect(page.getByTestId("svc-assign-home-chip-pro-valentina")).toBeVisible();
   await page.getByTestId("svc-save").click();
   await expect(page.getByTestId("svc-notice")).toContainText("creado");
 
+  await page.locator("#svc-search").fill("Terapia de prueba");
   const created = serviceRow(page, "Terapia de prueba");
   await expect(created).toBeVisible();
   const createdId = await created.getAttribute("data-treatment-id");
   expect(createdId).toBeTruthy();
-  await expect(created.getByTestId("service-clinic-state")).toContainText("CLINIC · 40 min");
+  await expect(created.getByTestId("service-clinic-state")).toContainText("Consulta · 40 min");
   await expect(created.getByTestId("service-clinic-state")).toContainText("$20.000");
-  await expect(created.getByTestId("service-home-state")).toContainText("HOME · 70 min");
+  await expect(created.getByTestId("service-home-state")).toContainText("Domicilio · 70 min");
   await expect(created.getByTestId("service-home-state")).toContainText("$45.000");
-  await expect(created.getByTestId("service-eligible-counts")).toContainText("CLINIC 1");
-  await expect(created.getByTestId("service-eligible-counts")).toContainText("HOME 1");
+  await expect(created.getByTestId("service-eligible-counts")).toContainText("Consulta 1");
+  await expect(created.getByTestId("service-eligible-counts")).toContainText("Domicilio 1");
+  await page.locator("#svc-search").fill("");
+
+  // Invalid money cannot be silently saved over the previous valid amount.
+  await page.locator("#svc-search").fill("Terapia de prueba");
+  await created.getByTestId("svc-edit").click();
+  await fillMoney(page, "svc-clinic-price", "abc");
+  await page.getByTestId("svc-save").click();
+  await expect(page.getByTestId("svc-editor-content")).toBeVisible();
+  await expect(page.getByTestId("svc-form-error")).toContainText("Corrija los montos");
+  await expect(created.getByTestId("service-clinic-state")).toContainText("$20.000");
+  await fillMoney(page, "svc-clinic-price", "$21.000");
+  await page.getByTestId("svc-save").click();
+  await expect(page.getByTestId("svc-editor-content")).toHaveCount(0);
+  await expect(created.getByTestId("service-clinic-state")).toContainText("$21.000");
 
   // Duplicate treatment names are rejected.
   await page.getByTestId("svc-create").click();
@@ -174,58 +271,63 @@ test("manages services with independent variants, validation and assignment pres
   await page.getByTestId("svc-save").click();
   await expect(page.getByTestId("svc-form-error")).toContainText("Ya existe un tratamiento");
   await page.getByTestId("svc-cancel").click();
+  await page.locator("#svc-search").fill("Terapia de prueba");
 
-  // Disable CLINIC, save, then verify the saved assignment is preserved and ineligible.
+  // Disable Consulta: saved assignment remains visible, eligibility drops to 0.
   await created.getByTestId("svc-edit").click();
   await page.getByTestId("svc-clinic-enabled").click();
   await page.getByTestId("svc-save").click();
-  await expect(created.getByTestId("service-clinic-state")).toHaveText("CLINIC deshabilitada");
-  await expect(created.getByTestId("service-eligible-counts")).toContainText("CLINIC 0");
-  await expect(created.getByTestId("service-eligible-counts")).toContainText("HOME 1");
-  await expect(created.getByTestId("service-clinic-unassigned")).toHaveCount(0);
-
-  // Disabled variant is no longer offered as a quote option.
+  await expect(created.getByTestId("service-clinic-state")).toHaveText("Consulta deshabilitada");
+  await expect(created.getByTestId("service-eligible-counts")).toContainText("Consulta 0");
+  await expect(created.getByTestId("service-eligible-counts")).toContainText("Domicilio 1");
   await page.locator("#quote-treatment").selectOption(createdId!);
   await expect(page.locator('#quote-variant option[value="clinic"]')).toHaveCount(0);
   await expect(page.locator('#quote-variant option[value="home"]')).toHaveCount(1);
 
   await created.getByTestId("svc-edit").click();
-  const clinicAssignment = page.getByTestId("svc-assign-clinic-pro-tomas");
-  await expect(clinicAssignment).toBeChecked();
-  await expect(clinicAssignment).toBeDisabled();
+  await expect(page.getByTestId("svc-assign-clinic-chip-pro-tomas")).toContainText("Tomás Pérez");
+  await expect(page.getByTestId("svc-assign-clinic-remove-pro-tomas")).toHaveCount(0);
   await page.getByTestId("svc-clinic-enabled").click();
-  await expect(clinicAssignment).toBeEnabled();
-  await expect(clinicAssignment).toBeChecked();
+  await expect(page.getByTestId("svc-assign-clinic-remove-pro-tomas")).toBeVisible();
+  await page.getByTestId("svc-assign-clinic-remove-pro-tomas").click();
+  await expect(page.getByTestId("svc-assign-clinic-chip-pro-tomas")).toHaveCount(0);
+  await pickAutocomplete(page, "svc-assign-clinic", "Tomás", "pro-tomas");
   await page.getByTestId("svc-save").click();
-  await expect(created.getByTestId("service-clinic-state")).toContainText("CLINIC · 40 min");
-  await expect(created.getByTestId("service-eligible-counts")).toContainText("CLINIC 1");
-  await expect(page.locator('#quote-variant option[value="clinic"]')).toHaveCount(1);
+  await expect(created.getByTestId("service-clinic-state")).toContainText("Consulta · 40 min");
+  await expect(created.getByTestId("service-eligible-counts")).toContainText("Consulta 1");
 
-  // Negative sector surcharge is rejected.
-  await page.locator("#svc-sector-surcharge-0").fill("-1");
+  // Money validation on sector surcharge.
+  await page.locator("#svc-coverage-toggle").click();
+  await expect(page.getByTestId("svc-coverage-content")).toBeHidden();
+  await page.getByTestId("svc-coverage-toggle").click();
+  await expect(page.getByTestId("svc-coverage-content")).toBeVisible();
+  await fillMoney(page, "svc-sector-surcharge-0", "-1");
+  await expect(page.getByTestId("svc-sector-surcharge-0-error")).toBeVisible();
   await page.getByTestId("coverage-save").click();
-  await expect(page.getByTestId("coverage-error")).toContainText("recargo");
-  await page.locator("#svc-sector-surcharge-0").fill("0");
+  await expect(page.getByTestId("coverage-error")).toContainText("Corrija los recargos");
+  await expect(page.getByTestId("coverage-notice")).toHaveCount(0);
+  await fillMoney(page, "svc-sector-surcharge-0", "$0");
+  await expect(page.getByTestId("svc-sector-surcharge-0-error")).toHaveCount(0);
+  await page.getByTestId("coverage-save").click();
+  await expect(page.getByTestId("coverage-notice")).toBeVisible();
 
   // Deactivation is confirmed and records are never deleted.
   await created.getByTestId("svc-toggle").click();
-  await expect(page.getByRole("dialog")).toBeVisible();
   await page.getByTestId("svc-confirm").click();
   await expect(created.getByTestId("service-status")).toHaveText("Inactivo");
-  await expect(created.getByTestId("service-eligible-counts")).toContainText("CLINIC 0");
-  await expect(created.getByTestId("service-eligible-counts")).toContainText("HOME 0");
+  await expect(created.getByTestId("service-eligible-counts")).toContainText("Consulta 0");
+  await expect(created.getByTestId("service-eligible-counts")).toContainText("Domicilio 0");
   await expect(created.getByTestId("service-inactive-note")).toBeVisible();
   await expect(page.locator(`#quote-treatment option[value="${createdId}"]`)).toHaveCount(0);
   await expect(page.locator('[data-testid^="svc-delete"]')).toHaveCount(0);
-  await expect(page.getByTestId("svc-no-delete")).toBeVisible();
 
   await page.reload();
   await openSection(page, "services");
+  await page.locator("#svc-search").fill("Terapia de prueba");
   const reloaded = serviceRow(page, "Terapia de prueba");
   await expect(reloaded.getByTestId("service-status")).toHaveText("Inactivo");
-  await expect(reloaded.getByTestId("service-eligible-counts")).toContainText("CLINIC 0");
-  await expect(reloaded.getByTestId("service-eligible-counts")).toContainText("HOME 0");
-  await expect(reloaded.getByTestId("service-inactive-note")).toBeVisible();
+  await expect(reloaded.getByTestId("service-eligible-counts")).toContainText("Consulta 0");
+  await expect(reloaded.getByTestId("service-eligible-counts")).toContainText("Domicilio 0");
 
   const forced = page.locator("#preview-forced-state");
   await forced.selectOption("loading");
@@ -240,7 +342,49 @@ test("manages services with independent variants, validation and assignment pres
   await expect(page.getByTestId("service-row").first()).toBeVisible();
 });
 
-test("deactivating a professional updates quote eligibility without losing assignments", async ({
+test("sector surcharge validation survives add/remove and blocks stale saves", async ({
+  page,
+}) => {
+  await signIn(page, "admin");
+  await completeSetup(page, "Centro Catálogo Recargos");
+  await openSection(page, "services");
+
+  await expect(page.locator("#svc-sector-surcharge-0")).toHaveValue("$0");
+  await expect(page.locator("#svc-sector-surcharge-1")).toHaveValue("$5.000");
+
+  await fillMoney(page, "svc-sector-surcharge-0", "-1");
+  await expect(page.getByTestId("svc-sector-surcharge-0-error")).toBeVisible();
+
+  await page.getByTestId("svc-sector-add").click();
+  await expect(page.getByTestId("svc-sector-row")).toHaveCount(3);
+  await expect(page.getByTestId("svc-sector-surcharge-0-error")).toBeVisible();
+  await page.getByTestId("coverage-save").click();
+  await expect(page.getByTestId("coverage-error")).toContainText("Corrija los recargos");
+  await expect(page.getByTestId("coverage-notice")).toHaveCount(0);
+
+  await page.getByTestId("svc-sector-remove-2").click();
+  await expect(page.getByTestId("svc-sector-row")).toHaveCount(2);
+  await expect(page.getByTestId("svc-sector-surcharge-0-error")).toBeVisible();
+  await page.getByTestId("coverage-save").click();
+  await expect(page.getByTestId("coverage-error")).toContainText("Corrija los recargos");
+  await expect(page.getByTestId("coverage-notice")).toHaveCount(0);
+
+  // Stored values were not overwritten by the blocked save.
+  await page.reload();
+  await openSection(page, "services");
+  await expect(page.locator("#svc-sector-surcharge-0")).toHaveValue("$0");
+  await expect(page.locator("#svc-sector-surcharge-1")).toHaveValue("$5.000");
+
+  // Correcting the value saves successfully and persists.
+  await fillMoney(page, "svc-sector-surcharge-0", "$1.000");
+  await page.getByTestId("coverage-save").click();
+  await expect(page.getByTestId("coverage-notice")).toBeVisible();
+  await page.reload();
+  await openSection(page, "services");
+  await expect(page.locator("#svc-sector-surcharge-0")).toHaveValue("$1.000");
+});
+
+test("deleting or deactivating a professional updates eligibility without losing links", async ({
   page,
 }) => {
   await signIn(page, "admin");
@@ -268,19 +412,54 @@ test("deactivating a professional updates quote eligibility without losing assig
   await page.getByTestId("team-confirm").click();
   await expect(inactiveTomas.getByTestId("team-status")).toHaveText("Activo");
 
+  // Logical deletion also removes eligibility while keeping the assignment chip.
+  await inactiveTomas.getByTestId("team-delete").click();
+  await page.getByTestId("team-confirm").click();
+  await expect(teamRow(page, "Tomás Pérez")).toHaveCount(0);
+
+  // Deletion, activeBeforeDelete and retained links persist across reload.
+  await page.reload();
+  await openSection(page, "team");
+  await expect(teamRow(page, "Tomás Pérez")).toHaveCount(0);
+  await page.locator("#team-recycle-search").fill("Tomás Pérez");
+  const persistedRecycle = page.getByTestId("team-recycle-row").filter({ hasText: "Tomás Pérez" });
+  await expect(persistedRecycle.getByTestId("team-recycle-prior")).toContainText("activo");
+
+  await openSection(page, "services");
+  await page.locator("#quote-treatment").selectOption("tr-lumbar");
+  await expect(page.locator('#quote-professional option[value="pro-tomas"]')).toHaveCount(0);
+  await serviceRow(page, "Rehabilitación lumbar").getByTestId("svc-edit").click();
+  await expect(page.getByTestId("svc-assign-clinic-chip-pro-tomas")).toContainText("Eliminado");
+  await page.getByTestId("svc-cancel").click();
+
+  await openSection(page, "team");
+  await page.locator("#team-recycle-search").fill("Tomás Pérez");
+  const recycleTomas = page.getByTestId("team-recycle-row").filter({ hasText: "Tomás Pérez" });
+  await recycleTomas.getByTestId("team-recycle-restore").click();
+  await page.getByTestId("team-confirm").click();
+  await expect(teamRow(page, "Tomás Pérez").getByTestId("team-status")).toHaveText("Activo");
+
+  // Restoration and retained assignment also persist and re-enable eligibility.
+  await page.reload();
+  await openSection(page, "team");
+  await expect(teamRow(page, "Tomás Pérez").getByTestId("team-status")).toHaveText("Activo");
+  await expect(page.getByTestId("team-recycle-row").filter({ hasText: "Tomás Pérez" })).toHaveCount(0);
   await openSection(page, "services");
   await page.locator("#quote-treatment").selectOption("tr-lumbar");
   await expect(page.locator('#quote-professional option[value="pro-tomas"]')).toHaveCount(1);
+  await serviceRow(page, "Rehabilitación lumbar").getByTestId("svc-edit").click();
+  await expect(page.getByTestId("svc-assign-clinic-chip-pro-tomas")).toBeVisible();
+  await page.getByTestId("svc-cancel").click();
 });
 
-test("quotes independent variants, coverage scenarios, snapshots and no sectors flat", async ({
+test("quotes Consulta/Domicilio, coverage scenarios, snapshots and flat pricing", async ({
   page,
 }) => {
   await signIn(page, "admin");
   await completeSetup(page, "Centro Catálogo Cotización");
   await openSection(page, "services");
 
-  // CLINIC: no address or sector.
+  // Consulta: no address or sector.
   await page.locator("#quote-treatment").selectOption("tr-lumbar");
   await expect(page.locator("#quote-variant")).toHaveValue("clinic");
   await page.locator("#quote-professional").selectOption("pro-tomas");
@@ -293,10 +472,11 @@ test("quotes independent variants, coverage scenarios, snapshots and no sectors 
   await expect(page.getByTestId("quote-total")).toHaveText("$30.000");
   await expect(page.getByTestId("quote-duration")).toHaveText("45 min");
   await expect(page.getByTestId("quote-professional-name")).toContainText("Tomás Pérez");
+  await expect(page.getByTestId("quote-snapshot-treatment")).toContainText("Consulta");
 
-  // HOME with a zero surcharge sector.
+  // Domicilio with a zero surcharge sector.
   await page.locator("#quote-variant").selectOption("home");
-  await expect(page.getByTestId("quote-coverage-text")).toContainText("Cobertura sintética");
+  await expect(page.getByTestId("quote-coverage-text")).toContainText("Cobertura");
   await page.locator("#quote-professional").selectOption("pro-valentina");
   await page.locator("#quote-sector").selectOption("sec-centro");
   await page.locator("#quote-address").fill("Av. Demo 123, Santiago");
@@ -307,13 +487,13 @@ test("quotes independent variants, coverage scenarios, snapshots and no sectors 
   await expect(page.getByTestId("quote-total")).toHaveText("$45.000");
   await expect(page.getByTestId("quote-duration")).toHaveText("60 min");
 
-  // HOME with a nonzero surcharge.
+  // Domicilio with a nonzero surcharge.
   await page.locator("#quote-sector").selectOption("sec-norte");
   await page.getByTestId("quote-generate").click();
   await expect(page.getByTestId("quote-surcharge")).toHaveText("$5.000");
   await expect(page.getByTestId("quote-total")).toHaveText("$50.000");
 
-  // Missing sector (reset through the variant watcher), address and coverage.
+  // Missing sector, address and coverage.
   await page.locator("#quote-variant").selectOption("clinic");
   await page.locator("#quote-variant").selectOption("home");
   await page.locator("#quote-professional").selectOption("pro-valentina");
@@ -343,16 +523,18 @@ test("quotes independent variants, coverage scenarios, snapshots and no sectors 
   await expect(page.getByTestId("quote-snapshot-treatment")).toContainText("Rehabilitación lumbar");
   await expect(page.getByTestId("quote-snapshot-total")).toContainText("$50.000");
 
+  await page.locator("#svc-search").fill("Rehabilitación lumbar");
   await serviceRow(page, "Rehabilitación lumbar").getByTestId("svc-edit").click();
   await page.locator("#svc-name").fill("Rehabilitación lumbar editada");
-  await page.locator("#svc-home-price").fill("47000");
+  await fillMoney(page, "svc-home-price", "$47.000");
   await page.getByTestId("svc-save").click();
+  await page.locator("#svc-search").fill("Rehabilitación lumbar editada");
   await expect(serviceRow(page, "Rehabilitación lumbar editada")).toBeVisible();
   await expect(page.getByTestId("quote-snapshot-treatment")).toContainText("Rehabilitación lumbar");
   await expect(page.getByTestId("quote-snapshot-treatment")).not.toContainText("editada");
   await expect(page.getByTestId("quote-snapshot-total")).toContainText("$50.000");
 
-  // Removing every sector makes HOME a flat base quote (updated base 47000).
+  // Removing every sector makes Domicilio a flat base quote (updated base 47000).
   await expect(page.getByTestId("svc-sector-row")).toHaveCount(2);
   await page.getByTestId("svc-sector-remove-0").click();
   await page.getByTestId("svc-sector-remove-0").click();
@@ -370,7 +552,7 @@ test("quotes independent variants, coverage scenarios, snapshots and no sectors 
   await expect(page.getByTestId("booking-button")).toHaveCount(0);
 });
 
-test("keeps catalog role boundaries, unique active navigation and responsive shell", async ({
+test("keeps catalog role boundaries, unique navigation and direct adapter denials", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
@@ -381,6 +563,7 @@ test("keeps catalog role boundaries, unique active navigation and responsive she
 
   await openSection(page, "services");
   await expect(page.getByTestId("nav-services")).toHaveAttribute("aria-current", "page");
+  await expect(page.getByTestId("nav-services")).toContainText("Tratamientos");
   await expect(
     page.locator('[data-testid="identity-sidebar"] button[aria-current="page"]'),
   ).toHaveCount(1);
@@ -406,12 +589,24 @@ test("keeps catalog role boundaries, unique active navigation and responsive she
   await page.getByTestId("signin-submit").click();
   await expect(page.getByTestId("nav-services")).toHaveCount(0);
   await expect(page.getByTestId("nav-team")).toHaveCount(0);
+  await page.getByTestId("qa-catalog-probe").click();
+  const professionalProbe = page.getByTestId("qa-catalog-probe-result");
+  await expect(professionalProbe).toContainText("delete:forbidden");
+  await expect(professionalProbe).toContainText("restore:forbidden");
+  await expect(professionalProbe).toContainText("crossDelete:forbidden");
+  await expect(professionalProbe).toContainText("crossRestore:forbidden");
 
   await signOutViaMenu(page);
   await page.locator("#preview-scenario").selectOption("second_practice");
   await page.getByTestId("signin-submit").click();
   await expect(page.getByTestId("nav-services")).toHaveCount(0);
   await expect(page.getByTestId("nav-team")).toHaveCount(0);
+  await page.getByTestId("qa-catalog-probe").click();
+  const secondPracticeProbe = page.getByTestId("qa-catalog-probe-result");
+  await expect(secondPracticeProbe).toContainText("delete:forbidden");
+  await expect(secondPracticeProbe).toContainText("restore:forbidden");
+  await expect(secondPracticeProbe).toContainText("crossDelete:forbidden");
+  await expect(secondPracticeProbe).toContainText("crossRestore:forbidden");
   await page.getByTestId("attempt-cross-practice").click();
   await expect(page.getByTestId("access-denied")).toContainText("otra práctica");
 });

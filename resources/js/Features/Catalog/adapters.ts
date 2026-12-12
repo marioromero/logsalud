@@ -1,5 +1,6 @@
 import type { AdapterResult, MockSession } from "../Shared/identity";
 import type {
+  Assignment,
   CatalogAdapter,
   CatalogState,
   HomeCoverage,
@@ -87,11 +88,12 @@ function validateProfessional(
   }
   const duplicate = state.professionals.some(
     (professional) =>
+      !professional.deleted &&
       professional.id !== professionalId &&
       professional.email.toLowerCase() === email.toLowerCase(),
   );
   if (duplicate) {
-    return "Ya existe un profesional con ese correo sintético.";
+    return "Ya existe un profesional con ese correo.";
   }
   return null;
 }
@@ -125,11 +127,11 @@ function validateTreatment(
   if (duplicate) {
     return "Ya existe un tratamiento con ese nombre. Use una sola ficha por tratamiento.";
   }
-  const clinicError = validateVariantConfig("CLINIC", input.clinic);
+  const clinicError = validateVariantConfig("Consulta", input.clinic);
   if (clinicError) {
     return clinicError;
   }
-  const homeError = validateVariantConfig("HOME", input.home);
+  const homeError = validateVariantConfig("Domicilio", input.home);
   if (homeError) {
     return homeError;
   }
@@ -138,7 +140,7 @@ function validateTreatment(
 
 function validateCoverage(coverage: HomeCoverage): string | null {
   if (coverage.text.trim().length < 4) {
-    return "Indique el texto de cobertura HOME.";
+    return "Indique el texto de cobertura a domicilio.";
   }
   for (const sector of coverage.sectors) {
     if (sector.description.trim().length < 2) {
@@ -155,14 +157,64 @@ function normalizeAssignments(
   state: CatalogState,
   input: TreatmentInput,
   treatmentId: string,
-): Array<{ treatmentId: string; professionalId: string; variant: TreatmentVariant }> {
-  const known = new Set(state.professionals.map((professional) => professional.id));
-  return TREATMENT_VARIANTS.flatMap((variant) => {
-    const unique = Array.from(new Set(input.assignments[variant] ?? []));
-    return unique
-      .filter((professionalId) => known.has(professionalId))
-      .map((professionalId) => ({ treatmentId, professionalId, variant }));
-  });
+  existing: Assignment[],
+): Assignment[] | { error: string } {
+  const known = new Map(
+    state.professionals.map((professional) => [professional.id, professional]),
+  );
+  const output: Assignment[] = [];
+
+  for (const variant of TREATMENT_VARIANTS) {
+    const existingIds = new Set(
+      existing
+        .filter((assignment) => assignment.variant === variant)
+        .map((assignment) => assignment.professionalId),
+    );
+    const chosen = new Set(
+      Array.from(new Set(input.assignments[variant] ?? [])),
+    );
+
+    // Preserve historical links that cannot be newly chosen: deleted or
+    // inactive professionals, and assignments on disabled variants.
+    for (const professionalId of existingIds) {
+      const professional = known.get(professionalId);
+      if (!professional) {
+        continue;
+      }
+      if (!input[variant].enabled || professional.deleted || !professional.active) {
+        chosen.add(professionalId);
+      }
+    }
+
+    for (const professionalId of chosen) {
+      const professional = known.get(professionalId);
+      if (!professional) {
+        return { error: "Uno de los profesionales seleccionados ya no existe." };
+      }
+      if (!existingIds.has(professionalId)) {
+        if (!input[variant].enabled) {
+          return {
+            error: "No se pueden agregar profesionales a una variante deshabilitada.",
+          };
+        }
+        if (professional.deleted) {
+          return {
+            error:
+              "No se puede asignar un profesional eliminado a una nueva combinación. Restaure primero.",
+          };
+        }
+        if (!professional.active) {
+          return {
+            error:
+              "No se puede asignar un profesional inactivo a una nueva combinación. Reactívelo primero.",
+          };
+        }
+      }
+      output.push({ treatmentId, professionalId, variant });
+    }
+  }
+
+  return output;
 }
 
 export function createMockCatalogAdapter(): CatalogAdapter {
@@ -198,7 +250,10 @@ export function createMockCatalogAdapter(): CatalogAdapter {
         ? state.professionals.find((professional) => professional.id === professionalId)
         : undefined;
       if (professionalId && !existing) {
-        return { status: "error", message: "El profesional sintético ya no existe." };
+        return { status: "error", message: "El profesional ya no existe." };
+      }
+      if (existing?.deleted) {
+        return { status: "error", message: "Restaure el profesional antes de editarlo." };
       }
       const professional: Professional = {
         id:
@@ -207,6 +262,8 @@ export function createMockCatalogAdapter(): CatalogAdapter {
         name: input.name.trim(),
         email: input.email.trim().toLowerCase(),
         active: existing?.active ?? true,
+        deleted: existing?.deleted ?? false,
+        activeBeforeDelete: existing?.activeBeforeDelete,
       };
       if (existing) {
         Object.assign(existing, professional);
@@ -230,9 +287,63 @@ export function createMockCatalogAdapter(): CatalogAdapter {
       const state = scoped.state;
       const professional = state.professionals.find((item) => item.id === professionalId);
       if (!professional) {
-        return { status: "error", message: "El profesional sintético ya no existe." };
+        return { status: "error", message: "El profesional ya no existe." };
+      }
+      if (professional.deleted) {
+        return { status: "error", message: "El profesional está eliminado; restaure primero." };
       }
       professional.active = active;
+      writeCatalogState(state);
+      return { status: "valid", data: clone(professional) };
+    },
+
+    /**
+     * Reversible logical deletion. A future real backend must enforce the same
+     * practice scope and audit meaningful deletions/restorations.
+     */
+    deleteProfessional(
+      session: MockSession,
+      practiceId: string,
+      professionalId: string,
+    ): AdapterResult<Professional> {
+      const scoped = scopedState(session, practiceId, "team");
+      if ("error" in scoped) {
+        return scoped.error;
+      }
+      const state = scoped.state;
+      const professional = state.professionals.find((item) => item.id === professionalId);
+      if (!professional) {
+        return { status: "error", message: "El profesional ya no existe." };
+      }
+      if (professional.deleted) {
+        return { status: "error", message: "El profesional ya está eliminado." };
+      }
+      professional.activeBeforeDelete = professional.active;
+      professional.deleted = true;
+      writeCatalogState(state);
+      return { status: "valid", data: clone(professional) };
+    },
+
+    restoreProfessional(
+      session: MockSession,
+      practiceId: string,
+      professionalId: string,
+    ): AdapterResult<Professional> {
+      const scoped = scopedState(session, practiceId, "team");
+      if ("error" in scoped) {
+        return scoped.error;
+      }
+      const state = scoped.state;
+      const professional = state.professionals.find((item) => item.id === professionalId);
+      if (!professional) {
+        return { status: "error", message: "El profesional ya no existe." };
+      }
+      if (!professional.deleted) {
+        return { status: "error", message: "El profesional no está eliminado." };
+      }
+      professional.deleted = false;
+      professional.active = professional.activeBeforeDelete ?? professional.active;
+      professional.activeBeforeDelete = undefined;
       writeCatalogState(state);
       return { status: "valid", data: clone(professional) };
     },
@@ -256,11 +367,19 @@ export function createMockCatalogAdapter(): CatalogAdapter {
         ? state.treatments.find((treatment) => treatment.id === treatmentId)
         : undefined;
       if (treatmentId && !existing) {
-        return { status: "error", message: "El tratamiento sintético ya no existe." };
+        return { status: "error", message: "El tratamiento ya no existe." };
+      }
+      const resolvedId =
+        existing?.id ?? nextId("tr-custom", state.treatments.map((item) => item.id));
+      const existingAssignments = state.assignments.filter(
+        (assignment) => assignment.treatmentId === resolvedId,
+      );
+      const assignments = normalizeAssignments(state, input, resolvedId, existingAssignments);
+      if ("error" in assignments) {
+        return invalid(assignments.error);
       }
       const treatment: Treatment = {
-        id:
-          existing?.id ?? nextId("tr-custom", state.treatments.map((item) => item.id)),
+        id: resolvedId,
         name: input.name.trim(),
         description: input.description.trim(),
         active: input.active,
@@ -275,10 +394,7 @@ export function createMockCatalogAdapter(): CatalogAdapter {
       const others = state.assignments.filter(
         (assignment) => assignment.treatmentId !== treatment.id,
       );
-      state.assignments = [
-        ...others,
-        ...normalizeAssignments(state, input, treatment.id),
-      ];
+      state.assignments = [...others, ...assignments];
       writeCatalogState(state);
       return { status: "valid", data: clone(treatment) };
     },
@@ -296,7 +412,7 @@ export function createMockCatalogAdapter(): CatalogAdapter {
       const state = scoped.state;
       const treatment = state.treatments.find((item) => item.id === treatmentId);
       if (!treatment) {
-        return { status: "error", message: "El tratamiento sintético ya no existe." };
+        return { status: "error", message: "El tratamiento ya no existe." };
       }
       treatment.active = active;
       writeCatalogState(state);
@@ -371,7 +487,7 @@ export function createMockCatalogAdapter(): CatalogAdapter {
           return invalid("Ingrese la dirección para la atención a domicilio.", "address");
         }
         if (!request.coverageConfirmed) {
-          return invalid("Confirme que la dirección está dentro de la cobertura HOME.", "coverage");
+          return invalid("Confirme que la dirección está dentro de la cobertura a domicilio.", "coverage");
         }
         const sectors = state.homeCoverage.sectors;
         if (request.sectorId === OUTSIDE_SECTOR) {

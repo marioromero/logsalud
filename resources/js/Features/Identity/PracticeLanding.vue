@@ -10,7 +10,7 @@ import LogoMark from "./LogoMark.vue";
 import { useIdentityPreview } from "./useIdentityPreview";
 
 const preview = useIdentityPreview();
-const { activePractice } = preview;
+const { activePractice, setMode } = preview;
 
 const bookingOpen = ref(false);
 </script>
@@ -22,6 +22,7 @@ const bookingOpen = ref(false);
         <div class="flex min-w-0 items-center gap-3">
           <LogoMark
             :logo="activePractice.logo"
+            :dark-logo="activePractice.darkLogo"
             :name="activePractice.displayName"
             size="lg"
             test-id="public-logo"
@@ -30,7 +31,7 @@ const bookingOpen = ref(false);
             <p data-testid="public-practice-name" class="truncate text-base font-semibold text-ink">
               {{ activePractice.displayName }}
             </p>
-            <p class="truncate text-xs text-muted">Práctica de demostración · datos sintéticos</p>
+            <p class="truncate text-xs text-muted">Atención profesional</p>
           </div>
         </div>
         <div class="flex items-center gap-2">
@@ -39,6 +40,9 @@ const bookingOpen = ref(false);
             <a href="#public-contact" class="text-muted hover:text-ink">Contacto</a>
           </nav>
           <ThemeToggle />
+          <AppButton data-testid="public-back-intranet" variant="ghost" size="sm" @click="setMode('intranet')">
+            Ir a la intranet
+          </AppButton>
         </div>
       </div>
     </header>
@@ -57,10 +61,10 @@ const bookingOpen = ref(false);
             <AppButton data-testid="booking-button" @click="bookingOpen = true">
               Reservar hora
             </AppButton>
-            <span class="text-xs text-muted">Reserva en línea: no implementado en V1.</span>
+            <span class="text-xs text-muted">Reserva en línea: próximamente.</span>
           </div>
           <p data-testid="booking-placeholder" class="mt-3 rounded-lg border border-line bg-canvas px-3 py-2 text-xs text-muted">
-            La reserva de horas no está implementada en esta vista. No se envían solicitudes ni se
+            La reserva de horas estará disponible próximamente. No se envían solicitudes ni se
             confirman citas.
           </p>
         </div>
@@ -85,27 +89,26 @@ const bookingOpen = ref(false);
               <Clock class="mt-0.5 size-4 shrink-0 text-primary" aria-hidden="true" />
               <span>
                 <span class="block text-xs text-muted">Horario</span>
-                <span class="text-ink">Lunes a viernes, 08:00–19:00 (ejemplo)</span>
+                <span class="text-ink">Lunes a viernes, 08:00–19:00</span>
               </span>
             </li>
           </ul>
           <p class="mt-3 text-xs text-muted">
-            Datos de demostración. Esta portada representa solo a la práctica; la marca LogSalud
-            aparece discretamente como proveedor del servicio.
+            Esta portada representa solo a la práctica; la marca LogSalud aparece como proveedor
+            del servicio.
           </p>
         </AppCard>
       </section>
 
       <section class="grid gap-3 sm:grid-cols-2">
-        <AppCard title="Atención presencial" caption="Contenido sintético de la práctica.">
+        <AppCard title="Atención presencial" caption="Contenido de la práctica.">
           <p class="text-sm text-ink">
-            Evaluación, tratamiento y seguimiento kinésico ambulatorio. No hay integración con
-            sistemas clínicos reales.
+            Evaluación, tratamiento y seguimiento kinésico ambulatorio.
           </p>
         </AppCard>
-        <AppCard title="Estado del módulo de reservas" caption="Marcador de posición explícito.">
+        <AppCard title="Reservas en línea" caption="Atención con reserva previa.">
           <p class="text-sm text-ink" data-testid="public-module-status">
-            Reservas y pagos en línea: no implementados en V1.
+            Reservas y pagos en línea: próximamente.
           </p>
         </AppCard>
       </section>
@@ -113,7 +116,7 @@ const bookingOpen = ref(false);
 
     <footer class="border-t border-line bg-surface px-4 py-4 text-center text-xs text-muted sm:px-7">
       <span>Servicio implementado por </span>
-      <span class="rounded bg-white px-1.5 py-0.5">
+      <span class="px-1.5 py-0.5">
         <BrandMark class="text-sm" data-testid="public-wordmark" />
       </span>
     </footer>
@@ -121,12 +124,11 @@ const bookingOpen = ref(false);
     <AppModal
       :open="bookingOpen"
       title="Reserva en línea"
-      description="Marcador de posición: no se crea ninguna reserva."
+      description="Las reservas en línea estarán disponibles próximamente."
       @close="bookingOpen = false"
     >
       <p class="text-sm text-ink">
-        La reserva en línea no está implementada en V1. Esta acción no envía datos ni confirma
-        citas.
+        La reserva en línea aún no está disponible. Esta acción no envía datos ni confirma citas.
       </p>
       <template #actions>
         <AppButton data-testid="booking-close" @click="bookingOpen = false">Entendido</AppButton>

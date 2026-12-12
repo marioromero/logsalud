@@ -29,7 +29,7 @@ function onSaved(): void {
       </h1>
       <p class="mt-1 text-sm text-muted">
         La práctica fue aprovisionada previamente. Complete su identidad visible antes de usar la
-        intranet sintética.
+        intranet.
       </p>
     </header>
 
@@ -59,7 +59,7 @@ function onSaved(): void {
         </dl>
         <p class="mt-3 text-xs text-muted" data-testid="setup-note">
           Al continuar podrá definir nombre visible, descripción, contacto, logo y dos colores de
-          marca. Todos los datos son sintéticos y locales.
+          marca. Todos los datos son locales.
         </p>
       </AppCard>
       <AppButton data-testid="setup-continue" @click="step = 2">
@@ -69,7 +69,7 @@ function onSaved(): void {
 
     <template v-else>
       <AppAlert v-if="saved" data-testid="setup-saved" title="Configuración inicial guardada" tone="success">
-        La identidad sintética ya se aplica en la intranet y en la portada pública de esta práctica.
+        La identidad ya se aplica en la intranet y en la portada pública de esta práctica.
       </AppAlert>
       <IdentitySettingsForm
         :practice="practice"

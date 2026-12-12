@@ -23,6 +23,7 @@ import {
   writeStoredPractices,
   writeStoredSession,
 } from "./storage";
+import { isQaMode } from "./qa";
 
 const adapter = createMockIdentityAdapter();
 
@@ -38,7 +39,7 @@ function expiredMessageText(): string {
   const result = expiredSessionResult();
   return result.status === "expired"
     ? result.message
-    : "La sesión sintética expiró. Vuelva a iniciar sesión.";
+    : "La sesión expiró. Vuelva a iniciar sesión.";
 }
 
 const session = ref<MockSession | null>(null);
@@ -62,20 +63,36 @@ if (storedSession) {
     clearStoredSession();
     sessionState.value = "expired";
     expiredMessage.value = restored.message;
+    resetSignInCredentials();
   } else {
     clearStoredSession();
+    resetSignInCredentials();
   }
+}
+
+/** QA may preselect demo credentials; normal product screens never do. */
+function applyScenarioCredentials(): void {
+  if (!isQaMode() || !fixtureId.value) {
+    form.username = "";
+    form.password = "";
+    return;
+  }
+  const credentials = credentialsFor(fixtureId.value as SessionFixtureId);
+  form.username = credentials?.username ?? "";
+  form.password = credentials?.password ?? "";
+}
+
+function resetSignInCredentials(): void {
+  form.username = "";
+  form.password = "";
+  applyScenarioCredentials();
 }
 
 watch(fixtureId, (next) => {
   if (!next) {
     return;
   }
-  const credentials = credentialsFor(next as SessionFixtureId);
-  if (credentials) {
-    form.username = credentials.username;
-    form.password = credentials.password;
-  }
+  applyScenarioCredentials();
   scenarioNotice.value = session.value
     ? "Cierre la sesión activa para cambiar de escenario sintético."
     : "";
@@ -133,12 +150,14 @@ function expireSession(): void {
   expiredMessage.value = expiredMessageText();
   mode.value = "intranet";
   lastSimulation.value = null;
+  resetSignInCredentials();
 }
 
 function recoverSession(): void {
   sessionState.value = "signed_out";
   recoveredNotice.value = true;
   signInError.value = "";
+  resetSignInCredentials();
 }
 
 function signOut(): void {
@@ -148,10 +167,11 @@ function signOut(): void {
   mode.value = "intranet";
   forcedState.value = "normal";
   logoutNotice.value =
-    "Sesión sintética cerrada. Puede volver a ingresar con las credenciales de demostración.";
+    "Sesión cerrada. Puede volver a ingresar con sus credenciales.";
   recoveredNotice.value = false;
   signInError.value = "";
   lastSimulation.value = null;
+  resetSignInCredentials();
 }
 
 function attemptModule(

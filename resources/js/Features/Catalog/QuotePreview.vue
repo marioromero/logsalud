@@ -9,11 +9,11 @@ import {
   TREATMENT_VARIANTS,
   VARIANT_LABELS,
   assignedProfessionals,
-  formatClp,
   type CatalogState,
   type QuoteSnapshot,
   type TreatmentVariant,
 } from "../Shared/catalog";
+import { formatClp } from "../../Composables/formatClp";
 import { useIdentityPreview } from "../Identity/useIdentityPreview";
 import { createMockCatalogAdapter } from "./adapters";
 
@@ -129,8 +129,8 @@ function generate(): void {
 
 <template>
   <AppCard
-    title="Cotización de demostración"
-    caption="Cálculo sintético sin reserva, pago ni agenda real."
+    title="Cotización"
+    caption="Cálculo de precio sin reserva, pago ni agenda."
   >
     <div class="grid gap-3 sm:grid-cols-2">
       <AppSelect
@@ -170,7 +170,7 @@ function generate(): void {
         id="quote-address"
         v-model="address"
         label="Dirección de atención"
-        placeholder="Calle y número (sintético)"
+        placeholder="Calle y número"
       />
     </div>
 
@@ -183,7 +183,7 @@ function generate(): void {
       id="quote-coverage"
       v-model="coverageConfirmed"
       kind="checkbox"
-      label="Confirmo que la dirección está dentro de la cobertura HOME"
+      label="Confirmo que la dirección está dentro de la cobertura a domicilio"
       help="Sin confirmación no se genera una cotización válida."
     />
 
@@ -203,7 +203,7 @@ function generate(): void {
     </p>
 
     <div v-if="snapshot" data-testid="quote-snapshot" class="mt-4 space-y-2 rounded-lg border border-line bg-canvas p-3">
-      <p class="text-xs font-semibold uppercase tracking-wide text-primary">Cotización sintética guardada</p>
+      <p class="text-xs font-semibold uppercase tracking-wide text-primary">Cotización guardada</p>
       <p data-testid="quote-snapshot-treatment" class="text-sm font-medium text-ink">
         {{ snapshot.treatmentName }} · {{ VARIANT_LABELS[snapshot.variant] }}
       </p>
@@ -232,12 +232,12 @@ function generate(): void {
         Sector: {{ snapshot.sectorDescription }}
       </p>
       <p data-testid="quote-snapshot-total" class="text-xs text-muted">
-        Snapshot estable: {{ formatClp(snapshot.totalClp) }} · {{ snapshot.durationMinutes }} min.
+        Cotización guardada: {{ formatClp(snapshot.totalClp) }} · {{ snapshot.durationMinutes }} min.
       </p>
-      <p class="text-xs text-muted">La cotización no se convierte en reserva; eso corresponde a F-003.</p>
+      <p class="text-xs text-muted">La cotización no crea una reserva.</p>
     </div>
     <p v-else class="mt-3 text-xs text-muted" data-testid="quote-empty">
-      Genere una cotización para ver el desglose sintético.
+      Genere una cotización para ver el desglose.
     </p>
     <p data-testid="quote-no-booking" class="mt-2 text-xs text-muted">
       Sin reserva, pago ni agenda real en esta vista.

@@ -18,6 +18,9 @@ import StatusBadge from "../Components/StatusBadge.vue";
 import AppTabs from "../Components/AppTabs.vue";
 import AppModal from "../Components/AppModal.vue";
 import AppAlert from "../Components/AppAlert.vue";
+import AppAutocomplete from "../Components/AppAutocomplete.vue";
+import AppDisclosure from "../Components/AppDisclosure.vue";
+import AppMoneyField from "../Components/AppMoneyField.vue";
 import WeekCalendar from "../Components/WeekCalendar.vue";
 import PlanCard from "../Components/PlanCard.vue";
 import MediaThumb from "../Components/MediaThumb.vue";
@@ -27,6 +30,7 @@ import SectionPanel from "../Components/SectionPanel.vue";
 import SessionBoard from "../Components/SessionBoard.vue";
 import CatalogIcon from "../Components/CatalogIcon.vue";
 import { useBrand } from "../Composables/useBrand";
+import { formatClp } from "../Composables/formatClp";
 import {
   allSections,
   controlSections,
@@ -156,6 +160,18 @@ const activity: TimelineItem[] = [
 const toastVisible = ref(false);
 const retryState = ref<"idle" | "loading" | "done">("idle");
 
+const autocompleteOptions = [
+  { value: "ana", label: "Ana Morales" },
+  { value: "bruno", label: "Bruno Díaz" },
+  { value: "carla", label: "Carla Muñoz" },
+  { value: "diego", label: "Diego Rojas", note: "Inactivo", disabled: true },
+];
+const autocompleteSelection = ref<string[]>(["ana"]);
+const autocompleteDisabledSelection = ref<string[]>(["ana"]);
+const autocompleteEmptySelection = ref<string[]>([]);
+const disclosureField = ref("Dato conservado");
+const moneyValue = ref(25000);
+
 function retry(): void {
   retryState.value = "loading";
   window.setTimeout(() => (retryState.value = "done"), 500);
@@ -244,10 +260,10 @@ const remaining = computed(() =>
   <AppShell>
     <template #brand>
       <div class="flex min-w-0 items-center gap-3">
-        <span class="shrink-0 rounded-md bg-white px-2 py-1">
+        <span class="shrink-0 px-2 py-1">
           <BrandMark data-testid="wordmark" />
         </span>
-        <span class="hidden truncate text-xs text-muted sm:inline">Master kit · catálogo sintético</span>
+        <span class="hidden truncate text-xs text-muted sm:inline">Master kit · catálogo de componentes</span>
       </div>
     </template>
     <template #actions>
@@ -428,9 +444,9 @@ const remaining = computed(() =>
       <SectionPanel id="brand" control="brand" title="Identidad y color" description="Paleta semántica, marca institucional y proporciones del logo." tone="primary" icon-name="palette">
         <AppCard title="Wordmark LogSalud" caption="Cabin Medium 500, minúsculas, sin icono; soporte neutro cuando el contraste lo requiere.">
           <div class="flex flex-wrap items-center gap-6">
-            <span class="rounded-md bg-white px-3 py-2"><BrandMark class="text-3xl" /></span>
-            <span class="rounded-md bg-[#162330] px-3 py-2"><BrandMark class="text-xl" /></span>
-            <BrandMark class="text-base" />
+            <span class="rounded-md bg-surface px-3 py-2"><BrandMark class="text-3xl" data-testid="wordmark-surface" /></span>
+            <span class="rounded-md bg-canvas px-3 py-2"><BrandMark class="text-xl" data-testid="wordmark-canvas" /></span>
+            <BrandMark class="text-base" data-testid="wordmark-plain" />
           </div>
         </AppCard>
         <AppCard title="Logo de la consulta" caption="Proporciones permitidas sin recorte ni deformación; caja de referencia 180×72 px.">
@@ -612,6 +628,83 @@ const remaining = computed(() =>
               </p>
             </div>
           </div>
+        </AppCard>
+      </SectionPanel>
+
+      <SectionPanel
+        id="autocomplete_multi"
+        control="autocomplete_multi"
+        title="Autocompletado múltiple"
+        description="Búsqueda predictiva, varias selecciones, chips removibles y teclado."
+        tone="secondary"
+        icon-name="select"
+      >
+        <AppCard title="Profesionales asignados" caption="Excluye ya seleccionados y opciones no disponibles.">
+          <AppAutocomplete
+            id="demo-autocomplete"
+            v-model="autocompleteSelection"
+            label="Profesionales"
+            :options="autocompleteOptions"
+            placeholder="Buscar profesional"
+            help="Use flechas y Enter para seleccionar; Backspace quita el último chip."
+          />
+          <p data-testid="demo-autocomplete-value" class="mt-2 text-xs text-muted">
+            Seleccionados: {{ autocompleteSelection.join(", ") || "ninguno" }}
+          </p>
+          <div class="mt-4 grid gap-3 sm:grid-cols-3">
+            <AppAutocomplete
+              id="demo-autocomplete-loading"
+              v-model="autocompleteEmptySelection"
+              label="Cargando"
+              :options="autocompleteOptions"
+              loading
+            />
+            <AppAutocomplete
+              id="demo-autocomplete-error"
+              v-model="autocompleteEmptySelection"
+              label="Con error"
+              :options="autocompleteOptions"
+              error="No se pudieron cargar las opciones."
+            />
+            <AppAutocomplete
+              id="demo-autocomplete-disabled"
+              v-model="autocompleteDisabledSelection"
+              label="Deshabilitado"
+              :options="autocompleteOptions"
+              disabled
+            />
+          </div>
+        </AppCard>
+      </SectionPanel>
+
+      <SectionPanel
+        id="collapsible_section"
+        control="collapsible_section"
+        title="Sección plegable"
+        description="Subsección inicialmente abierta con estado de formulario preservado."
+        tone="secondary"
+        icon-name="steps"
+      >
+        <AppCard title="Detalle administrativo" caption="El contenido se conserva al contraer y expandir.">
+          <AppDisclosure id="demo-disclosure" title="Datos editables" description="Sección de ejemplo.">
+            <AppField id="demo-disclosure-field" v-model="disclosureField" label="Nota interna" />
+          </AppDisclosure>
+        </AppCard>
+      </SectionPanel>
+
+      <SectionPanel
+        id="money_field"
+        control="money_field"
+        title="Campo de dinero"
+        description="Monto CLP entero con formato $, cero y validación."
+        tone="secondary"
+        icon-name="form"
+      >
+        <AppCard title="Precio final" caption="Escriba dígitos o un monto formateado.">
+          <AppMoneyField id="demo-money" v-model="moneyValue" label="Monto CLP" help="Ejemplo: $25.000" />
+          <p data-testid="demo-money-value" class="mt-2 text-xs text-muted">
+            Valor: {{ formatClp(moneyValue) }}
+          </p>
         </AppCard>
       </SectionPanel>
 
@@ -827,7 +920,7 @@ const remaining = computed(() =>
 
     <template #footer>
       <span>Servicio implementado por </span>
-      <span class="rounded bg-white px-1.5 py-0.5"><BrandMark class="text-sm" /></span>
+      <span class="px-1.5 py-0.5"><BrandMark class="text-sm" /></span>
     </template>
   </AppShell>
 </template>

@@ -5,7 +5,7 @@ import {
   validateFileCandidate,
 } from "../../Components/FileField.vue";
 
-export const LOGO_FORMAT_HINT = "PNG, JPEG o WebP hasta 2 MB. Vista previa local; no se sube ningún archivo.";
+export const LOGO_FORMAT_HINT = "PNG, JPEG o WebP hasta 2 MB. Vista local; no se sube ningún archivo.";
 
 /**
  * Logo validation is owned by `FileField`; this module only adapts the shared

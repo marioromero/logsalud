@@ -1,8 +1,22 @@
 import "../css/app.css";
-import "@fontsource/inter/400.css";
-import "@fontsource/inter/500.css";
-import "@fontsource/inter/600.css";
-import "@fontsource/cabin/500.css";
+// Emit the locked font assets referenced by app.css without importing the
+// @fontsource stylesheets (their bundled URLs are not served under /build).
+import "@fontsource/cabin/files/cabin-latin-500-normal.woff2";
+import "@fontsource/cabin/files/cabin-latin-500-normal.woff";
+import "@fontsource/cabin/files/cabin-latin-ext-500-normal.woff2";
+import "@fontsource/cabin/files/cabin-latin-ext-500-normal.woff";
+import "@fontsource/inter/files/inter-latin-400-normal.woff2";
+import "@fontsource/inter/files/inter-latin-400-normal.woff";
+import "@fontsource/inter/files/inter-latin-500-normal.woff2";
+import "@fontsource/inter/files/inter-latin-500-normal.woff";
+import "@fontsource/inter/files/inter-latin-600-normal.woff2";
+import "@fontsource/inter/files/inter-latin-600-normal.woff";
+import "@fontsource/inter/files/inter-latin-ext-400-normal.woff2";
+import "@fontsource/inter/files/inter-latin-ext-400-normal.woff";
+import "@fontsource/inter/files/inter-latin-ext-500-normal.woff2";
+import "@fontsource/inter/files/inter-latin-ext-500-normal.woff";
+import "@fontsource/inter/files/inter-latin-ext-600-normal.woff2";
+import "@fontsource/inter/files/inter-latin-ext-600-normal.woff";
 
 import { createApp, h, type DefineComponent } from "vue";
 import { createInertiaApp } from "@inertiajs/vue3";

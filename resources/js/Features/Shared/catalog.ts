@@ -12,8 +12,8 @@ export const TREATMENT_VARIANTS = ["clinic", "home"] as const;
 export type TreatmentVariant = (typeof TREATMENT_VARIANTS)[number];
 
 export const VARIANT_LABELS: Record<TreatmentVariant, string> = {
-  clinic: "CLINIC · presencial",
-  home: "HOME · domicilio",
+  clinic: "Consulta",
+  home: "Domicilio",
 };
 
 export interface Professional {
@@ -21,6 +21,10 @@ export interface Professional {
   name: string;
   email: string;
   active: boolean;
+  /** Logical deletion; never physically removed. */
+  deleted?: boolean;
+  /** Enabled state captured at logical deletion to restore it faithfully. */
+  activeBeforeDelete?: boolean;
 }
 
 export interface ProfessionalInput {
@@ -129,6 +133,16 @@ export interface CatalogAdapter {
     professionalId: string,
     active: boolean,
   ): AdapterResult<Professional>;
+  deleteProfessional(
+    session: MockSession,
+    practiceId: string,
+    professionalId: string,
+  ): AdapterResult<Professional>;
+  restoreProfessional(
+    session: MockSession,
+    practiceId: string,
+    professionalId: string,
+  ): AdapterResult<Professional>;
   saveTreatment(
     session: MockSession,
     practiceId: string,
@@ -151,10 +165,6 @@ export interface CatalogAdapter {
     practiceId: string,
     request: QuoteRequest,
   ): AdapterResult<QuoteSnapshot>;
-}
-
-export function formatClp(value: number): string {
-  return `$${value.toLocaleString("es-CL")}`;
 }
 
 export function isAssigned(
@@ -187,7 +197,7 @@ export function isEligible(
     return false;
   }
   const professional = catalog.professionals.find((item) => item.id === professionalId);
-  if (!professional || !professional.active) {
+  if (!professional || !professional.active || professional.deleted) {
     return false;
   }
   return isAssigned(catalog.assignments, treatmentId, professionalId, variant);

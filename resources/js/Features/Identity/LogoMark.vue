@@ -1,15 +1,22 @@
 <script setup lang="ts">
 import { computed } from "vue";
+import { useTheme } from "../../Composables/useTheme";
 import type { LogoAsset } from "../Shared/identity";
 
 const props = withDefaults(
   defineProps<{
     logo: LogoAsset | null;
+    darkLogo?: LogoAsset | null;
     name: string;
     size?: "sm" | "md" | "lg";
     testId: string;
   }>(),
-  { size: "md" },
+  { size: "md", darkLogo: null },
+);
+
+const { theme } = useTheme();
+const effectiveLogo = computed<LogoAsset | null>(() =>
+  theme.value === "dark" && props.darkLogo ? props.darkLogo : props.logo,
 );
 
 const imageBounds: Record<string, string> = {
@@ -29,8 +36,8 @@ const initial = computed(() => (props.name.trim().charAt(0) || "P").toUpperCase(
 
 <template>
   <img
-    v-if="logo"
-    :src="logo.dataUrl"
+    v-if="effectiveLogo"
+    :src="effectiveLogo.dataUrl"
     :alt="'Logo de ' + name"
     :data-testid="testId + '-image'"
     :class="['block object-contain', imageBounds[size]]"

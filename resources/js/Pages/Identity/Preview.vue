@@ -17,6 +17,7 @@ import PreviewToolbar from "../../Features/Identity/PreviewToolbar.vue";
 import SignInPanel from "../../Features/Identity/SignInPanel.vue";
 import { forcedAdapterResult } from "../../Features/Identity/adapters";
 import { brandStyle } from "../../Features/Identity/brandStyle";
+import { isQaMode } from "../../Features/Identity/qa";
 import { useIdentityPreview } from "../../Features/Identity/useIdentityPreview";
 import type { ForcedState, ModuleId } from "../../Features/Shared/identity";
 
@@ -29,8 +30,10 @@ const {
   mode,
   forcedState,
   attemptModule,
+  setMode,
 } = preview;
 
+const qaMode = isQaMode();
 const { theme } = useTheme();
 
 function entryView(): ModuleId {
@@ -142,7 +145,12 @@ function focusContent(): void {
 </script>
 
 <template>
-  <div data-testid="preview-root" class="min-h-dvh bg-canvas text-ink" :style="rootStyle">
+  <div
+    data-testid="preview-root"
+    :data-qa-mode="qaMode ? 'true' : 'false'"
+    class="min-h-dvh bg-canvas text-ink"
+    :style="rootStyle"
+  >
     <a
       href="#preview-content"
       data-testid="skip-link"
@@ -152,17 +160,22 @@ function focusContent(): void {
       Saltar al contenido
     </a>
 
-    <PreviewToolbar />
+    <PreviewToolbar v-if="qaMode" />
 
     <div id="preview-content" tabindex="-1" class="outline-none">
       <PracticeLanding v-if="mode === 'public'" />
 
       <SignInPanel v-else-if="!session" />
 
-      <IdentityShell v-else :active="view" @navigate="navigate">
+      <IdentityShell
+        v-else
+        :active="view"
+        @navigate="navigate"
+        @view-public="setMode('public')"
+      >
         <section v-if="adapterState && !catalogView" data-testid="adapter-state" class="space-y-3">
           <div v-if="adapterState.status === 'loading'" data-testid="adapter-loading" role="status" class="space-y-3">
-            <p class="text-sm text-muted">Cargando identidad sintética…</p>
+            <p class="text-sm text-muted">Cargando identidad…</p>
             <div class="h-20 animate-pulse rounded-xl bg-surface" />
             <div class="h-20 animate-pulse rounded-xl bg-surface" />
           </div>
@@ -170,7 +183,7 @@ function focusContent(): void {
             <AppAlert
               v-if="adapterState.status === 'error'"
               data-testid="adapter-error"
-              title="Error del adaptador sintético"
+              title="Error al cargar la identidad"
               tone="danger"
               role="alert"
             >
@@ -205,7 +218,7 @@ function focusContent(): void {
         <section v-else-if="view === 'overview'" data-testid="overview-panel" class="space-y-4">
           <header class="flex flex-wrap items-end justify-between gap-2">
             <div>
-              <p class="text-xs font-semibold uppercase tracking-wide text-primary">Intranet sintética</p>
+              <p class="text-xs font-semibold uppercase tracking-wide text-primary">Intranet</p>
               <h1 class="mt-1 text-2xl font-bold tracking-tight text-ink">Resumen de la práctica</h1>
               <p class="mt-1 text-sm text-muted">
                 {{ activePractice.displayName }} · sesión de {{ session?.displayName }}
@@ -224,16 +237,17 @@ function focusContent(): void {
                 {{ activePractice.setupComplete ? "Configuración inicial completada" : "Configuración inicial pendiente" }}
               </p>
               <p class="mt-1 text-xs text-muted">
-                {{ activePractice.setupComplete ? "Nombre, contacto, logo y colores sintéticos." : "Solo el rol administrativo puede completarla." }}
+                {{ activePractice.setupComplete ? "Nombre, contacto, logo y colores." : "Solo el rol administrativo puede completarla." }}
               </p>
             </AppCard>
-            <AppCard title="Sesión" caption="Expiración simulada">
+            <AppCard title="Sesión" caption="Sesión activa">
               <p class="text-sm text-ink">{{ activePractice.email }}</p>
               <p class="mt-1 text-xs text-muted">{{ activePractice.phone }}</p>
             </AppCard>
           </div>
 
           <AppCard
+            v-if="qaMode"
             title="Simulaciones de acceso"
             caption="Las decisiones provienen de un único adaptador tipado; no representan seguridad real."
           >
@@ -259,8 +273,8 @@ function focusContent(): void {
           </AppCard>
 
           <AppCard
-            title="Módulos futuros"
-            caption="Destinos aprobados para V1 aún no implementados en esta vista previa."
+            title="Próximamente"
+            caption="Funciones previstas para próximas versiones."
             data-testid="future-modules-card"
           >
             <div v-if="unavailableModules.length" class="flex flex-wrap gap-2">
@@ -270,7 +284,7 @@ function focusContent(): void {
                 class="inline-flex items-center gap-2 rounded-lg border border-line px-2 py-1 text-xs text-muted"
               >
                 {{ module.label }}
-                <StatusBadge label="No implementado en este preview" tone="neutral" />
+                <StatusBadge label="Próximamente" tone="neutral" />
               </span>
             </div>
             <p v-else class="text-xs text-muted">Su rol no tiene módulos futuros visibles.</p>
@@ -295,8 +309,8 @@ function focusContent(): void {
                 Identidad de la práctica
               </h1>
               <p class="mt-1 text-sm text-muted">
-                Edite nombre, descripción, contacto, logo y colores. Los cambios persisten solo en
-                este navegador como datos sintéticos.
+                Edite nombre, descripción, contacto, logo y colores. Los cambios se guardan en este
+                navegador.
               </p>
             </header>
             <IdentitySettingsForm
@@ -313,7 +327,7 @@ function focusContent(): void {
             <p class="text-xs font-semibold uppercase tracking-wide text-primary">Administración</p>
             <h1 class="mt-1 text-2xl font-bold tracking-tight text-ink">Equipo de la práctica</h1>
             <p class="mt-1 text-sm text-muted">
-              Profesionales sintéticos de esta práctica; sin invitaciones ni cuentas reales.
+              Profesionales de esta práctica.
             </p>
           </header>
           <TeamPanel
@@ -326,10 +340,10 @@ function focusContent(): void {
         <section v-else-if="view === 'services'" data-testid="services-panel" class="space-y-4">
           <header>
             <p class="text-xs font-semibold uppercase tracking-wide text-primary">Administración</p>
-            <h1 class="mt-1 text-2xl font-bold tracking-tight text-ink">Servicios y tratamientos</h1>
+            <h1 class="mt-1 text-2xl font-bold tracking-tight text-ink">Tratamientos</h1>
             <p class="mt-1 text-sm text-muted">
-              Variantes CLINIC y HOME independientes, asignaciones y cobertura sintéticas. Sin
-              reserva ni agenda real en esta vista.
+              Variantes Consulta y Domicilio independientes, asignaciones y cobertura. Sin reserva
+              ni agenda en esta vista.
             </p>
           </header>
           <ServicesPanel
@@ -344,11 +358,11 @@ function focusContent(): void {
             <p class="text-xs font-semibold uppercase tracking-wide text-primary">Área profesional</p>
             <h1 class="mt-1 text-2xl font-bold tracking-tight text-ink">Mi agenda</h1>
           </header>
-          <AppCard title="Agenda sintética" caption="Marcador de posición sin integración.">
+          <AppCard title="Agenda" caption="Agenda de la práctica.">
             <p class="text-sm text-ink">
-              No hay una agenda real conectada. Esta vista no crea horas ni confirma atenciones.
+              La agenda de la práctica estará disponible próximamente. Esta vista no crea horas ni
+              confirma atenciones.
             </p>
-            <p class="mt-2 text-xs text-muted">Los datos clínicos de la demostración son sintéticos.</p>
           </AppCard>
         </section>
 
@@ -357,9 +371,9 @@ function focusContent(): void {
             <p class="text-xs font-semibold uppercase tracking-wide text-primary">Área profesional</p>
             <h1 class="mt-1 text-2xl font-bold tracking-tight text-ink">Pacientes</h1>
           </header>
-          <AppCard title="Listado no implementado" caption="Sin datos de personas reales.">
+          <AppCard title="Próximamente" caption="Sin datos de personas reales.">
             <p class="text-sm text-ink">
-              El listado de pacientes y sus fichas clínicas no están implementados en esta vista.
+              El listado de pacientes y sus fichas clínicas estarán disponibles próximamente.
               No se muestran pacientes ficticios como si fueran reales.
             </p>
           </AppCard>
@@ -371,16 +385,16 @@ function focusContent(): void {
           </header>
           <AppAlert
             data-testid="clinical-placeholder"
-            title="Aún no implementado en este preview"
+            title="Próximamente"
             tone="warning"
           >
-            El área clínica es un marcador de posición; no se registran atenciones ni datos de salud.
+            El área clínica estará disponible próximamente; no se registran atenciones ni datos de salud.
           </AppAlert>
         </section>
 
         <section v-else data-testid="unavailable-panel" class="space-y-4">
-          <AppAlert title="Aún no implementado en este preview" tone="warning">
-            Este destino no está implementado en la vista sintética.
+          <AppAlert title="Próximamente" tone="warning">
+            Este destino estará disponible próximamente.
           </AppAlert>
         </section>
       </IdentityShell>

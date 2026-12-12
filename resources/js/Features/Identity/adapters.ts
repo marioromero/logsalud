@@ -36,14 +36,15 @@ export const PRACTICE_FIXTURES: Record<string, PracticeIdentity> = {
     slug: "centro-kinesico-central",
     displayName: "Centro Kinésico Central",
     description:
-      "Atención kinésica y rehabilitación ambulatoria. Práctica sintética de demostración.",
+      "Atención kinésica y rehabilitación ambulatoria.",
     email: "contacto@centro-central.test",
     phone: "+56 2 2345 6789",
-    plan: "V1 · demostración",
+    plan: "Plan V1",
     provisionedOn: "2026-01-15",
     primaryColor: "#396c91",
     secondaryColor: "#a94f39",
     logo: null,
+    darkLogo: null,
     setupComplete: false,
   },
   norte: {
@@ -51,14 +52,15 @@ export const PRACTICE_FIXTURES: Record<string, PracticeIdentity> = {
     slug: "clinica-norte",
     displayName: "Clínica Norte",
     description:
-      "Rehabilitación y terapia física en la zona norte. Práctica sintética de demostración.",
+      "Rehabilitación y terapia física en la zona norte.",
     email: "hola@clinica-norte.test",
     phone: "+56 2 2987 6543",
-    plan: "V1 · demostración",
+    plan: "Plan V1",
     provisionedOn: "2026-02-02",
     primaryColor: "#2f6b47",
     secondaryColor: "#b7791f",
     logo: null,
+    darkLogo: null,
     setupComplete: true,
   },
 };
@@ -97,7 +99,7 @@ const MODULE_DEFINITIONS: Record<ModuleId, ModuleDefinition> = {
   },
   services: {
     id: "services",
-    label: "Servicios",
+    label: "Tratamientos",
     group: "practice",
     availability: "available",
     visibility: "visible",
@@ -272,7 +274,7 @@ function roleDeniedMessage(module: ModuleId): string {
     return "El rol administrativo no puede acceder al área clínica. Se requiere rol profesional.";
   }
   if (module === "practice_settings" || module === "team" || module === "services") {
-    return "Solo el rol administrativo puede gestionar la práctica, su equipo y sus servicios.";
+    return "Solo el rol administrativo puede gestionar la práctica, su equipo y sus tratamientos.";
   }
   return "Su rol no permite acceder a esta sección.";
 }
@@ -287,12 +289,12 @@ export function resolveAccess(
   targetPracticeId?: string,
 ): AccessDecision {
   if (!session) {
-    return forbidden("Inicie sesión con un escenario sintético para continuar.");
+    return forbidden("Inicie sesión para continuar.");
   }
 
   if (targetPracticeId && !session.practiceIds.includes(targetPracticeId)) {
     return forbidden(
-      "No tiene acceso a datos de otra práctica. La sesión sintética está limitada a su práctica asignada.",
+      "No tiene acceso a datos de otra práctica. La sesión está limitada a su práctica asignada.",
     );
   }
 
@@ -380,7 +382,7 @@ export function expiredSessionResult(): AdapterResult<MockSession> {
   return {
     status: "expired",
     message:
-      "La sesión sintética expiró. Vuelva a iniciar sesión con sus credenciales de demostración.",
+      "La sesión expiró. Vuelva a iniciar sesión con sus credenciales.",
   };
 }
 
@@ -395,7 +397,7 @@ export function createMockIdentityAdapter(): IdentityAdapter {
       const fixture = findByUsername(input.username);
       if (!fixture || fixture.password !== input.password) {
         return invalid(
-          "Usuario o contraseña incorrectos. Revise las credenciales sintéticas del escenario.",
+          "Usuario o contraseña incorrectos. Revise sus credenciales.",
         );
       }
       return {
@@ -412,7 +414,7 @@ export function createMockIdentityAdapter(): IdentityAdapter {
       if (!fixture) {
         return {
           status: "error",
-          message: "El escenario sintético guardado ya no existe. Vuelva a iniciar sesión.",
+          message: "La sesión guardada ya no existe. Vuelva a iniciar sesión.",
         };
       }
       const expiry = typeof expiresAt === "string" ? Date.parse(expiresAt) : Number.NaN;
@@ -453,7 +455,7 @@ export function createMockIdentityAdapter(): IdentityAdapter {
       if (result.data.availability === "unavailable") {
         return {
           status: "forbidden",
-          message: `${result.data.label}: aún no implementado en esta vista previa.`,
+          message: `${result.data.label}: próximamente.`,
         };
       }
       return result;
@@ -466,7 +468,7 @@ export function createMockIdentityAdapter(): IdentityAdapter {
       }
       const practice = PRACTICE_FIXTURES[practiceId];
       if (!practice) {
-        return { status: "error", message: "Práctica sintética no encontrada." };
+        return { status: "error", message: "Práctica no encontrada." };
       }
       return { status: "valid", data: { ...practice } };
     },
@@ -482,7 +484,7 @@ export function createMockIdentityAdapter(): IdentityAdapter {
       }
       const practice = PRACTICE_FIXTURES[practiceId];
       if (!practice) {
-        return { status: "error", message: "Práctica sintética no encontrada." };
+        return { status: "error", message: "Práctica no encontrada." };
       }
 
       const errors = validateIdentityInput(input);
@@ -502,6 +504,7 @@ export function createMockIdentityAdapter(): IdentityAdapter {
           primaryColor: normalizeHex(input.primaryColor) ?? practice.primaryColor,
           secondaryColor: normalizeHex(input.secondaryColor) ?? practice.secondaryColor,
           logo: input.logo,
+          darkLogo: input.darkLogo,
           setupComplete: true,
         },
       };

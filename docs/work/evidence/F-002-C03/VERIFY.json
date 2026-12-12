@@ -1,0 +1,543 @@
+{
+  "schema": 1,
+  "packet": "F-002-C03",
+  "run": "98dbc9a1a199426ba4e3af13d477a078",
+  "created": 1797085407.9510982,
+  "candidate": {
+    "head": "4c1e187a04c6955793b349725b6f982dd81461ec",
+    "digest": "488c4121a4dd3351e3d987598d8419c4662b9cb25e300c4b905a2cb212e41d0c",
+    "files": 304
+  },
+  "manifest": [
+    "resources/css/app.css",
+    "resources/js/Components/AppAutocomplete.vue",
+    "resources/js/Components/AppDisclosure.vue",
+    "resources/js/Components/AppMoneyField.vue",
+    "resources/js/Composables/formatClp.ts",
+    "resources/js/Data/catalog.ts",
+    "resources/js/Features/Catalog/QuotePreview.vue",
+    "resources/js/Features/Catalog/ServicesPanel.vue",
+    "resources/js/Features/Catalog/TeamPanel.vue",
+    "resources/js/Features/Catalog/adapters.ts",
+    "resources/js/Features/Catalog/fixtures.ts",
+    "resources/js/Features/Identity/FirstRunSetup.vue",
+    "resources/js/Features/Identity/IdentitySettingsForm.vue",
+    "resources/js/Features/Identity/IdentityShell.vue",
+    "resources/js/Features/Identity/LogoMark.vue",
+    "resources/js/Features/Identity/PracticeLanding.vue",
+    "resources/js/Features/Identity/PreviewToolbar.vue",
+    "resources/js/Features/Identity/SignInPanel.vue",
+    "resources/js/Features/Identity/adapters.ts",
+    "resources/js/Features/Identity/logo.ts",
+    "resources/js/Features/Identity/qa.ts",
+    "resources/js/Features/Identity/storage.ts",
+    "resources/js/Features/Identity/useIdentityPreview.ts",
+    "resources/js/Features/Shared/catalog.ts",
+    "resources/js/Features/Shared/identity.ts",
+    "resources/js/Pages/Gallery.vue",
+    "resources/js/Pages/Identity/Preview.vue",
+    "resources/js/app.ts",
+    "tests/ui/catalog.spec.ts",
+    "tests/ui/gallery.spec.ts",
+    "tests/ui/identity.spec.ts"
+  ],
+  "blobs": {
+    "resources/css/app.css": {
+      "mode": "100644",
+      "blob": "c96fdc80678e00b5b245e0d0b331beab0a2d9366"
+    },
+    "resources/js/Components/AppAutocomplete.vue": {
+      "mode": "100644",
+      "blob": "a87c7552e9ca32299cfac0389866b2639f0d02fa"
+    },
+    "resources/js/Components/AppDisclosure.vue": {
+      "mode": "100644",
+      "blob": "80e920d890180d3cc1c1f7aaaccff49280b697ec"
+    },
+    "resources/js/Components/AppMoneyField.vue": {
+      "mode": "100644",
+      "blob": "59ba7072d1f27f95adfe1b449d35d67f09858884"
+    },
+    "resources/js/Composables/formatClp.ts": {
+      "mode": "100644",
+      "blob": "7cb37bfa31695f5a69920bcfe2410d2651d77422"
+    },
+    "resources/js/Data/catalog.ts": {
+      "mode": "100644",
+      "blob": "42fdd8f6a51f5195e33ecec39303919db3779871"
+    },
+    "resources/js/Features/Catalog/QuotePreview.vue": {
+      "mode": "100644",
+      "blob": "ac5554c1e0b89b34b0247b3f993e8fdcb038ff9b"
+    },
+    "resources/js/Features/Catalog/ServicesPanel.vue": {
+      "mode": "100644",
+      "blob": "e758bce02d92f6ff4df9e36768b82e3cbe72b965"
+    },
+    "resources/js/Features/Catalog/TeamPanel.vue": {
+      "mode": "100644",
+      "blob": "53b028bb31093503591a04ceed5c1c8f55974fbb"
+    },
+    "resources/js/Features/Catalog/adapters.ts": {
+      "mode": "100644",
+      "blob": "e35d0906b5893eb78afb6ed1f870caa30e760709"
+    },
+    "resources/js/Features/Catalog/fixtures.ts": {
+      "mode": "100644",
+      "blob": "8691e3a4f5de052323041b936b78d54adcf73ad2"
+    },
+    "resources/js/Features/Identity/FirstRunSetup.vue": {
+      "mode": "100644",
+      "blob": "2cce61491b04df32f4a5186d43e0c3818b91962d"
+    },
+    "resources/js/Features/Identity/IdentitySettingsForm.vue": {
+      "mode": "100644",
+      "blob": "bf4c8781beceabd026da6d799599a81af0c9d5a3"
+    },
+    "resources/js/Features/Identity/IdentityShell.vue": {
+      "mode": "100644",
+      "blob": "dc90cce66864d3a8c404b450e1c84b4a96820230"
+    },
+    "resources/js/Features/Identity/LogoMark.vue": {
+      "mode": "100644",
+      "blob": "02ca882a0751f553ac38746dd6311d2541bed5b6"
+    },
+    "resources/js/Features/Identity/PracticeLanding.vue": {
+      "mode": "100644",
+      "blob": "0a537caa6cda1ffc2ad8a5150209ab8d93e05660"
+    },
+    "resources/js/Features/Identity/PreviewToolbar.vue": {
+      "mode": "100644",
+      "blob": "03490fbaa4b46c9eef0e61416ad4d6c08573bac2"
+    },
+    "resources/js/Features/Identity/SignInPanel.vue": {
+      "mode": "100644",
+      "blob": "e9250707027e333594e44f3d5fd6b60555f96ba1"
+    },
+    "resources/js/Features/Identity/adapters.ts": {
+      "mode": "100644",
+      "blob": "dc5fb08b4dcfea02e2c22f2963dd0537df69c286"
+    },
+    "resources/js/Features/Identity/logo.ts": {
+      "mode": "100644",
+      "blob": "7c184058b19ea0bb5d7ae6a948d520af697938f5"
+    },
+    "resources/js/Features/Identity/qa.ts": {
+      "mode": "100644",
+      "blob": "d18bc3580ee24277834962d4946ff0858f7522f6"
+    },
+    "resources/js/Features/Identity/storage.ts": {
+      "mode": "100644",
+      "blob": "8679c2b79f4e26c214b96928153d93638af61ede"
+    },
+    "resources/js/Features/Identity/useIdentityPreview.ts": {
+      "mode": "100644",
+      "blob": "945dd2db841260075b4c4832c35abb669354b77a"
+    },
+    "resources/js/Features/Shared/catalog.ts": {
+      "mode": "100644",
+      "blob": "28f736265da04061b4de1c0505d0bf0d24c161d9"
+    },
+    "resources/js/Features/Shared/identity.ts": {
+      "mode": "100644",
+      "blob": "f003a30f329d000441419d1574d331a7cceda40f"
+    },
+    "resources/js/Pages/Gallery.vue": {
+      "mode": "100644",
+      "blob": "9d9581638ced31857b9d934254fe3279d2899b71"
+    },
+    "resources/js/Pages/Identity/Preview.vue": {
+      "mode": "100644",
+      "blob": "e3200af44d558521afdb2c9e5f5f87f888b89ef9"
+    },
+    "resources/js/app.ts": {
+      "mode": "100644",
+      "blob": "9b3f17eaef352291062cedc9095ea672efa4ffd8"
+    },
+    "tests/ui/catalog.spec.ts": {
+      "mode": "100644",
+      "blob": "c3fa099c98989aa204fb49b24bae3692523d1347"
+    },
+    "tests/ui/gallery.spec.ts": {
+      "mode": "100644",
+      "blob": "76dc78ddbaeca41fdafe6256af1be23f8f3780ce"
+    },
+    "tests/ui/identity.spec.ts": {
+      "mode": "100644",
+      "blob": "c4f9e05033629cb256eeb9ce3b8cf955ccf000d0"
+    }
+  },
+  "runtime": null,
+  "results": [
+    {
+      "id": "HH-SCOPE",
+      "mandatory": true,
+      "status": "PASS",
+      "exit": 0,
+      "seconds": 0.25,
+      "definition": {
+        "id": "HH-SCOPE",
+        "kind": "scope",
+        "mandatory": true,
+        "timeout_s": 30
+      }
+    },
+    {
+      "id": "HH-DIFF",
+      "mandatory": true,
+      "status": "PASS",
+      "exit": 0,
+      "seconds": 0.172,
+      "definition": {
+        "id": "HH-DIFF",
+        "kind": "diff",
+        "mandatory": true,
+        "timeout_s": 30
+      }
+    },
+    {
+      "id": "CATALOG-UI",
+      "mandatory": true,
+      "status": "PASS",
+      "exit": 0,
+      "seconds": 0.219,
+      "definition": {
+        "id": "CATALOG-UI",
+        "path": "tests/ui/catalog.spec.ts",
+        "operation": "exists",
+        "mandatory": true,
+        "kind": "file_check",
+        "timeout_s": 30
+      }
+    },
+    {
+      "id": "HH-DESIGN-1",
+      "mandatory": true,
+      "status": "PASS",
+      "exit": 0,
+      "seconds": 0.203,
+      "definition": {
+        "id": "HH-DESIGN-1",
+        "path": "resources/css/app.css",
+        "operation": "exists",
+        "mandatory": true,
+        "kind": "file_check",
+        "timeout_s": 30
+      }
+    },
+    {
+      "id": "HH-DESIGN-2",
+      "mandatory": true,
+      "status": "PASS",
+      "exit": 0,
+      "seconds": 0.219,
+      "definition": {
+        "id": "HH-DESIGN-2",
+        "path": "resources/js/Components/BrandMark.vue",
+        "operation": "exists",
+        "mandatory": true,
+        "kind": "file_check",
+        "timeout_s": 30
+      }
+    },
+    {
+      "id": "HH-DESIGN-3",
+      "mandatory": true,
+      "status": "PASS",
+      "exit": 0,
+      "seconds": 0.218,
+      "definition": {
+        "id": "HH-DESIGN-3",
+        "path": "resources/js/Pages/Gallery.vue",
+        "operation": "exists",
+        "mandatory": true,
+        "kind": "file_check",
+        "timeout_s": 30
+      }
+    },
+    {
+      "id": "HH-DESIGN-4",
+      "mandatory": true,
+      "status": "PASS",
+      "exit": 0,
+      "seconds": 0.203,
+      "definition": {
+        "id": "HH-DESIGN-4",
+        "path": "resources/js/Data/catalog.ts",
+        "operation": "exists",
+        "mandatory": true,
+        "kind": "file_check",
+        "timeout_s": 30
+      }
+    },
+    {
+      "id": "HH-DESIGN-5",
+      "mandatory": true,
+      "status": "PASS",
+      "exit": 0,
+      "seconds": 0.204,
+      "definition": {
+        "id": "HH-DESIGN-5",
+        "path": "resources/js/app.ts",
+        "operation": "exists",
+        "mandatory": true,
+        "kind": "file_check",
+        "timeout_s": 30
+      }
+    },
+    {
+      "id": "HH-DESIGN-6",
+      "mandatory": true,
+      "status": "PASS",
+      "exit": 0,
+      "seconds": 0.203,
+      "definition": {
+        "id": "HH-DESIGN-6",
+        "path": "resources/js/Components/AppAutocomplete.vue",
+        "operation": "exists",
+        "mandatory": true,
+        "kind": "file_check",
+        "timeout_s": 30
+      }
+    },
+    {
+      "id": "HH-DESIGN-7",
+      "mandatory": true,
+      "status": "PASS",
+      "exit": 0,
+      "seconds": 0.187,
+      "definition": {
+        "id": "HH-DESIGN-7",
+        "path": "resources/js/Components/AppDisclosure.vue",
+        "operation": "exists",
+        "mandatory": true,
+        "kind": "file_check",
+        "timeout_s": 30
+      }
+    },
+    {
+      "id": "HH-DESIGN-8",
+      "mandatory": true,
+      "status": "PASS",
+      "exit": 0,
+      "seconds": 0.188,
+      "definition": {
+        "id": "HH-DESIGN-8",
+        "path": "resources/js/Components/AppMoneyField.vue",
+        "operation": "exists",
+        "mandatory": true,
+        "kind": "file_check",
+        "timeout_s": 30
+      }
+    },
+    {
+      "id": "COMPOSER-VALIDATE",
+      "mandatory": true,
+      "status": "PASS",
+      "exit": 0,
+      "seconds": 2.078,
+      "definition": {
+        "id": "COMPOSER-VALIDATE",
+        "argv": [
+          "composer",
+          "validate",
+          "--strict"
+        ],
+        "stages": [
+          "FRONTEND",
+          "BACKEND",
+          "INTEGRATION"
+        ],
+        "covers": [
+          "dependency"
+        ],
+        "mandatory": true,
+        "ci": true,
+        "full_suite": false,
+        "timeout_s": 90,
+        "cwd": ".",
+        "env": {
+          "APP_ENV": "testing",
+          "APP_KEY": "base64:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=",
+          "APP_DEBUG": "false",
+          "DB_CONNECTION": "sqlite",
+          "DB_DATABASE": ":memory:",
+          "CACHE_STORE": "array",
+          "SESSION_DRIVER": "array",
+          "QUEUE_CONNECTION": "sync",
+          "MAIL_MAILER": "array"
+        },
+        "kind": "command",
+        "inherit_env": []
+      }
+    },
+    {
+      "id": "PHP-STYLE",
+      "mandatory": true,
+      "status": "PASS",
+      "exit": 0,
+      "seconds": 1.985,
+      "definition": {
+        "id": "PHP-STYLE",
+        "argv": [
+          "php",
+          "vendor/bin/pint",
+          "--test"
+        ],
+        "stages": [
+          "FRONTEND",
+          "BACKEND",
+          "INTEGRATION"
+        ],
+        "covers": [
+          "lint"
+        ],
+        "mandatory": true,
+        "ci": true,
+        "full_suite": false,
+        "timeout_s": 180,
+        "cwd": ".",
+        "env": {
+          "APP_ENV": "testing",
+          "APP_KEY": "base64:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=",
+          "APP_DEBUG": "false",
+          "DB_CONNECTION": "sqlite",
+          "DB_DATABASE": ":memory:",
+          "CACHE_STORE": "array",
+          "SESSION_DRIVER": "array",
+          "QUEUE_CONNECTION": "sync",
+          "MAIL_MAILER": "array"
+        },
+        "kind": "command",
+        "inherit_env": []
+      }
+    },
+    {
+      "id": "PHP-TEST",
+      "mandatory": true,
+      "status": "PASS",
+      "exit": 0,
+      "seconds": 43.765,
+      "definition": {
+        "id": "PHP-TEST",
+        "argv": [
+          "php",
+          "artisan",
+          "test"
+        ],
+        "stages": [
+          "FRONTEND",
+          "BACKEND",
+          "INTEGRATION"
+        ],
+        "covers": [
+          "test"
+        ],
+        "mandatory": true,
+        "ci": true,
+        "full_suite": true,
+        "timeout_s": 300,
+        "cwd": ".",
+        "env": {
+          "APP_ENV": "testing",
+          "APP_KEY": "base64:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=",
+          "APP_DEBUG": "false",
+          "DB_CONNECTION": "sqlite",
+          "DB_DATABASE": ":memory:",
+          "CACHE_STORE": "array",
+          "SESSION_DRIVER": "array",
+          "QUEUE_CONNECTION": "sync",
+          "MAIL_MAILER": "array"
+        },
+        "kind": "command",
+        "inherit_env": []
+      }
+    },
+    {
+      "id": "UI-BUILD",
+      "mandatory": true,
+      "status": "PASS",
+      "exit": 0,
+      "seconds": 24.563,
+      "definition": {
+        "id": "UI-BUILD",
+        "argv": [
+          "npm",
+          "run",
+          "build"
+        ],
+        "stages": [
+          "FRONTEND",
+          "BACKEND",
+          "INTEGRATION"
+        ],
+        "covers": [
+          "build",
+          "typecheck"
+        ],
+        "mandatory": true,
+        "ci": true,
+        "full_suite": false,
+        "timeout_s": 300,
+        "cwd": ".",
+        "env": {
+          "APP_ENV": "testing",
+          "APP_KEY": "base64:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=",
+          "APP_DEBUG": "false",
+          "DB_CONNECTION": "sqlite",
+          "DB_DATABASE": ":memory:",
+          "CACHE_STORE": "array",
+          "SESSION_DRIVER": "array",
+          "QUEUE_CONNECTION": "sync",
+          "MAIL_MAILER": "array"
+        },
+        "kind": "command",
+        "inherit_env": []
+      }
+    },
+    {
+      "id": "UI-TEST",
+      "mandatory": true,
+      "status": "PASS",
+      "exit": 0,
+      "seconds": 133.687,
+      "definition": {
+        "id": "UI-TEST",
+        "argv": [
+          "npm",
+          "run",
+          "test:ui"
+        ],
+        "stages": [
+          "FRONTEND",
+          "BACKEND",
+          "INTEGRATION"
+        ],
+        "covers": [
+          "test",
+          "contract"
+        ],
+        "mandatory": true,
+        "ci": true,
+        "full_suite": true,
+        "timeout_s": 480,
+        "cwd": ".",
+        "env": {
+          "APP_ENV": "testing",
+          "APP_KEY": "base64:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=",
+          "APP_DEBUG": "false",
+          "DB_CONNECTION": "sqlite",
+          "DB_DATABASE": ":memory:",
+          "CACHE_STORE": "array",
+          "SESSION_DRIVER": "array",
+          "QUEUE_CONNECTION": "sync",
+          "MAIL_MAILER": "array"
+        },
+        "kind": "command",
+        "inherit_env": []
+      }
+    }
+  ],
+  "verdict": "GATES_PASS",
+  "reason": null
+}

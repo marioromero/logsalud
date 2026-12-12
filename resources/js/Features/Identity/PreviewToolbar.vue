@@ -1,13 +1,133 @@
 <script setup lang="ts">
-import { computed } from "vue";
+import { computed, ref } from "vue";
 import AppButton from "../../Components/AppButton.vue";
 import AppSelect from "../../Components/AppSelect.vue";
 import { SESSION_FIXTURES } from "./adapters";
+import { createMockCatalogAdapter } from "../Catalog/adapters";
+import type { TreatmentInput, TreatmentVariant } from "../Shared/catalog";
 import { useIdentityPreview } from "./useIdentityPreview";
 
 const preview = useIdentityPreview();
-const { fixtureId, forcedState, mode, session, sessionState, scenarioNotice, setMode, expireSession } =
-  preview;
+const {
+  fixtureId,
+  forcedState,
+  mode,
+  session,
+  sessionState,
+  scenarioNotice,
+  setMode,
+  expireSession,
+  activePractice,
+} = preview;
+
+const qaProbe = ref("");
+const catalogAdapter = createMockCatalogAdapter();
+
+function probeCatalogAccess(): void {
+  if (!session.value) {
+    qaProbe.value = "Sin sesión";
+    return;
+  }
+  const practiceId = activePractice.value.id;
+  const otherPracticeId = practiceId === "central" ? "norte" : "central";
+  const ownDelete = catalogAdapter.deleteProfessional(
+    session.value,
+    practiceId,
+    "pro-authorization-probe",
+  );
+  const ownRestore = catalogAdapter.restoreProfessional(
+    session.value,
+    practiceId,
+    "pro-authorization-probe",
+  );
+  const crossDelete = catalogAdapter.deleteProfessional(
+    session.value,
+    otherPracticeId,
+    "pro-authorization-probe",
+  );
+  const crossRestore = catalogAdapter.restoreProfessional(
+    session.value,
+    otherPracticeId,
+    "pro-authorization-probe",
+  );
+  let result =
+    `delete:${ownDelete.status} restore:${ownRestore.status} ` +
+    `crossDelete:${crossDelete.status} crossRestore:${crossRestore.status}`;
+
+  if (session.value.role === "administrator" || session.value.role === "dual") {
+    const loaded = catalogAdapter.load(session.value, practiceId, "services");
+    if (loaded.status === "valid") {
+      const catalog = loaded.data;
+      const deleted = catalog.professionals.find((professional) => professional.deleted);
+      let target: { treatmentId: string; variant: TreatmentVariant } | null = null;
+      if (deleted) {
+        for (const treatment of catalog.treatments) {
+          const variants: TreatmentVariant[] = ["clinic", "home"];
+          for (const variant of variants) {
+            const exists = catalog.assignments.some(
+              (assignment) =>
+                assignment.treatmentId === treatment.id &&
+                assignment.professionalId === deleted.id &&
+                assignment.variant === variant,
+            );
+            if (treatment.active && treatment[variant].enabled && !exists) {
+              target = { treatmentId: treatment.id, variant };
+              break;
+            }
+          }
+          if (target) {
+            break;
+          }
+        }
+      }
+      if (deleted && target) {
+        const treatment = catalog.treatments.find((item) => item.id === target!.treatmentId)!;
+        const existing = catalog.assignments.filter(
+          (assignment) => assignment.treatmentId === treatment.id,
+        );
+        const input: TreatmentInput = {
+          name: treatment.name,
+          description: treatment.description,
+          active: treatment.active,
+          clinic: { ...treatment.clinic },
+          home: { ...treatment.home },
+          assignments: {
+            clinic: existing
+              .filter((assignment) => assignment.variant === "clinic")
+              .map((assignment) => assignment.professionalId),
+            home: existing
+              .filter((assignment) => assignment.variant === "home")
+              .map((assignment) => assignment.professionalId),
+          },
+        };
+        input.assignments[target.variant] = [
+          ...input.assignments[target.variant],
+          deleted.id,
+        ];
+        const saveResult = catalogAdapter.saveTreatment(
+          session.value,
+          practiceId,
+          input,
+          treatment.id,
+        );
+        const after = catalogAdapter.load(session.value, practiceId, "services");
+        const preserved =
+          after.status === "valid" &&
+          JSON.stringify(
+            after.data.assignments.filter((item) => item.treatmentId === treatment.id),
+          ) === JSON.stringify(existing);
+        result += ` assignment:${saveResult.status} preserved:${preserved}`;
+        if (saveResult.status !== "valid") {
+          result += ` message:${saveResult.message}`;
+        }
+      } else {
+        result += " assignment:no-case";
+      }
+    }
+  }
+
+  qaProbe.value = result;
+}
 
 const scenarioOptions = SESSION_FIXTURES.map((fixture) => ({
   value: fixture.id,
@@ -77,7 +197,15 @@ const sessionLabel = computed(() => {
           >
             Simular expiración
           </AppButton>
-          <span class="text-[10px] uppercase tracking-wide">Acción sintética de demostración</span>
+          <span class="text-[10px] uppercase tracking-wide">Acción de demostración</span>
+        </div>
+        <div class="flex flex-col items-start gap-1">
+          <AppButton variant="ghost" size="sm" data-testid="qa-catalog-probe" @click="probeCatalogAccess">
+            Probar permiso de eliminación
+          </AppButton>
+          <span data-testid="qa-catalog-probe-result" class="text-[10px] uppercase tracking-wide">
+            {{ qaProbe || "Sin probar" }}
+          </span>
         </div>
       </div>
     </div>

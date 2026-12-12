@@ -1,8 +1,9 @@
 <script setup lang="ts">
-import { computed, onMounted, reactive, ref } from "vue";
+import { computed, onMounted, reactive, ref, watch } from "vue";
 import AppAlert from "../../Components/AppAlert.vue";
 import AppButton from "../../Components/AppButton.vue";
 import AppCard from "../../Components/AppCard.vue";
+import AppDisclosure from "../../Components/AppDisclosure.vue";
 import AppField from "../../Components/AppField.vue";
 import AppModal from "../../Components/AppModal.vue";
 import FormSection from "../../Components/FormSection.vue";
@@ -32,7 +33,13 @@ const editingId = ref<string | null>(null);
 const form = reactive({ name: "", email: "" });
 const formError = ref("");
 
+type ConfirmAction = "toggle" | "delete" | "restore";
 const confirmTarget = ref<Professional | null>(null);
+const confirmAction = ref<ConfirmAction>("toggle");
+
+const recycleQuery = ref("");
+const recyclePage = ref(1);
+const RECYCLE_PAGE_SIZE = 5;
 
 function load(): void {
   loadError.value = "";
@@ -51,16 +58,42 @@ function load(): void {
 onMounted(load);
 
 const professionals = computed(() => catalog.value?.professionals ?? []);
+const visibleProfessionals = computed(() => professionals.value.filter((item) => !item.deleted));
+const deletedProfessionals = computed(() => professionals.value.filter((item) => item.deleted));
+
 const filtered = computed(() => {
   const term = query.value.trim().toLowerCase();
   if (!term) {
-    return professionals.value;
+    return visibleProfessionals.value;
   }
-  return professionals.value.filter(
+  return visibleProfessionals.value.filter(
     (professional) =>
       professional.name.toLowerCase().includes(term) ||
       professional.email.toLowerCase().includes(term),
   );
+});
+
+const filteredDeleted = computed(() => {
+  const term = recycleQuery.value.trim().toLowerCase();
+  if (!term) {
+    return deletedProfessionals.value;
+  }
+  return deletedProfessionals.value.filter(
+    (professional) =>
+      professional.name.toLowerCase().includes(term) ||
+      professional.email.toLowerCase().includes(term),
+  );
+});
+const recyclePageCount = computed(() =>
+  Math.max(1, Math.ceil(filteredDeleted.value.length / RECYCLE_PAGE_SIZE)),
+);
+const pagedDeleted = computed(() => {
+  const start = (recyclePage.value - 1) * RECYCLE_PAGE_SIZE;
+  return filteredDeleted.value.slice(start, start + RECYCLE_PAGE_SIZE);
+});
+
+watch([recycleQuery, deletedProfessionals], () => {
+  recyclePage.value = Math.min(recyclePage.value, recyclePageCount.value);
 });
 
 function isReferenced(professionalId: string): boolean {
@@ -121,41 +154,82 @@ function save(): void {
     return;
   }
   refreshCatalog();
-  notice.value = editingId.value
-    ? "Profesional actualizado (sintético)."
-    : "Profesional creado (sintético).";
+  notice.value = editingId.value ? "Profesional actualizado." : "Profesional creado.";
   formOpen.value = false;
   editingId.value = null;
 }
 
 function requestToggle(professional: Professional): void {
   confirmTarget.value = professional;
+  confirmAction.value = "toggle";
 }
 
-function cancelToggle(): void {
+function requestDelete(professional: Professional): void {
+  confirmTarget.value = professional;
+  confirmAction.value = "delete";
+}
+
+function requestRestore(professional: Professional): void {
+  confirmTarget.value = professional;
+  confirmAction.value = "restore";
+}
+
+function cancelConfirm(): void {
   confirmTarget.value = null;
 }
 
-function confirmToggle(): void {
+const confirmTitle = computed(() => {
+  if (confirmAction.value === "delete") {
+    return "Eliminar profesional";
+  }
+  if (confirmAction.value === "restore") {
+    return "Restaurar profesional";
+  }
+  return "Confirmar cambio de estado";
+});
+
+const confirmDescription = computed(() => {
+  const target = confirmTarget.value;
+  if (!target) {
+    return "";
+  }
+  if (confirmAction.value === "delete") {
+    return `${target.name} pasará a la papelera. Sus asignaciones se conservan y deja de ser elegible.`;
+  }
+  if (confirmAction.value === "restore") {
+    return `${target.name} volverá al equipo con su estado previo (${
+      target.activeBeforeDelete ? "activo" : "inactivo"
+    }).`;
+  }
+  return `${target.name}: ${target.active ? "se desactivará" : "se reactivará"} en el equipo.`;
+});
+
+function confirm(): void {
   const target = confirmTarget.value;
   if (!target || !session.value) {
     return;
   }
-  const result = adapter.setProfessionalActive(
-    session.value,
-    props.practiceId,
-    target.id,
-    !target.active,
-  );
+  const action = confirmAction.value;
+  const result =
+    action === "delete"
+      ? adapter.deleteProfessional(session.value, props.practiceId, target.id)
+      : action === "restore"
+        ? adapter.restoreProfessional(session.value, props.practiceId, target.id)
+        : adapter.setProfessionalActive(session.value, props.practiceId, target.id, !target.active);
   confirmTarget.value = null;
   if (result.status !== "valid") {
     loadError.value = result.message;
     return;
   }
   refreshCatalog();
-  notice.value = result.data.active
-    ? "Profesional reactivado (sintético)."
-    : "Profesional desactivado (sintético). Las referencias guardadas se conservan.";
+  notice.value =
+    action === "delete"
+      ? "Profesional enviado a la papelera. Las asignaciones se conservan."
+      : action === "restore"
+        ? "Profesional restaurado con su estado previo."
+        : result.data.active
+          ? "Profesional reactivado."
+          : "Profesional desactivado. Las asignaciones se conservan.";
 }
 </script>
 
@@ -167,7 +241,7 @@ function confirmToggle(): void {
       class="rounded-xl border border-line bg-surface p-4"
       role="status"
     >
-      <p class="text-sm text-muted">Cargando equipo sintético…</p>
+      <p class="text-sm text-muted">Cargando equipo…</p>
     </div>
     <AppAlert
       v-else-if="forcedState === 'error'"
@@ -176,7 +250,7 @@ function confirmToggle(): void {
       tone="danger"
       role="alert"
     >
-      <p>Fallo de adaptador simulado en esta vista previa.</p>
+      <p>Ocurrió un error al cargar el equipo. Intente nuevamente.</p>
       <AppButton data-testid="team-retry" variant="secondary" size="sm" class="mt-2" @click="emit('retry')">
         Reintentar
       </AppButton>
@@ -188,7 +262,7 @@ function confirmToggle(): void {
       tone="warning"
       role="alert"
     >
-      <p>El adaptador sintético denegó la lectura del equipo para esta vista.</p>
+      <p>No tiene permisos para gestionar el equipo de esta práctica.</p>
       <AppButton data-testid="team-retry" variant="secondary" size="sm" class="mt-2" @click="emit('retry')">
         Reintentar
       </AppButton>
@@ -207,7 +281,7 @@ function confirmToggle(): void {
             id="team-search"
             v-model="query"
             label="Buscar profesional"
-            placeholder="Nombre o correo sintético"
+            placeholder="Nombre o correo"
           />
         </div>
         <AppButton data-testid="team-create" size="sm" @click="startCreate">
@@ -218,7 +292,7 @@ function confirmToggle(): void {
       <FormSection
         v-if="formOpen"
         legend="Datos del profesional"
-        description="Datos sintéticos de demostración; no se envían invitaciones ni credenciales."
+        description="Datos de contacto para la gestión interna del equipo."
       >
         <div class="grid gap-3 sm:grid-cols-2">
           <AppField id="team-name" v-model="form.name" label="Nombre" required />
@@ -241,7 +315,7 @@ function confirmToggle(): void {
         {{ notice }}
       </p>
 
-      <AppCard title="Profesionales" caption="Listado sintético por práctica; sin cuentas reales.">
+      <AppCard title="Profesionales" caption="Equipo activo de la práctica.">
         <ul v-if="filtered.length" class="divide-y divide-line" data-testid="team-list">
           <li
             v-for="professional in filtered"
@@ -261,7 +335,7 @@ function confirmToggle(): void {
                 data-testid="team-referenced"
                 class="mt-1 text-xs text-primary"
               >
-                Referenciado en asignaciones de servicios.
+                Referenciado en asignaciones de tratamientos.
               </p>
             </div>
             <div class="flex flex-wrap items-center gap-2">
@@ -276,38 +350,103 @@ function confirmToggle(): void {
               <AppButton data-testid="team-toggle" variant="ghost" size="sm" @click="requestToggle(professional)">
                 {{ professional.active ? "Desactivar" : "Reactivar" }}
               </AppButton>
+              <AppButton data-testid="team-delete" variant="ghost" size="sm" @click="requestDelete(professional)">
+                Eliminar
+              </AppButton>
             </div>
           </li>
         </ul>
         <p v-else data-testid="team-empty" class="text-sm text-muted">
-          {{ professionals.length ? "Sin resultados para la búsqueda." : "Aún no hay profesionales sintéticos." }}
+          {{ visibleProfessionals.length ? "Sin resultados para la búsqueda." : "Aún no hay profesionales en el equipo." }}
         </p>
         <p class="mt-3 text-xs text-muted" data-testid="team-no-delete">
-          No existe borrado definitivo: los profesionales referenciados solo se desactivan y sus
-          asignaciones guardadas se conservan.
+          La eliminación es reversible: no se borran físicamente los registros ni sus asignaciones.
         </p>
       </AppCard>
+
+      <AppDisclosure
+        id="team-recycle"
+        title="Papelera de profesionales"
+        :description="`${deletedProfessionals.length} profesional(es) eliminado(s) en esta práctica.`"
+      >
+        <AppField
+          id="team-recycle-search"
+          v-model="recycleQuery"
+          label="Buscar en la papelera"
+          placeholder="Nombre o correo"
+        />
+        <ul v-if="pagedDeleted.length" class="divide-y divide-line" data-testid="team-recycle-list">
+          <li
+            v-for="professional in pagedDeleted"
+            :key="professional.id"
+            data-testid="team-recycle-row"
+            :data-professional-id="professional.id"
+            class="flex flex-wrap items-center justify-between gap-2 py-2"
+          >
+            <div class="min-w-0">
+              <p class="truncate text-sm font-medium text-ink">{{ professional.name }}</p>
+              <p class="truncate text-xs text-muted">{{ professional.email }}</p>
+              <p class="mt-1 text-xs text-muted" data-testid="team-recycle-prior">
+                Eliminado · se restaurará como {{ professional.activeBeforeDelete ? "activo" : "inactivo" }}
+              </p>
+            </div>
+            <AppButton
+              data-testid="team-recycle-restore"
+              variant="secondary"
+              size="sm"
+              @click="requestRestore(professional)"
+            >
+              Restaurar
+            </AppButton>
+          </li>
+        </ul>
+        <p v-else data-testid="team-recycle-empty" class="text-sm text-muted">
+          {{ deletedProfessionals.length ? "Sin resultados en la papelera." : "La papelera está vacía." }}
+        </p>
+        <div class="flex flex-wrap items-center gap-2">
+          <AppButton
+            data-testid="team-recycle-prev"
+            variant="ghost"
+            size="sm"
+            :disabled="recyclePage <= 1"
+            @click="recyclePage -= 1"
+          >
+            Anterior
+          </AppButton>
+          <span data-testid="team-recycle-page" class="text-xs text-muted">
+            Página {{ recyclePage }} de {{ recyclePageCount }}
+          </span>
+          <AppButton
+            data-testid="team-recycle-next"
+            variant="ghost"
+            size="sm"
+            :disabled="recyclePage >= recyclePageCount"
+            @click="recyclePage += 1"
+          >
+            Siguiente
+          </AppButton>
+        </div>
+      </AppDisclosure>
     </template>
 
     <AppModal
       :open="confirmTarget !== null"
-      title="Confirmar cambio de estado"
-      :description="
-        confirmTarget
-          ? `${confirmTarget.name}: ${confirmTarget.active ? 'se desactivará' : 'se reactivará'} en el equipo sintético.`
-          : ''
-      "
-      @close="cancelToggle"
+      :title="confirmTitle"
+      :description="confirmDescription"
+      @close="cancelConfirm"
     >
       <p class="text-sm text-ink">
-        Los registros no se eliminan. Las asignaciones ya guardadas se conservan y dejan de ser
-        elegibles mientras el profesional esté inactivo.
+        {{
+          confirmAction === "delete"
+            ? "El profesional saldrá de las listas, búsquedas y nuevas asignaciones. Sus vínculos históricos se conservan y puede restaurarse desde la papelera."
+            : "Esta acción conserva los registros y asignaciones existentes."
+        }}
       </p>
       <template #actions>
-        <AppButton data-testid="team-cancel-confirm" variant="ghost" size="sm" @click="cancelToggle">
+        <AppButton data-testid="team-cancel-confirm" variant="ghost" size="sm" @click="cancelConfirm">
           Cancelar
         </AppButton>
-        <AppButton data-testid="team-confirm" variant="danger" size="sm" @click="confirmToggle">
+        <AppButton data-testid="team-confirm" variant="danger" size="sm" @click="confirm">
           Confirmar
         </AppButton>
       </template>

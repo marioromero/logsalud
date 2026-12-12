@@ -27,7 +27,10 @@ import type { ModuleCapability } from "../Shared/identity";
 import { useIdentityPreview } from "./useIdentityPreview";
 
 const props = defineProps<{ active: string }>();
-const emit = defineEmits<{ (event: "navigate", moduleId: string): void }>();
+const emit = defineEmits<{
+  (event: "navigate", moduleId: string): void;
+  (event: "view-public"): void;
+}>();
 
 const preview = useIdentityPreview();
 const { activePractice, session, navigation, roleLabel, signOut } = preview;
@@ -271,6 +274,7 @@ function goTo(moduleId: string): void {
         >
           <LogoMark
             :logo="activePractice.logo"
+            :dark-logo="activePractice.darkLogo"
             :name="activePractice.displayName"
             size="md"
             test-id="shell-logo"
@@ -279,7 +283,7 @@ function goTo(moduleId: string): void {
             <p data-testid="shell-practice-name" class="truncate text-sm font-semibold text-ink">
               {{ activePractice.displayName }}
             </p>
-            <p class="truncate text-xs text-muted">Intranet de la práctica · vista sintética</p>
+            <p class="truncate text-xs text-muted">Intranet de la práctica</p>
           </div>
         </div>
       </div>
@@ -356,8 +360,18 @@ function goTo(moduleId: string): void {
             <p data-testid="user-menu-role" class="mt-0.5 text-xs text-primary">{{ roleLabel }}</p>
             <p class="mt-1 truncate text-xs text-muted">{{ activePractice.displayName }}</p>
             <p class="mt-2 rounded-md bg-canvas px-2 py-1 text-[11px] text-muted">
-              Sesión sintética de demostración; no es una cuenta real.
+              Sesión de la práctica.
             </p>
+            <button
+              type="button"
+              role="menuitem"
+              data-testid="view-public"
+              class="mt-2 inline-flex w-full items-center gap-2 rounded-lg border border-line px-2 py-2 text-left text-sm text-ink hover:tint-primary"
+              @click="closeMenu(); emit('view-public')"
+            >
+              <House class="size-4" aria-hidden="true" />
+              Ver práctica pública
+            </button>
             <button
               ref="logoutButton"
               type="button"
@@ -446,7 +460,7 @@ function goTo(moduleId: string): void {
             :data-active="isActive(item) ? 'true' : undefined"
             :disabled="item.availability === 'unavailable'"
             :aria-current="isActive(item) ? 'page' : undefined"
-            :title="item.availability === 'unavailable' ? item.label + ': aún no implementado en esta vista previa' : item.label"
+            :title="item.availability === 'unavailable' ? item.label + ': próximamente' : item.label"
             class="nav-accent relative flex min-h-11 w-full items-center gap-2 rounded-lg px-2 text-left text-sm font-medium disabled:cursor-not-allowed disabled:opacity-60 md:min-h-10"
             :class="isActive(item) ? 'tint-primary font-semibold text-primary' : 'text-muted hover:tint-primary hover:text-ink'"
             @click="goTo(item.id)"
@@ -465,14 +479,14 @@ function goTo(moduleId: string): void {
               class="shrink-0 rounded-full border border-line bg-canvas px-1.5 py-0.5 text-[10px] text-muted"
               :class="collapsed ? 'md:sr-only' : ''"
             >
-              No implementado
+              Próximamente
             </span>
           </button>
         </nav>
 
         <div class="border-t border-line p-3">
           <p class="text-xs text-muted" :class="collapsed ? 'md:sr-only' : ''">
-            Sesión sintética de {{ session?.displayName }}
+            Sesión de {{ session?.displayName }}
           </p>
           <p class="mt-1 text-xs text-muted" :class="collapsed ? 'md:sr-only' : ''">
             Práctica asignada: {{ activePractice.displayName }}
@@ -495,7 +509,7 @@ function goTo(moduleId: string): void {
           class="border-t border-line bg-surface px-4 py-4 text-center text-xs text-muted sm:px-7"
         >
           <span>Servicio implementado por </span>
-          <span class="rounded bg-white px-1.5 py-0.5">
+          <span class="px-1.5 py-0.5">
             <BrandMark class="text-sm" data-testid="shell-wordmark" />
           </span>
         </footer>

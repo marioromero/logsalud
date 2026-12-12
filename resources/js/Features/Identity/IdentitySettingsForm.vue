@@ -34,12 +34,14 @@ const draft = reactive({
   primaryColor: "#396c91",
   secondaryColor: "#a94f39",
   logo: null as FileSelection | null,
+  darkLogo: null as FileSelection | null,
 });
 
 const errors = ref<Partial<Record<keyof IdentitySettingsInput, string>>>({});
 const status = ref("");
 const saveError = ref("");
 const logoError = ref<string | null>(null);
+const darkLogoError = ref<string | null>(null);
 
 function syncFromPractice(practice: PracticeIdentity): void {
   draft.displayName = practice.displayName;
@@ -49,7 +51,9 @@ function syncFromPractice(practice: PracticeIdentity): void {
   draft.primaryColor = practice.primaryColor;
   draft.secondaryColor = practice.secondaryColor;
   draft.logo = toFileSelection(practice.logo);
+  draft.darkLogo = toFileSelection(practice.darkLogo);
   logoError.value = null;
+  darkLogoError.value = null;
 }
 
 watch(() => props.practice, syncFromPractice, { immediate: true });
@@ -71,6 +75,9 @@ const tokens = computed(() =>
 );
 
 const contrast = computed(() => contrastRatio(tokens.value.primary, tokens.value.surface));
+const previewLogo = computed<FileSelection | null>(() =>
+  theme.value === "dark" && draft.darkLogo ? draft.darkLogo : draft.logo,
+);
 
 const ratios = [
   {
@@ -98,11 +105,16 @@ function clearLogo(): void {
   logoError.value = null;
 }
 
+function clearDarkLogo(): void {
+  draft.darkLogo = null;
+  darkLogoError.value = null;
+}
+
 function submit(): void {
   status.value = "";
   saveError.value = "";
 
-  if (logoError.value) {
+  if (logoError.value || darkLogoError.value) {
     // Never persist silently over a rejected replacement.
     saveError.value = "Corrija la selección de logo antes de guardar los cambios.";
     return;
@@ -116,6 +128,7 @@ function submit(): void {
     primaryColor: draft.primaryColor,
     secondaryColor: draft.secondaryColor,
     logo: draft.logo ? toLogoAsset(draft.logo) : null,
+    darkLogo: draft.darkLogo ? toLogoAsset(draft.darkLogo) : null,
   };
 
   errors.value = validateIdentityInput(input);
@@ -126,7 +139,7 @@ function submit(): void {
 
   const result = preview.savePractice(input);
   if (result.status === "valid") {
-    status.value = "Cambios guardados (sintético).";
+    status.value = "Cambios guardados.";
     emit("saved", result.data);
     return;
   }
@@ -149,7 +162,7 @@ function submit(): void {
       v-if="mode === 'setup'"
       title="Práctica ya aprovisionada"
       accent="primary"
-      caption="La práctica existe en la demostración; no se crea una nueva desde esta pantalla."
+      caption="La práctica ya está creada; no se crea una nueva desde esta pantalla."
     >
       <dl class="grid gap-2 text-sm sm:grid-cols-2">
         <div>
@@ -178,7 +191,7 @@ function submit(): void {
       <FormSection
         legend="Identidad y contacto"
         :step="mode === 'setup' ? 'Paso 2' : ''"
-        description="Nombre visible, descripción y datos de contacto sintéticos de la práctica."
+        description="Nombre visible, descripción y datos de contacto de la práctica."
       >
         <AppField
           id="identity-name"
@@ -216,7 +229,7 @@ function submit(): void {
         </div>
       </FormSection>
 
-      <FormSection legend="Logo de la práctica" description="PNG, JPEG o WebP hasta 2 MB; vista previa local proporcional.">
+      <FormSection legend="Logo de la práctica" description="PNG, JPEG o WebP hasta 2 MB; vista local proporcional.">
         <FileField
           id="identity-logo"
           v-model="draft.logo"
@@ -229,7 +242,7 @@ function submit(): void {
           <p class="text-xs text-muted">
             {{
               draft.logo
-                ? "Logo guardado como datos sintéticos en este navegador."
+                ? "Logo guardado en este navegador."
                 : "Sin logo: se muestra un monograma neutro con la inicial de la práctica."
             }}
           </p>
@@ -253,16 +266,49 @@ function submit(): void {
               :class="ratio.boxClass"
             >
               <img
-                v-if="draft.logo"
-                :src="draft.logo.dataUrl"
+                v-if="previewLogo"
+                :src="previewLogo.dataUrl"
                 :data-testid="'logo-ratio-' + ratio.id + '-img'"
-                alt="Vista previa proporcional del logo"
+                alt="Vista proporcional del logo"
                 class="max-h-full max-w-full object-contain"
               />
               <span v-else class="px-2 text-center text-xs text-primary">Sin logo</span>
             </div>
             <p class="text-xs text-muted">{{ ratio.caption }}</p>
           </figure>
+        </div>
+
+        <div class="space-y-2 rounded-lg border border-line p-3">
+          <p class="text-sm font-medium text-ink">Logo para tema oscuro (opcional)</p>
+          <p class="text-xs text-muted">
+            Si no se carga, el tema oscuro usa el logo normal. Mismos formatos y validación.
+          </p>
+          <FileField
+            id="identity-dark-logo"
+            v-model="draft.darkLogo"
+            label="Archivo de logo para tema oscuro"
+            :help="LOGO_FORMAT_HINT"
+            :error="darkLogoError ?? ''"
+            @validation="darkLogoError = $event"
+          />
+          <div class="flex flex-wrap items-center gap-2">
+            <p class="text-xs text-muted">
+              {{
+                draft.darkLogo
+                  ? "Logo oscuro guardado en este navegador."
+                  : "Sin logo oscuro: se usará el logo normal en ambos temas."
+              }}
+            </p>
+            <AppButton
+              v-if="draft.darkLogo"
+              variant="ghost"
+              size="sm"
+              data-testid="dark-logo-clear"
+              @click="clearDarkLogo"
+            >
+              Quitar logo oscuro
+            </AppButton>
+          </div>
         </div>
       </FormSection>
 
@@ -288,7 +334,7 @@ function submit(): void {
             Contraste texto/fondo: {{ contrast.toFixed(2) }}:1 (mínimo 4.5:1).
           </p>
           <p class="mt-1">
-            La marca se aplica solo a esta vista previa; la galería conserva sus tokens.
+            La marca se aplica a la intranet de la práctica; la galería conserva sus tokens.
           </p>
         </div>
       </FormSection>

@@ -5,12 +5,17 @@ const LOGO = Buffer.from(
   "base64",
 );
 
+const DARK_LOGO = Buffer.from(
+  "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=",
+  "base64",
+);
+
 const SESSION_KEY = "logsalud.identity.preview.v1.session";
 const PRACTICES_KEY = "logsalud.identity.preview.v1.practices";
 const RATIOS = ["5x2", "square", "vertical"];
 
 async function signIn(page: Page, scenario: string): Promise<void> {
-  await page.goto("/preview");
+  await page.goto("/preview?qa=1");
   await page.locator("#preview-scenario").selectOption(scenario);
   await expect(page.locator("#signin-username")).not.toHaveValue("");
   await page.getByTestId("signin-submit").click();
@@ -258,13 +263,305 @@ async function expectStickySidebar(page: Page): Promise<void> {
   expect(layout.scrollWidth).toBeLessThanOrEqual(layout.viewportWidth + 1);
 }
 
-test("shows the synthetic banner and rejects invalid credentials", async ({ page }) => {
+test("default preview hides QA controls but supports normal sign-in, public view and sign-out", async ({
+  page,
+}) => {
   await page.goto("/preview");
+
+  await expect(page.getByTestId("preview-root")).toHaveAttribute("data-qa-mode", "false");
+  await expect(page.getByTestId("preview-toolbar")).toHaveCount(0);
+  await expect(page.getByTestId("preview-banner")).toHaveCount(0);
+  await expect(page.getByTestId("credentials-hint")).toHaveCount(0);
+
+  await expect(page.getByRole("heading", { name: "Ingreso a la intranet" })).toBeVisible();
+  await expect(page.locator("#signin-username")).toHaveValue("");
+  await expect(page.locator("#signin-password")).toHaveValue("");
+  await page.locator("#signin-username").fill("admin");
+  await page.locator("#signin-password").fill("demo-admin");
+  await page.getByTestId("signin-submit").click();
+  await expect(page.getByTestId("setup-title")).toBeVisible();
+
+  const normalText = (await page.locator("body").innerText()).toLowerCase();
+  for (const forbidden of [
+    "demostración",
+    "preview",
+    "sintétic",
+    "mock",
+    "f-003",
+    "$nan",
+    "simulad",
+  ]) {
+    expect(normalText).not.toContain(forbidden);
+  }
+
+  await page.getByTestId("nav-overview").click();
+  await expect(page.getByTestId("overview-panel")).toBeVisible();
+  const overviewText = (await page.locator("body").innerText()).toLowerCase();
+  for (const forbidden of [
+    "demostración",
+    "preview",
+    "sintétic",
+    "mock",
+    "(ejemplo)",
+    "marcador de posición",
+    "f-003",
+    "simulad",
+  ]) {
+    expect(overviewText).not.toContain(forbidden);
+  }
+
+  await page.getByTestId("nav-services").click();
+  await expect(page.getByTestId("services-panel")).toBeVisible();
+  const servicesText = (await page.locator("body").innerText()).toLowerCase();
+  for (const forbidden of ["demostración", "preview", "sintétic", "mock", "f-003"]) {
+    expect(servicesText).not.toContain(forbidden);
+  }
+  await page.getByTestId("nav-overview").click();
+
+  await page.getByTestId("user-menu-trigger").click();
+  await page.getByTestId("view-public").click();
+  await expect(page.getByTestId("public-practice-name")).toBeVisible();
+  const publicText = (await page.locator("body").innerText()).toLowerCase();
+  for (const forbidden of [
+    "demostración",
+    "preview",
+    "sintétic",
+    "mock",
+    "(ejemplo)",
+    "marcador de posición",
+    "f-003",
+  ]) {
+    expect(publicText).not.toContain(forbidden);
+  }
+  await page.getByTestId("public-back-intranet").click();
+  await expect(page.getByTestId("identity-shell")).toBeVisible();
+
+  await page.getByTestId("user-menu-trigger").click();
+  await page.getByTestId("session-signout").click();
+  await expect(page.getByTestId("signin-signed-out")).toContainText("cerrada");
+  await expect(page.locator("#signin-username")).toHaveValue("");
+  await expect(page.locator("#signin-password")).toHaveValue("");
+  await expect(page.getByTestId("credentials-hint")).toHaveCount(0);
+  await expect(page.getByTestId("preview-toolbar")).toHaveCount(0);
+
+  // Past expiry in normal mode also returns empty credentials (no QA prefill).
+  await page.evaluate(() => {
+    localStorage.setItem(
+      "logsalud.identity.preview.v1.session",
+      JSON.stringify({
+        version: 1,
+        fixture: "admin",
+        expiresAt: "2000-01-01T00:00:00.000Z",
+      }),
+    );
+  });
+  await page.reload();
+  await expect(page.getByTestId("session-expired")).toBeVisible();
+  await page.getByTestId("session-recover").click();
+  await expect(page.locator("#signin-username")).toHaveValue("");
+  await expect(page.locator("#signin-password")).toHaveValue("");
+  await page.locator("#signin-username").fill("pro");
+  await page.locator("#signin-password").fill("demo-pro");
+  await page.getByTestId("signin-submit").click();
+  await expect(page.getByTestId("identity-shell")).toBeVisible();
+  await page.getByTestId("nav-agenda").click();
+  await expect(page.getByTestId("agenda-panel")).toBeVisible();
+  const agendaText = (await page.locator("body").innerText()).toLowerCase();
+  for (const forbidden of [
+    "demostración",
+    "preview",
+    "sintétic",
+    "mock",
+    "(ejemplo)",
+    "marcador de posición",
+    "f-003",
+  ]) {
+    expect(agendaText).not.toContain(forbidden);
+  }
+});
+
+test("loads the approved brand fonts and theme-aware wordmark tokens", async ({ page }) => {
+  await signIn(page, "admin");
+
+  const light = await page.evaluate(async () => {
+    await document.fonts.ready;
+    const wordmark = document.querySelector('[data-testid="shell-wordmark"]') as HTMLElement;
+    const footer = document.querySelector('[data-testid="identity-footer"]') as HTMLElement;
+    const children = Array.from(wordmark.children) as HTMLElement[];
+    return {
+      status: document.fonts.status,
+      cabin: document.fonts.check('500 16px "LogSalud Cabin"'),
+      inter400: document.fonts.check('400 16px "LogSalud Inter"'),
+      inter500: document.fonts.check('500 16px "LogSalud Inter"'),
+      inter600: document.fonts.check('600 16px "LogSalud Inter"'),
+      family: getComputedStyle(wordmark).fontFamily,
+      weight: getComputedStyle(wordmark).fontWeight,
+      text: (wordmark.textContent ?? "").trim(),
+      parentBg: getComputedStyle(wordmark.parentElement as HTMLElement).backgroundColor,
+      footerBg: getComputedStyle(footer).backgroundColor,
+      log: getComputedStyle(children[0]!).color,
+      salud: getComputedStyle(children[1]!).color,
+    };
+  });
+
+  expect(light.status).toBe("loaded");
+  expect(light.cabin).toBe(true);
+  expect(light.inter400).toBe(true);
+  expect(light.inter500).toBe(true);
+  expect(light.inter600).toBe(true);
+  expect(light.family).toContain("LogSalud Cabin");
+  expect(light.weight).toBe("500");
+  expect(light.text).toBe("logsalud");
+  expect(light.parentBg).toBe("rgba(0, 0, 0, 0)");
+  expect(light.log).toBe("rgb(191, 98, 72)");
+  expect(light.salud).toBe("rgb(57, 108, 145)");
+
+  await page.getByTestId("theme-toggle").click();
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
+
+  const dark = await page.evaluate(() => {
+    const wordmark = document.querySelector('[data-testid="shell-wordmark"]') as HTMLElement;
+    const footer = document.querySelector('[data-testid="identity-footer"]') as HTMLElement;
+    const children = Array.from(wordmark.children) as HTMLElement[];
+    const parse = (value: string): number[] =>
+      (value.match(/\d+/g) ?? []).slice(0, 3).map(Number);
+    const luminance = (rgb: number[]): number => {
+      const channels = rgb.map((channel) => {
+        const value = channel / 255;
+        return value <= 0.03928 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4;
+      });
+      return 0.2126 * channels[0]! + 0.7152 * channels[1]! + 0.0722 * channels[2]!;
+    };
+    const contrast = (foreground: string, background: string): number => {
+      const first = luminance(parse(foreground));
+      const second = luminance(parse(background));
+      const lighter = Math.max(first, second);
+      const darker = Math.min(first, second);
+      return (lighter + 0.05) / (darker + 0.05);
+    };
+    const footerBg = getComputedStyle(footer).backgroundColor;
+    const log = getComputedStyle(children[0]!).color;
+    const salud = getComputedStyle(children[1]!).color;
+    return {
+      log,
+      salud,
+      footerBg,
+      logContrast: contrast(log, footerBg),
+      saludContrast: contrast(salud, footerBg),
+      parentBg: getComputedStyle(wordmark.parentElement as HTMLElement).backgroundColor,
+    };
+  });
+
+  expect(dark.parentBg).toBe("rgba(0, 0, 0, 0)");
+  expect(dark.log).toBe("rgb(228, 155, 134)");
+  expect(dark.salud).toBe("rgb(169, 217, 245)");
+  expect(dark.logContrast).toBeGreaterThanOrEqual(4.5);
+  expect(dark.saludContrast).toBeGreaterThanOrEqual(4.5);
+});
+
+test("uses an optional dark logo by theme with fallback, removal and legacy storage", async ({
+  page,
+}) => {
+  await signIn(page, "admin");
+  await completeAdminSetup(page, "Centro Logo Tema");
+  await page.getByTestId("nav-practice_settings").click();
+
+  await page.getByTestId("identity-logo-input").setInputFiles({
+    name: "logo-claro.png",
+    mimeType: "image/png",
+    buffer: LOGO,
+  });
+  await expect(page.getByTestId("identity-logo-preview")).toBeVisible();
+  await page.getByTestId("identity-dark-logo-input").setInputFiles({
+    name: "logo-oscuro.png",
+    mimeType: "image/png",
+    buffer: DARK_LOGO,
+  });
+  await expect(page.getByTestId("identity-dark-logo-preview")).toBeVisible();
+  const normalSrc = await page.getByTestId("identity-logo-preview").getAttribute("src");
+  const darkSrc = await page.getByTestId("identity-dark-logo-preview").getAttribute("src");
+  expect(normalSrc).toBeTruthy();
+  expect(darkSrc).toBeTruthy();
+  expect(darkSrc).not.toBe(normalSrc);
+
+  // Settings preview follows the active theme.
+  await page.getByTestId("theme-toggle").click();
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
+  await expect(page.getByTestId("logo-ratio-5x2-img")).toHaveAttribute("src", darkSrc ?? "");
+  await page.getByTestId("theme-toggle").click();
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
+  await expect(page.getByTestId("logo-ratio-5x2-img")).toHaveAttribute("src", normalSrc ?? "");
+
+  await page.getByTestId("settings-save").click();
+  await expect(page.getByTestId("settings-status")).toContainText("guardados");
+
+  await page.getByTestId("nav-overview").click();
+  await expect(page.getByTestId("shell-logo-image")).toHaveAttribute("src", normalSrc ?? "");
+  await page.getByTestId("theme-toggle").click();
+  await expect(page.getByTestId("shell-logo-image")).toHaveAttribute("src", darkSrc ?? "");
+  await page.getByTestId("theme-toggle").click();
+  await expect(page.getByTestId("shell-logo-image")).toHaveAttribute("src", normalSrc ?? "");
+
+  // Public landing uses the same theme-aware logo.
+  await page.getByTestId("user-menu-trigger").click();
+  await page.getByTestId("view-public").click();
+  await expect(page.getByTestId("public-logo-image")).toHaveAttribute("src", normalSrc ?? "");
+  await page.getByTestId("theme-toggle").click();
+  await expect(page.getByTestId("public-logo-image")).toHaveAttribute("src", darkSrc ?? "");
+  await page.getByTestId("theme-toggle").click();
+  await page.getByTestId("public-back-intranet").click();
+
+  // Reload persists both logos and the dark theme.
+  await page.getByTestId("theme-toggle").click();
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
+  await page.reload();
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
+  await expect(page.getByTestId("shell-logo-image")).toHaveAttribute("src", darkSrc ?? "");
+
+  // Removing the dark logo falls back to the normal logo.
+  await page.getByTestId("nav-practice_settings").click();
+  await page.getByTestId("identity-dark-logo-clear").click();
+  await page.getByTestId("settings-save").click();
+  await expect(page.getByTestId("settings-status")).toContainText("guardados");
+  await page.getByTestId("nav-overview").click();
+  await expect(page.getByTestId("shell-logo-image")).toHaveAttribute("src", normalSrc ?? "");
+
+  // Invalid dark upload is rejected and blocks saving.
+  await page.getByTestId("nav-practice_settings").click();
+  await page.getByTestId("identity-dark-logo-input").setInputFiles({
+    name: "notas.txt",
+    mimeType: "text/plain",
+    buffer: Buffer.from("x"),
+  });
+  await expect(page.getByTestId("identity-dark-logo-error")).toContainText("PNG, JPEG o WebP");
+  await page.getByTestId("settings-save").click();
+  await expect(page.getByTestId("settings-error")).toContainText("Corrija la selección de logo");
+
+  // Legacy storage without darkLogo keeps working and falls back to the normal logo.
+  await page.evaluate(() => {
+    const key = "logsalud.identity.preview.v1.practices";
+    const raw = localStorage.getItem(key);
+    if (!raw) {
+      return;
+    }
+    const store = JSON.parse(raw) as { practices?: Record<string, { darkLogo?: unknown }> };
+    const central = store.practices?.central;
+    if (central) {
+      delete central.darkLogo;
+      localStorage.setItem(key, JSON.stringify(store));
+    }
+  });
+  await page.reload();
+  await expect(page.getByTestId("shell-logo-image")).toHaveAttribute("src", normalSrc ?? "");
+});
+
+test("shows the QA banner and rejects invalid credentials", async ({ page }) => {
+  await page.goto("/preview?qa=1");
 
   await expect(page.getByTestId("preview-banner")).toContainText("sin autenticación real");
   await expect(page.getByTestId("preview-disclaimer")).toContainText("sin backend");
   await expect(
-    page.getByRole("heading", { name: "Ingreso sintético a la intranet" }),
+    page.getByRole("heading", { name: "Ingreso a la intranet" }),
   ).toBeVisible();
   await expect(page.getByTestId("credentials-hint")).toContainText("admin/demo-admin");
 
@@ -278,7 +575,7 @@ test("shows the synthetic banner and rejects invalid credentials", async ({ page
   await page.locator("#signin-password").fill("demo-admin");
   await page.getByTestId("signin-submit").click();
   await expect(page.getByTestId("setup-title")).toBeVisible();
-  await expect(page.getByTestId("setup-note")).toContainText("sintéticos");
+  await expect(page.getByTestId("setup-note")).toContainText("locales");
   await expect(page.getByTestId("setup-provisioned-note")).toHaveCount(0);
 });
 
@@ -291,7 +588,7 @@ test("persists admin identity, logo, colors and theme across reload", async ({ p
   await completeAdminSetup(page, "Centro Kinésico Demo");
 
   await page.getByTestId("nav-practice_settings").click();
-  await page.locator("#identity-description").fill("Práctica sintética para la vista previa.");
+  await page.locator("#identity-description").fill("Práctica de la vista previa.");
   await page.locator("#identity-email").fill("equipo@demo.test");
   await page.locator("#identity-phone").fill("+56 2 2000 1000");
   await page.getByTestId("identity-primary-hex").fill("#1d4ed8");
@@ -328,7 +625,7 @@ test("persists admin identity, logo, colors and theme across reload", async ({ p
   await expect(page.getByTestId("settings-title")).toBeVisible();
   await page
     .locator("#identity-description")
-    .fill("Descripción actualizada en la segunda edición sintética.");
+    .fill("Descripción actualizada en la segunda edición.");
   await page.getByTestId("settings-save").click();
   await expect(page.getByTestId("settings-status")).toContainText("guardados");
 
@@ -337,15 +634,15 @@ test("persists admin identity, logo, colors and theme across reload", async ({ p
   await expect(page.getByTestId("public-logo-image")).toBeVisible();
   await expect(page.getByTestId("public-email")).toHaveText("equipo@demo.test");
   await expect(page.getByTestId("public-wordmark")).toHaveText("logsalud");
-  await expect(page.getByTestId("booking-placeholder")).toContainText("no está implementada");
+  await expect(page.getByTestId("booking-placeholder")).toContainText("próximamente");
   await page.getByTestId("booking-button").click();
-  await expect(page.getByRole("dialog")).toContainText("no está implementada");
+  await expect(page.getByRole("dialog")).toContainText("aún no está disponible");
   await page.getByTestId("booking-close").click();
 
   await page.reload();
   await page.getByTestId("nav-practice_settings").click();
   await expect(page.locator("#identity-description")).toHaveValue(
-    "Descripción actualizada en la segunda edición sintética.",
+    "Descripción actualizada en la segunda edición.",
   );
 });
 
@@ -368,7 +665,7 @@ test("recovers from expired sessions and signs out cleanly", async ({ page }) =>
 
   await page.reload();
   await expect(
-    page.getByRole("heading", { name: "Ingreso sintético a la intranet" }),
+    page.getByRole("heading", { name: "Ingreso a la intranet" }),
   ).toBeVisible();
 });
 
@@ -379,22 +676,19 @@ test("applies role-specific navigation and denies unauthorized direct access", a
   await expect(page.getByTestId("nav-practice_settings")).toHaveCount(0);
   await expect(page.getByTestId("nav-team")).toHaveCount(0);
   await expect(page.getByTestId("nav-reports")).toBeDisabled();
-  await expect(page.getByTestId("nav-reports")).toContainText("No implementado");
+  await expect(page.getByTestId("nav-reports")).toContainText("Próximamente");
   await expect(page.getByTestId("nav-reports")).not.toContainText("No disponible en V1");
   await expect(page.getByTestId("nav-messages")).toBeDisabled();
-  await expect(page.getByTestId("nav-messages")).toContainText("No implementado");
+  await expect(page.getByTestId("nav-messages")).toContainText("Próximamente");
   await expect(page.getByTestId("nav-messages")).not.toContainText("No disponible en V1");
   await expect(page.getByTestId("nav-finance")).toHaveCount(0);
   await expect(page.getByTestId("nav-owner_tools")).toHaveCount(0);
 
-  // Approved-for-V1 modules are labeled as not implemented in this preview,
-  // not as unavailable in V1.
+  // Upcoming modules are labeled as product "Próximamente", not V1/unavailable.
   const futureCard = page.getByTestId("future-modules-card");
   await expect(futureCard).toBeVisible();
-  await expect(futureCard).toContainText(
-    "Destinos aprobados para V1 aún no implementados en esta vista previa",
-  );
-  await expect(futureCard).toContainText("No implementado en este preview");
+  await expect(futureCard).toContainText("Funciones previstas para próximas versiones");
+  await expect(futureCard).toContainText("Próximamente");
   await expect(futureCard).not.toContainText("No disponible en V1");
 
   await page.getByTestId("attempt-settings").click();
@@ -409,7 +703,7 @@ test("applies role-specific navigation and denies unauthorized direct access", a
   await expect(page.getByTestId("nav-team")).toBeVisible();
   await expect(page.getByTestId("nav-agenda")).toBeVisible();
   await expect(page.getByTestId("nav-clinical")).toBeDisabled();
-  await expect(page.getByTestId("nav-clinical")).toContainText("No implementado");
+  await expect(page.getByTestId("nav-clinical")).toContainText("Próximamente");
   await page.getByTestId("nav-team").click();
   await expect(page.getByTestId("team-panel")).toBeVisible();
   await expect(page.getByTestId("nav-team")).toHaveAttribute("aria-current", "page");
@@ -758,7 +1052,7 @@ test("exposes an accessible user menu with disclosure, dismissal and logout", as
   await openUserMenu(page);
   await page.getByTestId("session-signout").click();
   await expect(
-    page.getByRole("heading", { name: "Ingreso sintético a la intranet" }),
+    page.getByRole("heading", { name: "Ingreso a la intranet" }),
   ).toBeVisible();
   await expect(page.getByTestId("identity-shell")).toHaveCount(0);
 });
@@ -878,6 +1172,9 @@ test("surfaces deterministic adapter loading, error and forbidden states", async
   const forced = page.locator("#preview-forced-state");
   await forced.selectOption("loading");
   await expect(page.getByTestId("adapter-loading")).toBeVisible();
+  await expect(page.getByTestId("identity-shell")).toBeVisible();
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await waitForCompact(page, false);
   await expect(page.getByTestId("shell-practice-name")).toBeVisible();
 
   await forced.selectOption("error");
@@ -978,7 +1275,7 @@ test("rejects an invalid logo replacement without saving over the valid one", as
 });
 
 test("restores a past-expiry session into the recovery state without renewal", async ({ page }) => {
-  await page.goto("/preview");
+  await page.goto("/preview?qa=1");
   await page.evaluate(
     ([key]) => {
       localStorage.setItem(
