@@ -63,6 +63,13 @@ def route(root, actor="ARCH", since=None, retained=()):
             q=read(root,path)
             need(q.get("id")==pid,"active packet identity mismatch")
             always.append(path)
+            if q.get("focus") is not None and q.get("stage")=="FRONTEND":
+                from .focus import plan as focus_plan, CORE
+                fp=focus_plan(root,pid)
+                result["focus"]={"mode":fp["mode"],"review":fp.get("review",[]),"prerequisites":fp.get("prerequisites",[])}
+                if fp["mode"]=="FOCUSED":
+                    docs.remove("docs/project/ARCHITECTURE.md")
+                    docs.append(CORE)
             result["requirements"]=q.get("requirements",[])
             docs.extend(architecture_refs(root,q))
             result["group"]=q.get("group_id",pid)

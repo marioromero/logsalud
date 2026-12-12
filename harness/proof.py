@@ -192,10 +192,57 @@ def record_failure(root,pid,run,kind):
     return count
 
 
+def review_first(q):
+    return (q.get("focus") or {}).get("review_first") is True
+
+
+def bind_pre_review(root,pid,response):
+    """Record actual read-only QA on the exact tree, before expensive gates."""
+    p,q,gates=packet(root,pid)
+    need(review_first(q),"packet has no approved review-first mode")
+    _,budget=correction_count(root,pid)
+    need(len(budget["failures"])<3,"three technical failures recorded")
+    candidate=fingerprint(root,pid)
+    need(response.get("packet")==pid and response.get("reviewer")=="hh-reviewer"
+         and response.get("verdict") in ("APPROVED","CHANGES_REQUIRED")
+         and response.get("candidate_digest")==candidate["digest"]
+         and response.get("checked") and response.get("observed_at"),
+         "pre-review response incomplete or stale")
+    need("run" not in response and "verify_sha256" not in response,
+         "pre-review cannot assert a future test result")
+    check_review_criteria(q,response)
+    manifest=scope(root,pid,q)
+    record={"candidate":candidate,"manifest":manifest,"blobs":changed_blobs(root,manifest),
+            "response":response}
+    write(root,local(pid,"pre-review.json"),record)
+    if response["verdict"]=="CHANGES_REQUIRED":
+        record_failure(root,pid,candidate["digest"][:32],"QA")
+    return {"status":response["verdict"],"packet":pid,"candidate":candidate}
+
+
+def pre_review(root,pid,q):
+    record=read(root,local(pid,"pre-review.json"))
+    response=record["response"]
+    need(record["candidate"]==fingerprint(root,pid)
+         and record["manifest"]==scope(root,pid,q)
+         and record["blobs"]==changed_blobs(root,record["manifest"])
+         and response.get("candidate_digest")==record["candidate"]["digest"]
+         and response.get("packet")==pid and response.get("reviewer")=="hh-reviewer"
+         and response.get("verdict")=="APPROVED" and response.get("observed_at"),
+         "approved pre-review missing or candidate changed")
+    check_review_criteria(q,response)
+    return record
+
+
+def pre_review_response(record,run):
+    return dict(record["response"],run=run,review_order="PRE_GATE")
+
+
 def verify(root,pid,reuse=False):
     p,q,gates=packet(root,pid)
     _,budget=correction_count(root,pid)
     need(len(budget["failures"])<3,"three technical failures recorded; architect must reconcile before further retries")
+    early=pre_review(root,pid,q) if review_first(q) else None
     plan=plan_for_packet(root,p,q,gates)
     before=fingerprint(root,pid)
     manifest=scope(root,pid,q)
@@ -217,6 +264,8 @@ def verify(root,pid,reuse=False):
             original=root/report_path(pid,prior["run"])
             need(hash_file(original)==hash_file(root/latest),"original exact-tree report changed")
             reused_valid(root,pid,prior,rt,ttl)
+            if early is not None:
+                bind_review(root,pid,pre_review_response(early,prior["run"]))
             print("GATES_PASS REUSED_PREVIOUS_EXECUTION "+prior["run"])
             return prior
         except (Block,OSError,ValueError,KeyError,TypeError,subprocess.SubprocessError):
@@ -312,6 +361,8 @@ def verify(root,pid,reuse=False):
         record_failure(root,pid,run_id,"GATES")
     elif verdict=="GATES_FAIL":
         print("RECONCILE_ENVIRONMENT_OR_CANDIDATE: no technical retry consumed")
+    if verdict=="GATES_PASS" and early is not None:
+        bind_review(root,pid,pre_review_response(early,run_id))
     print(verdict+" "+run_id+" fingerprint="+before["digest"])
     return report
 
@@ -376,6 +427,12 @@ def approved(root,pid):
          and review.get("verify_sha256")==report_hash and review.get("checked") and review.get("observed_at"),
          "independent exact-candidate QA missing")
     check_review_criteria(q,review)
+    if review_first(q):
+        early=pre_review(root,pid,q)
+        need(review.get("review_order")=="PRE_GATE"
+             and review.get("pre_review_sha256")==hash_file(root/local(pid,"pre-review.json"))
+             and all(review.get(k)==v for k,v in pre_review_response(early,report["run"]).items()),
+             "pre-gate independent review binding mismatch")
     return p,q,report,review
 
 
@@ -397,6 +454,10 @@ def bind_review(root,pid,response):
     digest=hash_file(latest)
     need(hash_file(root/report_path(pid,report["run"]))==digest,"original verification report changed")
     review=dict(response,independent=True,candidate_digest=report["candidate"]["digest"],verify_sha256=digest)
+    if review_first(q):
+        early=pre_review(root,pid,q)
+        need(response==pre_review_response(early,report["run"]),"must bind actual pre-gate response")
+        review["pre_review_sha256"]=hash_file(root/local(pid,"pre-review.json"))
     write(root,local(pid,"review.json"),review)
     if review["verdict"]=="CHANGES_REQUIRED":
         record_failure(root,pid,report["run"],"QA")

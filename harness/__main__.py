@@ -8,7 +8,7 @@ import sys
 from pathlib import Path
 
 from .common import *
-from . import project, gates, proof, impact, design, context, ci, publication, setup, delivery
+from . import project, gates, proof, impact, design, context, ci, publication, setup, delivery, focus
 from .records import records, RETIRED
 from .doctor import doctor,sync
 from .handoff import live, post
@@ -104,6 +104,10 @@ def main(argv=None,root=None):
     selection.add_argument("--component")
     selection.add_argument("--group")
     selection.add_argument("--decision")
+    fp=sub.add_parser("plan-focus")
+    fp.add_argument("packet",nargs="?")
+    fp.add_argument("--path",action="append",default=[])
+    fp.add_argument("--actual",action="store_true")
     h=sub.add_parser("handoff")
     h.add_argument("--actor",choices=("ARCH","OC"),default="OC")
     h.add_argument("--claim",action="store_true")
@@ -124,14 +128,14 @@ def main(argv=None,root=None):
     post_parser.add_argument("packet")
     post_parser.add_argument("--kind",choices=("RESULT","BLOCK"),required=True)
     post_parser.add_argument("--body-file",required=True)
-    for cmd in ("plan","verify","proof","prepare-publication","stage-publication","publish-check","preflight","bind-review","publish","recover","prune"):
+    for cmd in ("plan","verify","proof","prepare-publication","stage-publication","publish-check","preflight","bind-review","bind-pre-review","publish","recover","prune"):
         x=sub.add_parser(cmd)
         x.add_argument("packet")
         if cmd=="plan":
             x.add_argument("--gate")
         if cmd=="verify":
             x.add_argument("--reuse",action="store_true")
-        if cmd=="bind-review":
+        if cmd in ("bind-review","bind-pre-review"):
             x.add_argument("--response",required=True,help="JSON file containing the actual independent reviewer response")
     args=a.parse_args(argv)
     try:
@@ -158,6 +162,8 @@ def main(argv=None,root=None):
                 emit(context.lookup(root,"decision",args.decision))
             else:
                 emit(context.route(root,args.actor,args.since,args.retained))
+        elif action=="plan-focus":
+            emit(focus.plan(root,args.packet,args.path,args.actual))
         elif action=="doctor":
             result=doctor(root)
             emit(result)
@@ -217,6 +223,8 @@ def main(argv=None,root=None):
                   "run":report["run"],"verify_sha256":hash_file(root/proof.local(args.packet,"latest.json")),
                   "timings":[{k:r[k] for k in ("id","status","seconds")} for r in report["results"]],
                   "current_candidate_matches":report["candidate"]==fingerprint(root,args.packet)})
+        elif action=="bind-pre-review":
+            emit(proof.bind_pre_review(root,args.packet,read(root,relative_path(args.response))))
         elif action=="bind-review":
             emit(proof.bind_review(root,args.packet,read(root,relative_path(args.response))))
         elif action=="publish":

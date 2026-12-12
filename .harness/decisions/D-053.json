@@ -1,0 +1,20 @@
+{
+  "id": "D-053",
+  "status": "APPROVED",
+  "actor": "OWNER",
+  "receipt": "Owner accepts F-002-C03 and explicitly requests architect-authored deterministic context and test/review dependency matrix, modular invalidation and harness refinement without losing functionality, before minor design corrections to measure efficiency.",
+  "observed_at": "2026-12-12",
+  "reason": "Reduce context growth and repeated full test runs before independent QA while preserving exact final proof and owner acceptance.",
+  "affected_requirements": [],
+  "affected_groups": [],
+  "changes": {},
+  "selection": "Architect owns matrix and explicit planned paths; deterministic impact closure from accepted exact evidence plus observed Git changes. Conservative unknown/shared input fallback. Stable module IDs, targeted test selectors, prerequisite context, and preserved evidence references are routing only, never automatic PASS. Opt-in review-first exact candidate before full verify; bind actual independent response to final run only if candidate unchanged; preserve correction budget and all mandatory local/CI/visual gates. No test skipping in final verification, no automatic build/CI reuse or parallelism yet. Use next small owner corrections as measured pilot; actual OC token/elapsed metrics only from existing local data, no extra monitoring.",
+  "refs": [
+    "D-050",
+    "D-051",
+    "D-052",
+    ".harness/focus.json",
+    "harness/focus.py",
+    "docs/harness/EXECUTION.md"
+  ]
+}
