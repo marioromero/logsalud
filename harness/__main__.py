@@ -8,7 +8,7 @@ import sys
 from pathlib import Path
 
 from .common import *
-from . import project, gates, proof, impact, design, context, ci, publication, setup, delivery, focus
+from . import project, gates, proof, impact, design, context, ci, publication, setup, delivery, focus, audit
 from .records import records, RETIRED
 from .doctor import doctor,sync
 from .handoff import live, post
@@ -77,7 +77,7 @@ def project_ci(root,packet_specific=None):
     return int(fail)
 
 
-def main(argv=None,root=None):
+def _main(argv=None,root=None):
     root=Path(root or Path.cwd()).resolve()
     a=argparse.ArgumentParser(description="Hybrid Harness")
     sub=a.add_subparsers(dest="action",required=True)
@@ -108,6 +108,11 @@ def main(argv=None,root=None):
     fp.add_argument("packet",nargs="?")
     fp.add_argument("--path",action="append",default=[])
     fp.add_argument("--actual",action="store_true")
+    au=sub.add_parser("audit")
+    au.add_argument("mode",choices=("on","off","status","collect"))
+    au.add_argument("packet",nargs="?")
+    au.add_argument("--session")
+    au.add_argument("--publish",action="store_true")
     h=sub.add_parser("handoff")
     h.add_argument("--actor",choices=("ARCH","OC"),default="OC")
     h.add_argument("--claim",action="store_true")
@@ -162,6 +167,8 @@ def main(argv=None,root=None):
                 emit(context.lookup(root,"decision",args.decision))
             else:
                 emit(context.route(root,args.actor,args.since,args.retained))
+        elif action=="audit":
+            emit(audit.run(root,args.mode,args.packet,args.session,args.publish))
         elif action=="plan-focus":
             emit(focus.plan(root,args.packet,args.path,args.actual))
         elif action=="doctor":
@@ -247,6 +254,21 @@ def main(argv=None,root=None):
     except (Block,OSError,ValueError,KeyError,TypeError,AttributeError,subprocess.SubprocessError) as exc:
         print("BLOCK: "+str(exc)[:1600],file=sys.stderr)
         return 1
+
+
+def main(argv=None,root=None):
+    import time
+    actual=list(sys.argv[1:] if argv is None else argv)
+    location=Path(root or Path.cwd()).resolve()
+    action=actual[0] if actual else ""
+    start=audit.now_ms()
+    tick=time.monotonic()
+    code=None
+    try:
+        code=_main(actual,location)
+        return code
+    finally:
+        audit.record_cli(location,action,start,time.monotonic()-tick,code)
 
 
 if __name__=="__main__":

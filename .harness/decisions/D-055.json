@@ -1,0 +1,21 @@
+{
+  "id": "D-055",
+  "status": "APPROVED",
+  "actor": "OWNER",
+  "receipt": "Owner reports excessive C04 duration and requests a toggleable deep audit with per-agent/subagent action timing, senior diagnosis before further work.",
+  "observed_at": "2026-12-12",
+  "reason": "D-053 focus succeeded but C04 elapsed dispatch-to-BLOCK 22m49s, pre-verify interval ~16m20s unattributed; native session breakdown required. C04 local 46/46 and 8 gates pass, exact full CI failed preexisting header transition assertion, no automatic replay.",
+  "affected_requirements": [],
+  "affected_groups": [
+    "F-002"
+  ],
+  "changes": {},
+  "selection": "Optional diagnostic default OFF, explicit one-shot retrospective or local ON/OFF; use actual native OpenCode v2 session list/export and linked child sessions scoped to exact repository and HH1 dispatch/reply window. Only whitelisted metadata/timings/tokens and Git-visible paths; no raw transcripts or reasoning content, no new agents or recurring collection. Preserve product gates and budget. Block further product dispatch pending C04 audit; decide narrow CI stabilization and micro-task efficiency from evidence, not assumptions. Source availability/timing gaps explicit.",
+  "refs": [
+    "D-053",
+    "D-054",
+    "harness/audit.py",
+    "docs/harness/AUDIT.md",
+    "https://github.com/marioromero/logsalud/issues/6#issuecomment-7655240625"
+  ]
+}
