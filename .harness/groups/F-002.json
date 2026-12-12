@@ -46,11 +46,12 @@
       "observed_at": "2026-12-12"
     }
   },
-  "status": "VISUAL_PENDING",
+  "status": "VERIFIED",
   "evidence_ref": "docs/work/evidence/F-002/ACCEPTANCE.json",
   "prior_acceptance_refs": [
     "docs/work/evidence/F-002-C03/ACCEPTANCE.json",
-    "docs/work/evidence/F-002-C05/ACCEPTANCE.json"
+    "docs/work/evidence/F-002-C05/ACCEPTANCE.json",
+    "docs/work/evidence/F-002-C08/ACCEPTANCE.json"
   ],
   "decision_refs": [
     "D-054",

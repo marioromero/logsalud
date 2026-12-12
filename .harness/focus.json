@@ -11,6 +11,10 @@
     "C05-ACCEPTED": {
       "sha": "d43a8124bede2070dba17d09ae53254f965cfaa6",
       "receipt": "docs/work/evidence/F-002-C05/ACCEPTANCE.json"
+    },
+    "C08-ACCEPTED": {
+      "sha": "20ff71544b0db887dc1876d90ffefa562b0d0e72",
+      "receipt": "docs/work/evidence/F-002-C08/ACCEPTANCE.json"
     }
   },
   "global_paths": [
@@ -83,7 +87,9 @@
       ],
       "depends_on": [],
       "basis": [
-        2
+        1,
+        2,
+        3
       ],
       "tests": [
         {
@@ -119,13 +125,11 @@
           "title": "surfaces deterministic adapter loading, error and forbidden states"
         }
       ],
-      "anchor": "C05-ACCEPTED",
+      "anchor": "C08-ACCEPTED",
       "prior_basis": {
-        "anchor": "C03-ACCEPTED",
+        "anchor": "C05-ACCEPTED",
         "basis": [
-          2,
-          5,
-          6
+          2
         ]
       }
     },
@@ -154,7 +158,9 @@
         "IDENTITY-AUTH"
       ],
       "basis": [
-        2
+        1,
+        2,
+        3
       ],
       "tests": [
         {
@@ -182,12 +188,11 @@
           "title": "rejects an invalid logo replacement without saving over the valid one"
         }
       ],
-      "anchor": "C05-ACCEPTED",
+      "anchor": "C08-ACCEPTED",
       "prior_basis": {
-        "anchor": "C03-ACCEPTED",
+        "anchor": "C05-ACCEPTED",
         "basis": [
-          3,
-          5
+          2
         ]
       }
     },
@@ -209,7 +214,9 @@
         "IDENTITY-BRAND"
       ],
       "basis": [
-        2
+        1,
+        2,
+        3
       ],
       "tests": [
         {
@@ -249,13 +256,11 @@
           "title": "keeps mobile controls usable, compact and the drawer accessible"
         }
       ],
-      "anchor": "C05-ACCEPTED",
+      "anchor": "C08-ACCEPTED",
       "prior_basis": {
-        "anchor": "C03-ACCEPTED",
+        "anchor": "C05-ACCEPTED",
         "basis": [
-          2,
-          3,
-          5
+          2
         ]
       }
     },
@@ -277,7 +282,8 @@
         "IDENTITY-AUTH"
       ],
       "basis": [
-        2
+        2,
+        3
       ],
       "tests": [
         {
@@ -293,15 +299,11 @@
           "title": "quotes Consulta/Domicilio, coverage scenarios, snapshots and flat pricing"
         }
       ],
-      "anchor": "C05-ACCEPTED",
+      "anchor": "C08-ACCEPTED",
       "prior_basis": {
-        "anchor": "C03-ACCEPTED",
+        "anchor": "C05-ACCEPTED",
         "basis": [
-          1,
-          2,
-          4,
-          5,
-          6
+          2
         ]
       }
     },
@@ -321,7 +323,9 @@
         "CONTROL-DISCLOSURE"
       ],
       "basis": [
-        2
+        1,
+        2,
+        3
       ],
       "tests": [
         {
@@ -333,12 +337,11 @@
           "title": "deleting or deactivating a professional updates eligibility without losing links"
         }
       ],
-      "anchor": "C05-ACCEPTED",
+      "anchor": "C08-ACCEPTED",
       "prior_basis": {
-        "anchor": "C03-ACCEPTED",
+        "anchor": "C05-ACCEPTED",
         "basis": [
-          1,
-          5
+          2
         ]
       }
     },
@@ -438,7 +441,8 @@
         "CONTROL-MONEY"
       ],
       "basis": [
-        2
+        2,
+        3
       ],
       "tests": [
         {
@@ -450,14 +454,11 @@
           "title": "sector surcharge validation survives add/remove and blocks stale saves"
         }
       ],
-      "anchor": "C05-ACCEPTED",
+      "anchor": "C08-ACCEPTED",
       "prior_basis": {
-        "anchor": "C03-ACCEPTED",
+        "anchor": "C05-ACCEPTED",
         "basis": [
-          2,
-          4,
-          5,
-          6
+          2
         ]
       }
     },
@@ -477,7 +478,8 @@
         "CONTROL-MONEY"
       ],
       "basis": [
-        2
+        2,
+        3
       ],
       "tests": [
         {
@@ -485,14 +487,11 @@
           "title": "quotes Consulta/Domicilio, coverage scenarios, snapshots and flat pricing"
         }
       ],
-      "anchor": "C05-ACCEPTED",
+      "anchor": "C08-ACCEPTED",
       "prior_basis": {
-        "anchor": "C03-ACCEPTED",
+        "anchor": "C05-ACCEPTED",
         "basis": [
-          2,
-          4,
-          5,
-          6
+          2
         ]
       }
     },
@@ -537,7 +536,8 @@
         "IDENTITY-BRAND"
       ],
       "basis": [
-        2
+        2,
+        3
       ],
       "tests": [
         {
@@ -597,13 +597,11 @@
           "title": "filters, sorts, paginates, and shows table states"
         }
       ],
-      "anchor": "C05-ACCEPTED",
+      "anchor": "C08-ACCEPTED",
       "prior_basis": {
-        "anchor": "C03-ACCEPTED",
+        "anchor": "C05-ACCEPTED",
         "basis": [
-          2,
-          3,
-          5
+          2
         ]
       }
     }

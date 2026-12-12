@@ -1,0 +1,33 @@
+{
+  "id": "D-060",
+  "status": "APPROVED",
+  "actor": "ARCH",
+  "observed_at": "2026-12-12",
+  "receipt": "Owner accepts C08 and asks for proportionality benchmark plus batching of small changes and delegation of tests to GitHub. Architect approves isolated local edit-only pilot; production publication policy unchanged pending measured results and reviewed design.",
+  "reason": "C08 native audit: 6.609s implementer assignment to two edits; 40.461s owner OK to edits; 224.688s final gate sum. C08 full candidate 15 files, not a micro task. Cost of edit and qualification differ. Need controlled same-change comparison before replacing workflow.",
+  "affected_requirements": [],
+  "affected_groups": [],
+  "changes": {},
+  "selection": "Risk-adaptive candidate direction: trivial exact cosmetic edit and small low-risk work may use one agent and targeted checks; group coherent small changes into one candidate, not arbitrary accumulation; use CI as full test executor on isolated branch/PR, not direct unverified main; local checks when fast feedback matters, critical or ambiguous changes require independent review and proportionate checks. Existing GATES_PASS/QA/CI/owner acceptance requirements remain unchanged; no new execution exception for real product yet.",
+  "execution_policy": "One isolated non-product benchmark after C08 acceptance; no HH1 active packet, no publication, no tests, no subagents inside measured sessions. Next actual product group F-003 remains READY, no work on F-003 until pilot resolved. Avoid changing executable harness just to benchmark.",
+  "pilot": {
+    "base": "20ff71544b0db887dc1876d90ffefa562b0d0e72",
+    "path": "resources/js/Features/Catalog/AdminRecycleBin.vue",
+    "old": "caption=\"Elementos eliminados de la consulta.\"",
+    "new": "caption=\"Registros eliminados de la consulta.\"",
+    "purpose": "Compare same literal one-word change under plain OC and minimal context. Current harness baseline C05/C08 historical, not exact same-task full-path measurement; measure that separately only if needed, do not rerun full pipeline for a synthetic word change.",
+    "instructions": [
+      "Use current OC as coordinator only; setup excluded from measured interval. Create two fresh unique temporary directories outside real repository and its parent instruction tree; copy exact git show <base>:<path> bytes into each as AdminRecycleBin.vue. No real repo edits, no commit/push, no credentials or patient data. Do not overwrite existing dirs. Verify identical initial bytes and unique literal.",
+      "Condition A: new plain primary OpenCode session in scratch A, no project harness files. Prompt only: En AdminRecycleBin.vue cambia únicamente Elementos por Registros en el caption indicado. No otros cambios. Condition C: new plain primary session in scratch C with a minimal AGENTS.md: Para cambios literales inequívocos y reversibles, edita directamente y comprueba el diff; si detectas riesgo o ambigüedad, detente. No otros archivos, delegación, publicación ni suite. Same task prompt. Both use same actual available authorized model; honor D-047 free first, no extra paid probes. Do not silently use different models. Use installed native CLI help if needed to run fresh sessions in each directory, no added plugin or permanent new agent. If unavailable report precise blocker.",
+      "Measure wall clock from each prompt submission to edit completion if native event timestamp is available, and separately session exit/response; otherwise report only observed elapsed, not invented edit time. Verify byte-for-byte expected replacement against original, including newline/encoding, no other changed files except preexisting AGENTS.md and ignored runtime artifacts. Report actual model, context/steps/tools if available without expensive collection, timing method, result and limits. No need for full test suite or raw native transcript. No change to product main. A/C are local-edit benchmarks; current harness historical B is not controlled identical baseline. Do not claim published equivalence.",
+      "Keep result concise and post ordinary (not HH1) comment in issue 6 if permitted; if closed issue write fails, return result to owner. Audit OFF for routine work; do not perform further experiments automatically."
+    ]
+  },
+  "refs": [
+    "D-055",
+    "D-056",
+    "D-058",
+    "D-059",
+    "https://github.com/marioromero/logsalud/issues/6#issuecomment-7658152960"
+  ]
+}

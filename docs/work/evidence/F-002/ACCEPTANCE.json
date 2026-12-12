@@ -1,30 +1,31 @@
 {
   "group_id": "F-002",
-  "packet_id": "F-002-C05",
-  "packet_blob": "f58f786ae0b35669a60166f968f3ce64b5f3f495",
-  "published_sha": "d43a8124bede2070dba17d09ae53254f965cfaa6",
+  "packet_id": "F-002-C08",
+  "packet_blob": "4ea4b0ebb3aef9fa2cddae9087069aeb1bc6cab6",
+  "published_sha": "20ff71544b0db887dc1876d90ffefa562b0d0e72",
   "gates": "GATES_PASS",
   "qa": "APPROVED",
   "ci": "SUCCESS",
   "ci_runs": [
-    49006415834,
-    49006415799
+    49014827033,
+    49014827072
   ],
-  "review_ref": "docs/work/evidence/F-002-C05/REVIEW.json",
-  "verify_ref": "docs/work/evidence/F-002-C05/VERIFY.json",
+  "review_ref": "docs/work/evidence/F-002-C08/REVIEW.json",
+  "verify_ref": "docs/work/evidence/F-002-C08/VERIFY.json",
   "owner_acceptance": {
     "decision": "ACCEPTED",
     "actor": "OWNER",
-    "sha": "d43a8124bede2070dba17d09ae53254f965cfaa6",
-    "receipt": "Owner explicitly approved the requested pagination visual check: 'ok, esa accion te servirá para seguir diagnosticando? está bien el paginador'. Prior C03 visual acceptance preserved; C05 changed only test settlement. Owner did not separately report each subcheck.",
+    "sha": "20ff71544b0db887dc1876d90ffefa562b0d0e72",
+    "receipt": "Owner explicitly accepted the requested C08 visual preview: 'OK perfecto...' and continued with a proposal for batching small changes and GitHub tests. No separate report for each subcheck.",
     "observed_at": "2026-12-12",
     "scenarios": [
-      "Equipo: create/search or use existing six-plus synthetic professionals; see five per page, navigate forward/back and search by name/email across pages, including no matches. Delete the only item on a last page and see valid prior page; restore from Papelera and confirm retained prior status/relations. Check independent recycle navigation and search; inspect desktop and mobile, keyboard and both themes, without changing previously accepted unrelated areas."
+      "As administrator with initial identity incomplete, lateral Administrador (gear) opens Ajustes and Papelera tabs. Papelera opens without completing setup; return to Ajustes and complete identity normally, then navigate back to Administrador and see both tabs. Spanish UI refers to consulta, not práctica. Nonadmin cannot see/access admin. Delete in Equipo, restore from Administrador > Papelera > Profesionales, preserve prior state, eligibility and five-item pagination. Inspect desktop/mobile and both themes."
     ]
   },
   "issue": 6,
-  "result_comment": 7656903092,
+  "result_comment": 7658149114,
   "prior_acceptance_refs": [
-    "docs/work/evidence/F-002-C03/ACCEPTANCE.json"
+    "docs/work/evidence/F-002-C03/ACCEPTANCE.json",
+    "docs/work/evidence/F-002-C05/ACCEPTANCE.json"
   ]
 }
