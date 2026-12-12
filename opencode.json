@@ -275,6 +275,21 @@
           "action": "shell",
           "resource": "py -3 -m harness deliver *",
           "effect": "deny"
+        },
+        {
+          "action": "shell",
+          "resource": "python -m harness bind-pre-review *",
+          "effect": "deny"
+        },
+        {
+          "action": "shell",
+          "resource": "python3 -m harness bind-pre-review *",
+          "effect": "deny"
+        },
+        {
+          "action": "shell",
+          "resource": "py -3 -m harness bind-pre-review *",
+          "effect": "deny"
         }
       ]
     },

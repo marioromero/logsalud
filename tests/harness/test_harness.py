@@ -123,6 +123,137 @@ class Fixture(unittest.TestCase):
                    "receipt":"owner said yes","observed_at":"2026-12-09","scenarios":["complete workflow"]}
         return dict(row,status="VERIFIED",evidence=evidence)
 
+    def test_focus_review_first_binding_and_staleness(self):
+        from harness import focus
+        self.ready()
+        q=self.get("packets/F-001")
+        q["focus"]={"paths":["app/model.py"],"review_first":True}
+        self.put("packets/F-001",q)
+        matrix={"schema":1,"status":"APPROVED","actor":"ARCH","decision":"D-053",
+                "anchors":{"BASE-001":{"sha":c.head(self.root),"receipt":"docs/work/evidence/F-001/ACCEPTANCE.json"}},
+                "global_paths":["app/config.py"],
+                "modules":[{"id":"MOD-001","title":"model","rule":"model rule","paths":["app/model.py"],
+                            "context":[],"depends_on":[],"anchor":"BASE-001","basis":[1],
+                            "tests":[{"file":"app/tests/test_example.py","title":"test_real"}]}]}
+        self.put("focus",matrix)
+        self.commit()
+        self.write_text("app/model.py","value = 2\n")
+        response={"packet":"F-001","reviewer":"hh-reviewer","verdict":"APPROVED",
+                  "checked":["workflow"],"observed_at":"2026-12-12",
+                  "focus_mode":"FULL","checked_modules":[],
+                  "candidate_digest":c.fingerprint(self.root,"F-001")["digest"]}
+        with self.assertRaises((c.Block,OSError)):
+            proof.verify(self.root,"F-001")
+        proof.bind_pre_review(self.root,"F-001",response)
+        self.write_text("app/model.py","value = 3\n")
+        with self.assertRaises(c.Block):
+            proof.verify(self.root,"F-001")
+        response["candidate_digest"]=c.fingerprint(self.root,"F-001")["digest"]
+        reject=dict(response,verdict="CHANGES_REQUIRED")
+        proof.bind_pre_review(self.root,"F-001",reject)
+        proof.bind_pre_review(self.root,"F-001",reject)
+        self.assertEqual(len(proof.correction_count(self.root,"F-001")[1]["failures"]),1)
+        with self.assertRaises(c.Block):
+            proof.verify(self.root,"F-001")
+        with self.assertRaises(c.Block):
+            proof.bind_pre_review(self.root,"F-001",response)
+        self.write_text("app/model.py","value = 4\n")
+        response["candidate_digest"]=c.fingerprint(self.root,"F-001")["digest"]
+        proof.bind_pre_review(self.root,"F-001",response)
+        with contextlib.redirect_stdout(io.StringIO()):
+            report=proof.verify(self.root,"F-001")
+            repeated=proof.verify(self.root,"F-001")
+        self.assertEqual(report["run"],repeated["run"])
+        self.assertEqual(report["verdict"],"GATES_PASS")
+        _,_,_,review=proof.approved(self.root,"F-001")
+        self.assertEqual(review["review_order"],"PRE_GATE")
+        self.assertEqual(review["run"],report["run"])
+        self.assertEqual(proof.resume_step(self.root,"F-001"),"DELIVER")
+        # A missing historical anchor never becomes a selective pass.
+        self.assertEqual(focus.plan(self.root,"F-001")["mode"],"FULL")
+
+    def test_focus_exact_accepted_anchor_and_actual_dirty_paths(self):
+        from harness import focus
+        self.ready()
+        self.write_text("app/other.py","value = 2\n")
+        with contextlib.redirect_stdout(io.StringIO()):
+            v=proof.verify(self.root,"F-001")
+        proof.bind_review(self.root,"F-001",{"packet":"F-001","run":v["run"],"reviewer":"hh-reviewer",
+                 "verdict":"APPROVED","checked":["workflow"],"observed_at":"2026-12-12"})
+        prefix="docs/work/evidence/F-001/"
+        (self.root/prefix).mkdir(parents=True)
+        for name,local_name in (("VERIFY.json","latest.json"),("REVIEW.json","review.json")):
+            shutil.copyfile(self.root/proof.local("F-001",local_name),self.root/(prefix+name))
+        self.commit()
+        anchor=c.head(self.root)
+        receipt={"group_id":"F-001","packet_id":"F-001","packet_blob":self.git("rev-parse","HEAD:.harness/packets/F-001.json").decode().strip(),
+                 "published_sha":anchor,"gates":"GATES_PASS","qa":"APPROVED","ci":"SUCCESS","ci_runs":[1,2],
+                 "review_ref":prefix+"REVIEW.json","verify_ref":prefix+"VERIFY.json",
+                 "owner_acceptance":{"actor":"OWNER","decision":"ACCEPTED","sha":anchor,"receipt":"synthetic fixture"}}
+        c.write(self.root,prefix+"ACCEPTANCE.json",receipt)
+        def mod(key,path):
+            return {"id":key,"title":key,"rule":"rule","paths":[path],"context":[],"depends_on":[],
+                    "anchor":"BASE-001","basis":[1],"tests":[{"file":"app/tests/test_example.py","title":"test_real"}]}
+        matrix={"schema":1,"status":"APPROVED","actor":"ARCH","decision":"D-053",
+                "anchors":{"BASE-001":{"sha":anchor,"receipt":prefix+"ACCEPTANCE.json"}},
+                "global_paths":["app/config.py"],"modules":[mod("AAA","app/model.py"),mod("BBB","app/other.py")]}
+        self.put("focus",matrix)
+        self.commit()
+        selected=focus.plan(self.root,explicit=["app/model.py"])
+        self.assertEqual(selected["mode"],"FOCUSED",selected)
+        self.assertEqual(selected["review"],["AAA"])
+        self.assertEqual(selected["preserve"],["BBB"])
+        self.write_text("app/other.py","value = 3\n")
+        self.assertEqual(focus.plan(self.root,explicit=["app/model.py"])["review"],["AAA","BBB"])
+        self.write_text("app/unmapped.py","value = 4\n")
+        self.assertEqual(focus.plan(self.root,explicit=["app/model.py"])["mode"],"FULL")
+        (self.root/"app/unmapped.py").unlink()
+        receipt["published_sha"]="b"*40
+        c.write(self.root,prefix+"ACCEPTANCE.json",receipt)
+        self.assertEqual(focus.plan(self.root,explicit=["app/model.py"])["mode"],"FULL")
+
+    def test_focus_targeted_argv_uses_registry_and_literal_titles(self):
+        from harness import focus
+        gates={"UI-TEST":{"argv":["npm","run","test:ui"],"full_suite":True}}
+        runner={"gate":"UI-TEST","style":"FILE_TITLE_REGEX"}
+        tests=[{"file":"tests/ui/a.spec.ts","title":"handles (zero) + errors"},
+               {"file":"tests/ui/a.spec.ts","title":"plain title"}]
+        argv=focus.targeted_argv(gates,runner,tests)
+        self.assertEqual(argv[:6],["npm","run","test:ui","--","tests/ui/a.spec.ts","--grep"])
+        import re
+        self.assertIsNotNone(re.search(argv[-1],"a.spec.ts handles (zero) + errors"))
+        self.assertIsNone(re.search(argv[-1],"a.spec.ts handles zero errors"))
+        with self.assertRaises(c.Block):
+            focus.targeted_argv({},runner,tests)
+
+    def test_focus_dependency_closure_and_conservative_fallback(self):
+        from harness import focus
+        def mod(key,path,deps,test):
+            return {"id":key,"title":key,"rule":"rule","paths":[path],"context":[],
+                    "depends_on":deps,"anchor":"BASE-001","basis":[1],
+                    "tests":[{"file":test,"title":"test"}]}
+        matrix={"schema":1,"status":"APPROVED","actor":"ARCH","decision":"D-053",
+                "anchors":{"BASE-001":{"sha":"a"*40,"receipt":"docs/work/evidence/F-001/ACCEPTANCE.json"}},
+                "global_paths":["config/"],
+                "modules":[mod("AAA","app/a.py",[],"tests/a.py"),
+                           mod("BBB","app/b.py",["AAA"],"tests/b.py"),
+                           mod("CCC","app/c.py",[],"tests/c.py")]}
+        deltas={"BASE-001":[]}
+        plan=focus.select(matrix,deltas,["app/b.py"])
+        self.assertEqual(plan["review"],["BBB"])
+        self.assertEqual(plan["prerequisites"],["AAA"])
+        self.assertEqual(plan["preserve"],["AAA","CCC"])
+        self.assertEqual(plan["tests"],[{"file":"tests/b.py","title":"test"}])
+        plan=focus.select(matrix,{"BASE-001":["app/a.py"]},["app/b.py"])
+        self.assertEqual(plan["review"],["AAA","BBB"])
+        self.assertEqual(plan["preserve"],["CCC"])
+        self.assertEqual(focus.select(matrix,deltas,["tests/a.py"])["review"],["AAA","BBB"])
+        for path in ("app/unknown.py","config/app.py"):
+            self.assertEqual(focus.select(matrix,deltas,[path])["mode"],"FULL")
+        matrix["modules"][0]["depends_on"]=["BBB"]
+        with self.assertRaises(c.Block):
+            focus.validate(matrix)
+
     def test_scaffold_is_draft_and_never_overwrites(self):
         self.init()
         self.assertEqual(self.get("state")["phase"],"ONBOARDING")

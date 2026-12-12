@@ -342,6 +342,10 @@ def packet(root, pid, *, execution=True, allow_inactive=False):
     check_progress(state,groups)
     need(q.get("id")==pid and q.get("status")=="APPROVED" and q.get("approval_basis"), "packet not APPROVED")
     architecture_refs(root,q)
+    if q.get("focus") is not None:
+        from .focus import packet_paths, validate as validate_focus, MATRIX
+        packet_paths(q)
+        validate_focus(read(root,MATRIX))
     group = groups.get(q.get("group_id",pid))
     need(group and q.get("stage")==group["stage"] and group["status"] in (("APPROVED",) if execution else ("APPROVED","PUBLISHED","VISUAL_PENDING","BLOCKED")), "packet/roadmap mismatch")
     need(state.get("status") in (("ACTIVE","PUBLISHED","BLOCKED","VISUAL_PENDING") if allow_inactive and not execution else ("ACTIVE",)) and state.get("active_packet")==pid and state.get("phase")==q["stage"] and type(state.get("issue")) is int and state["issue"]>0, "packet is not active")

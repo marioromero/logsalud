@@ -1,0 +1,562 @@
+{
+  "schema": 1,
+  "status": "APPROVED",
+  "actor": "ARCH",
+  "decision": "D-053",
+  "anchors": {
+    "C03-ACCEPTED": {
+      "sha": "13e26f756989011e59b72c8145a778d19578bc58",
+      "receipt": "docs/work/evidence/F-002/ACCEPTANCE.json"
+    }
+  },
+  "global_paths": [
+    "resources/css/app.css",
+    "resources/js/app.ts",
+    "resources/js/Types/index.ts",
+    "resources/js/vite-env.d.ts",
+    "resources/views/",
+    "routes/",
+    "app/",
+    "database/",
+    "config/",
+    "bootstrap/",
+    "composer.json",
+    "composer.lock",
+    "package.json",
+    "package-lock.json",
+    "vite.config.ts",
+    "tsconfig.json",
+    "playwright.config.ts",
+    "phpunit.xml",
+    ".github/workflows/",
+    "docs/project/ARCHITECTURE.md",
+    "docs/project/PRODUCT.md",
+    "docs/project/DOMAIN.md",
+    "docs/project/UX.md",
+    "resources/js/Components/AppAlert.vue",
+    "resources/js/Components/AppButton.vue",
+    "resources/js/Components/AppCard.vue",
+    "resources/js/Components/AppChoice.vue",
+    "resources/js/Components/AppDate.vue",
+    "resources/js/Components/AppField.vue",
+    "resources/js/Components/AppModal.vue",
+    "resources/js/Components/AppSelect.vue",
+    "resources/js/Components/AppTabs.vue",
+    "resources/js/Components/CatalogIcon.vue",
+    "resources/js/Components/CopyCode.vue",
+    "resources/js/Components/DataTable.vue",
+    "resources/js/Components/FormSection.vue",
+    "resources/js/Components/MediaThumb.vue",
+    "resources/js/Components/PlanCard.vue",
+    "resources/js/Components/SectionPanel.vue",
+    "resources/js/Components/SessionBoard.vue",
+    "resources/js/Components/StatusBadge.vue",
+    "resources/js/Components/Timeline.vue",
+    "resources/js/Components/WeekCalendar.vue",
+    ".harness/gates.json",
+    ".harness/project.json",
+    ".harness/requirements/R-001.json",
+    ".harness/requirements/R-002.json"
+  ],
+  "modules": [
+    {
+      "id": "IDENTITY-AUTH",
+      "title": "Identity and access",
+      "rule": "Role/practice boundaries, sign-in/out, expiry/recovery, QA opt-in only.",
+      "paths": [
+        "resources/js/Features/Identity/adapters.ts",
+        "resources/js/Features/Identity/storage.ts",
+        "resources/js/Features/Identity/useIdentityPreview.ts",
+        "resources/js/Features/Identity/qa.ts",
+        "resources/js/Features/Identity/SignInPanel.vue",
+        "resources/js/Features/Identity/PreviewToolbar.vue",
+        "resources/js/Features/Shared/identity.ts",
+        "resources/js/Pages/Identity/Preview.vue"
+      ],
+      "context": [
+        "resources/js/Features/Shared/identity.ts",
+        "resources/js/Features/Identity/adapters.ts"
+      ],
+      "depends_on": [],
+      "basis": [
+        2,
+        5,
+        6
+      ],
+      "tests": [
+        {
+          "file": "tests/ui/identity.spec.ts",
+          "title": "default preview hides QA controls but supports normal sign-in, public view and sign-out"
+        },
+        {
+          "file": "tests/ui/identity.spec.ts",
+          "title": "shows the QA banner and rejects invalid credentials"
+        },
+        {
+          "file": "tests/ui/identity.spec.ts",
+          "title": "recovers from expired sessions and signs out cleanly"
+        },
+        {
+          "file": "tests/ui/identity.spec.ts",
+          "title": "applies role-specific navigation and denies unauthorized direct access"
+        },
+        {
+          "file": "tests/ui/identity.spec.ts",
+          "title": "limits the second-practice fixture to its own practice"
+        },
+        {
+          "file": "tests/ui/identity.spec.ts",
+          "title": "restores a past-expiry session into the recovery state without renewal"
+        },
+        {
+          "file": "tests/ui/identity.spec.ts",
+          "title": "falls back to known fixtures when stored practices or session are corrupt"
+        },
+        {
+          "file": "tests/ui/identity.spec.ts",
+          "title": "surfaces deterministic adapter loading, error and forbidden states"
+        }
+      ],
+      "anchor": "C03-ACCEPTED"
+    },
+    {
+      "id": "IDENTITY-BRAND",
+      "title": "Brand and practice identity",
+      "rule": "Authentic Cabin and Inter, approved theme palette, optional dark logo validation and fallback.",
+      "paths": [
+        "resources/js/Features/Identity/FirstRunSetup.vue",
+        "resources/js/Features/Identity/IdentitySettingsForm.vue",
+        "resources/js/Features/Identity/LogoMark.vue",
+        "resources/js/Features/Identity/PracticeLanding.vue",
+        "resources/js/Features/Identity/logo.ts",
+        "resources/js/Features/Identity/brandStyle.ts",
+        "resources/js/Components/BrandMark.vue",
+        "resources/js/Components/FileField.vue",
+        "resources/js/Components/ColorField.vue",
+        "resources/js/Composables/useBrand.ts",
+        "resources/js/Composables/useTheme.ts"
+      ],
+      "context": [
+        "resources/js/Features/Shared/identity.ts",
+        "resources/js/Features/Identity/LogoMark.vue"
+      ],
+      "depends_on": [
+        "IDENTITY-AUTH"
+      ],
+      "basis": [
+        3,
+        5
+      ],
+      "tests": [
+        {
+          "file": "tests/ui/identity.spec.ts",
+          "title": "loads the approved brand fonts and theme-aware wordmark tokens"
+        },
+        {
+          "file": "tests/ui/identity.spec.ts",
+          "title": "uses an optional dark logo by theme with fallback, removal and legacy storage"
+        },
+        {
+          "file": "tests/ui/identity.spec.ts",
+          "title": "persists admin identity, logo, colors and theme across reload"
+        },
+        {
+          "file": "tests/ui/identity.spec.ts",
+          "title": "validates logos, preserves proportions and keeps responsive accessible navigation"
+        },
+        {
+          "file": "tests/ui/identity.spec.ts",
+          "title": "clears every logo preview and saved logo from either removal control"
+        },
+        {
+          "file": "tests/ui/identity.spec.ts",
+          "title": "rejects an invalid logo replacement without saving over the valid one"
+        }
+      ],
+      "anchor": "C03-ACCEPTED"
+    },
+    {
+      "id": "STAFF-SHELL",
+      "title": "Staff navigation",
+      "rule": "Unique active destination, fixed/collapsible sidebar, compact header and accessible user menu.",
+      "paths": [
+        "resources/js/Features/Identity/IdentityShell.vue",
+        "resources/js/Components/ThemeToggle.vue",
+        "resources/js/Layouts/AppShell.vue"
+      ],
+      "context": [
+        "resources/js/Features/Shared/identity.ts",
+        "resources/js/Features/Identity/IdentityShell.vue"
+      ],
+      "depends_on": [
+        "IDENTITY-AUTH",
+        "IDENTITY-BRAND"
+      ],
+      "basis": [
+        2,
+        3,
+        5
+      ],
+      "tests": [
+        {
+          "file": "tests/ui/identity.spec.ts",
+          "title": "keeps the staff sidebar fixed while scrolling long content on desktop and tablet"
+        },
+        {
+          "file": "tests/ui/identity.spec.ts",
+          "title": "derives a single active destination from setup through navigation and denial"
+        },
+        {
+          "file": "tests/ui/identity.spec.ts",
+          "title": "keeps the active destination and bounded layout when the sidebar is collapsed"
+        },
+        {
+          "file": "tests/ui/identity.spec.ts",
+          "title": "compacts the shared header on scroll and restores at top or on upward intent"
+        },
+        {
+          "file": "tests/ui/identity.spec.ts",
+          "title": "offers scroll-to-top and home controls without losing the current destination"
+        },
+        {
+          "file": "tests/ui/identity.spec.ts",
+          "title": "exposes an accessible user menu with disclosure, dismissal and logout"
+        },
+        {
+          "file": "tests/ui/identity.spec.ts",
+          "title": "keeps an amber sun, neutral moon and theme access in compact mode"
+        },
+        {
+          "file": "tests/ui/identity.spec.ts",
+          "title": "honours reduced motion while the compact header still works"
+        },
+        {
+          "file": "tests/ui/identity.spec.ts",
+          "title": "keeps mobile controls usable, compact and the drawer accessible"
+        }
+      ],
+      "anchor": "C03-ACCEPTED"
+    },
+    {
+      "id": "CATALOG-DATA",
+      "title": "Catalog domain adapter",
+      "rule": "Practice-scoped eligibility, deletion/restore relationships, validated quote and price snapshot.",
+      "paths": [
+        "resources/js/Features/Catalog/adapters.ts",
+        "resources/js/Features/Catalog/storage.ts",
+        "resources/js/Features/Catalog/fixtures.ts",
+        "resources/js/Features/Shared/catalog.ts"
+      ],
+      "context": [
+        "resources/js/Features/Shared/catalog.ts",
+        "resources/js/Features/Shared/identity.ts"
+      ],
+      "depends_on": [
+        "IDENTITY-AUTH"
+      ],
+      "basis": [
+        1,
+        2,
+        4,
+        5,
+        6
+      ],
+      "tests": [
+        {
+          "file": "tests/ui/catalog.spec.ts",
+          "title": "deleting or deactivating a professional updates eligibility without losing links"
+        },
+        {
+          "file": "tests/ui/catalog.spec.ts",
+          "title": "keeps catalog role boundaries, unique navigation and direct adapter denials"
+        },
+        {
+          "file": "tests/ui/catalog.spec.ts",
+          "title": "quotes Consulta/Domicilio, coverage scenarios, snapshots and flat pricing"
+        }
+      ],
+      "anchor": "C03-ACCEPTED"
+    },
+    {
+      "id": "TEAM-MANAGEMENT",
+      "title": "Team and recycle bin",
+      "rule": "Hide logically deleted professionals from ordinary lists and choices, restore prior state, retain history.",
+      "paths": [
+        "resources/js/Features/Catalog/TeamPanel.vue"
+      ],
+      "context": [
+        "resources/js/Features/Shared/catalog.ts"
+      ],
+      "depends_on": [
+        "CATALOG-DATA",
+        "CONTROL-DISCLOSURE"
+      ],
+      "basis": [
+        1,
+        5
+      ],
+      "tests": [
+        {
+          "file": "tests/ui/catalog.spec.ts",
+          "title": "manages professionals with validation, logical deletion, recycle bin and states"
+        },
+        {
+          "file": "tests/ui/catalog.spec.ts",
+          "title": "deleting or deactivating a professional updates eligibility without losing links"
+        }
+      ],
+      "anchor": "C03-ACCEPTED"
+    },
+    {
+      "id": "CONTROL-AUTOCOMPLETE",
+      "title": "Autocomplete",
+      "rule": "Accessible accumulated selection, keyboard, exclusion and removable items.",
+      "paths": [
+        "resources/js/Components/AppAutocomplete.vue"
+      ],
+      "context": [
+        "resources/js/Components/AppAutocomplete.vue"
+      ],
+      "depends_on": [],
+      "basis": [
+        2,
+        4,
+        5
+      ],
+      "tests": [
+        {
+          "file": "tests/ui/gallery.spec.ts",
+          "title": "autocompletes multiple selections, excludes unavailable options and removes chips"
+        }
+      ],
+      "anchor": "C03-ACCEPTED"
+    },
+    {
+      "id": "CONTROL-DISCLOSURE",
+      "title": "Disclosure",
+      "rule": "Initially open, accessible collapse, preserve contents and form state.",
+      "paths": [
+        "resources/js/Components/AppDisclosure.vue"
+      ],
+      "context": [
+        "resources/js/Components/AppDisclosure.vue"
+      ],
+      "depends_on": [],
+      "basis": [
+        2,
+        4,
+        5
+      ],
+      "tests": [
+        {
+          "file": "tests/ui/gallery.spec.ts",
+          "title": "preserves disclosure content while collapsing and expanding"
+        }
+      ],
+      "anchor": "C03-ACCEPTED"
+    },
+    {
+      "id": "CONTROL-MONEY",
+      "title": "Money field",
+      "rule": "Shared CLP formatting and strict parsing, zero valid, invalid raw drafts block save.",
+      "paths": [
+        "resources/js/Components/AppMoneyField.vue",
+        "resources/js/Composables/formatClp.ts"
+      ],
+      "context": [
+        "resources/js/Composables/formatClp.ts",
+        "resources/js/Components/AppMoneyField.vue"
+      ],
+      "depends_on": [],
+      "basis": [
+        2,
+        4,
+        5,
+        6
+      ],
+      "tests": [
+        {
+          "file": "tests/ui/gallery.spec.ts",
+          "title": "formats money zero and thousands separators and rejects invalid entry"
+        }
+      ],
+      "anchor": "C03-ACCEPTED"
+    },
+    {
+      "id": "TREATMENT-COVERAGE",
+      "title": "Treatments and coverage",
+      "rule": "ServicesPanel owns search/pagination, Consulta/Domicilio, assignments and surcharge draft validation; one module until split.",
+      "paths": [
+        "resources/js/Features/Catalog/ServicesPanel.vue"
+      ],
+      "context": [
+        "resources/js/Features/Shared/catalog.ts",
+        "resources/js/Components/AppMoneyField.vue",
+        "resources/js/Components/AppAutocomplete.vue",
+        "resources/js/Components/AppDisclosure.vue",
+        "resources/js/Features/Catalog/QuotePreview.vue"
+      ],
+      "depends_on": [
+        "CATALOG-DATA",
+        "CONTROL-AUTOCOMPLETE",
+        "CONTROL-DISCLOSURE",
+        "CONTROL-MONEY"
+      ],
+      "basis": [
+        2,
+        4,
+        5,
+        6
+      ],
+      "tests": [
+        {
+          "file": "tests/ui/catalog.spec.ts",
+          "title": "manages treatments with search, pagination, money, autocomplete and disclosures"
+        },
+        {
+          "file": "tests/ui/catalog.spec.ts",
+          "title": "sector surcharge validation survives add/remove and blocks stale saves"
+        }
+      ],
+      "anchor": "C03-ACCEPTED"
+    },
+    {
+      "id": "QUOTE-PREVIEW",
+      "title": "Quote preview",
+      "rule": "Eligible professionals, exact base/surcharge/total, coverage confirmation and immutable snapshot.",
+      "paths": [
+        "resources/js/Features/Catalog/QuotePreview.vue"
+      ],
+      "context": [
+        "resources/js/Features/Shared/catalog.ts"
+      ],
+      "depends_on": [
+        "CATALOG-DATA",
+        "TREATMENT-COVERAGE",
+        "CONTROL-MONEY"
+      ],
+      "basis": [
+        2,
+        4,
+        5,
+        6
+      ],
+      "tests": [
+        {
+          "file": "tests/ui/catalog.spec.ts",
+          "title": "quotes Consulta/Domicilio, coverage scenarios, snapshots and flat pricing"
+        }
+      ],
+      "anchor": "C03-ACCEPTED"
+    },
+    {
+      "id": "MASTER-GALLERY",
+      "title": "Master gallery",
+      "rule": "All accepted reusable controls and theme behavior; inspect changed control example only if independent.",
+      "paths": [
+        "resources/js/Pages/Gallery.vue",
+        "resources/js/Data/catalog.ts",
+        "resources/js/Data/agenda.ts",
+        "resources/js/Components/AppAlert.vue",
+        "resources/js/Components/AppButton.vue",
+        "resources/js/Components/AppCard.vue",
+        "resources/js/Components/AppChoice.vue",
+        "resources/js/Components/AppDate.vue",
+        "resources/js/Components/AppField.vue",
+        "resources/js/Components/AppModal.vue",
+        "resources/js/Components/AppSelect.vue",
+        "resources/js/Components/AppTabs.vue",
+        "resources/js/Components/CatalogIcon.vue",
+        "resources/js/Components/CopyCode.vue",
+        "resources/js/Components/DataTable.vue",
+        "resources/js/Components/FormSection.vue",
+        "resources/js/Components/MediaThumb.vue",
+        "resources/js/Components/PlanCard.vue",
+        "resources/js/Components/SectionPanel.vue",
+        "resources/js/Components/SessionBoard.vue",
+        "resources/js/Components/StatusBadge.vue",
+        "resources/js/Components/Timeline.vue",
+        "resources/js/Components/WeekCalendar.vue",
+        "resources/js/Layouts/AppShell.vue",
+        "resources/js/Components/ThemeToggle.vue"
+      ],
+      "context": [
+        "resources/js/Data/catalog.ts"
+      ],
+      "depends_on": [
+        "CONTROL-AUTOCOMPLETE",
+        "CONTROL-DISCLOSURE",
+        "CONTROL-MONEY",
+        "IDENTITY-BRAND"
+      ],
+      "basis": [
+        2,
+        3,
+        5
+      ],
+      "tests": [
+        {
+          "file": "tests/ui/gallery.spec.ts",
+          "title": "renders the master gallery and all required control sections"
+        },
+        {
+          "file": "tests/ui/gallery.spec.ts",
+          "title": "loads the locked brand fonts and theme-aware wordmark without white chips"
+        },
+        {
+          "file": "tests/ui/gallery.spec.ts",
+          "title": "toggles between light and dark themes"
+        },
+        {
+          "file": "tests/ui/gallery.spec.ts",
+          "title": "validates brand HEX, derives accessible contrast for extremes, and restores defaults"
+        },
+        {
+          "file": "tests/ui/gallery.spec.ts",
+          "title": "validates logo type and size with local preview and clear"
+        },
+        {
+          "file": "tests/ui/gallery.spec.ts",
+          "title": "traps modal focus and restores it to the trigger"
+        },
+        {
+          "file": "tests/ui/gallery.spec.ts",
+          "title": "supports keyboard tabs with ARIA relationships"
+        },
+        {
+          "file": "tests/ui/gallery.spec.ts",
+          "title": "offers collapsible mobile navigation"
+        },
+        {
+          "file": "tests/ui/gallery.spec.ts",
+          "title": "groups the agenda, moves plans locally, and keeps choice states independent"
+        },
+        {
+          "file": "tests/ui/gallery.spec.ts",
+          "title": "keeps semantic status tones distinct and independent from the brand"
+        },
+        {
+          "file": "tests/ui/gallery.spec.ts",
+          "title": "searches and navigates the grouped catalog"
+        },
+        {
+          "file": "tests/ui/gallery.spec.ts",
+          "title": "switches agenda views, expands read-only detail and navigates dates"
+        },
+        {
+          "file": "tests/ui/gallery.spec.ts",
+          "title": "drags a session between plans and moves another with the keyboard menu"
+        },
+        {
+          "file": "tests/ui/gallery.spec.ts",
+          "title": "filters, sorts, paginates, and shows table states"
+        }
+      ],
+      "anchor": "C03-ACCEPTED"
+    }
+  ],
+  "runner": {
+    "gate": "UI-TEST",
+    "style": "FILE_TITLE_REGEX"
+  }
+}
