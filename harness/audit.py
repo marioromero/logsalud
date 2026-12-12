@@ -252,6 +252,33 @@ def same_dir(root,value):
         return False
 
 
+def native_children(root,sid):
+    # OpenCode's opaque next cursor carries the original filter. The API may
+    # return a cursor on every nonempty page, even on the last page of rows.
+    seen=set()
+    cursor=None
+    for _ in range(50):
+        args=("parentID="+sid,"limit=100") if cursor is None else ("cursor="+cursor,"limit=100")
+        page=opencode_json(root,"api","session.list",*(
+            arg for value in args for arg in ("--param",value)))
+        need(isinstance(page,dict) and isinstance(page.get("data"),list),
+             "unsupported native child list")
+        data=page["data"]
+        for child in data:
+            yield child
+        cursors=page.get("cursor") or {}
+        need(isinstance(cursors,dict),"unsupported native child cursor")
+        cursor=cursors.get("next")
+        if cursor is None or cursor=="":
+            return
+        need(isinstance(cursor,str) and re.fullmatch(r"[A-Za-z0-9_-]{1,4096}",cursor),
+             "unsupported native child cursor")
+        need(cursor not in seen,"native child cursor repeated; audit incomplete")
+        need(data,"native child cursor advanced on empty page; audit incomplete")
+        seen.add(cursor)
+    raise Block("native child pagination exceeds bound; audit incomplete")
+
+
 def native_sessions(root,lo,hi,session=None):
     # Native v2 session list is scoped by the CLI to the current project.
     # Require the exact repository directory and explicit time intersection.
@@ -291,10 +318,7 @@ def native_sessions(root,lo,hi,session=None):
              "native session project/parent identity mismatch")
         sessions.append(session_events(root,raw,aliases[sid],aliases.get(parent),lo,hi,known))
         del raw
-        children=opencode_json(root,"api","session.list","--param","parentID="+sid,"--param","limit=100")
-        need(isinstance(children,dict) and isinstance(children.get("data"),list),"unsupported native child list")
-        need(not (children.get("cursor") or {}).get("next"),"native child list paginated; audit incomplete")
-        for child in children["data"]:
+        for child in native_children(root,sid):
             cid=child.get("id","")
             need(SESSION.fullmatch(cid) and child.get("parentID")==sid and child.get("projectID")==project,
                  "native child identity mismatch")

@@ -86,6 +86,29 @@ class DeepAudit(unittest.TestCase):
             with self.assertRaises(Block):
                 audit.native_sessions(self.root,1000,4000)
 
+    def test_native_child_cursor_follows_all_pages_and_empty_tail(self):
+        first={"id":"ses_first"}
+        second={"id":"ses_second"}
+        pages=[{"data":[first],"cursor":{"next":"cursor_A"}},
+               {"data":[second],"cursor":{"next":"cursor_B","previous":"prev_A"}},
+               {"data":[],"cursor":{}}]
+        with mock.patch.object(audit,"opencode_json",side_effect=pages) as native:
+            self.assertEqual(list(audit.native_children(self.root,"ses_root123")),[first,second])
+            self.assertEqual(native.call_args_list,[
+                mock.call(self.root,"api","session.list","--param","parentID=ses_root123","--param","limit=100"),
+                mock.call(self.root,"api","session.list","--param","cursor=cursor_A","--param","limit=100"),
+                mock.call(self.root,"api","session.list","--param","cursor=cursor_B","--param","limit=100")])
+
+    def test_native_child_cursor_rejects_loops_and_invalid_values(self):
+        for pages in [
+            [{"data":[{}],"cursor":{"next":"again"}}]*2,
+            [{"data":[{}],"cursor":{"next":"bad&cursor"}}],
+            [{"data":[],"cursor":{"next":"unexpected"}}],
+        ]:
+            with mock.patch.object(audit,"opencode_json",side_effect=pages):
+                with self.assertRaises(Block):
+                    list(audit.native_children(self.root,"ses_root123"))
+
     def test_exact_task_window(self):
         sha="a"*40
         comments=[{"id":1,"created_at":"2026-12-12T15:44:55Z",
