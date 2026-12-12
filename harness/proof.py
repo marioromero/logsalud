@@ -211,6 +211,9 @@ def bind_pre_review(root,pid,response):
     need("run" not in response and "verify_sha256" not in response,
          "pre-review cannot assert a future test result")
     check_review_criteria(q,response)
+    rejection_key=pid+":"+candidate["digest"][:32]+":QA"
+    need(response["verdict"]!="APPROVED" or rejection_key not in budget["failures"],
+         "previously rejected exact candidate needs a meaningful change or architect reconciliation")
     manifest=scope(root,pid,q)
     record={"candidate":candidate,"manifest":manifest,"blobs":changed_blobs(root,manifest),
             "response":response}
@@ -243,6 +246,16 @@ def verify(root,pid,reuse=False):
     _,budget=correction_count(root,pid)
     need(len(budget["failures"])<3,"three technical failures recorded; architect must reconcile before further retries")
     early=pre_review(root,pid,q) if review_first(q) else None
+    if early is not None:
+        # Resume the already executed exact final proof, not cross-candidate
+        # gate reuse. A missing binding after interruption is repaired once.
+        step=resume_step(root,pid)
+        if step in ("REVIEW","DELIVER"):
+            existing=read(root,local(pid,"latest.json"))
+            if step=="REVIEW":
+                bind_review(root,pid,pre_review_response(early,existing["run"]))
+            print("GATES_PASS RESUMED_EXACT_EXECUTION "+existing["run"])
+            return existing
     plan=plan_for_packet(root,p,q,gates)
     before=fingerprint(root,pid)
     manifest=scope(root,pid,q)

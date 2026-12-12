@@ -52,7 +52,11 @@
     "resources/js/Components/SessionBoard.vue",
     "resources/js/Components/StatusBadge.vue",
     "resources/js/Components/Timeline.vue",
-    "resources/js/Components/WeekCalendar.vue"
+    "resources/js/Components/WeekCalendar.vue",
+    ".harness/gates.json",
+    ".harness/project.json",
+    ".harness/requirements/R-001.json",
+    ".harness/requirements/R-002.json"
   ],
   "modules": [
     {
@@ -107,6 +111,10 @@
         {
           "file": "tests/ui/identity.spec.ts",
           "title": "falls back to known fixtures when stored practices or session are corrupt"
+        },
+        {
+          "file": "tests/ui/identity.spec.ts",
+          "title": "surfaces deterministic adapter loading, error and forbidden states"
         }
       ],
       "anchor": "C03-ACCEPTED"
@@ -542,5 +550,9 @@
       ],
       "anchor": "C03-ACCEPTED"
     }
-  ]
+  ],
+  "runner": {
+    "gate": "UI-TEST",
+    "style": "FILE_TITLE_REGEX"
+  }
 }

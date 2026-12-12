@@ -154,9 +154,15 @@ class Fixture(unittest.TestCase):
         self.assertEqual(len(proof.correction_count(self.root,"F-001")[1]["failures"]),1)
         with self.assertRaises(c.Block):
             proof.verify(self.root,"F-001")
+        with self.assertRaises(c.Block):
+            proof.bind_pre_review(self.root,"F-001",response)
+        self.write_text("app/model.py","value = 4\n")
+        response["candidate_digest"]=c.fingerprint(self.root,"F-001")["digest"]
         proof.bind_pre_review(self.root,"F-001",response)
         with contextlib.redirect_stdout(io.StringIO()):
             report=proof.verify(self.root,"F-001")
+            repeated=proof.verify(self.root,"F-001")
+        self.assertEqual(report["run"],repeated["run"])
         self.assertEqual(report["verdict"],"GATES_PASS")
         _,_,_,review=proof.approved(self.root,"F-001")
         self.assertEqual(review["review_order"],"PRE_GATE")

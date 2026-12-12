@@ -10,7 +10,7 @@ CORE = "docs/project/architecture/FRONTEND-CORE.md"
 # (including configuration, generated sources, dependencies) widen to FULL.
 ADMIN = ("harness/", "templates/", "tests/harness/", "docs/harness/", ".opencode/",
          "AGENTS.md", "START-HERE.md", "opencode.json", "opencode.jsonc",
-         ".harness/", "docs/work/evidence/")
+         ".harness/", "docs/work/evidence/", CORE)
 
 
 def intersects(a, b):
@@ -121,7 +121,11 @@ def select(matrix, deltas, planned):
     def inputs(row):
         return row["paths"] + row["context"] + [t["file"] for t in row["tests"]]
     recognized = matrix["global_paths"] + [p for row in rows.values() for p in inputs(row)]
-    changed = sorted(set(planned).union(*(set(v) for v in deltas.values())))
+    all_changed = sorted(set(planned).union(*(set(v) for v in deltas.values())))
+    # Suppress unrelated administrative names from agent context, not from
+    # explicit mapped contract or global input matching.
+    changed = [p for p in all_changed if any(intersects(p, x) for x in recognized)
+               or not any(path_matches(p, x) for x in ADMIN)]
     unknown = [p for p in changed if not any(intersects(p, x) for x in recognized)
                and not any(path_matches(p, x) for x in ADMIN)]
     shared = [p for p in changed if any(intersects(p, x) for x in matrix["global_paths"])]
@@ -183,6 +187,9 @@ def plan(root, pid=None, explicit=(), actual=False):
                   for k, a in anchors.items()}
         for row in rows.values():
             need(max(row["basis"]) <= len(anchors[row["anchor"]]["criteria"]), "focus criterion outside anchor")
+            for test in row["tests"]:
+                source=safe_file(root,test["file"]).read_text(encoding="utf-8-sig")
+                need(test["title"] in source, "focus test selector missing: "+test["title"])
         result = select(matrix, deltas, planned)
         if result["mode"] == "FOCUSED":
             if not result["review"]:
@@ -199,6 +206,19 @@ def plan(root, pid=None, explicit=(), actual=False):
                                                  for k in result["preserve"]]
                 result["anchors"] = {k: {n: v for n, v in a.items() if n != "criteria"} for k, a in anchors.items()}
                 result["common_context"] = [CORE]
+                runner=matrix.get("runner")
+                if runner and result["tests"]:
+                    # Architect-selected registered gate + explicit argument adapter.
+                    # Only output argv; this command never runs a shell or tests.
+                    need(runner=={"gate":"UI-TEST","style":"FILE_TITLE_REGEX"}, "unsupported focus runner")
+                    from .gates import registry
+                    gs=registry(root,profile(root))
+                    selected=[g for g in gs if g["id"]==runner["gate"] and g["full_suite"]]
+                    need(len(selected)==1,"focus runner gate missing")
+                    files=sorted({t["file"] for t in result["tests"]})
+                    titles=sorted({t["title"] for t in result["tests"]})
+                    expression="(?:"+"|".join(re.escape(t) for t in titles)+")$"
+                    result["targeted_argv"]=selected[0]["argv"]+["--"]+files+["--grep",expression]
         if pid and actual:
             result["candidate"] = fingerprint(root, pid)
         result["final_gates"] = "FULL"
