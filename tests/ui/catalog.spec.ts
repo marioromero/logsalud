@@ -35,6 +35,24 @@ async function signOutViaMenu(page: Page): Promise<void> {
   await page.getByTestId("session-signout").click();
 }
 
+async function createProfessional(page: Page, name: string, email: string): Promise<void> {
+  await page.getByTestId("team-create").click();
+  await page.locator("#team-name").fill(name);
+  await page.locator("#team-email").fill(email);
+  await page.getByTestId("team-save").click();
+  await expect(page.getByTestId("team-notice")).toContainText("creado");
+}
+
+async function deleteProfessionalByName(page: Page, name: string): Promise<void> {
+  await page.locator("#team-search").fill(name);
+  const row = teamRow(page, name);
+  await expect(row).toBeVisible();
+  await row.getByTestId("team-delete").click();
+  await page.getByTestId("team-confirm").click();
+  await expect(teamRow(page, name)).toHaveCount(0);
+  await page.locator("#team-search").fill("");
+}
+
 async function pickAutocomplete(
   page: Page,
   autocompleteId: string,
@@ -126,6 +144,114 @@ test("manages professionals with validation, logical deletion, recycle bin and s
   await paulaRecycle.getByTestId("team-recycle-restore").click();
   await page.getByTestId("team-confirm").click();
   await expect(teamRow(page, "Paula Fuentes").getByTestId("team-status")).toHaveText("Inactivo");
+
+  // More than five professionals exercise list pagination (5/page).
+  await createProfessional(page, "Profesional Pagina Seis", "seis@demo.test");
+  await createProfessional(page, "Profesional Pagina Siete", "siete@demo.test");
+  await expect(page.getByTestId("team-row")).toHaveCount(5);
+  await expect(page.getByTestId("team-page-status")).toContainText("Página 1 de 2");
+  await expect(page.getByTestId("team-page-status")).toContainText("7 profesional(es)");
+  await expect(page.getByTestId("team-page-prev")).toBeDisabled();
+  await expect(page.getByTestId("team-page-prev")).toHaveAttribute(
+    "aria-label",
+    "Página anterior de profesionales",
+  );
+  await expect(page.getByTestId("team-page-next")).toBeEnabled();
+  await expect(page.getByTestId("team-page-next")).toHaveAttribute(
+    "aria-label",
+    "Página siguiente de profesionales",
+  );
+  expect(await page.getByTestId("team-row-name").allTextContents()).toEqual([
+    "Camila Rojas",
+    "Tomás Pérez",
+    "Valentina Soto",
+    "Paula Fuentes",
+    "Nuevo Profesional Editado",
+  ]);
+
+  await page.getByTestId("team-page-next").click();
+  await expect(page.getByTestId("team-row")).toHaveCount(2);
+  await expect(page.getByTestId("team-page-status")).toContainText("Página 2 de 2");
+  await expect(page.getByTestId("team-page-next")).toBeDisabled();
+  expect(await page.getByTestId("team-row-name").allTextContents()).toEqual([
+    "Profesional Pagina Seis",
+    "Profesional Pagina Siete",
+  ]);
+  await expect(page.getByTestId("team-page-prev")).toBeEnabled();
+  await page.getByTestId("team-page-prev").click();
+  await expect(page.getByTestId("team-row")).toHaveCount(5);
+  await expect(page.getByTestId("team-page-status")).toContainText("Página 1 de 2");
+  await expect(page.getByTestId("team-page-prev")).toBeDisabled();
+  await expect(page.getByTestId("team-page-next")).toBeEnabled();
+
+  // Search spans all non-deleted rows before slicing and resets to page 1.
+  await page.getByTestId("team-page-next").click();
+  await expect(page.getByTestId("team-page-status")).toContainText("Página 2 de 2");
+  await page.locator("#team-search").fill("Profesional Pagina Siete");
+  await expect(page.getByTestId("team-row")).toHaveCount(1);
+  await expect(page.getByTestId("team-page-status")).toContainText("Página 1 de 1");
+  await page.locator("#team-search").fill("siete@demo.test");
+  await expect(page.getByTestId("team-row")).toHaveCount(1);
+  await page.locator("#team-search").fill("sin coincidencias");
+  await expect(page.getByTestId("team-empty")).toContainText("Sin resultados");
+  await expect(page.getByTestId("team-page-status")).toContainText("0 profesional(es)");
+  await page.locator("#team-search").fill("");
+  await expect(page.getByTestId("team-row")).toHaveCount(5);
+  await expect(page.getByTestId("team-page-status")).toContainText("Página 1 de 2");
+
+  // Removing the last page rows clamps back to a valid page (no dead page).
+  await page.getByTestId("team-page-next").click();
+  await expect(page.getByTestId("team-row")).toHaveCount(2);
+  await teamRow(page, "Profesional Pagina Siete").getByTestId("team-delete").click();
+  await page.getByTestId("team-confirm").click();
+  await expect(page.getByTestId("team-row")).toHaveCount(1);
+  await expect(page.getByTestId("team-page-status")).toContainText("Página 2 de 2");
+  await teamRow(page, "Profesional Pagina Seis").getByTestId("team-delete").click();
+  await page.getByTestId("team-confirm").click();
+  await expect(page.getByTestId("team-row")).toHaveCount(5);
+  await expect(page.getByTestId("team-page-status")).toContainText("Página 1 de 1");
+  await expect(page.getByTestId("team-page-next")).toBeDisabled();
+
+  // Fill the recycle bin beyond one page.
+  for (const name of [
+    "Camila Rojas",
+    "Valentina Soto",
+    "Paula Fuentes",
+    "Nuevo Profesional Editado",
+  ]) {
+    await deleteProfessionalByName(page, name);
+  }
+
+  await expect(page.getByTestId("team-recycle-row")).toHaveCount(5);
+  await expect(page.getByTestId("team-recycle-page")).toContainText("Página 1 de 2");
+  await expect(page.getByTestId("team-recycle-prev")).toBeDisabled();
+  await page.getByTestId("team-recycle-next").click();
+  await expect(page.getByTestId("team-recycle-row")).toHaveCount(1);
+  await expect(page.getByTestId("team-recycle-page")).toContainText("Página 2 de 2");
+  await expect(page.getByTestId("team-recycle-prev")).toBeEnabled();
+  await page.getByTestId("team-recycle-prev").click();
+  await expect(page.getByTestId("team-recycle-row")).toHaveCount(5);
+  await expect(page.getByTestId("team-recycle-page")).toContainText("Página 1 de 2");
+  await expect(page.getByTestId("team-recycle-prev")).toBeDisabled();
+  await expect(page.getByTestId("team-recycle-next")).toBeEnabled();
+
+  // Recycle search resets page and can find a later-page row.
+  await page.getByTestId("team-recycle-next").click();
+  await expect(page.getByTestId("team-recycle-row")).toHaveCount(1);
+  await page.locator("#team-recycle-search").fill("Profesional Pagina Siete");
+  await expect(page.getByTestId("team-recycle-row")).toHaveCount(1);
+  await expect(page.getByTestId("team-recycle-page")).toContainText("Página 1 de 1");
+  await page.locator("#team-recycle-search").fill("");
+  await expect(page.getByTestId("team-recycle-row")).toHaveCount(5);
+  await page.getByTestId("team-recycle-next").click();
+  await expect(page.getByTestId("team-recycle-row")).toHaveCount(1);
+
+  // Restoring the only last-page row clamps the recycle page.
+  await page.getByTestId("team-recycle-row").getByTestId("team-recycle-restore").click();
+  await page.getByTestId("team-confirm").click();
+  await expect(page.getByTestId("team-recycle-row")).toHaveCount(5);
+  await expect(page.getByTestId("team-recycle-page")).toContainText("Página 1 de 1");
+  await expect(page.getByTestId("team-recycle-next")).toBeDisabled();
 
   // Referenced professional can be deleted; links remain in services.
   await tomas.getByTestId("team-delete").click();

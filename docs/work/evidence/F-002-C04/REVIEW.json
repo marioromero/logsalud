@@ -1,0 +1,165 @@
+{
+  "packet": "F-002-C04",
+  "reviewer": "hh-reviewer",
+  "candidate_digest": "9d3ed239ac5b54442666a67bec18bf480db0448652dca3371c2061972fddbb71",
+  "focus_mode": "FOCUSED",
+  "checked_modules": [
+    "CATALOG-DATA",
+    "QUOTE-PREVIEW",
+    "TEAM-MANAGEMENT",
+    "TREATMENT-COVERAGE"
+  ],
+  "verdict": "APPROVED",
+  "checked": [
+    "Paginate the non-deleted professional list (active and inactive) at five records per page; search name/email across all authorized rows before slicing. Preserve stable existing ordering, reset to page one on search change, clamp after create/delete/restore or data refresh, show clear page/count and accessible previous/next controls with correct disabled boundaries. No invisible results, duplicate rows or dead empty page. Keep the existing recycle-bin five-per-page behavior independent, reset recycle search to page one and clamp on restoration; do not change logical deletion, eligibility, adapter authorization or IDs/relations.",
+    "Extend the existing catalog UI regression (preserve its title and all previous assertions) using deterministic isolated synthetic data with >5 professionals; verify first/next/previous, searching a later-page name/email, filter reset and no-results, last-page deletion/restore and no stale page. Verify recycle pagination/search with >5 deleted rows if needed for the changed watcher, using existing test fixtures/validated synthetic state, not repeated setup or real data. Preserve all 46 existing test obligations, existing authorization, role/practice scopes and accepted C03 behavior. No new component, library, backend, treatment UI redesign or changes outside the two approved files.",
+    "Run D-053 derived targeted plan once for stable candidate during implementation; exact actual plan and independent pre-review, then full mandatory verify and full exact CI. Report actual focused mode, selected module IDs/test titles and any widening; preserve prior exact evidence for unaffected modules. Record actual elapsed time and existing session/token stats when available, plus targeted test, independent review, final gate and publication intervals separately. No extra benchmark, raw transcripts, secret inspection, repeated passing checks, test skips or weakened assertions. If metrics unavailable state so."
+  ],
+  "findings": [
+    {
+      "severity": "info",
+      "path": "tests/ui/catalog.spec.ts",
+      "detail": "The prior major finding is fixed. On professional page 2 the test now asserts team-page-prev is enabled, clicks it back to page 1, reasserts five rows, page status and disabled/enabled boundaries, then returns to page 2 for the existing search-reset checks (lines 180-189). The recycle bin mirrors this on its page 2 (lines 231-240). The test title and all earlier assertions, including the page-2 row order assertion, remain intact; no assertion was removed or weakened."
+    },
+    {
+      "severity": "info",
+      "path": ".harness/.run/F-002-C04/plan-actual2.json",
+      "detail": "Actual plan matches the review scope exactly: FOCUSED mode, changed files exactly TeamPanel.vue and catalog.spec.ts, review modules exactly CATALOG-DATA, QUOTE-PREVIEW, TEAM-MANAGEMENT and TREATMENT-COVERAGE, and the six existing catalog test titles with no widening. Candidate digest in the plan matches the reviewed digest."
+    },
+    {
+      "severity": "info",
+      "path": "resources/js/Features/Catalog/TeamPanel.vue",
+      "detail": "Pagination logic implements full-list filtering before slicing, 5-row pages, independent recycle state, page reset on search, clamp through pageCount after data changes, unique keyed rows and a 1-of-1 empty page for zero results. Navigation buttons are native disabled controls; professional buttons also carry aria-labels. Deletion, eligibility, adapter calls and IDs are untouched."
+    }
+  ],
+  "observed_at": "2026-12-12T16:00:12.950Z",
+  "notes": "Approved for full verify. The only prior blocker was the missing page-2 previous-navigation assertion, which is now present for both lists with rows/status/boundary checks and a return to page 2. Scope is exactly the two approved files; the two-file diff contains no new component, library or backend changes. The implementer reports the affected focused test passed in 1 test/9.4s; full mandatory verify and exact CI have not run yet and must still exercise the six selected titles on this candidate.",
+  "run": "ea19de9111d741dbbcc339ed4e512a63",
+  "review_order": "PRE_GATE",
+  "independent": true,
+  "verify_sha256": "37c64b86f2035a425e2ded4f0cb362546cdc8620e94bcee91614561b8e4156a1",
+  "pre_review_sha256": "a2330640fa4306fff3e3a0158ac3a6ef9425eee3307c7f60584679a67a6ddd47",
+  "focus": {
+    "mode": "FOCUSED",
+    "review": [
+      "CATALOG-DATA",
+      "QUOTE-PREVIEW",
+      "TEAM-MANAGEMENT",
+      "TREATMENT-COVERAGE"
+    ],
+    "preserve": [
+      "CONTROL-AUTOCOMPLETE",
+      "CONTROL-DISCLOSURE",
+      "CONTROL-MONEY",
+      "IDENTITY-AUTH",
+      "IDENTITY-BRAND",
+      "MASTER-GALLERY",
+      "STAFF-SHELL"
+    ],
+    "prerequisites": [
+      "CONTROL-AUTOCOMPLETE",
+      "CONTROL-DISCLOSURE",
+      "CONTROL-MONEY",
+      "IDENTITY-AUTH"
+    ],
+    "tests": [
+      {
+        "file": "tests/ui/catalog.spec.ts",
+        "title": "deleting or deactivating a professional updates eligibility without losing links"
+      },
+      {
+        "file": "tests/ui/catalog.spec.ts",
+        "title": "keeps catalog role boundaries, unique navigation and direct adapter denials"
+      },
+      {
+        "file": "tests/ui/catalog.spec.ts",
+        "title": "manages professionals with validation, logical deletion, recycle bin and states"
+      },
+      {
+        "file": "tests/ui/catalog.spec.ts",
+        "title": "manages treatments with search, pagination, money, autocomplete and disclosures"
+      },
+      {
+        "file": "tests/ui/catalog.spec.ts",
+        "title": "quotes Consulta/Domicilio, coverage scenarios, snapshots and flat pricing"
+      },
+      {
+        "file": "tests/ui/catalog.spec.ts",
+        "title": "sector surcharge validation survives add/remove and blocks stale saves"
+      }
+    ],
+    "anchors": {
+      "C03-ACCEPTED": {
+        "sha": "13e26f756989011e59b72c8145a778d19578bc58",
+        "receipt": "docs/work/evidence/F-002/ACCEPTANCE.json",
+        "review_ref": "docs/work/evidence/F-002-C03/REVIEW.json",
+        "packet": "F-002-C03"
+      }
+    },
+    "preserved_evidence": [
+      {
+        "id": "CONTROL-AUTOCOMPLETE",
+        "anchor": "C03-ACCEPTED",
+        "basis": [
+          2,
+          4,
+          5
+        ]
+      },
+      {
+        "id": "CONTROL-DISCLOSURE",
+        "anchor": "C03-ACCEPTED",
+        "basis": [
+          2,
+          4,
+          5
+        ]
+      },
+      {
+        "id": "CONTROL-MONEY",
+        "anchor": "C03-ACCEPTED",
+        "basis": [
+          2,
+          4,
+          5,
+          6
+        ]
+      },
+      {
+        "id": "IDENTITY-AUTH",
+        "anchor": "C03-ACCEPTED",
+        "basis": [
+          2,
+          5,
+          6
+        ]
+      },
+      {
+        "id": "IDENTITY-BRAND",
+        "anchor": "C03-ACCEPTED",
+        "basis": [
+          3,
+          5
+        ]
+      },
+      {
+        "id": "MASTER-GALLERY",
+        "anchor": "C03-ACCEPTED",
+        "basis": [
+          2,
+          3,
+          5
+        ]
+      },
+      {
+        "id": "STAFF-SHELL",
+        "anchor": "C03-ACCEPTED",
+        "basis": [
+          2,
+          3,
+          5
+        ]
+      }
+    ]
+  }
+}

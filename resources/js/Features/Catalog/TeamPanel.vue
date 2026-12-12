@@ -26,6 +26,8 @@ const adapter = createMockCatalogAdapter();
 const catalog = ref<CatalogState | null>(null);
 const loadError = ref("");
 const query = ref("");
+const page = ref(1);
+const PAGE_SIZE = 5;
 const notice = ref("");
 
 const formOpen = ref(false);
@@ -73,6 +75,21 @@ const filtered = computed(() => {
   );
 });
 
+const pageCount = computed(() => Math.max(1, Math.ceil(filtered.value.length / PAGE_SIZE)));
+const pagedProfessionals = computed(() => {
+  const start = (page.value - 1) * PAGE_SIZE;
+  return filtered.value.slice(start, start + PAGE_SIZE);
+});
+
+watch(query, () => {
+  page.value = 1;
+});
+watch(pageCount, (count) => {
+  if (page.value > count) {
+    page.value = count;
+  }
+});
+
 const filteredDeleted = computed(() => {
   const term = recycleQuery.value.trim().toLowerCase();
   if (!term) {
@@ -92,8 +109,13 @@ const pagedDeleted = computed(() => {
   return filteredDeleted.value.slice(start, start + RECYCLE_PAGE_SIZE);
 });
 
-watch([recycleQuery, deletedProfessionals], () => {
-  recyclePage.value = Math.min(recyclePage.value, recyclePageCount.value);
+watch(recycleQuery, () => {
+  recyclePage.value = 1;
+});
+watch(recyclePageCount, (count) => {
+  if (recyclePage.value > count) {
+    recyclePage.value = count;
+  }
 });
 
 function isReferenced(professionalId: string): boolean {
@@ -316,9 +338,9 @@ function confirm(): void {
       </p>
 
       <AppCard title="Profesionales" caption="Equipo activo de la práctica.">
-        <ul v-if="filtered.length" class="divide-y divide-line" data-testid="team-list">
+        <ul v-if="pagedProfessionals.length" class="divide-y divide-line" data-testid="team-list">
           <li
-            v-for="professional in filtered"
+            v-for="professional in pagedProfessionals"
             :key="professional.id"
             data-testid="team-row"
             :data-professional-id="professional.id"
@@ -359,6 +381,31 @@ function confirm(): void {
         <p v-else data-testid="team-empty" class="text-sm text-muted">
           {{ visibleProfessionals.length ? "Sin resultados para la búsqueda." : "Aún no hay profesionales en el equipo." }}
         </p>
+        <div class="mt-3 flex flex-wrap items-center gap-2">
+          <AppButton
+            data-testid="team-page-prev"
+            variant="ghost"
+            size="sm"
+            :disabled="page <= 1"
+            aria-label="Página anterior de profesionales"
+            @click="page -= 1"
+          >
+            Anterior
+          </AppButton>
+          <span data-testid="team-page-status" class="text-xs text-muted">
+            Página {{ page }} de {{ pageCount }} · {{ filtered.length }} profesional(es)
+          </span>
+          <AppButton
+            data-testid="team-page-next"
+            variant="ghost"
+            size="sm"
+            :disabled="page >= pageCount"
+            aria-label="Página siguiente de profesionales"
+            @click="page += 1"
+          >
+            Siguiente
+          </AppButton>
+        </div>
         <p class="mt-3 text-xs text-muted" data-testid="team-no-delete">
           La eliminación es reversible: no se borran físicamente los registros ni sus asignaciones.
         </p>
