@@ -208,7 +208,10 @@ def post(root,pid,kind,body,*,observed=None,checked=None):
     need(isinstance(body,str) and len(body)<=10000 and not any(x.startswith("HH1|") for x in body.splitlines()),
          "reply must be compact evidence/preview details, not another handoff")
     from .audit import auto_report
-    body+=auto_report(root,pid,comments)
+    diagnostic=auto_report(root,pid,comments)
+    if diagnostic:
+        # Diagnostic is optional and must not increase the ordinary body limit.
+        body+=diagnostic[:max(0,10000-len(body))]
     line=header(task,kind,sha)
     body="HH1-BUDGET "+json.dumps(proof.correction_snapshot(root,pid),separators=(",",":"))+"\n"+body
     result=gh_json("api","--method","POST",f"repos/{p['repository']}/issues/{state['issue']}/comments",

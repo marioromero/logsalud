@@ -8,7 +8,6 @@ from __future__ import annotations
 
 import datetime as dt
 import math
-import shlex
 import shutil
 import time
 from collections import Counter, defaultdict
@@ -115,7 +114,8 @@ def repo_path(root,value,known):
         p=(p if p.is_absolute() else root/p).resolve()
         rel=p.relative_to(root.resolve()).as_posix()
         # Never publish arbitrary input, absolute paths, .env or unknown files.
-        if rel in known and not sensitive(rel) and not rel.startswith(".harness/.run/"):
+        if rel in known and not sensitive(rel) and not rel.startswith(".harness/.run/") and not any(
+                part.lower().endswith((".pem",".key",".p12",".pfx")) for part in Path(rel).parts):
             return rel
     except (OSError,ValueError):
         pass
@@ -127,8 +127,7 @@ def operation(root,name,state,known):
     inp=raw if isinstance(raw,dict) else {}
     result={}
     if name in {"read","file.read","fs.read","write","file.write","fs.write","edit","file.edit","fs.edit"}:
-        path=next((repo_path(root,inp.get(k),known) for k in ("filePath","file_path","path")
-                   if repo_path(root,inp.get(k),known)),None)
+        path=next((p for p in (repo_path(root,inp.get(k),known) for k in ("filePath","file_path","path")) if p),None)
         if path:
             result["path"]=path
             for k in ("offset","limit","startLine","endLine"):
@@ -437,7 +436,7 @@ def run(root,mode,pid=None,session=None,publish=False):
     if mode=="status":
         return {"deep_audit":"ON" if enabled(root) else "OFF"}
     need(mode=="collect" and pid,"audit collect requires packet ID")
-    from .handoff import live_comments,gh_json
+    from .handoff import live_comments
     state,comments=live_comments(root)
     need(state.get("active_packet")==pid,"audit packet must match the current issue")
     report,path=collect(root,pid,comments,session)
@@ -448,8 +447,14 @@ def run(root,mode,pid=None,session=None,publish=False):
         if prior:
             posted=prior["id"]
         else:
-            result=gh_json("api","--method","POST",
-                           f"repos/{profile(root)['repository']}/issues/{state['issue']}/comments","-f","body="+body)
+            # Use stdin, not a huge command-line argument (Windows limit).
+            repo=profile(root)["repository"]
+            need(REPO.fullmatch(repo) and type(state["issue"]) is int,"invalid audit issue")
+            proc=subprocess.run(["gh","api","--method","POST",f"repos/{repo}/issues/{state['issue']}/comments",
+                                 "--input","-"],input=json.dumps({"body":body},ensure_ascii=False).encode("utf-8"),
+                                capture_output=True,timeout=30,check=False)
+            need(proc.returncode==0,"sanitized audit comment publication failed")
+            result=json.loads(proc.stdout)
             need(result.get("id") and result.get("body")==body,"audit comment readback mismatch")
             posted=result["id"]
     return {"status":"AUDIT_COLLECTED","report":path,"comment_id":posted,
