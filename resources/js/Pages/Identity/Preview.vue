@@ -5,6 +5,7 @@ import AppAlert from "../../Components/AppAlert.vue";
 import AppButton from "../../Components/AppButton.vue";
 import AppCard from "../../Components/AppCard.vue";
 import StatusBadge from "../../Components/StatusBadge.vue";
+import AdminRecycleBin from "../../Features/Catalog/AdminRecycleBin.vue";
 import TeamPanel from "../../Features/Catalog/TeamPanel.vue";
 import ServicesPanel from "../../Features/Catalog/ServicesPanel.vue";
 import { deriveBrand } from "../../Composables/useBrand";
@@ -319,6 +320,7 @@ function focusContent(): void {
               @preview="onBrandPreview"
               @saved="onSaved"
             />
+            <AdminRecycleBin :practice-id="activePractice.id" :key="activePractice.id" />
           </template>
         </section>
 

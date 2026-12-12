@@ -1,0 +1,297 @@
+{
+  "packet": "F-002-C06",
+  "reviewer": "hh-reviewer",
+  "candidate_digest": "48faa9d3b4eb1aee4cf1a632d6d788c80a2dac2c755039a76887f4bd6b028463",
+  "focus_mode": "FOCUSED",
+  "checked_modules": [
+    "CATALOG-DATA",
+    "IDENTITY-AUTH",
+    "IDENTITY-BRAND",
+    "MASTER-GALLERY",
+    "QUOTE-PREVIEW",
+    "STAFF-SHELL",
+    "TEAM-MANAGEMENT",
+    "TREATMENT-COVERAGE"
+  ],
+  "verdict": "APPROVED",
+  "checked": [
+    "Move the existing professional recycle disclosure/search/pagination/restore UI and its state into AdminRecycleBin.vue, mounted only within the existing authorized post-setup practice_settings branch in Preview.vue, outside the identity form. Use title Papelera and group Profesionales; no placeholder future entities. Remove duplicate recycle listing/restore state from TeamPanel; keep team create/edit/toggle/delete and accepted five-per-page search unchanged. Deletion feedback points to Ajustes > Papelera. No new navigation module, master control, adapter/storage/auth contract or unrelated styling changes.",
+    "Reuse existing createMockCatalogAdapter load(...,'team') and restoreProfessional authorization; load fresh for active practice on mount (key by practice), fail closed on absent session/failed load, clear stale data on failure. Only deleted records, prior active state, full search, five/page reset/clamp, confirmation and error/success feedback. Preserve role/tenant boundaries, IDs, assignments, existing deletion/eligibility behavior and no purge. No real data or backend.",
+    "Adapt only the two existing catalog scenarios for moved navigation/restore confirmation; keep their titles, existing pagination, prior active/inactive restoration, persistence, eligibility and historical assertions. Assert no recycle list in Equipo, presence in authorized Ajustes, absence for nonauthorized roles using existing role scenario if needed within same test file. Preserve all 46 test obligations; no new broad suite or weakened assertion."
+  ],
+  "findings": [
+    {
+      "severity": "info",
+      "path": "resources/js/Features/Catalog/AdminRecycleBin.vue",
+      "detail": "New untracked component owns deleted-professional filtering, full search, five-per-page pagination and restore confirmation. load() clears prior catalog state, rejects an absent session, uses the existing adapter.load(session, practiceId, 'team') and surfaces loadError with a retry; restoreProfessional is called through the existing adapter and any denial clears the catalog and shows the error. It renders only deleted records, prior active/inactive state, title Papelera and group Profesionales, with no purge or future-entity group."
+    },
+    {
+      "severity": "info",
+      "path": "resources/js/Features/Catalog/TeamPanel.vue",
+      "detail": "Compared with HEAD dc6450, the recycle disclosure, deleted-professional state, restore request/handler and restore confirm branch are removed. Team create/edit/toggle/delete, the five-per-page search/pagination logic and existing forced loading/error/forbidden behavior remain; deletion confirm and notice point to Ajustes > Papelera as required."
+    },
+    {
+      "severity": "info",
+      "path": "resources/js/Pages/Identity/Preview.vue",
+      "detail": "Compared with HEAD dc6450, changes are limited to importing AdminRecycleBin and mounting it with :key=\"activePractice.id\" as a sibling after IdentitySettingsForm inside the existing post-setup practice_settings branch. Outer authorization, entry view, session reset and navigation behavior are unchanged."
+    },
+    {
+      "severity": "info",
+      "path": "tests/ui/catalog.spec.ts",
+      "detail": "Compared with HEAD dc6450, the two scenario titles are unchanged and only the intended navigation/assertion deltas are present: Equipo now asserts no recycle list/search, authorized Ajustes asserts Papelera/Profesionales and exercises moved search/pagination/restore, and both persistence/eligibility scenarios retain prior active/inactive, reload, assignment and historical-link assertions. The role scenario adds nav-practice_settings and admin-recycle-bin absence for the professional role without removing prior denials. The file still declares 46 test obligations across tests/ui and no new suite or weakened/replaced assertion was found."
+    },
+    {
+      "severity": "info",
+      "path": ".harness/.run/F-002-C06/handoff.json",
+      "detail": "No saved targeted-run report or Playwright result artifact was present in the workspace, so passage of the packet's two-title grep command was not independently observed. The argv is consistent with package.json's 'test:ui': 'playwright test' and the exact packet titles, so the command is plausible; final local gates and exact CI remain pending."
+    }
+  ],
+  "observed_at": "2026-12-12T18:24:22.124Z",
+  "notes": "Read-only pre-gate review of the exact working candidate digest 48faa9d3b4eb1aee4cf1a632d6d788c80a2dac2c755039a76887f4bd6b028463. Shell was not permitted in this sandbox, so plan-focus --actual and git diff were not executed; the assigned FOCUSED module set was taken from the approved focus plan and matches the four changed paths. Baseline comparison used the public HEAD dc6450 blobs read-only, plus direct inspection of the untracked AdminRecycleBin.vue and current source/tests. No material deviation was found in CATALOG-DATA, IDENTITY-AUTH, IDENTITY-BRAND, MASTER-GALLERY, QUOTE-PREVIEW, STAFF-SHELL, TEAM-MANAGEMENT or TREATMENT-COVERAGE impact; adapater/storage/auth/navigation and master-control paths were not edited within the reviewed scope. Full final verification, exact CI and owner visual acceptance are not claimed.",
+  "run": "d29cc1c89f69425e88f35534c7256a28",
+  "review_order": "PRE_GATE",
+  "independent": true,
+  "verify_sha256": "d5624c5a621a0c0eb33ed4dfe136e84e0c84ca81678db62bf1e4ef0fc31e15b1",
+  "pre_review_sha256": "1c77f3c39c995a955d4413a13421d5aaceeb0767a3dda3132ebde8a9c5d24dba",
+  "focus": {
+    "mode": "FOCUSED",
+    "review": [
+      "CATALOG-DATA",
+      "IDENTITY-AUTH",
+      "IDENTITY-BRAND",
+      "MASTER-GALLERY",
+      "QUOTE-PREVIEW",
+      "STAFF-SHELL",
+      "TEAM-MANAGEMENT",
+      "TREATMENT-COVERAGE"
+    ],
+    "preserve": [
+      "CONTROL-AUTOCOMPLETE",
+      "CONTROL-DISCLOSURE",
+      "CONTROL-MONEY"
+    ],
+    "prerequisites": [
+      "CONTROL-AUTOCOMPLETE",
+      "CONTROL-DISCLOSURE",
+      "CONTROL-MONEY"
+    ],
+    "tests": [
+      {
+        "file": "tests/ui/catalog.spec.ts",
+        "title": "deleting or deactivating a professional updates eligibility without losing links"
+      },
+      {
+        "file": "tests/ui/catalog.spec.ts",
+        "title": "keeps catalog role boundaries, unique navigation and direct adapter denials"
+      },
+      {
+        "file": "tests/ui/catalog.spec.ts",
+        "title": "manages professionals with validation, logical deletion, recycle bin and states"
+      },
+      {
+        "file": "tests/ui/catalog.spec.ts",
+        "title": "manages treatments with search, pagination, money, autocomplete and disclosures"
+      },
+      {
+        "file": "tests/ui/catalog.spec.ts",
+        "title": "quotes Consulta/Domicilio, coverage scenarios, snapshots and flat pricing"
+      },
+      {
+        "file": "tests/ui/catalog.spec.ts",
+        "title": "sector surcharge validation survives add/remove and blocks stale saves"
+      },
+      {
+        "file": "tests/ui/gallery.spec.ts",
+        "title": "drags a session between plans and moves another with the keyboard menu"
+      },
+      {
+        "file": "tests/ui/gallery.spec.ts",
+        "title": "filters, sorts, paginates, and shows table states"
+      },
+      {
+        "file": "tests/ui/gallery.spec.ts",
+        "title": "groups the agenda, moves plans locally, and keeps choice states independent"
+      },
+      {
+        "file": "tests/ui/gallery.spec.ts",
+        "title": "keeps semantic status tones distinct and independent from the brand"
+      },
+      {
+        "file": "tests/ui/gallery.spec.ts",
+        "title": "loads the locked brand fonts and theme-aware wordmark without white chips"
+      },
+      {
+        "file": "tests/ui/gallery.spec.ts",
+        "title": "offers collapsible mobile navigation"
+      },
+      {
+        "file": "tests/ui/gallery.spec.ts",
+        "title": "renders the master gallery and all required control sections"
+      },
+      {
+        "file": "tests/ui/gallery.spec.ts",
+        "title": "searches and navigates the grouped catalog"
+      },
+      {
+        "file": "tests/ui/gallery.spec.ts",
+        "title": "supports keyboard tabs with ARIA relationships"
+      },
+      {
+        "file": "tests/ui/gallery.spec.ts",
+        "title": "switches agenda views, expands read-only detail and navigates dates"
+      },
+      {
+        "file": "tests/ui/gallery.spec.ts",
+        "title": "toggles between light and dark themes"
+      },
+      {
+        "file": "tests/ui/gallery.spec.ts",
+        "title": "traps modal focus and restores it to the trigger"
+      },
+      {
+        "file": "tests/ui/gallery.spec.ts",
+        "title": "validates brand HEX, derives accessible contrast for extremes, and restores defaults"
+      },
+      {
+        "file": "tests/ui/gallery.spec.ts",
+        "title": "validates logo type and size with local preview and clear"
+      },
+      {
+        "file": "tests/ui/identity.spec.ts",
+        "title": "applies role-specific navigation and denies unauthorized direct access"
+      },
+      {
+        "file": "tests/ui/identity.spec.ts",
+        "title": "clears every logo preview and saved logo from either removal control"
+      },
+      {
+        "file": "tests/ui/identity.spec.ts",
+        "title": "compacts the shared header on scroll and restores at top or on upward intent"
+      },
+      {
+        "file": "tests/ui/identity.spec.ts",
+        "title": "default preview hides QA controls but supports normal sign-in, public view and sign-out"
+      },
+      {
+        "file": "tests/ui/identity.spec.ts",
+        "title": "derives a single active destination from setup through navigation and denial"
+      },
+      {
+        "file": "tests/ui/identity.spec.ts",
+        "title": "exposes an accessible user menu with disclosure, dismissal and logout"
+      },
+      {
+        "file": "tests/ui/identity.spec.ts",
+        "title": "falls back to known fixtures when stored practices or session are corrupt"
+      },
+      {
+        "file": "tests/ui/identity.spec.ts",
+        "title": "honours reduced motion while the compact header still works"
+      },
+      {
+        "file": "tests/ui/identity.spec.ts",
+        "title": "keeps an amber sun, neutral moon and theme access in compact mode"
+      },
+      {
+        "file": "tests/ui/identity.spec.ts",
+        "title": "keeps mobile controls usable, compact and the drawer accessible"
+      },
+      {
+        "file": "tests/ui/identity.spec.ts",
+        "title": "keeps the active destination and bounded layout when the sidebar is collapsed"
+      },
+      {
+        "file": "tests/ui/identity.spec.ts",
+        "title": "keeps the staff sidebar fixed while scrolling long content on desktop and tablet"
+      },
+      {
+        "file": "tests/ui/identity.spec.ts",
+        "title": "limits the second-practice fixture to its own practice"
+      },
+      {
+        "file": "tests/ui/identity.spec.ts",
+        "title": "loads the approved brand fonts and theme-aware wordmark tokens"
+      },
+      {
+        "file": "tests/ui/identity.spec.ts",
+        "title": "offers scroll-to-top and home controls without losing the current destination"
+      },
+      {
+        "file": "tests/ui/identity.spec.ts",
+        "title": "persists admin identity, logo, colors and theme across reload"
+      },
+      {
+        "file": "tests/ui/identity.spec.ts",
+        "title": "recovers from expired sessions and signs out cleanly"
+      },
+      {
+        "file": "tests/ui/identity.spec.ts",
+        "title": "rejects an invalid logo replacement without saving over the valid one"
+      },
+      {
+        "file": "tests/ui/identity.spec.ts",
+        "title": "restores a past-expiry session into the recovery state without renewal"
+      },
+      {
+        "file": "tests/ui/identity.spec.ts",
+        "title": "shows the QA banner and rejects invalid credentials"
+      },
+      {
+        "file": "tests/ui/identity.spec.ts",
+        "title": "surfaces deterministic adapter loading, error and forbidden states"
+      },
+      {
+        "file": "tests/ui/identity.spec.ts",
+        "title": "uses an optional dark logo by theme with fallback, removal and legacy storage"
+      },
+      {
+        "file": "tests/ui/identity.spec.ts",
+        "title": "validates logos, preserves proportions and keeps responsive accessible navigation"
+      }
+    ],
+    "anchors": {
+      "C03-ACCEPTED": {
+        "sha": "13e26f756989011e59b72c8145a778d19578bc58",
+        "receipt": "docs/work/evidence/F-002-C03/ACCEPTANCE.json",
+        "review_ref": "docs/work/evidence/F-002-C03/REVIEW.json",
+        "packet": "F-002-C03"
+      },
+      "C05-ACCEPTED": {
+        "sha": "d43a8124bede2070dba17d09ae53254f965cfaa6",
+        "receipt": "docs/work/evidence/F-002-C05/ACCEPTANCE.json",
+        "review_ref": "docs/work/evidence/F-002-C05/REVIEW.json",
+        "packet": "F-002-C05"
+      }
+    },
+    "preserved_evidence": [
+      {
+        "id": "CONTROL-AUTOCOMPLETE",
+        "anchor": "C03-ACCEPTED",
+        "basis": [
+          2,
+          4,
+          5
+        ]
+      },
+      {
+        "id": "CONTROL-DISCLOSURE",
+        "anchor": "C03-ACCEPTED",
+        "basis": [
+          2,
+          4,
+          5
+        ]
+      },
+      {
+        "id": "CONTROL-MONEY",
+        "anchor": "C03-ACCEPTED",
+        "basis": [
+          2,
+          4,
+          5,
+          6
+        ]
+      }
+    ]
+  }
+}

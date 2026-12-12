@@ -3,7 +3,6 @@ import { computed, onMounted, reactive, ref, watch } from "vue";
 import AppAlert from "../../Components/AppAlert.vue";
 import AppButton from "../../Components/AppButton.vue";
 import AppCard from "../../Components/AppCard.vue";
-import AppDisclosure from "../../Components/AppDisclosure.vue";
 import AppField from "../../Components/AppField.vue";
 import AppModal from "../../Components/AppModal.vue";
 import FormSection from "../../Components/FormSection.vue";
@@ -35,13 +34,9 @@ const editingId = ref<string | null>(null);
 const form = reactive({ name: "", email: "" });
 const formError = ref("");
 
-type ConfirmAction = "toggle" | "delete" | "restore";
+type ConfirmAction = "toggle" | "delete";
 const confirmTarget = ref<Professional | null>(null);
 const confirmAction = ref<ConfirmAction>("toggle");
-
-const recycleQuery = ref("");
-const recyclePage = ref(1);
-const RECYCLE_PAGE_SIZE = 5;
 
 function load(): void {
   loadError.value = "";
@@ -61,7 +56,6 @@ onMounted(load);
 
 const professionals = computed(() => catalog.value?.professionals ?? []);
 const visibleProfessionals = computed(() => professionals.value.filter((item) => !item.deleted));
-const deletedProfessionals = computed(() => professionals.value.filter((item) => item.deleted));
 
 const filtered = computed(() => {
   const term = query.value.trim().toLowerCase();
@@ -87,34 +81,6 @@ watch(query, () => {
 watch(pageCount, (count) => {
   if (page.value > count) {
     page.value = count;
-  }
-});
-
-const filteredDeleted = computed(() => {
-  const term = recycleQuery.value.trim().toLowerCase();
-  if (!term) {
-    return deletedProfessionals.value;
-  }
-  return deletedProfessionals.value.filter(
-    (professional) =>
-      professional.name.toLowerCase().includes(term) ||
-      professional.email.toLowerCase().includes(term),
-  );
-});
-const recyclePageCount = computed(() =>
-  Math.max(1, Math.ceil(filteredDeleted.value.length / RECYCLE_PAGE_SIZE)),
-);
-const pagedDeleted = computed(() => {
-  const start = (recyclePage.value - 1) * RECYCLE_PAGE_SIZE;
-  return filteredDeleted.value.slice(start, start + RECYCLE_PAGE_SIZE);
-});
-
-watch(recycleQuery, () => {
-  recyclePage.value = 1;
-});
-watch(recyclePageCount, (count) => {
-  if (recyclePage.value > count) {
-    recyclePage.value = count;
   }
 });
 
@@ -191,24 +157,13 @@ function requestDelete(professional: Professional): void {
   confirmAction.value = "delete";
 }
 
-function requestRestore(professional: Professional): void {
-  confirmTarget.value = professional;
-  confirmAction.value = "restore";
-}
-
 function cancelConfirm(): void {
   confirmTarget.value = null;
 }
 
-const confirmTitle = computed(() => {
-  if (confirmAction.value === "delete") {
-    return "Eliminar profesional";
-  }
-  if (confirmAction.value === "restore") {
-    return "Restaurar profesional";
-  }
-  return "Confirmar cambio de estado";
-});
+const confirmTitle = computed(() =>
+  confirmAction.value === "delete" ? "Eliminar profesional" : "Confirmar cambio de estado",
+);
 
 const confirmDescription = computed(() => {
   const target = confirmTarget.value;
@@ -216,12 +171,7 @@ const confirmDescription = computed(() => {
     return "";
   }
   if (confirmAction.value === "delete") {
-    return `${target.name} pasará a la papelera. Sus asignaciones se conservan y deja de ser elegible.`;
-  }
-  if (confirmAction.value === "restore") {
-    return `${target.name} volverá al equipo con su estado previo (${
-      target.activeBeforeDelete ? "activo" : "inactivo"
-    }).`;
+    return `${target.name} pasará a la papelera. Sus asignaciones se conservan y deja de ser elegible. Puede restaurarlo en Ajustes > Papelera.`;
   }
   return `${target.name}: ${target.active ? "se desactivará" : "se reactivará"} en el equipo.`;
 });
@@ -235,9 +185,7 @@ function confirm(): void {
   const result =
     action === "delete"
       ? adapter.deleteProfessional(session.value, props.practiceId, target.id)
-      : action === "restore"
-        ? adapter.restoreProfessional(session.value, props.practiceId, target.id)
-        : adapter.setProfessionalActive(session.value, props.practiceId, target.id, !target.active);
+      : adapter.setProfessionalActive(session.value, props.practiceId, target.id, !target.active);
   confirmTarget.value = null;
   if (result.status !== "valid") {
     loadError.value = result.message;
@@ -246,12 +194,10 @@ function confirm(): void {
   refreshCatalog();
   notice.value =
     action === "delete"
-      ? "Profesional enviado a la papelera. Las asignaciones se conservan."
-      : action === "restore"
-        ? "Profesional restaurado con su estado previo."
-        : result.data.active
-          ? "Profesional reactivado."
-          : "Profesional desactivado. Las asignaciones se conservan.";
+      ? "Profesional enviado a la papelera. Las asignaciones se conservan. Puede restaurarlo en Ajustes > Papelera."
+      : result.data.active
+        ? "Profesional reactivado."
+        : "Profesional desactivado. Las asignaciones se conservan.";
 }
 </script>
 
@@ -408,72 +354,9 @@ function confirm(): void {
         </div>
         <p class="mt-3 text-xs text-muted" data-testid="team-no-delete">
           La eliminación es reversible: no se borran físicamente los registros ni sus asignaciones.
+          Puede restaurarlo en Ajustes > Papelera.
         </p>
       </AppCard>
-
-      <AppDisclosure
-        id="team-recycle"
-        title="Papelera de profesionales"
-        :description="`${deletedProfessionals.length} profesional(es) eliminado(s) en esta práctica.`"
-      >
-        <AppField
-          id="team-recycle-search"
-          v-model="recycleQuery"
-          label="Buscar en la papelera"
-          placeholder="Nombre o correo"
-        />
-        <ul v-if="pagedDeleted.length" class="divide-y divide-line" data-testid="team-recycle-list">
-          <li
-            v-for="professional in pagedDeleted"
-            :key="professional.id"
-            data-testid="team-recycle-row"
-            :data-professional-id="professional.id"
-            class="flex flex-wrap items-center justify-between gap-2 py-2"
-          >
-            <div class="min-w-0">
-              <p class="truncate text-sm font-medium text-ink">{{ professional.name }}</p>
-              <p class="truncate text-xs text-muted">{{ professional.email }}</p>
-              <p class="mt-1 text-xs text-muted" data-testid="team-recycle-prior">
-                Eliminado · se restaurará como {{ professional.activeBeforeDelete ? "activo" : "inactivo" }}
-              </p>
-            </div>
-            <AppButton
-              data-testid="team-recycle-restore"
-              variant="secondary"
-              size="sm"
-              @click="requestRestore(professional)"
-            >
-              Restaurar
-            </AppButton>
-          </li>
-        </ul>
-        <p v-else data-testid="team-recycle-empty" class="text-sm text-muted">
-          {{ deletedProfessionals.length ? "Sin resultados en la papelera." : "La papelera está vacía." }}
-        </p>
-        <div class="flex flex-wrap items-center gap-2">
-          <AppButton
-            data-testid="team-recycle-prev"
-            variant="ghost"
-            size="sm"
-            :disabled="recyclePage <= 1"
-            @click="recyclePage -= 1"
-          >
-            Anterior
-          </AppButton>
-          <span data-testid="team-recycle-page" class="text-xs text-muted">
-            Página {{ recyclePage }} de {{ recyclePageCount }}
-          </span>
-          <AppButton
-            data-testid="team-recycle-next"
-            variant="ghost"
-            size="sm"
-            :disabled="recyclePage >= recyclePageCount"
-            @click="recyclePage += 1"
-          >
-            Siguiente
-          </AppButton>
-        </div>
-      </AppDisclosure>
     </template>
 
     <AppModal
@@ -485,7 +368,7 @@ function confirm(): void {
       <p class="text-sm text-ink">
         {{
           confirmAction === "delete"
-            ? "El profesional saldrá de las listas, búsquedas y nuevas asignaciones. Sus vínculos históricos se conservan y puede restaurarse desde la papelera."
+            ? "El profesional saldrá de las listas, búsquedas y nuevas asignaciones. Sus vínculos históricos se conservan y puede restaurarse desde Ajustes > Papelera."
             : "Esta acción conserva los registros y asignaciones existentes."
         }}
       </p>

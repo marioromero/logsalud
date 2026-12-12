@@ -16,9 +16,11 @@ async function completeSetup(page: Page, name: string): Promise<void> {
   await page.getByTestId("setup-finish").click();
 }
 
-async function openSection(page: Page, section: "team" | "services"): Promise<void> {
-  await page.getByTestId(`nav-${section}`).click();
-  await expect(page.getByTestId(`${section === "team" ? "team" : "services"}-panel`)).toBeVisible();
+async function openSection(page: Page, section: "team" | "services" | "settings"): Promise<void> {
+  const navId = section === "settings" ? "practice_settings" : section;
+  const panelId = section === "settings" ? "practice-settings-panel" : `${section}-panel`;
+  await page.getByTestId(`nav-${navId}`).click();
+  await expect(page.getByTestId(panelId)).toBeVisible();
 }
 
 function teamRow(page: Page, text: string) {
@@ -121,6 +123,13 @@ test("manages professionals with validation, logical deletion, recycle bin and s
   await expect(page.getByRole("dialog")).toBeVisible();
   await page.getByTestId("team-confirm").click();
   await expect(teamRow(page, "Nuevo Profesional Editado")).toHaveCount(0);
+  await expect(page.getByTestId("team-recycle-list")).toHaveCount(0);
+  await expect(page.locator("#team-recycle-search")).toHaveCount(0);
+
+  // Restore from Ajustes de la práctica > Papelera > Profesionales.
+  await openSection(page, "settings");
+  await expect(page.getByTestId("admin-recycle-bin")).toContainText("Papelera");
+  await expect(page.getByTestId("admin-recycle-bin")).toContainText("Profesionales");
   await page.locator("#team-recycle-search").fill("Nuevo Profesional Editado");
   const recycleRow = page.getByTestId("team-recycle-row").filter({ hasText: "Nuevo Profesional Editado" });
   await expect(recycleRow).toBeVisible();
@@ -131,18 +140,21 @@ test("manages professionals with validation, logical deletion, recycle bin and s
   await recycleRow.getByTestId("team-recycle-restore").click();
   await page.getByTestId("team-confirm").click();
   await expect(page.getByTestId("team-recycle-row").filter({ hasText: "Nuevo Profesional Editado" })).toHaveCount(0);
+  await openSection(page, "team");
   await expect(teamRow(page, "Nuevo Profesional Editado").getByTestId("team-status")).toHaveText("Activo");
-  await page.locator("#team-recycle-search").fill("");
 
   // Inactive-before-delete is restored inactive.
   const paula = teamRow(page, "Paula Fuentes");
   await expect(paula.getByTestId("team-status")).toHaveText("Inactivo");
   await paula.getByTestId("team-delete").click();
   await page.getByTestId("team-confirm").click();
+  await openSection(page, "settings");
+  await page.locator("#team-recycle-search").fill("Paula Fuentes");
   const paulaRecycle = page.getByTestId("team-recycle-row").filter({ hasText: "Paula Fuentes" });
   await expect(paulaRecycle.getByTestId("team-recycle-prior")).toContainText("inactivo");
   await paulaRecycle.getByTestId("team-recycle-restore").click();
   await page.getByTestId("team-confirm").click();
+  await openSection(page, "team");
   await expect(teamRow(page, "Paula Fuentes").getByTestId("team-status")).toHaveText("Inactivo");
 
   // More than five professionals exercise list pagination (5/page).
@@ -222,6 +234,9 @@ test("manages professionals with validation, logical deletion, recycle bin and s
     await deleteProfessionalByName(page, name);
   }
 
+  await openSection(page, "settings");
+  await expect(page.getByTestId("admin-recycle-bin")).toBeVisible();
+  await expect(page.getByTestId("team-recycle-list")).toBeVisible();
   await expect(page.getByTestId("team-recycle-row")).toHaveCount(5);
   await expect(page.getByTestId("team-recycle-page")).toContainText("Página 1 de 2");
   await expect(page.getByTestId("team-recycle-prev")).toBeDisabled();
@@ -254,6 +269,7 @@ test("manages professionals with validation, logical deletion, recycle bin and s
   await expect(page.getByTestId("team-recycle-next")).toBeDisabled();
 
   // Referenced professional can be deleted; links remain in services.
+  await openSection(page, "team");
   await tomas.getByTestId("team-delete").click();
   await page.getByTestId("team-confirm").click();
   await expect(teamRow(page, "Tomás Pérez")).toHaveCount(0);
@@ -547,6 +563,10 @@ test("deleting or deactivating a professional updates eligibility without losing
   await page.reload();
   await openSection(page, "team");
   await expect(teamRow(page, "Tomás Pérez")).toHaveCount(0);
+  await expect(page.getByTestId("team-recycle-list")).toHaveCount(0);
+  await expect(page.locator("#team-recycle-search")).toHaveCount(0);
+  await openSection(page, "settings");
+  await expect(page.getByTestId("admin-recycle-bin")).toBeVisible();
   await page.locator("#team-recycle-search").fill("Tomás Pérez");
   const persistedRecycle = page.getByTestId("team-recycle-row").filter({ hasText: "Tomás Pérez" });
   await expect(persistedRecycle.getByTestId("team-recycle-prior")).toContainText("activo");
@@ -558,17 +578,20 @@ test("deleting or deactivating a professional updates eligibility without losing
   await expect(page.getByTestId("svc-assign-clinic-chip-pro-tomas")).toContainText("Eliminado");
   await page.getByTestId("svc-cancel").click();
 
-  await openSection(page, "team");
+  await openSection(page, "settings");
   await page.locator("#team-recycle-search").fill("Tomás Pérez");
   const recycleTomas = page.getByTestId("team-recycle-row").filter({ hasText: "Tomás Pérez" });
   await recycleTomas.getByTestId("team-recycle-restore").click();
   await page.getByTestId("team-confirm").click();
+  await openSection(page, "team");
   await expect(teamRow(page, "Tomás Pérez").getByTestId("team-status")).toHaveText("Activo");
 
   // Restoration and retained assignment also persist and re-enable eligibility.
   await page.reload();
   await openSection(page, "team");
   await expect(teamRow(page, "Tomás Pérez").getByTestId("team-status")).toHaveText("Activo");
+  await openSection(page, "settings");
+  await page.locator("#team-recycle-search").fill("Tomás Pérez");
   await expect(page.getByTestId("team-recycle-row").filter({ hasText: "Tomás Pérez" })).toHaveCount(0);
   await openSection(page, "services");
   await page.locator("#quote-treatment").selectOption("tr-lumbar");
@@ -715,6 +738,8 @@ test("keeps catalog role boundaries, unique navigation and direct adapter denial
   await page.getByTestId("signin-submit").click();
   await expect(page.getByTestId("nav-services")).toHaveCount(0);
   await expect(page.getByTestId("nav-team")).toHaveCount(0);
+  await expect(page.getByTestId("nav-practice_settings")).toHaveCount(0);
+  await expect(page.getByTestId("admin-recycle-bin")).toHaveCount(0);
   await page.getByTestId("qa-catalog-probe").click();
   const professionalProbe = page.getByTestId("qa-catalog-probe-result");
   await expect(professionalProbe).toContainText("delete:forbidden");
