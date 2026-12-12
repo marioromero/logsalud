@@ -1,0 +1,25 @@
+{
+  "id": "D-059",
+  "status": "APPROVED",
+  "actor": "ARCH",
+  "receipt": "Owner questioned excessive determinism and backend scalability; architect agreed that OC must choose reads, implementation, intermediate tests and review probes. Actual C07 BLOCK 7657896937 confirms architect's enumerated write scope omitted two user-visible fixture strings. Owner's existing D-058 terminology/navigation requirements unchanged.",
+  "observed_at": "2026-12-12",
+  "reason": "C07 review independently caught the omission before final gates; correct scope rather than override QA. C07 observed activity 482.094s, 18 orchestrator steps/19 tools versus C06 50/59; not comparable final time (C07 never ran final verify or delivery). Preserve actual unpublished 14-file worktree and 3 targeted passes as historical observations only, no fabricated final proof. No technical failure count for architect scope blocker.",
+  "affected_requirements": [
+    "R-001",
+    "R-002"
+  ],
+  "affected_groups": [
+    "F-002"
+  ],
+  "changes": {},
+  "selection": "Default agent autonomy within approved business outcomes, risk and write scope: agent chooses read sources, implementation and proportionate intermediate test strategy; reviewer may independently inspect relevant dependencies beyond suggested matrix/context, request concrete probes or block. Deterministic focus is a minimum review coverage/routing hint, not a ceiling on investigation. Architect selects exact intermediate argv only when justified by a specific experiment or exact reproduction; use bounded coherent module write scopes for functional tasks where reasonable, no unrestricted edits or protected paths. Keep independent QA, mandatory full final gates, exact CI and owner acceptance. D-058 review brief remains optional acceleration, never sufficient alone. No new subsystem. Fresh sessions for genuinely new work; allow same-session continuation of unpublished correction when context remains suitable; carry exact work safely, do not replay.",
+  "execution_policy": "C08: add fixtures.ts to C07 authorized scope; preserve all 14 existing edits, correct two visible coverage fixture strings, search/read other relevant sources freely and report any material out-of-scope issue. OC decides necessary intermediate tests; no repeat of passing tests solely due packet number. Final exact independent review and full verify/CI mandatory. Same epoch 3, zero failures. Audit ON for recovery, no extra benchmark.",
+  "refs": [
+    "D-053",
+    "D-056",
+    "D-058",
+    "https://github.com/marioromero/logsalud/issues/6#issuecomment-7657896937",
+    "https://github.com/marioromero/logsalud/issues/6#issuecomment-7657899467"
+  ]
+}
