@@ -1,0 +1,21 @@
+{
+  "id": "D-056",
+  "status": "APPROVED",
+  "actor": "ARCH",
+  "receipt": "Owner requested senior efficiency intervention and toggleable deep audit; actual C04 audit 7656193510 confirms excessive session/context and coordination overhead. This is a bounded execution-policy refinement within owner-authorized maintenance; no reduced final product assurance.",
+  "observed_at": "2026-12-12",
+  "reason": "C04 1369s wall interval, 1339.003s observed activity, 79 model steps, 103 tools, 9 reviewer tool errors, ~33.99M aggregate input/cache reads; some individual cached reads near 800k. 56,835 reasoning tokens, reviewer 42,620 (75%). Native metrics overlap and are not billed tokens or exact context occupancy; no compaction observed. D-053 selection worked but did not control resident history. One pending test-only CI race identified exactly.",
+  "affected_requirements": [],
+  "affected_groups": [
+    "F-002"
+  ],
+  "changes": {},
+  "selection": "Fresh OC primary session at each new product packet safe checkpoint, no previous conversation replay; resume same packet only if unfinished. Preserve actual model policy D-047, no paid probes. One compact handoff and one implementer + one independent reviewer by default, no exploratory delegation or duplicate reviews unless concrete blocker. ARCH may provide exact small patch and explicitly select no separate intermediate run for a known test-only microcorrection with unchanged full final local + exact CI; this overrides D-053 intermediate argv only, never impact coverage/QA/mandatory gates. Reviewer receives exact changed hunk, brief current criteria, deterministic actual plan and prior evidence; no prohibited shell commands, no unrelated file reads without concrete unresolved dependency. If real uncertainty, widen per D-053 and report. D-055 ON for measured C05 only; collect native metrics, OFF after diagnosis. Do not add an additional agent or new harness subsystem. C05 preserves C04 code/proof, same epoch 2 and two failure keys; only stable eventual width assertion, no sleep, no weaker threshold, no product edits. No automatic third retry after BLOCK. Subsequent time improvement measured, not assumed.",
+  "refs": [
+    "D-047",
+    "D-050",
+    "D-053",
+    "D-055",
+    "https://github.com/marioromero/logsalud/issues/6#issuecomment-7656193510"
+  ]
+}

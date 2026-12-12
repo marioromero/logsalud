@@ -1,0 +1,70 @@
+{
+  "id": "F-002-C05",
+  "group_id": "F-002",
+  "title": "Stabilize header transition test — exact microcorrection",
+  "status": "APPROVED",
+  "stage": "FRONTEND",
+  "approval_basis": "D-056 measured intervention, prior C04 independently approved local candidate 595d04fec129a174a82f3d3db0ec03064e9eeea7; CI 48995366026 failed only identity.spec.ts:974 (brandWidth 1.546875 > 1). C04 product and tests preserved byte-for-byte. No visual acceptance yet.",
+  "requirements": [
+    "R-002",
+    "R-001"
+  ],
+  "depends_on": [
+    "F-001"
+  ],
+  "allowed_paths": [
+    "tests/ui/identity.spec.ts"
+  ],
+  "acceptance": [
+    "Replace only the exact three-line width assertion in the compact-header test with the architect-supplied expect.poll hunk. Both widths must be <= 1 simultaneously; retain all height, sidebar, overflow, upward-intent and restore checks. No fixed sleep, timeout increase, product changes or weakened assertion.",
+    "Preserve C04 pagination and all prior scenario/test obligations. Use prior exact C04 VERIFY/REVIEW for the unchanged product/test blobs, never as CI PASS or owner acceptance. D-053 actual focus/independent review and one full final local verification plus exact full CI remain mandatory."
+  ],
+  "gate_ids": [],
+  "file_checks": [
+    {
+      "id": "CATALOG-UI",
+      "path": "tests/ui/catalog.spec.ts",
+      "operation": "exists",
+      "mandatory": true
+    }
+  ],
+  "visual_scenarios": [
+    "Equipo: create/search or use existing six-plus synthetic professionals; see five per page, navigate forward/back and search by name/email across pages, including no matches. Delete the only item on a last page and see valid prior page; restore from Papelera and confirm retained prior status/relations. Check independent recycle navigation and search; inspect desktop and mobile, keyboard and both themes, without changing previously accepted unrelated areas."
+  ],
+  "publication": "AUTO_GIT",
+  "components": [
+    "card",
+    "button",
+    "field",
+    "status",
+    "overlay",
+    "collapsible_section",
+    "form_structure",
+    "feedback"
+  ],
+  "design_changes": [],
+  "new_components": [],
+  "architecture_refs": [],
+  "focus": {
+    "paths": [
+      "tests/ui/identity.spec.ts"
+    ],
+    "review_first": true
+  },
+  "execution": {
+    "mode": "EXACT_MICROCORRECTION",
+    "fresh_session": true,
+    "audit": true,
+    "intermediate": "NO_SEPARATE_RUN_FINAL_FULL",
+    "patch": {
+      "path": "tests/ui/identity.spec.ts",
+      "old": "  const compact = await readHeader(page);\n  expect(compact.brandWidth).toBeLessThanOrEqual(1);\n  expect(compact.roleWidth).toBeLessThanOrEqual(1);",
+      "new": "  await expect.poll(async () => {\n    const { brandWidth, roleWidth } = await readHeader(page);\n    return Math.max(brandWidth, roleWidth);\n  }).toBeLessThanOrEqual(1);"
+    },
+    "prior_candidate": "595d04fec129a174a82f3d3db0ec03064e9eeea7",
+    "prior_verify": "docs/work/evidence/F-002-C04/VERIFY.json",
+    "prior_review": "docs/work/evidence/F-002-C04/REVIEW.json",
+    "prior_failed_ci": 48995366026,
+    "reason": "Known test-only fix; full final run covers the changed test. No extra intermediate test run or model investigation."
+  }
+}
