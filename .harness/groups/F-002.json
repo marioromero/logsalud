@@ -39,7 +39,7 @@
       }
     }
   },
-  "status": "APPROVED",
+  "status": "VISUAL_PENDING",
   "evidence_ref": "docs/work/evidence/F-002/ACCEPTANCE.json",
   "prior_acceptance_refs": [
     "docs/work/evidence/F-002-C03/ACCEPTANCE.json"
