@@ -25,7 +25,7 @@ TOOL_NAMES={"read","write","edit","glob","grep","bash","shell","task","skill",
             "code","codemode","agents","agent","agent.spawn","agent.wait",
             "todo","todowrite","todoread","webfetch","websearch","list"}
 AGENTS={"hh-orchestrator","hh-implementer","hh-reviewer","hh-explorer","hh-setup","build","plan","general","explore"}
-ACTIONS={"sync","handoff","preflight","plan-focus","context","verify","proof",
+ACTIONS={"sync","handoff","preflight","plan-focus","review-brief","context","verify","proof",
          "bind-review","bind-pre-review","deliver","post","recover","plan",
          "publish","prepare-publication","stage-publication","publish-check",
          "ci-check","ci-wait","validate","doctor","setup","status"}

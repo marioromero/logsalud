@@ -28,3 +28,5 @@ Semicolon-separated examples are separate commands. init creates DRAFT without o
 D-053: plan-focus ID [--actual] (read-only deterministic routing; --actual includes candidate identity), plan-focus --path PATH [--path PATH] (architect simulation only), bind-pre-review ID --response PATH (actual independent response, before verify for opted-in packets; ordinary verify then binds it automatically). FULL fallback means no selective claim, never fewer final gates.
 
 D-055 deep audit (local, default OFF): audit on|off|status; audit collect ID [--session ses_ID] [--publish]. See AUDIT.md for retrospective/automatic capture, native source limits and privacy. No audit command runs product tests.
+
+`python -m harness review-brief ID`: opted-in D-058 review-first workflow; builds ignored local exact-candidate review-brief.json with scoped textual diffs (including new files), criteria, compact actual focus and explicit omitted-file markers. Read-only on product tree; candidate mutation blocks. Independent review and binder/full gates remain mandatory. Do not publish the raw brief or read sensitive files.

@@ -1,0 +1,25 @@
+{
+  "id": "D-058",
+  "status": "APPROVED",
+  "actor": "OWNER",
+  "receipt": "Owner explicitly rejects 'práctica' and requires 'consulta' and a lateral Administrador menu; reports first-run setup hides current trash. Requests additional harness efficiency refinements based on C06 audit. Architect selects existing authorized practice_settings internal capability with new visible Administrador entry/gear and two AppTabs sections Ajustes/Papelera, preserving first-run identity workflow and making trash accessible independent of setup completion. No new module entitlement or storage migration.",
+  "observed_at": "2026-12-12",
+  "reason": "C06 owner could not locate settings/papelera; old wording inconsistent with user's domain. C06 audit measured 113 model steps, 175 tools, 11 repeated reads of catalog.spec.ts across roles, and a targeted rebuild due to stale assets. Reduce duplicated context/diff reconstruction via deterministic review brief, not reduced assurance.",
+  "affected_requirements": [
+    "R-001",
+    "R-002"
+  ],
+  "affected_groups": [
+    "F-001",
+    "F-002"
+  ],
+  "changes": {},
+  "selection": "Spanish user-visible language consulta (singular/plural) for healthcare business, including errors, QA, accessible labels and onboarding; not blanket substitution of ordinary adjective 'práctica' meaning practical. No internal English rename. New visible admin destination replaces legacy label, not duplicate navigation. Tabs Ajustes/Papelera accessible only administrator/dual of assigned consulta, default Ajustes; preserve first-run completion behavior, permit opening Papelera without completing it. No real data or backend. D-057 centralized trash retained.",
+  "execution_policy": "D-058 local compact review brief opt-in: scoped actual diff including new files; explicit omission requires safe independent inspection; binder and final full gates unchanged. One build before approved targeted browser test on compiled assets. Orchestrator delegates without product source rereads. Fresh OC session, audit ON for C07 pilot, no permission expansion.",
+  "refs": [
+    "D-055",
+    "D-056",
+    "D-057",
+    "https://github.com/marioromero/logsalud/issues/6#issuecomment-7657482595"
+  ]
+}

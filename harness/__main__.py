@@ -108,6 +108,8 @@ def _main(argv=None,root=None):
     fp.add_argument("packet",nargs="?")
     fp.add_argument("--path",action="append",default=[])
     fp.add_argument("--actual",action="store_true")
+    rb=sub.add_parser("review-brief")
+    rb.add_argument("packet")
     au=sub.add_parser("audit")
     au.add_argument("mode",choices=("on","off","status","collect"))
     au.add_argument("packet",nargs="?")
@@ -169,6 +171,8 @@ def _main(argv=None,root=None):
                 emit(context.route(root,args.actor,args.since,args.retained))
         elif action=="audit":
             emit(audit.run(root,args.mode,args.packet,args.session,args.publish))
+        elif action=="review-brief":
+            emit(focus.review_brief(root,args.packet))
         elif action=="plan-focus":
             emit(focus.plan(root,args.packet,args.path,args.actual))
         elif action=="doctor":

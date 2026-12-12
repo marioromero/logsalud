@@ -240,3 +240,65 @@ def plan(root, pid=None, explicit=(), actual=False):
         if pid and actual:
             result["candidate"] = fingerprint(root, pid)
         return result
+
+
+def review_patches(root, manifest, *, limit=64000, per_file=20000):
+    """Exact local textual deltas, including untracked files; never hide omissions."""
+    import difflib
+    tracked=set(names(git(root,"ls-tree","-r","--name-only","-z","HEAD")))
+    rows=[]
+    remaining=limit
+    for name in manifest:
+        relative_path(name)
+        need(not sensitive(name),"sensitive review path")
+        path=safe_file(root,name)
+        old=name in tracked
+        row={"path":name,"kind":"modified" if old and path.exists() else "deleted" if old else "added"}
+        try:
+            if old:
+                raw=git(root,"diff","--no-ext-diff","--no-textconv","--no-renames","HEAD","--",":(literal)"+name)
+                patch=raw.decode("utf-8")
+                need(patch and "Binary files " not in patch and "GIT binary patch" not in patch,
+                     "non-text or empty Git diff")
+            else:
+                need(path.is_file() and path.stat().st_size<=per_file,"new file too large or non-text")
+                lines=path.read_text(encoding="utf-8").splitlines(keepends=True)
+                patch="".join(difflib.unified_diff([],lines,fromfile="/dev/null",tofile="b/"+name))
+                need(patch and "\x00" not in patch,"non-text or empty new file")
+            need(len(patch.encode("utf-8"))<=min(per_file,remaining),"brief patch budget exceeded")
+            need(redact(patch)==patch,"potential sensitive content; inspect only safe relevant material")
+            row["patch"]=patch
+            remaining-=len(patch.encode("utf-8"))
+        except (Block,OSError,UnicodeError):
+            row["manual_review_required"]=True
+            row["reason"]="Diff omitted (size, encoding, non-text or sensitive content); independently inspect relevant safe source before verdict."
+        rows.append(row)
+    return rows
+
+
+def review_brief(root,pid):
+    """One deterministic, local-only handoff to the independent reviewer."""
+    from .project import packet, scope
+    p,q,_=packet(root,pid)
+    need((q.get("focus") or {}).get("review_first") is True,"review-first packet required")
+    impact=plan(root,pid,actual=True)
+    candidate=impact["candidate"]
+    manifest=scope(root,pid,q,p)
+    need(manifest,"no candidate changes to review")
+    rows=review_patches(root,manifest)
+    need(fingerprint(root,pid)==candidate,"candidate changed while preparing brief")
+    keep=("mode","reason","review","preserve","prerequisites","modules","dependency_context",
+          "anchors","preserved_evidence","common_context","unknown","shared","changed")
+    data={"packet":pid,"candidate":candidate,"acceptance":q["acceptance"],
+          "allowed_paths":q["allowed_paths"],"architecture_refs":q.get("architecture_refs",[]),
+          "focus":{k:impact[k] for k in keep if k in impact},
+          "prior_evidence":{k:v for k,v in q.get("execution",{}).items()
+                            if k in ("prior_candidate","prior_verify","prior_review","prior_acceptance")},
+          "changes":rows,"manual_review_required":[r["path"] for r in rows if r.get("manual_review_required")],
+          "note":"Independent reviewer must inspect changed hunks and applicable dependencies; omitted patches require direct safe inspection. This is not QA or gate evidence. Binder independently recomputes exact candidate/impact."}
+    path=".harness/.run/"+pid+"/review-brief.json"
+    safe_file(root,path)
+    write(root,path,data)
+    return {"status":"REVIEW_BRIEF_READY","path":path,"candidate":candidate["digest"],
+            "mode":impact["mode"],"review":impact.get("review",[]),"files":len(rows),
+            "manual_review_required":data["manual_review_required"]}
