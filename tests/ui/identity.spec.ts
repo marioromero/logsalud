@@ -970,9 +970,10 @@ test("compacts the shared header on scroll and restores at top or on upward inte
 
   await settleScroll(page, down, true);
   await expectHeaderHeight(page, 36, 45);
-  const compact = await readHeader(page);
-  expect(compact.brandWidth).toBeLessThanOrEqual(1);
-  expect(compact.roleWidth).toBeLessThanOrEqual(1);
+  await expect.poll(async () => {
+    const { brandWidth, roleWidth } = await readHeader(page);
+    return Math.max(brandWidth, roleWidth);
+  }).toBeLessThanOrEqual(1);
   await expectSidebarAligned(page);
   const layout = await readStickyLayout(page);
   expect(layout.sidebarRight).toBeLessThanOrEqual(layout.mainLeft + 1);

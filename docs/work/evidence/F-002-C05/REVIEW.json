@@ -1,0 +1,290 @@
+{
+  "packet": "F-002-C05",
+  "reviewer": "hh-reviewer",
+  "candidate_digest": "fde1ebca9cfc8da38536bc80982415bce908abda133961e3235d93eefa31e479",
+  "focus_mode": "FOCUSED",
+  "checked_modules": [
+    "CATALOG-DATA",
+    "IDENTITY-AUTH",
+    "IDENTITY-BRAND",
+    "MASTER-GALLERY",
+    "QUOTE-PREVIEW",
+    "STAFF-SHELL",
+    "TEAM-MANAGEMENT",
+    "TREATMENT-COVERAGE"
+  ],
+  "verdict": "APPROVED",
+  "checked": [
+    "Replace only the exact three-line width assertion in the compact-header test with the architect-supplied expect.poll hunk. Both widths must be <= 1 simultaneously; retain all height, sidebar, overflow, upward-intent and restore checks. No fixed sleep, timeout increase, product changes or weakened assertion.",
+    "Preserve C04 pagination and all prior scenario/test obligations. Use prior exact C04 VERIFY/REVIEW for the unchanged product/test blobs, never as CI PASS or owner acceptance. D-053 actual focus/independent review and one full final local verification plus exact full CI remain mandatory."
+  ],
+  "findings": [
+    {
+      "severity": "info",
+      "path": "tests/ui/identity.spec.ts",
+      "detail": "git status --porcelain shows only ' M tests/ui/identity.spec.ts'; git diff --stat is 1 file changed, 4 insertions(+), 3 deletions(-), and the sole hunk is exactly the packet old/new patch. No fixed sleep or timeout argument was added. Math.max(brandWidth, roleWidth) <= 1 is equivalent to both widths being <= 1 at the same readHeader sample, so the threshold is not weakened. The removed 'compact' binding has no remaining reference."
+    },
+    {
+      "severity": "info",
+      "path": "tests/ui/identity.spec.ts",
+      "detail": "The full test at lines 949-990 retains the top header 68-80, compact header 36-45, maxScroll > 240, sidebar alignment and sticky layout checks, scrollWidth <= viewportWidth + 1, the upward-intent restore to 68-80, and the bottom/top restore to 68-80. No existing assertion was removed or relaxed."
+    },
+    {
+      "severity": "info",
+      "path": "resources/js/Features/Catalog/TeamPanel.vue, tests/ui/catalog.spec.ts",
+      "detail": "git diff 595d04fec129a174a82f3d3db0ec03064e9eeea7..HEAD for both paths is empty. git rev-parse shows HEAD and 595d blobs 7de199f86c9c328da305532b65334b1b2ae5c327 and 3db4f8f0cd297f79c2af6e5504be29d9bdbbca49, matching the exact blobs recorded in docs/work/evidence/F-002-C04/VERIFY.json; the prior C04 REVIEW is APPROVED and VERIFY is GATES_PASS. Used only as preservation reference for unchanged inputs."
+    },
+    {
+      "severity": "info",
+      "path": ".harness/.run/F-002-C05/plan-actual.json",
+      "detail": "Actual plan is FOCUSED with candidate digest fde1ebca9cfc8da38536bc80982415bce908abda133961e3235d93eefa31e479 and exactly the eight review modules listed above. Its changed list is the two unchanged C04 blobs plus tests/ui/identity.spec.ts; no unknown input or unexplained widening. Only identity.spec.ts is dirty in the working tree."
+    },
+    {
+      "severity": "info",
+      "path": ".harness/packets/F-002-C05.json",
+      "detail": "No material deviation found. Selected targeted identity/catalog/gallery tests, full local verify and exact full CI have not run in this pre-gate review and are not claimed; owner visual/functional acceptance remains outstanding."
+    }
+  ],
+  "observed_at": "2026-12-12T17:47:24.644Z",
+  "notes": "Independent read-only pre-gate review of exact candidate fde1ebca9cfc8da38536bc80982415bce908abda133961e3235d93eefa31e479. C04 evidence was used only to preserve unchanged product/test blobs, never as CI PASS or owner acceptance. Targeted tests, full verify and exact full CI remain pending and must run on this candidate.",
+  "run": "12991f8506714d54b27c24049a1af8e4",
+  "review_order": "PRE_GATE",
+  "independent": true,
+  "verify_sha256": "645777e77ab2a4f0b6432a76524f77ad9f808662b5993f6c88ecf5d0d31cac32",
+  "pre_review_sha256": "fb49a26dfb430eb759e0fe8b143cf3bb6978052f13250cc6442569cb1c1a7f1b",
+  "focus": {
+    "mode": "FOCUSED",
+    "review": [
+      "CATALOG-DATA",
+      "IDENTITY-AUTH",
+      "IDENTITY-BRAND",
+      "MASTER-GALLERY",
+      "QUOTE-PREVIEW",
+      "STAFF-SHELL",
+      "TEAM-MANAGEMENT",
+      "TREATMENT-COVERAGE"
+    ],
+    "preserve": [
+      "CONTROL-AUTOCOMPLETE",
+      "CONTROL-DISCLOSURE",
+      "CONTROL-MONEY"
+    ],
+    "prerequisites": [
+      "CONTROL-AUTOCOMPLETE",
+      "CONTROL-DISCLOSURE",
+      "CONTROL-MONEY"
+    ],
+    "tests": [
+      {
+        "file": "tests/ui/catalog.spec.ts",
+        "title": "deleting or deactivating a professional updates eligibility without losing links"
+      },
+      {
+        "file": "tests/ui/catalog.spec.ts",
+        "title": "keeps catalog role boundaries, unique navigation and direct adapter denials"
+      },
+      {
+        "file": "tests/ui/catalog.spec.ts",
+        "title": "manages professionals with validation, logical deletion, recycle bin and states"
+      },
+      {
+        "file": "tests/ui/catalog.spec.ts",
+        "title": "manages treatments with search, pagination, money, autocomplete and disclosures"
+      },
+      {
+        "file": "tests/ui/catalog.spec.ts",
+        "title": "quotes Consulta/Domicilio, coverage scenarios, snapshots and flat pricing"
+      },
+      {
+        "file": "tests/ui/catalog.spec.ts",
+        "title": "sector surcharge validation survives add/remove and blocks stale saves"
+      },
+      {
+        "file": "tests/ui/gallery.spec.ts",
+        "title": "drags a session between plans and moves another with the keyboard menu"
+      },
+      {
+        "file": "tests/ui/gallery.spec.ts",
+        "title": "filters, sorts, paginates, and shows table states"
+      },
+      {
+        "file": "tests/ui/gallery.spec.ts",
+        "title": "groups the agenda, moves plans locally, and keeps choice states independent"
+      },
+      {
+        "file": "tests/ui/gallery.spec.ts",
+        "title": "keeps semantic status tones distinct and independent from the brand"
+      },
+      {
+        "file": "tests/ui/gallery.spec.ts",
+        "title": "loads the locked brand fonts and theme-aware wordmark without white chips"
+      },
+      {
+        "file": "tests/ui/gallery.spec.ts",
+        "title": "offers collapsible mobile navigation"
+      },
+      {
+        "file": "tests/ui/gallery.spec.ts",
+        "title": "renders the master gallery and all required control sections"
+      },
+      {
+        "file": "tests/ui/gallery.spec.ts",
+        "title": "searches and navigates the grouped catalog"
+      },
+      {
+        "file": "tests/ui/gallery.spec.ts",
+        "title": "supports keyboard tabs with ARIA relationships"
+      },
+      {
+        "file": "tests/ui/gallery.spec.ts",
+        "title": "switches agenda views, expands read-only detail and navigates dates"
+      },
+      {
+        "file": "tests/ui/gallery.spec.ts",
+        "title": "toggles between light and dark themes"
+      },
+      {
+        "file": "tests/ui/gallery.spec.ts",
+        "title": "traps modal focus and restores it to the trigger"
+      },
+      {
+        "file": "tests/ui/gallery.spec.ts",
+        "title": "validates brand HEX, derives accessible contrast for extremes, and restores defaults"
+      },
+      {
+        "file": "tests/ui/gallery.spec.ts",
+        "title": "validates logo type and size with local preview and clear"
+      },
+      {
+        "file": "tests/ui/identity.spec.ts",
+        "title": "applies role-specific navigation and denies unauthorized direct access"
+      },
+      {
+        "file": "tests/ui/identity.spec.ts",
+        "title": "clears every logo preview and saved logo from either removal control"
+      },
+      {
+        "file": "tests/ui/identity.spec.ts",
+        "title": "compacts the shared header on scroll and restores at top or on upward intent"
+      },
+      {
+        "file": "tests/ui/identity.spec.ts",
+        "title": "default preview hides QA controls but supports normal sign-in, public view and sign-out"
+      },
+      {
+        "file": "tests/ui/identity.spec.ts",
+        "title": "derives a single active destination from setup through navigation and denial"
+      },
+      {
+        "file": "tests/ui/identity.spec.ts",
+        "title": "exposes an accessible user menu with disclosure, dismissal and logout"
+      },
+      {
+        "file": "tests/ui/identity.spec.ts",
+        "title": "falls back to known fixtures when stored practices or session are corrupt"
+      },
+      {
+        "file": "tests/ui/identity.spec.ts",
+        "title": "honours reduced motion while the compact header still works"
+      },
+      {
+        "file": "tests/ui/identity.spec.ts",
+        "title": "keeps an amber sun, neutral moon and theme access in compact mode"
+      },
+      {
+        "file": "tests/ui/identity.spec.ts",
+        "title": "keeps mobile controls usable, compact and the drawer accessible"
+      },
+      {
+        "file": "tests/ui/identity.spec.ts",
+        "title": "keeps the active destination and bounded layout when the sidebar is collapsed"
+      },
+      {
+        "file": "tests/ui/identity.spec.ts",
+        "title": "keeps the staff sidebar fixed while scrolling long content on desktop and tablet"
+      },
+      {
+        "file": "tests/ui/identity.spec.ts",
+        "title": "limits the second-practice fixture to its own practice"
+      },
+      {
+        "file": "tests/ui/identity.spec.ts",
+        "title": "loads the approved brand fonts and theme-aware wordmark tokens"
+      },
+      {
+        "file": "tests/ui/identity.spec.ts",
+        "title": "offers scroll-to-top and home controls without losing the current destination"
+      },
+      {
+        "file": "tests/ui/identity.spec.ts",
+        "title": "persists admin identity, logo, colors and theme across reload"
+      },
+      {
+        "file": "tests/ui/identity.spec.ts",
+        "title": "recovers from expired sessions and signs out cleanly"
+      },
+      {
+        "file": "tests/ui/identity.spec.ts",
+        "title": "rejects an invalid logo replacement without saving over the valid one"
+      },
+      {
+        "file": "tests/ui/identity.spec.ts",
+        "title": "restores a past-expiry session into the recovery state without renewal"
+      },
+      {
+        "file": "tests/ui/identity.spec.ts",
+        "title": "shows the QA banner and rejects invalid credentials"
+      },
+      {
+        "file": "tests/ui/identity.spec.ts",
+        "title": "surfaces deterministic adapter loading, error and forbidden states"
+      },
+      {
+        "file": "tests/ui/identity.spec.ts",
+        "title": "uses an optional dark logo by theme with fallback, removal and legacy storage"
+      },
+      {
+        "file": "tests/ui/identity.spec.ts",
+        "title": "validates logos, preserves proportions and keeps responsive accessible navigation"
+      }
+    ],
+    "anchors": {
+      "C03-ACCEPTED": {
+        "sha": "13e26f756989011e59b72c8145a778d19578bc58",
+        "receipt": "docs/work/evidence/F-002/ACCEPTANCE.json",
+        "review_ref": "docs/work/evidence/F-002-C03/REVIEW.json",
+        "packet": "F-002-C03"
+      }
+    },
+    "preserved_evidence": [
+      {
+        "id": "CONTROL-AUTOCOMPLETE",
+        "anchor": "C03-ACCEPTED",
+        "basis": [
+          2,
+          4,
+          5
+        ]
+      },
+      {
+        "id": "CONTROL-DISCLOSURE",
+        "anchor": "C03-ACCEPTED",
+        "basis": [
+          2,
+          4,
+          5
+        ]
+      },
+      {
+        "id": "CONTROL-MONEY",
+        "anchor": "C03-ACCEPTED",
+        "basis": [
+          2,
+          4,
+          5,
+          6
+        ]
+      }
+    ]
+  }
+}
