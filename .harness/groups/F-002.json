@@ -36,5 +36,6 @@
       }
     }
   },
-  "status": "VISUAL_PENDING"
+  "status": "VERIFIED",
+  "evidence_ref": "docs/work/evidence/F-002/ACCEPTANCE.json"
 }

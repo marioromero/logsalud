@@ -30,7 +30,10 @@
     "plan_cards",
     "media",
     "timeline",
-    "link_code"
+    "link_code",
+    "autocomplete_multi",
+    "collapsible_section",
+    "money_field"
   ],
   "tokens": [
     "resources/css/app.css",
@@ -40,7 +43,7 @@
   "sources": [
     {
       "path": "resources/css/app.css",
-      "sha256": "f393474c178792c86534d0abc2db117435f07911ddca1381394e84d2008b15e6"
+      "sha256": "d88da95f68fdbdb095a3ebd1413857c43801512d7789c34b56f45bb2570668dd"
     },
     {
       "path": "resources/js/Components/AppAlert.vue",
@@ -152,7 +155,7 @@
     },
     {
       "path": "resources/js/Data/catalog.ts",
-      "sha256": "ccb0baa8587cd529a28c45941f023057cd82d370222a3a6b3383a9df4ae2d6de"
+      "sha256": "14a5aab63233c3a076ee77cb2e200f3a2a4a7b43a2689ec70c4f8109e336041d"
     },
     {
       "path": "resources/js/Layouts/AppShell.vue",
@@ -160,7 +163,7 @@
     },
     {
       "path": "resources/js/Pages/Gallery.vue",
-      "sha256": "3c2e8a9c83c72bae67d3d6028283dffab886650ac4f74bdcb226e464e7e64e41"
+      "sha256": "5a4d3b8ab29c8653413342d1e1ab72fda3f0961ed95c64a1d7e60152a33befe7"
     },
     {
       "path": "resources/js/Types/index.ts",
@@ -168,11 +171,23 @@
     },
     {
       "path": "resources/js/app.ts",
-      "sha256": "5f8ecb9aa6f6aa85e569cb594570ec86d5dcc218f25926b61d7e9e0db6b1d23a"
+      "sha256": "5603575dfd26ee001a0fa7a6c15fe1cb2e52198a7c3e78adb5e0a2ea7f48bc84"
     },
     {
       "path": "resources/js/vite-env.d.ts",
       "sha256": "144cd674a13fe7c4152e6263ec484009f965a0be21e21c6bf6a0abeb3f318cb5"
+    },
+    {
+      "path": "resources/js/Components/AppAutocomplete.vue",
+      "sha256": "54eb489a69fb2063fd6d9e0232a2923f2ea034a4e320edc8144046048f423b30"
+    },
+    {
+      "path": "resources/js/Components/AppDisclosure.vue",
+      "sha256": "61292885374dde612ad300d41a859199eb6f2ee501a82f7c593e30c2ac794cee"
+    },
+    {
+      "path": "resources/js/Components/AppMoneyField.vue",
+      "sha256": "a94facd5289095556e6bacbb0a8859b6b957ec5b670bef3479589a72d84fd7f7"
     }
   ],
   "components": [
@@ -375,6 +390,34 @@
         "reenvío deshabilitado"
       ],
       "gallery_locator": "#control-link_code"
+    },
+    {
+      "id": "autocomplete_multi",
+      "source": "resources/js/Components/AppAutocomplete.vue",
+      "variants": [
+        "search and one/multiple accumulating choices",
+        "removable items, no duplicates, keyboard navigation",
+        "empty/loading/error/disabled, accessible focus"
+      ],
+      "gallery_locator": "#control-autocomplete_multi"
+    },
+    {
+      "id": "collapsible_section",
+      "source": "resources/js/Components/AppDisclosure.vue",
+      "variants": [
+        "initially expanded, collapsed, accessible heading/button",
+        "responsive and preserved form state"
+      ],
+      "gallery_locator": "#control-collapsible_section"
+    },
+    {
+      "id": "money_field",
+      "source": "resources/js/Components/AppMoneyField.vue",
+      "variants": [
+        "es-CL $ and thousands separator, zero",
+        "editable integer model, invalid/disabled/error"
+      ],
+      "gallery_locator": "#control-money_field"
     }
   ],
   "triage": {
@@ -613,5 +656,29 @@
       }
     }
   },
-  "extensions": []
+  "extensions": [
+    {
+      "status": "APPROVED",
+      "actor": "ARCH",
+      "receipt": "D-052; C03 exact technical evidence and owner reacceptance at 13e26f756989011e59b72c8145a778d19578bc58",
+      "observed_at": "2026-12-12",
+      "reason": "Accessible autocomplete, disclosure and money field; approved dark-brand refinement preserves Cabin identity and original controls.",
+      "preserves_brand": true,
+      "preserves_existing_controls": true,
+      "controls": [
+        "autocomplete_multi",
+        "collapsible_section",
+        "money_field"
+      ]
+    }
+  ],
+  "reacceptances": [
+    {
+      "actor": "OWNER",
+      "receipt": "Owner explicitly replied 'ok aprobado' to the request to inspect the C03 preview and gallery; accepted current candidate with all eight packet scenarios, affected F-001 identity and updated kit. Owner notes additional minor design observations to be handled in a later correction after harness maintenance; no details yet, no invented requirements.",
+      "sha": "13e26f756989011e59b72c8145a778d19578bc58",
+      "observed_at": "2026-12-12",
+      "packet_id": "F-002-C03"
+    }
+  ]
 }
