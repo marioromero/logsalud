@@ -1,0 +1,47 @@
+{
+  "id": "D-052",
+  "status": "APPROVED",
+  "actor": "OWNER",
+  "receipt": "Owner visual feedback on F-002-C01: requests logical deletion and recoverable admin recycle bin for professionals; standard vocabulary Tratamientos, Programas, Consulta, Domicilio; multi-treatment sessions with adjustable values in programs; remove confusing nonworking detached search, redundant mock/synthetic copy and brown toolbar; all prices with $ and thousands separator; correct Cabin logo fidelity, dark colors without white background, optional dark practice logo; predictive accumulating selections, treatment lists five per page and initially expanded collapsible subsections. Not visual acceptance of C01.",
+  "observed_at": "2026-12-12",
+  "reason": "Correct product usability and durable design conventions; preserve prior relationships and future workflow contracts.",
+  "affected_requirements": [
+    "R-001",
+    "R-002",
+    "R-005",
+    "R-006"
+  ],
+  "affected_groups": [
+    "F-001",
+    "F-002",
+    "B-001",
+    "I-001",
+    "B-002",
+    "I-002",
+    "F-005",
+    "B-005",
+    "I-005",
+    "F-006",
+    "B-006",
+    "I-006"
+  ],
+  "changes": {},
+  "selection": [
+    "Administrator/dual-role practice-scoped reversible logical professional deletion distinct from enable/disable; confirm deletion, hide from ordinary team lists and all new assignments/eligibility/search, retain stable identity and every existing relationship, no physical deletion, no silent cancellation or rewriting history. Recycle bin in admin configuration lists deleted professionals only for own practice, searchable/bounded and restore with confirmation; no permanent purge. Restore prior enabled state, keep existing assignments/reference IDs, re-evaluate valid eligibility against current treatment/variant/practice; no privilege changes or automatic new bookings. Deny direct or cross-practice delete/restore/read and deleted professional eligibility, preserve historical display with clear unavailable/deleted label where needed. Keep disabled but nondeleted distinct. Later real backend must enforce the same rules and audit meaningful delete/restore; existing future bookings remain visible and not silently cancelled, availability excludes deleted professionals.",
+    "Use end-user es-CL vocabulary Tratamientos (individual catalog item), Programas (patient treatment plans), Consulta/Domicilio (keep stable internal keys). No duplicate headings, developer/mock/synthetic labels, obvious filler or persistent preview controls on normal product screens. Keep actual error/help and safety information. Demo controls accessible only via explicit local/testing opt-in (e.g. ?qa=1) and sign-in with existing demo accounts; no product navigation entry, banner, or public deployment. All visible CLP values, including zero, use $ and Chilean thousands separators (e.g. $25.000); shared format/parser and reusable money input, integer nonnegative model/validation, no locale strings in persistence. For potentially many options and one or multiple accumulating selections use accessible predictive autocomplete, removable selected chips/items, exclude already selected and unavailable choices, empty/loading/error/keyboard/focus states, stable IDs; no unbounded checkbox wall or native select for this use case. Small fixed choice sets remain simple. Bounded searchable lists, default five treatments/page; search actually filters full eligible list and resets/clamps page after changes, placed within relevant list, not redundant detached controls. Meaningful subsections expandable/collapsible and initially expanded; accessible heading/button aria-expanded, keyboard and state preservation; avoid wrapping every tiny field. Apply to current real UI and reusable gallery patterns and all future eligible workflows.",
+    "Preserve D-043/D-044 approved local Cabin upright Medium 500, exact original light palette, lowercase and normal width/spacing. Inspect actual loaded font and glyphs in browser against approved reference (owner reports straight lower-case l missing subtle curve), fix fallback/CSS/asset fidelity, do not draw arbitrary glyph or silently change font; report if approved font truly differs. No white chip/background behind LogSalud wordmark in dark mode, use shared accessible lighter terracotta log and pale sky-blue salud; proposed visual defaults #E49B86 and #A9D9F5, verify contrast and owner reacceptance. Optional independently validated dark-mode practice logo in first-run/setup/settings, same type/size/contain validation, theme-aware display in all current identity surfaces/previews, fallback to normal logo when absent (or existing initial if neither), legacy mock storage compatible and no mandatory second upload. No distortion, credentials or new dependencies.",
+    "Programs (previous treatment plans) group one or more planned sessions for a patient, each with one or more individual treatments and individually recorded price snapshots; treatments can recur across sessions. Distinguish planned from completed attendance, count completed sessions once regardless of treatment count, preserve existing D-006/D-007/D-017 membership and history. Allow authorized editable agreed item amounts, retain catalog/default amount and adjusted amount separately, total based on item amounts, preserve existing D-025 administrator discount authorization and deferred FINANCE rules; no silent catalog price changes, no payments/discount engine now. F-005/B-005/I-005 attendance items and F-006/B-006/I-006 program composition/price terms will implement in scheduled phases; no new booking/agenda scope in F-002, no changes to single-treatment public booking contract without separate decision."
+  ],
+  "refs": [
+    "docs/project/UX.md",
+    "docs/project/PRODUCT.md",
+    "docs/project/DOMAIN.md",
+    "D-043",
+    "D-044",
+    "D-045",
+    "D-025",
+    "D-049",
+    ".harness/packets/F-002-C01.json"
+  ],
+  "implementation_note": "F-001 previously accepted evidence remains immutable; F-002-C02 must reverify and obtain explicit affected identity/shared shell/gallery reacceptance before F-003. Restore previous active flag and optional normal-logo fallback are architect UX defaults within owner request; colors subject to visual reacceptance. Later planning records carry program changes; no parallel active group."
+}

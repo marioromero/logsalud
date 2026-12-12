@@ -1,13 +1,14 @@
 {
   "id": "R-006",
-  "description": "Treatment plans and session grouping",
+  "description": "Programs, treatment composition and session grouping",
   "status": "APPROVED",
   "source": "Approved V1 PRODUCT.md acceptance map and D-039 defaults; referenced owner decisions.",
   "ui": true,
   "backend": true,
   "acceptance": [
     "Multiple simultaneous plans per patient; name/objective/planned count and independent progress; assign/move/remove completed sessions with drag and accessible alternative, no duplicate or cross-patient/practice membership.",
-    "Active/paused/completed/cancelled transitions; pause/resume/complete/reopen completed, cancelled historical; explicit expansion at capacity, no planned count below completed, independent attendance remains possible; counts update atomically."
+    "Active/paused/completed/cancelled transitions; pause/resume/complete/reopen completed, cancelled historical; explicit expansion at capacity, no planned count below completed, independent attendance remains possible; counts update atomically.",
+    "Programs (previous treatment plans) group one or more planned sessions for a patient, each with one or more individual treatments and individually recorded price snapshots; treatments can recur across sessions. Distinguish planned from completed attendance, count completed sessions once regardless of treatment count, preserve existing D-006/D-007/D-017 membership and history. Allow authorized editable agreed item amounts, retain catalog/default amount and adjusted amount separately, total based on item amounts, preserve existing D-025 administrator discount authorization and deferred FINANCE rules; no silent catalog price changes, no payments/discount engine now. F-005/B-005/I-005 attendance items and F-006/B-006/I-006 program composition/price terms will implement in scheduled phases; no new booking/agenda scope in F-002, no changes to single-treatment public booking contract without separate decision."
   ],
   "spec_refs": [
     "docs/project/PRODUCT.md",
@@ -19,6 +20,7 @@
     "D-007",
     "D-017",
     "D-039",
-    "D-046"
+    "D-046",
+    "D-052"
   ]
 }

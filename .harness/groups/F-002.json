@@ -3,7 +3,8 @@
   "title": "Professional and treatment catalog",
   "stage": "FRONTEND",
   "requirements": [
-    "R-002"
+    "R-002",
+    "R-001"
   ],
   "depends_on": [
     "F-001"
@@ -24,5 +25,5 @@
       "observed_at": "2026-12-11"
     }
   },
-  "status": "VISUAL_PENDING"
+  "status": "APPROVED"
 }

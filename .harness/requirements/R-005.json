@@ -7,7 +7,8 @@
   "backend": true,
   "acceptance": [
     "Authorized professional reviews/records patient identity and approved clinical intake fields, care assignment, assessment and history; admin without care permission denied, including direct record/media access.",
-    "Record session description, actual clinic/home location, internal vs visible observations, instructions and private photo/document attachments; share explicitly; corrections attributable and historical entries preserved."
+    "Record session description, actual clinic/home location, internal vs visible observations, instructions and private photo/document attachments; share explicitly; corrections attributable and historical entries preserved.",
+    "Record one or more individual treatment items per session with catalog/default and actual agreed item amount snapshots under approved pricing authority; retain historical items and clinical facts; completed session counts once."
   ],
   "spec_refs": [
     "docs/project/PRODUCT.md",
@@ -21,6 +22,7 @@
     "D-016",
     "D-018",
     "D-038",
-    "D-039"
+    "D-039",
+    "D-052"
   ]
 }

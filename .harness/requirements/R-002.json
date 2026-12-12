@@ -1,13 +1,15 @@
 {
   "id": "R-002",
-  "description": "Professionals, services and treatment modalities",
+  "description": "Professionals, treatment catalog and consultation/home modalities",
   "status": "APPROVED",
   "source": "Approved V1 PRODUCT.md acceptance map and D-039 defaults; referenced owner decisions.",
   "ui": true,
   "backend": true,
   "acceptance": [
     "Manage professionals, services, clinic/home variants, duration including travel, professional assignment, enabled state, final CLP price and home coverage/sector rows.",
-    "Show flat price when no sector rows, otherwise selected sector including zero surcharge; validate address/coverage and preserve booking snapshots."
+    "Show flat price when no sector rows, otherwise selected sector including zero surcharge; validate address/coverage and preserve booking snapshots.",
+    "Administrator/dual-role practice-scoped reversible logical professional deletion distinct from enable/disable; confirm deletion, hide from ordinary team lists and all new assignments/eligibility/search, retain stable identity and every existing relationship, no physical deletion, no silent cancellation or rewriting history. Recycle bin in admin configuration lists deleted professionals only for own practice, searchable/bounded and restore with confirmation; no permanent purge. Restore prior enabled state, keep existing assignments/reference IDs, re-evaluate valid eligibility against current treatment/variant/practice; no privilege changes or automatic new bookings. Deny direct or cross-practice delete/restore/read and deleted professional eligibility, preserve historical display with clear unavailable/deleted label where needed. Keep disabled but nondeleted distinct. Later real backend must enforce the same rules and audit meaningful delete/restore; existing future bookings remain visible and not silently cancelled, availability excludes deleted professionals.",
+    "Use Tratamientos, Consulta and Domicilio; usable list search/pagination five per page, shared accessible autocomplete assignments, collapsible sections and formatted CLP amounts."
   ],
   "spec_refs": [
     "docs/project/PRODUCT.md",
@@ -20,6 +22,7 @@
     "D-021",
     "D-028",
     "D-033",
-    "D-039"
+    "D-039",
+    "D-052"
   ]
 }

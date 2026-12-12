@@ -7,7 +7,8 @@
   "backend": true,
   "acceptance": [
     "Staff sign-in/out and invalid/expired session states; first-run administrator practice identity setup and later logo/colors/contact updates with validated responsive preview.",
-    "Admin and professional navigation/permissions reflect role, care and practice; cross-practice and unavailable modules deny direct access; FINANCE and platform owner tools absent."
+    "Admin and professional navigation/permissions reflect role, care and practice; cross-practice and unavailable modules deny direct access; FINANCE and platform owner tools absent.",
+    "Optional separate validated dark-theme practice logo, consistent theme-aware display, normal-logo fallback, and clean normal UI without test toolbar; preserve prior identity, sign-in/out, role and practice boundaries and existing acceptance."
   ],
   "spec_refs": [
     "docs/project/PRODUCT.md",
@@ -23,6 +24,7 @@
     "D-034",
     "D-035",
     "D-036",
-    "D-039"
+    "D-039",
+    "D-052"
   ]
 }
