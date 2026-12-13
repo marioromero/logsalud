@@ -153,6 +153,18 @@ class Snapshot(unittest.TestCase):
         self.assertEqual(result["tools"],2)
         self.assertEqual(result["elapsed_s"],0.1)
 
+    def test_snapshot_attributes_first_edit_to_native_parent_step(self):
+        raw={"info":{},"messages":[{"type":"user","time":{"created":100}},
+            {"type":"assistant","time":{"created":120,"completed":200},
+             "tokens":{"input":40,"cache":{"read":300}},
+             "content":[{"type":"tool","name":name,"time":{"ran":at,"completed":at+5},
+                         "state":{"status":status}} for name,at,status in
+                        [("read",130,"completed"),("edit",140,"error"),("edit",150,"completed")]]}]}
+        session=audit.session_events(Path.cwd(),raw,"S01",None,100,300,set())
+        result=audit.snapshot([session],100,300)
+        self.assertEqual((result["edit_step"],result["edit_input_plus_cache_read"],result["root_tools_before_edit"]),
+                         (1,340,2))
+
     def test_unknown_is_not_zero_and_no_publication(self):
         rows=[audit.event("user","S01","build",100,100),
               audit.event("model-step","S01","build",110,120,stream_s=None,tokens={"input":3}),

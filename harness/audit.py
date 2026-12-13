@@ -211,7 +211,7 @@ def session_events(root,export,alias,parent,lo,hi,known):
                 ran=millis(pt.get("ran"))
                 status=fixed_label(state.get("status"),{"completed","error","running","streaming"})
                 rows.append(event("tool",alias,agent,ran,done,tool=tool,status=status,
-                                  queued_s=duration(created,ran),**operation(root,tool,state,known)))
+                                  parent_step_ms=start,queued_s=duration(created,ran),**operation(root,tool,state,known)))
         elif kind in ("user","idle","agent-switched","model-switched","compaction","skill","shell"):
             # Do not copy user text, prompts, error content, skill bodies or
             # compaction summaries. Their native marker is sufficient.
@@ -524,12 +524,17 @@ def snapshot(sessions,lo,hi):
     series=[v for _,v in points]
     # Adjacent samples only. Missing counters must not resemble a zero or a jump.
     jumps=[(b-a,j) for (i,a),(j,b) in zip(points,points[1:]) if j==i+1 and b>a]
-    edits=[r["start_ms"] for r in rows if r["kind"]=="tool"
-           and r["tool"] in {"write","edit","file.write","file.edit","fs.write","fs.edit","apply_patch"}
-           and r["status"]=="completed" and r["start_ms"] is not None and r["start_ms"]>=start]
+    tools=[r for r in rows if r["kind"]=="tool" and r["start_ms"] is not None and r["start_ms"]>=start]
+    edit=min((r for r in tools if r["tool"] in {"write","edit","file.write","file.edit","fs.write","fs.edit","apply_patch"}
+              and r["status"]=="completed"),key=lambda r:r["start_ms"],default=None)
+    at=edit["start_ms"] if edit else None
+    indexes=[i for i,r in enumerate(steps,1) if edit and r["start_ms"]==edit.get("parent_step_ms")]
+    index=indexes[0] if len(indexes)==1 else None
     summary=summarize(sessions,lo,hi)
     return dict(status="LOCAL_PROVISIONAL",elapsed_s=duration(start,hi),
-                first_successful_edit_tool_start_s=duration(start,min(edits,default=None)),
+                first_successful_edit_tool_start_s=duration(start,at),
+                edit_step=index,edit_input_plus_cache_read=dict(points).get(index),
+                root_tools_before_edit=sum(r["start_ms"]<at for r in tools) if edit else None,
                 root_steps=len(steps),measured_steps=len(series),
                 root_input_plus_cache_read=dict(first=series[0],peak=max(series),last=series[-1],
                     largest_rise=max(jumps)[0] if jumps else None,

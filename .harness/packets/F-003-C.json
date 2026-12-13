@@ -1,0 +1,53 @@
+{
+  "id": "F-003-C",
+  "title": "Recurring weekly office hours in the agenda preview",
+  "status": "APPROVED",
+  "stage": "FRONTEND",
+  "approval_basis": "D-064 local frontend trial only, D-010 and D-063. No claim or delivery.",
+  "requirements": [
+    "R-003"
+  ],
+  "depends_on": [
+    "F-002"
+  ],
+  "allowed_paths": [
+    "resources/js/Features/Agenda/",
+    "tests/ui/agenda.spec.ts"
+  ],
+  "acceptance": [
+    "Add a compact Horario semanal editor in es-CL. Let each professional edit their own recurring week, administrators the selected professional in this practice. Keep D-063 blocking permissions separate. Use isolated in-memory data per practice and professional across navigation and sign-out until page reload.",
+    "Monday through Sunday, multiple time ranges per day, add/remove, closed days, copy to selected days, save and cancel. Validate increasing, non-overlapping same-day ranges. Keep current 08:00–18:00 daily preview default until edited. Editable times in 15-minute steps. No bookings or backend.",
+    "Apply saved hours on day/week views in subsequent weeks, including hours outside the initial grid. Never label closed time free. Keep appointments, lunch and manual blocks visible and preserve Modo bloqueo, month/year navigation and permissions.",
+    "Before saving display affected appointments even for partial overlap. Require explicit acknowledgement, preserve them unchanged and allow going back. Preserve existing masking for other profiles.",
+    "Extend agenda.spec.ts for closed days, split shifts, copy, invalid overlap, cancellation, conflict acknowledgement, next week and profile isolation. Preserve prior tests and check narrow layout."
+  ],
+  "gate_ids": [],
+  "file_checks": [],
+  "visual_scenarios": [
+    "Edit two shifts, copy, close a day, preview conflicts, check the next week and existing blocks."
+  ],
+  "publication": "PR",
+  "components": [
+    "calendar"
+  ],
+  "design_changes": [],
+  "new_components": [],
+  "architecture_refs": [],
+  "risk_floor": 2,
+  "risks": [],
+  "review_required": true,
+  "replacements": [],
+  "group_id": "F-003",
+  "trial_only": true,
+  "experiment": {
+    "base_branch": "codex/agenda-weekly-base",
+    "mode": "LOCAL_ONLY",
+    "focus": "Start at start_files. Search RangeCalendar.vue for columns/hourPeriod/AGENDA_HOURS and blocks.ts for team, time and overlaps. Use symbol ranges for dependencies. Reuse current facts and edit once safe. No broad discovery.",
+    "verify": "Reuse isolated dependencies. Run npm run build, npx playwright test tests/ui/agenda.spec.ts and git diff --check. Keep console output concise. Fix scoped failures. Leave changes uncommitted in this worktree. No remote writes or subagents. Playwright uses 8125. Keep servers 8123 and 8124 intact. After tests start this local preview on 8126 if free and return the clean /preview URL.",
+    "measure": "Once at end run python -m harness audit snapshot. If ambiguous, supply --session for this exact session only. Report compact JSON or unavailable. No raw export."
+  },
+  "start_files": [
+    "resources/js/Features/Agenda/AgendaPanel.vue",
+    "tests/ui/agenda.spec.ts"
+  ]
+}
