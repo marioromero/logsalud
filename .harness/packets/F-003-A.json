@@ -1,0 +1,41 @@
+{
+  "id": "F-003-A",
+  "title": "Professional agenda navigation and session detail",
+  "status": "APPROVED",
+  "stage": "FRONTEND",
+  "approval_basis": "D-061 isolated read-only frontend trial, not a full group, not merge authority",
+  "requirements": [
+    "R-003"
+  ],
+  "depends_on": [
+    "F-002"
+  ],
+  "allowed_paths": [
+    "resources/js/Features/Agenda/",
+    "resources/js/Pages/Identity/Preview.vue",
+    "tests/ui/agenda.spec.ts"
+  ],
+  "acceptance": [
+    "Reuse the approved calendar for day, week, month and date navigation.",
+    "Only the current professional mock schedule is visible. Inspect occupied and blocked times and clear the selection without booking.",
+    "Keep admin visibility, gallery behavior, themes and responsive navigation intact."
+  ],
+  "gate_ids": [],
+  "file_checks": [],
+  "visual_scenarios": [
+    "Professional: inspect weekly, daily and monthly views, a session, a block and an unreserved time in both themes."
+  ],
+  "publication": "PR",
+  "components": [
+    "calendar"
+  ],
+  "design_changes": [],
+  "new_components": [],
+  "architecture_refs": [],
+  "risk_floor": 2,
+  "risks": [],
+  "review_required": false,
+  "replacements": [],
+  "group_id": "F-003",
+  "trial_only": true
+}

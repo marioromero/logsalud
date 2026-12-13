@@ -1,9 +1,9 @@
 # Selective reading map
 
-At session start: AGENTS.md and the relevant role contract. At each OK: exact SHA, current state and packet (if relevant), live directed message (HH1 for product, onboarding issue for SETUP.md). If no .harness/project.json exists: START-HERE.md and applicable bootstrap/onboarding step.
+At session start: AGENTS.md and the relevant role contract. At each OK: exact SHA, current state and packet (if relevant), live HH1 directed message. If no .harness/project.json exists: START-HERE.md and applicable bootstrap/onboarding step.
 
-## Progressive loading (mandatory)
-- Local: use `python -m harness context --actor ARCH` or `--actor OC` when starting a session or changing stage. For subsequent interactions use `--since <exact SHA of previously read instructions>` plus repeatable `--retained <path>` for actual retained docs to obtain only changed/newly applicable document hints. `reuse_if_retained` means reuse only if the document was actually read and remains available in this session; a new chat or compacted/lost context must read it. Never advance the reference SHA for an instruction that has not been read. The command is read-only and does not validate approval, run tests, or authorize work.
+## Optional routing help
+- Local: when helpful use `python -m harness context --actor ARCH` or `--actor OC` when starting a session or changing stage. For subsequent interactions use `--since <exact SHA of previously read instructions>` plus repeatable `--retained <path>` for actual retained docs to obtain only changed/newly applicable document hints. `reuse_if_retained` means reuse only if the document was actually read and remains available in this session; a new chat or compacted/lost context must read it. Never advance the reference SHA for an instruction that has not been read. The command is read-only and does not validate approval, run tests, or authorize work.
 - GitHub-only chat: apply the same routing using the exact live state/packet, small relevant role/stage document set, and Git blob identities or compare metadata for previously read documents. If unchanged and retained, do not fetch the body again. If revisions cannot be checked, read the current relevant documents. Don't enumerate the full repository or load all history just to compare a handful of paths.
 - For a requirement use `python -m harness context --requirement R-ID`; group `--group ID`, decision `--decision ID`, control `--component CONTROL-ID`, gate `python -m harness plan ID --gate G-ID`. A GitHub-only chat fetches `.harness/requirements/R-ID.json`, `.harness/groups/ID.json`, `.harness/decisions/ID.json` directly for schema-2 projects, and reads compact indexes only for planning/scope changes. No whole roadmap rewrites or full historical receipts. Use packet.components/new_components and state.progress_by_phase; no full design catalog or roadmap scan merely for progress. Other shared catalogs may use targeted file/range access; never pretend server-side filtering exists.
 - Onboarding: consult completed readiness receipts; ask only unresolved questions and open the first incomplete step. Approved decisions are not repeated unless changed, contradicted, invalidated or material to a new task. Completed onboarding is not replayed each feature.
@@ -16,12 +16,10 @@ At session start: AGENTS.md and the relevant role contract. At each OK: exact SH
 | Initial project setup | ONBOARDING.md; SETUP.md when local work needed |
 | UI / Figma onboarding | DESIGN-TRIAGE.md, DESIGN-AND-FRONT-FIRST.md |
 | Active UI packet | FRONTEND-EXECUTION.md, relevant design component entry |
-| OpenCode task | EXECUTION.md, approved packet, concise docs/project/ARCHITECTURE.md and only packet.architecture_refs |
+| OpenCode task | Claimed scope for literal edits. For wider tasks use EXECUTION.md and only relevant contracts |
 | Issue handoff / state transitions | HANDOFF.md |
 | Gate plan / proof / CI | QUALITY.md; use CLI plan to inspect one gate |
 | Context reset | CONTEXT.md |
 | Core changes only | harness/ implementation and tests/ |
 
 Project documents: docs/project/ (approved product, domain, architecture, UX and operations); .harness/requirements.json (stable IDs); .harness/roadmap.json (ordered group IDs only); .harness/groups/<ID>.json (one group state); .harness/decisions/<ID>.json (individual decisions); .harness/state.json (single active pointer); .harness/gates.json (reviewed adapter registry); .harness/readiness.json (observed onboarding evidence); .harness/design.json (component index); .harness/packets/ (approved immutable task contracts); docs/work/evidence/ (final published proofs). Open only needed requirement IDs, components, packet and decisions. Do not routinely read the entire gate runner or all historical evidence.
-
-For a D-053 focus packet, use plan-focus ID and context routing; FOCUSED frontend reads the compact approved FRONTEND-CORE.md instead of the full shared architecture, plus actual mapped module and prerequisite context/explicit architecture_refs. Do not load .harness/focus.json itself or historic packet bodies unless a concrete unresolved criterion requires them. FULL fallback restores the complete shared architecture and normal review. Read exact changed test hunks/selectors, not whole unrelated specs. New/changed instruction content still must be read.

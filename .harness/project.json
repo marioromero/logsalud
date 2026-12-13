@@ -1,5 +1,5 @@
 {
-  "schema": 1,
+  "schema": 2,
   "name": "LogSalud",
   "repository": "marioromero/logsalud",
   "branch": "main",
@@ -21,7 +21,7 @@
       "context_limit": 200000
     }
   },
-  "publication": "AUTO_GIT",
+  "publication": "PR",
   "phase_paths": {
     "FRONTEND": [
       "resources/js/",
@@ -141,5 +141,65 @@
     "python"
   ],
   "shared_phase_paths_basis": "FRONTEND shares only local/testing-only routes/web.php preview entry and isolated frontend tests; no real endpoints or server-side domain code. BACKEND excludes frontend sources and browser tests; INTEGRATION joins both after all phase barriers. Preserve master source hashes unless specifically authorized and reaccepted.",
-  "github_ssh_aliases": []
+  "github_ssh_aliases": [],
+  "actors": {
+    "ARCH": [
+      "marioromero"
+    ],
+    "OC": [
+      "marioromero"
+    ],
+    "OWNER": [
+      "marioromero"
+    ]
+  },
+  "reviewers": [],
+  "integration": {
+    "mode": "PR_ONLY",
+    "evidence": "D-061: no main write or deployment. Branch protections and separate reviewer credentials not attested."
+  },
+  "risk_paths": {
+    "resources/js/Features/Agenda/": 2,
+    "resources/js/Pages/Identity/Preview.vue": 2,
+    "resources/css/": 1,
+    "tests/ui/": 2,
+    "resources/js/Features/Catalog/": 2,
+    "resources/js/Features/Identity/": 3
+  },
+  "critical_gates": [
+    "UI-TEST",
+    "PHP-TEST"
+  ],
+  "model_policy": {
+    "free": [
+      {
+        "name": "opencode/deepseek-v4.1-flash-free",
+        "roles": [
+          "primary",
+          "implementer",
+          "explorer",
+          "reviewer"
+        ],
+        "availability_receipt": "D-047 and D-060 observed free session",
+        "context_limit": 200000
+      }
+    ],
+    "paid": [
+      {
+        "name": "deepseek/deepseek-flash",
+        "roles": [
+          "primary",
+          "implementer",
+          "explorer",
+          "reviewer"
+        ],
+        "authorization": "D-047",
+        "triggers": [
+          "QUOTA"
+        ],
+        "availability_receipt": "D-047 selected, recheck current provider before use",
+        "budget_confirmed": false
+      }
+    ]
+  }
 }

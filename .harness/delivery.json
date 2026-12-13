@@ -1,0 +1,35 @@
+{
+  "build_inputs": [
+    "app/",
+    "bootstrap/",
+    "config/",
+    "database/",
+    "resources/",
+    "public/",
+    "routes/",
+    "tests/ui/",
+    "tests/Unit/",
+    "tests/Feature/",
+    "composer.json",
+    "composer.lock",
+    "package.json",
+    "package-lock.json",
+    "tsconfig.json",
+    "vite.config.ts",
+    "playwright.config.ts",
+    "phpunit.xml",
+    "artisan"
+  ],
+  "database": null,
+  "services": {},
+  "database_status": "DEFERRED_FRONTEND_ONLY",
+  "stack": {
+    "framework": "Vue",
+    "version": "3.5.43",
+    "language": "TypeScript 5.9.3",
+    "runtime": "Node 24",
+    "components": "SFC script setup, Inertia 3.11.0 and existing native kit",
+    "imports_props": "typed props and emits, local imports",
+    "build": "npm run build / Vite 7.3.7"
+  }
+}

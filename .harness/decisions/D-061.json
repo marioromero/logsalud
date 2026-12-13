@@ -1,0 +1,41 @@
+{
+  "id": "D-061",
+  "actor": "ARCH",
+  "status": "APPROVED",
+  "observed_at": "2026-12-12",
+  "receipt": "Owner provided the OC result and requested adapting the harness and exercising real features. No acceptance of F-003, production or merge implied.",
+  "reason": "Close D-060 as exploratory. Both byte-exact, no real repository edits. One pair, native first-step advantage only 0.23 s. No reliable speedup. Idle was later under minimal instructions. Test end-to-end coordination on an isolated F-003 subset instead.",
+  "affected_groups": [
+    "F-003"
+  ],
+  "affected_requirements": [
+    "R-003"
+  ],
+  "changes": {},
+  "pilot": {
+    "source": "OC summary relayed by owner, local diagnostic not copied",
+    "model": "opencode/deepseek-v4.1-flash-free",
+    "cost": 0,
+    "A": {
+      "edit_s": 10.72,
+      "tools": 3,
+      "steps": 4,
+      "idle_s": 12.29
+    },
+    "C": {
+      "edit_s": 8.85,
+      "tools": 4,
+      "steps": 5,
+      "idle_s": 13.59
+    }
+  },
+  "selection": "Adopt harness 2 candidate workflow on a review branch. Preserve D-047, native audit, modular focus, D-059 autonomy and identity. Direct execution and CI-first supersede blanket delegation/local full verify. No release or integration until independently reviewed, rules and authority verified. Preserve actual legacy acceptances only by immutable digest. Approve read-only professional agenda navigation trial with synthetic fixtures, no actual patient or booking writes. Partial trial cannot promote F-003.",
+  "refs": [
+    "D-060",
+    "D-059",
+    "D-048",
+    "D-047",
+    "D-039",
+    "D-028"
+  ]
+}

@@ -32,7 +32,13 @@
         "SESSION_DRIVER": "array",
         "QUEUE_CONNECTION": "sync",
         "MAIL_MAILER": "array"
-      }
+      },
+      "local": true,
+      "environment": "synthetic testing, SQLite memory",
+      "dependencies": [
+        "composer.lock"
+      ],
+      "purpose": "Validate dependency metadata"
     },
     {
       "id": "PHP-STYLE",
@@ -64,7 +70,13 @@
         "SESSION_DRIVER": "array",
         "QUEUE_CONNECTION": "sync",
         "MAIL_MAILER": "array"
-      }
+      },
+      "local": true,
+      "environment": "synthetic testing, SQLite memory",
+      "dependencies": [
+        "composer.lock"
+      ],
+      "purpose": "Pint"
     },
     {
       "id": "PHP-TEST",
@@ -96,7 +108,13 @@
         "SESSION_DRIVER": "array",
         "QUEUE_CONNECTION": "sync",
         "MAIL_MAILER": "array"
-      }
+      },
+      "local": true,
+      "environment": "synthetic testing, SQLite memory",
+      "dependencies": [
+        "composer.lock"
+      ],
+      "purpose": "Laravel regression"
     },
     {
       "id": "UI-BUILD",
@@ -129,7 +147,13 @@
         "SESSION_DRIVER": "array",
         "QUEUE_CONNECTION": "sync",
         "MAIL_MAILER": "array"
-      }
+      },
+      "local": true,
+      "environment": "synthetic testing, SQLite memory",
+      "dependencies": [
+        "package-lock.json"
+      ],
+      "purpose": "Vue types and Vite production build"
     },
     {
       "id": "UI-TEST",
@@ -162,7 +186,13 @@
         "SESSION_DRIVER": "array",
         "QUEUE_CONNECTION": "sync",
         "MAIL_MAILER": "array"
-      }
+      },
+      "local": true,
+      "environment": "synthetic testing, SQLite memory",
+      "dependencies": [
+        "package-lock.json"
+      ],
+      "purpose": "Playwright preview workflows and mock contracts"
     }
   ]
 }
