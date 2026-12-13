@@ -17,7 +17,8 @@ test("professional inspects the same day across views and clears a free hour", a
   await expect(calendar.locator("[data-day]")).toHaveCount(7);
   await expect(page.getByTestId("agenda-event-consultation")).toContainText("Camila R.");
   await page.getByTestId("agenda-detail-consultation").click();
-  await expect(page.getByTestId("agenda-readonly-consultation")).toContainText("45 min");
+  await expect(page.getByTestId("agenda-event-consultation")).toContainText("45 min");
+  await expect(page.getByTestId("agenda-readonly-consultation")).toContainText("Ocupado");
   await page.getByTestId("agenda-next").click();
   await expect(date).not.toHaveValue(today);
   await page.getByTestId("agenda-today").click();
