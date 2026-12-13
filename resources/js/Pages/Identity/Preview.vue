@@ -374,15 +374,11 @@ function focusContent(): void {
         </section>
 
         <section v-else-if="view === 'agenda'" data-testid="agenda-panel" class="space-y-4">
-          <header>
-            <p class="text-xs font-semibold uppercase tracking-wide text-primary">Área profesional</p>
-            <h1 class="mt-1 text-2xl font-bold tracking-tight text-ink">Mi agenda</h1>
-          </header>
           <AgendaPanel
             v-if="session"
             :key="activePractice.id + '/' + session.userId"
             :practice-id="activePractice.id"
-            :user-id="session.userId"
+            :session="session"
           />
         </section>
 

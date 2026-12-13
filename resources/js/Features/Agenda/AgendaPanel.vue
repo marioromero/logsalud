@@ -1,73 +1,205 @@
 <script setup lang="ts">
-import { computed, ref } from "vue";
+import { computed, ref, watch } from "vue";
+import { ChevronDown, LockKeyhole, Plus, SlidersHorizontal } from "lucide-vue-next";
 import AppButton from "../../Components/AppButton.vue";
 import AppCard from "../../Components/AppCard.vue";
-import WeekCalendar from "../../Components/WeekCalendar.vue";
+import AppModal from "../../Components/AppModal.vue";
+import type { MockSession } from "../Shared/identity";
+import { dateKey } from "../../Data/agenda";
 import { scheduleFor } from "./schedule";
+import RangeCalendar from "./RangeCalendar.vue";
+import { agendaAccess, conflicts, contains, describe, minutes, team, time, type Block, type Period } from "./blocks";
 
-const props = defineProps<{ practiceId: string; userId: string }>();
-const selected = ref<string | null>(null);
-const calendar = ref<HTMLElement | null>(null);
+const props = defineProps<{ practiceId: string; session: MockSession }>();
+const access = agendaAccess(props.session, props.practiceId);
+const roster = team(props.practiceId).filter(p => access.admin || p.id === access.own);
+const target = ref(roster.find(p => p.id === access.own)?.id ?? roster.find(p => p.active)?.id ?? roster[0]?.id ?? "");
+const person = computed(() => roster.find(p => p.id === target.value));
+const canBlock = computed(() => !!person.value && access.allowed(target.value));
+const now = new Date();
+const today = dateKey(now);
+const events = computed(() => {
+  const list = scheduleFor(props.practiceId, target.value, now);
+  if (access.own === target.value) return list;
+  return list.map(e => e.state === "busy" ? { ...e, patient: "Cita", service: "Atención" } : e);
+});
+const blocks = computed(() => access.blocks(target.value).sort((a,b) => a.from.localeCompare(b.from) || a.start-b.start));
+const count = computed(() => blocks.value.filter(b => contains(b,today)).length +
+  events.value.filter(e => e.date === today && e.state === "blocked").length);
+const selected = ref<Period | null>(null);
+const draft = ref<Period | null>(null);
+const releasing = ref<Block | null>(null);
+const detail = ref<HTMLDetailsElement>();
+const editingPolicy = ref(false);
+const policy = ref(access.policy());
+const reason = ref("");
+const agreed = ref(false);
+const feedback = ref("");
+const error = ref("");
+const affected = computed(() => draft.value ? conflicts(draft.value,events.value) : []);
+const validation = computed(() => draft.value ? access.check(target.value,draft.value,reason.value) : "");
+const whole = computed(() => draft.value?.start === 0 && draft.value.end === 1440);
 
-// The shared calendar owns navigation. Keep a selection only while its slot is shown.
-function reconcileSelection() {
-  if (selected.value && !calendar.value?.querySelector('button[data-state="selected"]')) {
-    selected.value = null;
+watch(target, () => {
+  selected.value = draft.value = releasing.value = null;
+  feedback.value = "";
+  if (detail.value) detail.value.open = false;
+});
+watch(draft, () => { agreed.value = false; error.value = ""; }, { deep: true });
+
+function create(period: Period) {
+  if (!canBlock.value) return;
+  reason.value = feedback.value = "";
+  draft.value = { ...period };
+}
+function changeHours(all: boolean) {
+  if (draft.value) Object.assign(draft.value, all ? { start: 0, end: 1440 } : { start: 9*60, end: 10*60 });
+}
+function confirm() {
+  if (!draft.value) return;
+  error.value = access.add(target.value,draft.value,reason.value,events.value,agreed.value);
+  if (!error.value) {
+    feedback.value = "Bloqueo creado · " + describe(draft.value);
+    draft.value = selected.value = null;
   }
 }
-
-const events = scheduleFor(props.practiceId, props.userId, new Date());
-const sessions = events.filter((event) => event.state === "busy").length;
-const selectedLabel = computed(() => {
-  if (!selected.value) return "";
-  const [date, hour] = selected.value.split("T");
-  const day = new Date(date + "T12:00:00").toLocaleDateString("es-CL", { dateStyle: "full" });
-  return day + " · " + hour;
-});
+function inspect(id: number) {
+  if (!detail.value) return;
+  detail.value.open = true;
+  document.getElementById("period-" + id)?.focus();
+}
+function release() {
+  if (!releasing.value || !access.removable(releasing.value)) return;
+  access.remove(releasing.value.id);
+  releasing.value = null;
+  feedback.value = "Bloqueo eliminado. Las citas y las pausas se mantienen.";
+}
+function savePolicy() {
+  access.update(policy.value);
+  editingPolicy.value = false;
+  feedback.value = "Permisos actualizados para esta consulta.";
+}
 </script>
 
 <template>
-  <AppCard accent="primary">
-    <div class="mb-4 flex flex-wrap items-center justify-between gap-3 border-b border-line pb-3">
-      <dl class="flex flex-wrap gap-5 text-sm text-ink" data-testid="agenda-summary">
-        <div class="flex items-center gap-2">
-          <dt>Sesiones de hoy</dt>
-          <dd class="text-xl font-bold text-primary">{{ sessions }}</dd>
-        </div>
-        <div class="flex items-center gap-2">
-          <dt>Bloqueos de hoy</dt>
-          <dd class="text-xl font-bold">{{ events.length - sessions }}</dd>
-        </div>
-      </dl>
-      <p class="text-xs text-muted">El total de la vista mensual incluye bloqueos.</p>
+  <header class="flex flex-wrap items-center justify-between gap-3">
+    <div>
+      <p class="text-xs font-semibold uppercase tracking-wide text-primary">{{ access.admin ? "Administración" : "Área profesional" }}</p>
+      <h1 class="mt-1 text-2xl font-bold tracking-tight text-ink">{{ access.admin ? "Agendas del equipo" : "Mi agenda" }}</h1>
     </div>
-    <div class="mb-3 flex flex-wrap items-center justify-between gap-2 rounded-lg bg-canvas p-3">
-      <div role="status">
-        <p v-if="selected" data-testid="agenda-selection" class="text-sm font-semibold text-ink">
-          {{ selectedLabel }}
-        </p>
-        <p class="text-xs text-muted">Seleccionar una hora no crea una reserva.</p>
-      </div>
-      <AppButton v-if="selected" variant="secondary" size="sm" @click="selected = null">
-        Limpiar selección
+    <div class="flex flex-wrap gap-2">
+      <AppButton v-if="access.admin" variant="secondary" size="sm" @click="policy = access.policy(); editingPolicy = true">
+        <SlidersHorizontal class="size-4" /> Permisos de bloqueo
+      </AppButton>
+      <AppButton v-if="canBlock" size="sm" @click="create(selected ?? { from: today, to: today, start: 0, end: 1440 })">
+        <Plus class="size-4" /> Nuevo bloqueo
       </AppButton>
     </div>
-    <div ref="calendar" class="professional-calendar">
-      <WeekCalendar
-        v-model="selected"
-        :events="events"
-        @change="selected = null"
-        @vue:updated="reconcileSelection"
-      />
+  </header>
+  <AppCard v-if="person" accent="primary">
+    <div class="mb-3 flex flex-wrap items-center justify-between gap-3">
+      <label v-if="access.admin" class="grid w-full gap-1 text-xs font-semibold text-muted sm:max-w-xs">Agenda de
+        <select v-model="target" class="field" data-testid="agenda-professional">
+          <option v-for="p in roster" :key="p.id" :value="p.id">{{ p.name }}{{ p.active ? "" : " (inactivo)" }}</option>
+        </select>
+      </label>
+      <dl class="flex flex-wrap gap-4 text-sm text-ink" data-testid="agenda-summary">
+        <div class="flex items-center gap-2">
+          <dt>Sesiones de hoy</dt><dd class="text-xl font-bold text-primary">{{ events.filter(e => e.date === today && e.state === "busy").length }}</dd>
+        </div>
+        <div class="flex items-center gap-2">
+          <dt>Bloqueos de hoy</dt><dd class="text-xl font-bold" data-testid="today-blocks">{{ count }}</dd>
+        </div>
+      </dl>
     </div>
+    <details ref="detail" class="group mb-3 rounded-lg border border-line" data-testid="block-list">
+      <summary class="flex cursor-pointer list-none items-center gap-2 px-3 py-2 text-sm font-medium">
+        <LockKeyhole class="size-4 text-primary" /> Períodos bloqueados
+        <span class="rounded-full bg-canvas px-2 text-xs">{{ blocks.length }}</span>
+        <ChevronDown class="ml-auto size-4 group-open:rotate-180" />
+      </summary>
+      <div class="max-h-56 overflow-y-auto border-t border-line px-3 text-sm">
+        <p v-if="!blocks.length" class="py-3 text-muted">No hay bloqueos adicionales.</p>
+        <div v-for="item in blocks" :id="'period-' + item.id" :key="item.id" tabindex="-1"
+          class="flex flex-wrap items-center justify-between gap-2 border-b border-line py-2 last:border-0 focus:bg-canvas">
+          <div class="min-w-0">
+            <p class="font-semibold">{{ describe(item) }}</p>
+            <p class="break-words text-xs text-muted">{{ item.administrative ? "Administración" : "Personal" }}{{ item.reason ? " · " + item.reason : "" }}</p>
+          </div>
+          <AppButton v-if="access.removable(item)" size="sm" variant="secondary" @click="releasing = item">Liberar</AppButton>
+        </div>
+      </div>
+    </details>
+    <p v-if="!canBlock" class="mb-3 text-sm text-muted">Los bloqueos de tu agenda los gestiona la administración de la consulta.</p>
+    <p v-if="feedback && !selected" role="status" class="mb-3 text-xs text-primary">{{ feedback }}</p>
+    <div v-if="selected" class="tint-primary mb-3 flex flex-wrap items-center justify-between gap-2 rounded-lg p-3">
+      <p data-testid="agenda-selection" class="text-sm font-semibold">{{ describe(selected) }}</p>
+      <div class="flex flex-wrap gap-1">
+        <AppButton size="sm" variant="ghost" @click="selected = null">Limpiar selección</AppButton>
+        <AppButton v-if="canBlock" size="sm" @click="create(selected)">Bloquear hora</AppButton>
+      </div>
+    </div>
+    <RangeCalendar :key="target" v-model="selected" :events="events" :blocks="blocks" :can-block="canBlock"
+      :today="today" @create="create" @inspect="inspect" />
   </AppCard>
+  <p v-else>Sin profesionales disponibles en esta consulta.</p>
+
+  <AppModal :open="!!draft" title="Bloquear período" :description="person?.name" @close="draft = null">
+    <form v-if="draft" id="block-form" class="dialog-body" @submit.prevent="confirm">
+      <div class="grid grid-cols-2 gap-2">
+        <label>Desde<input v-model="draft.from" class="field" type="date" required /></label>
+        <label>Hasta<input v-model="draft.to" class="field" type="date" required /></label>
+      </div>
+      <label class="flex items-center gap-2"><input type="checkbox" :checked="whole" @change="changeHours(($event.target as HTMLInputElement).checked)" /> Todo el día</label>
+      <div v-if="!whole" class="grid grid-cols-2 gap-2">
+        <label>Inicio<input class="field" type="time" :value="time(draft.start)" required @change="draft.start = minutes(($event.target as HTMLInputElement).value)" /></label>
+        <label>Fin<input class="field" type="time" :value="time(draft.end)" required @change="draft.end = minutes(($event.target as HTMLInputElement).value)" /></label>
+      </div>
+      <p class="text-xs font-medium text-primary">{{ describe(draft) }}</p>
+      <label>Motivo (opcional)
+        <input v-model="reason" :list="access.admin ? 'block-reasons' : undefined" maxlength="100"
+          class="field" data-testid="block-reason" autocomplete="off" :placeholder="access.admin ? 'Busca o escribe un motivo' : 'Escribe un motivo personal'" />
+      </label>
+      <datalist v-if="access.admin" id="block-reasons">
+        <option v-for="option in access.reasons()" :key="option" :value="option" />
+      </datalist>
+      <label v-if="affected.length" class="flex items-start gap-2 rounded-lg bg-canvas p-3">
+        <input v-model="agreed" data-testid="keep-bookings" type="checkbox" class="mt-1" />
+        <span>Hay {{ affected.length }} {{ affected.length === 1 ? "cita en este período" : "citas en este período" }}. Mantener las citas sin moverlas ni cancelarlas.</span>
+      </label>
+      <p v-if="validation || error" role="alert" class="text-sm text-[var(--color-danger)]">{{ validation || error }}</p>
+    </form>
+    <template #actions>
+      <AppButton variant="ghost" @click="draft = null">Cancelar</AppButton>
+      <AppButton :disabled="!!validation || (!!affected.length && !agreed)" type="submit" form="block-form">Confirmar bloqueo</AppButton>
+    </template>
+  </AppModal>
+  <AppModal :open="!!releasing" title="¿Liberar este período?" :description="releasing ? describe(releasing) : ''" @close="releasing = null">
+    <template #actions>
+      <AppButton variant="ghost" @click="releasing = null">Cancelar</AppButton>
+      <AppButton @click="release">Confirmar liberación</AppButton>
+    </template>
+  </AppModal>
+  <AppModal v-if="access.admin" :open="editingPolicy" title="Permisos de bloqueo" @close="editingPolicy = false">
+    <div class="dialog-body">
+      <p>¿Quién puede bloquear su propia agenda?</p>
+      <label><input v-model="policy.mode" type="radio" value="all" /> Todos los profesionales</label>
+      <label><input v-model="policy.mode" type="radio" value="none" /> Nadie</label>
+      <label><input v-model="policy.mode" type="radio" value="some" /> Solo los seleccionados</label>
+      <div v-if="policy.mode === 'some'" class="grid gap-2 rounded-lg bg-canvas p-3">
+        <label v-for="p in roster" :key="p.id"><input v-model="policy.ids" type="checkbox" :value="p.id" /> {{ p.name }}</label>
+      </div>
+      <p class="text-xs text-muted">La administración siempre puede gestionar los bloqueos del equipo. Los períodos ya creados se mantienen.</p>
+    </div>
+    <template #actions>
+      <AppButton variant="ghost" @click="editingPolicy = false">Cancelar</AppButton>
+      <AppButton :disabled="policy.mode === 'some' && !policy.ids.length" @click="savePolicy">Guardar permisos</AppButton>
+    </template>
+  </AppModal>
 </template>
 
 <style scoped>
-.professional-calendar :deep([data-day] p.truncate) {
-  white-space: normal;
-  overflow-wrap: anywhere;
-  overflow: visible;
-  text-overflow: clip;
-}
+.field { display: block; width: 100%; min-width: 0; margin-top: .25rem; border-radius: .5rem; border: 1px solid var(--color-line); background: var(--color-surface); color: var(--color-ink); padding: .55rem; font-size: .875rem; }
+.dialog-body { display: grid; gap: .875rem; font-size: .875rem; max-height: 55dvh; overflow-y: auto; padding: 2px; }
+.dialog-body label { min-width: 0; }
 </style>

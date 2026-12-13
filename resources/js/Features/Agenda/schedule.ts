@@ -3,13 +3,13 @@ import type { AgendaEvent } from "../../Types";
 
 // Each preview profile has its own sample day. Unknown pairs have no entries.
 const profiles: Record<string, [string, string]> = {
-  "central/u-pro": ["Camila R.", "10:00"],
-  "central/u-dual": ["Elisa M.", "11:00"],
-  "norte/u-norte": ["Nicolás V.", "15:00"],
+  "central/pro-tomas": ["Camila R.", "10:00"],
+  "central/pro-valentina": ["Elisa M.", "11:00"],
+  "norte/pro-ignacio": ["Nicolás V.", "15:00"],
 };
 
-export function scheduleFor(practiceId: string, userId: string, today: Date): AgendaEvent[] {
-  const profile = profiles[practiceId + "/" + userId];
+export function scheduleFor(practiceId: string, professionalId: string, today: Date): AgendaEvent[] {
+  const profile = profiles[practiceId + "/" + professionalId];
   if (!profile) return [];
   const [patient, start] = profile;
   const date = dateKey(today);

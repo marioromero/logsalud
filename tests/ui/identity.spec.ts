@@ -15,7 +15,7 @@ const PRACTICES_KEY = "logsalud.identity.preview.v1.practices";
 const RATIOS = ["5x2", "square", "vertical"];
 
 async function signIn(page: Page, scenario: string): Promise<void> {
-  await page.goto("/preview?qa=1");
+  await page.goto("/preview?qa=tools");
   await page.locator("#preview-scenario").selectOption(scenario);
   await expect(page.locator("#signin-username")).not.toHaveValue("");
   await page.getByTestId("signin-submit").click();
@@ -556,7 +556,7 @@ test("uses an optional dark logo by theme with fallback, removal and legacy stor
 });
 
 test("shows the QA banner and rejects invalid credentials", async ({ page }) => {
-  await page.goto("/preview?qa=1");
+  await page.goto("/preview?qa=tools");
 
   await expect(page.getByTestId("preview-banner")).toContainText("sin autenticación real");
   await expect(page.getByTestId("preview-disclaimer")).toContainText("sin backend");
@@ -713,7 +713,7 @@ test("applies role-specific navigation and denies unauthorized direct access", a
   await page.locator("#preview-scenario").selectOption("admin");
   await page.getByTestId("signin-submit").click();
   await expect(page.getByTestId("nav-clinical")).toHaveCount(0);
-  await expect(page.getByTestId("nav-agenda")).toHaveCount(0);
+  await expect(page.getByTestId("nav-agenda")).toHaveText("Agendas del equipo");
   await page.getByTestId("nav-overview").click();
   await page.getByTestId("attempt-clinical").click();
   await expect(page.getByTestId("access-denied")).toContainText("área clínica");
@@ -1289,7 +1289,7 @@ test("rejects an invalid logo replacement without saving over the valid one", as
 });
 
 test("restores a past-expiry session into the recovery state without renewal", async ({ page }) => {
-  await page.goto("/preview?qa=1");
+  await page.goto("/preview?qa=tools");
   await page.evaluate(
     ([key]) => {
       localStorage.setItem(

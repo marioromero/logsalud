@@ -1,7 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 
 async function openAgenda(page: Page, profile: string) {
-  await page.goto("/preview?qa=1");
+  await page.goto("/preview?qa=tools");
   await page.locator("#preview-scenario").selectOption(profile);
   await expect(page.locator("#signin-username")).not.toHaveValue("");
   await page.getByTestId("signin-submit").click();
