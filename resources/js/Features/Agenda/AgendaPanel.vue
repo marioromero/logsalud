@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, ref, watch } from "vue";
 import { ChevronDown, LockKeyhole, Plus, SlidersHorizontal } from "lucide-vue-next";
+import AppAutocomplete from "../../Components/AppAutocomplete.vue";
 import AppButton from "../../Components/AppButton.vue";
 import AppCard from "../../Components/AppCard.vue";
 import AppModal from "../../Components/AppModal.vue";
@@ -14,6 +15,11 @@ const props = defineProps<{ practiceId: string; session: MockSession }>();
 const access = agendaAccess(props.session, props.practiceId);
 const roster = team(props.practiceId).filter(p => access.admin || p.id === access.own);
 const target = ref(roster.find(p => p.id === access.own)?.id ?? roster.find(p => p.active)?.id ?? roster[0]?.id ?? "");
+const options = roster.map(p => ({ value: p.id, label: p.name, note: p.active ? "" : "Inactivo" }));
+const chosen = computed({
+  get: () => target.value ? [target.value] : [],
+  set: (ids: string[]) => { target.value = ids[0] ?? ""; },
+});
 const person = computed(() => roster.find(p => p.id === target.value));
 const canBlock = computed(() => !!person.value && access.allowed(target.value));
 const now = new Date();
@@ -96,14 +102,11 @@ function savePolicy() {
       </AppButton>
     </div>
   </header>
-  <AppCard v-if="person" accent="primary">
+  <AppCard v-if="roster.length" accent="primary">
     <div class="mb-3 flex flex-wrap items-center justify-between gap-3">
-      <label v-if="access.admin" class="grid w-full gap-1 text-xs font-semibold text-muted sm:max-w-xs">Agenda de
-        <select v-model="target" class="field" data-testid="agenda-professional">
-          <option v-for="p in roster" :key="p.id" :value="p.id">{{ p.name }}{{ p.active ? "" : " (inactivo)" }}</option>
-        </select>
-      </label>
-      <dl class="flex flex-wrap gap-4 text-sm text-ink" data-testid="agenda-summary">
+      <AppAutocomplete v-if="access.admin" id="agenda-professional" v-model="chosen"
+        class="w-full sm:max-w-sm" label="Agenda de" :options="options" :multiple="false" placeholder="Buscar profesional" />
+      <dl v-if="person" class="flex flex-wrap gap-4 text-sm text-ink" data-testid="agenda-summary">
         <div class="flex items-center gap-2">
           <dt>Sesiones de hoy</dt><dd class="text-xl font-bold text-primary">{{ events.filter(e => e.date === today && e.state === "busy").length }}</dd>
         </div>
@@ -112,6 +115,8 @@ function savePolicy() {
         </div>
       </dl>
     </div>
+    <p v-if="!person" class="text-sm text-muted">Elige un profesional para ver su agenda.</p>
+    <template v-else>
     <details ref="detail" class="group mb-3 rounded-lg border border-line" data-testid="block-list">
       <summary class="flex cursor-pointer list-none items-center gap-2 px-3 py-2 text-sm font-medium">
         <LockKeyhole class="size-4 text-primary" /> Períodos bloqueados
@@ -141,6 +146,7 @@ function savePolicy() {
     </div>
     <RangeCalendar :key="target" v-model="selected" :events="events" :blocks="blocks" :can-block="canBlock"
       :today="today" @create="create" @inspect="inspect" />
+    </template>
   </AppCard>
   <p v-else>Sin profesionales disponibles en esta consulta.</p>
 
@@ -186,9 +192,8 @@ function savePolicy() {
       <label><input v-model="policy.mode" type="radio" value="all" /> Todos los profesionales</label>
       <label><input v-model="policy.mode" type="radio" value="none" /> Nadie</label>
       <label><input v-model="policy.mode" type="radio" value="some" /> Solo los seleccionados</label>
-      <div v-if="policy.mode === 'some'" class="grid gap-2 rounded-lg bg-canvas p-3">
-        <label v-for="p in roster" :key="p.id"><input v-model="policy.ids" type="checkbox" :value="p.id" /> {{ p.name }}</label>
-      </div>
+      <AppAutocomplete v-if="policy.mode === 'some'" id="block-allowed" v-model="policy.ids"
+        label="Profesionales habilitados" :options="options" placeholder="Buscar por nombre" />
       <p class="text-xs text-muted">La administración siempre puede gestionar los bloqueos del equipo. Los períodos ya creados se mantienen.</p>
     </div>
     <template #actions>
@@ -201,5 +206,6 @@ function savePolicy() {
 <style scoped>
 .field { display: block; width: 100%; min-width: 0; margin-top: .25rem; border-radius: .5rem; border: 1px solid var(--color-line); background: var(--color-surface); color: var(--color-ink); padding: .55rem; font-size: .875rem; }
 .dialog-body { display: grid; gap: .875rem; font-size: .875rem; max-height: 55dvh; overflow-y: auto; padding: 2px; }
+.dialog-body :deep([role=listbox]) { position: static; max-height: 8rem; }
 .dialog-body label { min-width: 0; }
 </style>
