@@ -461,6 +461,12 @@ def public_report(report,path,*,include_timeline=True):
 
 
 def run(root,mode,pid=None,session=None,publish=False):
+    if mode=="snapshot":
+        need(not publish and not pid,"snapshot is local and session-only")
+        hi=now_ms()
+        lo=hi-24*3600*1000
+        sessions=native_sessions(root,lo,hi,session)
+        return snapshot(sessions,lo,hi)
     if mode=="on":
         return toggle(root,True)
     if mode=="off":
@@ -501,3 +507,32 @@ def auto_report(root,pid,comments):
         return "\n"+public_report(report,path,include_timeline=False)[:6500]
     except (Block,OSError,ValueError,TypeError,KeyError,AttributeError,subprocess.SubprocessError):
         return "\nDEEP-AUDIT: native capture incomplete/unavailable; run explicit audit collect after reply. Product evidence is unaffected."
+
+
+def snapshot(sessions,lo,hi):
+    """Small, provisional native-session sample. Never concatenate child contexts."""
+    rows=sessions[0]["events"]
+    start=min((r["start_ms"] for r in rows if r["kind"]=="user"),default=None)
+    need(start is not None,"no timestamped prompt in the diagnostic window")
+    steps=sorted((r for r in rows if r["kind"]=="model-step" and r["start_ms"]>=start),
+                 key=lambda r:r["start_ms"])
+    points=[]
+    for i,r in enumerate(steps,1):
+        t=r["tokens"]
+        if r["end_ms"] is not None and "input" in t and "cache_read" in t:
+            points.append((i,t["input"]+t["cache_read"]))
+    series=[v for _,v in points]
+    # Adjacent samples only. Missing counters must not resemble a zero or a jump.
+    jumps=[(b-a,j) for (i,a),(j,b) in zip(points,points[1:]) if j==i+1 and b>a]
+    edits=[r["start_ms"] for r in rows if r["kind"]=="tool"
+           and r["tool"] in {"write","edit","file.write","file.edit","fs.write","fs.edit","apply_patch"}
+           and r["status"]=="completed" and r["start_ms"] is not None and r["start_ms"]>=start]
+    summary=summarize(sessions,lo,hi)
+    return dict(status="LOCAL_PROVISIONAL",elapsed_s=duration(start,hi),
+                first_successful_edit_tool_start_s=duration(start,min(edits,default=None)),
+                root_steps=len(steps),measured_steps=len(series),
+                root_input_plus_cache_read=dict(first=series[0],peak=max(series),last=series[-1],
+                    largest_rise=max(jumps)[0] if jumps else None,
+                    rise_at_step=max(jumps)[1] if jumps else None) if series else None,
+                sessions=len(sessions),tools=sum(a["tools"] for a in summary["agents"].values()),
+                compaction_markers=summary["compactions"],missing_timestamps=summary["missing_timestamps"])

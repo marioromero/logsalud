@@ -1,0 +1,53 @@
+{
+  "id": "F-003-B",
+  "title": "Create and undo a personal one-hour block",
+  "status": "APPROVED",
+  "stage": "FRONTEND",
+  "approval_basis": "D-062 local implementation trial. No HH1 claim or delivery.",
+  "requirements": [
+    "R-003"
+  ],
+  "depends_on": [
+    "F-002"
+  ],
+  "allowed_paths": [
+    "resources/js/Features/Agenda/",
+    "tests/ui/agenda.spec.ts"
+  ],
+  "acceptance": [
+    "In Mi agenda offer Bloquear hora for a selected free slot. Show date and time for confirmation and allow cancel without change. Use existing components and es-CL.",
+    "Confirm creates one 60-minute personal block, clears selection and removes the free slot. Reflect it in day/week/month and today counts without counting other dates today. Keep navigation, responsive layout and themes.",
+    "Allow undo of user-created blocks only. Restore the exact slot. Never overwrite a consultation or lunch, duplicate a block, or share it across profiles. Recheck eligibility when confirming.",
+    "Use in-memory preview state only. Reset on panel unmount. No backend, real data, new dependencies, storage or booking rules. Sample hourly grid only, no claim of bookability.",
+    "Extend Playwright with cancel, create, navigate, count, restore and protected fixture coverage. Preserve existing cases."
+  ],
+  "gate_ids": [],
+  "file_checks": [],
+  "visual_scenarios": [
+    "Professional, today at 09:00: cancel, confirm, navigate, release. Check narrow and desktop layouts."
+  ],
+  "publication": "PR",
+  "components": [
+    "calendar"
+  ],
+  "design_changes": [],
+  "new_components": [],
+  "architecture_refs": [],
+  "risk_floor": 2,
+  "risks": [],
+  "review_required": true,
+  "replacements": [],
+  "group_id": "F-003",
+  "trial_only": true,
+  "experiment": {
+    "base_branch": "codex/agenda-b-base",
+    "mode": "LOCAL_ONLY",
+    "focus": [
+      "resources/js/Features/Agenda/AgendaPanel.vue",
+      "resources/js/Features/Agenda/schedule.ts",
+      "tests/ui/agenda.spec.ts"
+    ],
+    "verify": "Use the existing isolated dependencies. Run npm run build and npx playwright test tests/ui/agenda.spec.ts with concise output. Fix failures within scope. Run git diff --check and inspect status. Leave changes uncommitted in this isolated worktree for review. No full suite, remote writes or extra agents.",
+    "measure": "At the end run python -m harness audit snapshot once in this fresh session. If ambiguous supply --session with the exact current native ID only. Report compact result or unavailable. No raw export. Do not repeat the audit."
+  }
+}

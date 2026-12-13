@@ -1,0 +1,21 @@
+{
+  "id": "D-062",
+  "actor": "ARCH",
+  "status": "APPROVED",
+  "observed_at": "2026-12-12",
+  "receipt": "Owner saw the agenda and liked its appearance, noted limited interactions and requested ongoing diagnosis. Visual feedback only.",
+  "reason": "Measure one real implementation with an isolated, fresh OC session instead of repeating the broad audit.",
+  "affected_groups": [
+    "F-003"
+  ],
+  "affected_requirements": [
+    "R-003"
+  ],
+  "changes": {},
+  "selection": "F-003-B is a local preview trial from the verified 481ed45 pilot. Test personal time exceptions in memory. No booking writes, integration, deployment, automatic publication, group completion or owner acceptance. Free model only for measurement.",
+  "refs": [
+    "D-010",
+    "D-059",
+    "D-061"
+  ]
+}

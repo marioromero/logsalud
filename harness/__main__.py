@@ -111,7 +111,7 @@ def _main(argv=None,root=None):
     rb=sub.add_parser("review-brief")
     rb.add_argument("packet")
     au=sub.add_parser("audit")
-    au.add_argument("mode",choices=("on","off","status","collect"))
+    au.add_argument("mode",choices=("on","off","status","collect","snapshot"))
     au.add_argument("packet",nargs="?")
     au.add_argument("--session")
     au.add_argument("--publish",action="store_true")

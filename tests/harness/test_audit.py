@@ -133,3 +133,35 @@ class DeepAudit(unittest.TestCase):
 
 if __name__=="__main__":
     unittest.main()
+
+
+class Snapshot(unittest.TestCase):
+    def test_sample_is_per_step_and_root_only(self):
+        def step(t,n):
+            return audit.event("model-step","S01","build",t,t+1,stream_s=None,
+                               tokens={"input":n,"cache_read":200,"output":900})
+        rows=[audit.event("user","S01","build",100,100),step(125,40),step(105,10),step(160,5),
+              audit.event("tool","S01","build",110,119,tool="edit",status="error"),
+              audit.event("tool","S01","build",120,129,tool="apply_patch",status="completed"),
+              audit.event("compaction","S01","build",150,150)]
+        sessions=[dict(events=rows,warnings={}),dict(events=[step(135,8000)],warnings={})]
+        result=audit.snapshot(sessions,90,200)
+        self.assertEqual(result["root_input_plus_cache_read"],dict(first=210,last=205,peak=240,
+                         largest_rise=30,rise_at_step=2))
+        self.assertEqual(result["first_successful_edit_tool_start_s"],0.02)
+        self.assertEqual(result["compaction_markers"],1)
+        self.assertEqual(result["tools"],2)
+        self.assertEqual(result["elapsed_s"],0.1)
+
+    def test_unknown_is_not_zero_and_no_publication(self):
+        rows=[audit.event("user","S01","build",100,100),
+              audit.event("model-step","S01","build",110,120,stream_s=None,tokens={"input":3}),
+              audit.event("model-step","S01","build",130,None,stream_s=None,tokens={"input":1,"cache_read":0})]
+        with mock.patch.object(audit,"native_sessions",return_value=[dict(events=rows,warnings={})]) as capture:
+            with self.assertRaises(Block):
+                audit.run(Path.cwd(),"snapshot",publish=True)
+            capture.assert_not_called()
+            result=audit.run(Path.cwd(),"snapshot",session="ses_example")
+            self.assertIsNone(result["root_input_plus_cache_read"])
+            self.assertIsNone(result["first_successful_edit_tool_start_s"])
+            self.assertEqual(result["measured_steps"],0)
