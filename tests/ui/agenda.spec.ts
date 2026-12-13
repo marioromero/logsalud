@@ -124,6 +124,9 @@ test("reverse hour drag, reserved reasons, grouped periods and release", async (
   await expect(list).not.toHaveAttribute("open");
   await expect(page.getByTestId("today-blocks")).toHaveText("2");
   for (const hour of ["08:00","09:00"]) await expect(page.getByTestId(slot+hour)).toHaveCount(0);
+  const grouped = page.getByTestId("blocked-" + today + "T08:00");
+  await expect(grouped).toContainText("08:00–10:00");
+  await expect(page.getByTestId("blocked-" + today + "T09:00")).toHaveCount(0);
   await list.locator("summary").click();
   await expect(list.getByText(/Trámite/)).toBeVisible();
   await list.getByRole("button", { name: "Liberar" }).click();
@@ -202,6 +205,25 @@ test("administrator manages scoped agendas and permissions without access to pat
   await expect(page.getByRole("button",{name:"Liberar"})).toHaveCount(0);
   await switchProfile(page,"admin");
   await setPolicy("Todos los profesionales");
+  await switchProfile(page,"professional");
+  await expect(create).toBeVisible();
   await switchProfile(page,"second_practice");
   await expect(page.getByTestId("slot-"+today+"T09:00")).toBeVisible();
+});
+
+test.describe("touch agenda", () => {
+  test.use({ hasTouch: true });
+  test("tap selects a free slot without forcing drag or overflowing", async ({ page }) => {
+    await openAgenda(page, "professional");
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.getByTestId("agenda-view-day").tap();
+    const today = await page.getByTestId("agenda-date").inputValue();
+    await page.getByTestId("slot-" + today + "T09:00").tap();
+    await page.getByRole("button", { name: "Bloquear hora" }).tap();
+    await expect(page.getByRole("dialog")).toContainText("09:00–10:00");
+    await page.getByRole("button", { name: "Confirmar bloqueo" }).tap();
+    await expect(page.getByTestId("blocked-" + today + "T09:00")).toBeVisible();
+    await page.getByTestId("agenda-view-year").tap();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
+  });
 });

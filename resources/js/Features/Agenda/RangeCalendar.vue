@@ -3,7 +3,7 @@ import { computed, ref, watch } from "vue";
 import { ChevronLeft, ChevronRight, LockKeyhole } from "lucide-vue-next";
 import { AGENDA_HOURS, WEEKDAY_LABELS, dateKey } from "../../Data/agenda";
 import type { AgendaEvent } from "../../Types";
-import { contains, minutes, overlaps, type Block, type Period } from "./blocks";
+import { contains, minutes, overlaps, time, type Block, type Period } from "./blocks";
 
 const props = defineProps<{ events: AgendaEvent[]; blocks: Block[]; canBlock: boolean; today: string }>();
 const selection = defineModel<Period | null>({ required: true });
@@ -15,6 +15,7 @@ const anchor = ref(props.today);
 const showFree = ref(true);
 const detail = ref("");
 const grid = ref<HTMLElement>();
+const touchDrag = ref(false);
 const pointer = ref<number | null>(null);
 const first = ref("");
 const last = ref("");
@@ -76,15 +77,22 @@ const days = computed(() => {
 function hourPeriod(key: string, hour: string): Period {
   return { from: key, to: key, start: minutes(hour), end: minutes(hour) + 60 };
 }
-const columns = computed(() => hourly.value ? days.value.map(day => ({
-  ...day,
-  slots: AGENDA_HOURS.map(hour => {
+const columns = computed(() => hourly.value ? days.value.map(day => {
+  const slots = AGENDA_HOURS.map(hour => {
     const range = hourPeriod(day.key, hour);
-    return { hour, range, key: day.key + "T" + hour,
-      event: day.events.find(e => minutes(e.start) < range.end && minutes(e.start) + e.duration > range.start),
-      block: day.blocks.find(b => overlaps(b, range)) };
-  }),
-})) : []);
+    const event = day.events.find(e => minutes(e.start) < range.end && minutes(e.start) + e.duration > range.start);
+    return { hour, range, key: day.key + "T" + hour, event, rows: 1,
+      block: event ? undefined : day.blocks.find(b => overlaps(b, range)) };
+  });
+  // Preserve appointment and break rows inside a multi-day block.
+  const groups: typeof slots = [];
+  for (const slot of slots) {
+    const previous = groups.at(-1);
+    if (slot.block && previous?.block === slot.block) previous.rows++;
+    else groups.push(slot);
+  }
+  return { ...day, slots: groups };
+}) : []);
 function span(a: string, b: string): Period {
   const [from, to] = [a.slice(0,10), b.slice(0,10)].sort();
   if (hourly.value) {
@@ -100,6 +108,10 @@ function changeDay(key: string, mode: View) {
     view.value = mode;
   }
 }
+function clickCell(event: MouseEvent, key: string) {
+  if (props.canBlock && event.detail && !((event as PointerEvent).pointerType === "touch" && !touchDrag.value)) return;
+  activate(key);
+}
 function activate(key: string) {
   if (!hourly.value) changeDay(key, view.value === "year" ? "month" : "day");
   else selection.value = selection.value && overlaps(selection.value, span(key,key)) ? null : span(key,key);
@@ -109,6 +121,7 @@ function cell(element: Element | null) {
   return item && grid.value?.contains(item) ? item.dataset.period : undefined;
 }
 function begin(e: PointerEvent) {
+  if (e.pointerType === "touch" && !touchDrag.value) return;
   const key = cell(e.target as Element);
   if (!key || !props.canBlock || !e.isPrimary || e.button !== 0 || pointer.value !== null) return;
   first.value = last.value = key;
@@ -117,7 +130,8 @@ function begin(e: PointerEvent) {
 }
 function move(e: PointerEvent) {
   if (pointer.value !== e.pointerId) return;
-  const key = cell(document.elementFromPoint(e.clientX, e.clientY));
+  const el = document.elementFromPoint(e.clientX, e.clientY);
+  const key = cell(el) ?? (el && grid.value?.contains(el) ? el.closest<HTMLElement>("[data-through]")?.dataset.through : null);
   if (key) last.value = key;
 }
 function cancel() {
@@ -166,18 +180,19 @@ watch([anchor, view, showFree], () => {
         Bloquear {{ view === "week" ? "semana" : view === "year" ? "año" : view === "day" ? "día" : "mes" }} {{ view === "week" ? "completa" : "completo" }}
       </button>
     </div>
+    <label v-if="canBlock" class="touch-toggle items-center gap-2 text-xs"><input v-model="touchDrag" type="checkbox" /> Activar arrastre táctil</label>
     <p v-if="canBlock" class="text-xs text-muted">Arrastra sobre {{ hourly ? "las horas" : view === "month" ? "los días" : "los meses" }} para bloquear un rango. También puedes usar «Nuevo bloqueo».</p>
-    <div ref="grid" class="select-none" :class="{ selectable: canBlock }"
+    <div ref="grid" class="select-none" :class="{ selectable: canBlock, dragging: touchDrag }"
       @pointerdown="begin" @pointermove="move" @pointerup="finish" @pointercancel="cancel" @lostpointercapture="cancel" @keydown.esc="cancel">
       <p v-if="view === 'day' && !days[0].events.length && !days[0].blocks.length" data-testid="agenda-empty" class="mb-2 text-xs text-muted">Sin sesiones ni bloqueos para esta fecha.</p>
       <div v-if="hourly" class="grid gap-1.5" :class="view === 'week' ? 'grid-cols-1 lg:grid-cols-7' : 'grid-cols-1'">
-        <section v-for="day in columns" :key="day.key" :data-day="day.key" class="min-w-0">
+        <section v-for="day in columns" :key="day.key" :data-day="day.key" class="column min-w-0" :style="{ gridRow: 'span ' + (AGENDA_HOURS.length + 1) }">
           <button type="button" class="mb-1.5 w-full rounded-md py-1.5 text-xs font-semibold"
             :class="day.key === today ? 'tint-primary text-primary' : 'bg-canvas text-muted'"
             @click="changeDay(day.key,'day')">{{ WEEKDAY_LABELS[(date(day.key).getDay()+6)%7] }} {{ day.label }}</button>
-          <div class="space-y-1">
+          <div class="contents">
             <template v-for="slot in day.slots" :key="slot.key">
-              <div v-if="slot.event" :data-testid="'agenda-event-' + slot.event.id" class="event"
+              <div v-if="slot.event" :data-through="slot.key" :data-testid="'agenda-event-' + slot.event.id" class="event"
                 :class="slot.event.state === 'blocked' ? 'busy' : 'tint-primary text-primary'">
                 <strong>{{ slot.hour }}</strong>
                 <p>{{ slot.event.patient }} · {{ slot.event.duration }} min</p>
@@ -186,11 +201,14 @@ watch([anchor, view, showFree], () => {
                 <p v-if="detail === slot.event.id" :data-testid="'agenda-readonly-' + slot.event.id">{{ slot.event.service }} · {{ slot.event.state === 'busy' ? 'Ocupado' : 'No disponible' }}</p>
               </div>
               <button v-else-if="slot.block" type="button" class="event busy w-full text-left" :data-testid="'blocked-' + slot.key"
-                @click="emit('inspect',slot.block.id)"><LockKeyhole class="mr-1 inline size-3" />{{ slot.hour }}<br />Bloqueado</button>
+                :style="{ gridRow: 'span ' + slot.rows }" @click="emit('inspect',slot.block.id)">
+                <LockKeyhole class="mr-1 inline size-3" />Bloqueado
+                <span class="block text-[11px]">{{ time(Math.max(slot.block.start, slot.range.start)) }}–{{ time(Math.min(slot.block.end, slot.range.start + slot.rows * 60)) }}</span>
+              </button>
               <button v-else-if="showFree" type="button" :data-testid="'slot-' + slot.key" :data-period="slot.key"
                 :aria-pressed="!!selection && overlaps(selection,slot.range)" class="event w-full border border-line text-left"
                 :class="marked && overlaps(marked,slot.range) ? 'bg-brand text-[var(--ls-primary-ink)]' : 'text-muted hover:tint-primary'"
-                @click="(!canBlock || !$event.detail) && activate(slot.key)">{{ slot.hour }} · Libre</button>
+                @click="clickCell($event, slot.key)">{{ slot.hour }} · Libre</button>
               <div v-else class="event bg-canvas" />
             </template>
           </div>
@@ -207,7 +225,7 @@ watch([anchor, view, showFree], () => {
           :class="[marked && overlaps(marked,{from:day.key,to:day.end,start:0,end:1440}) ? 'bg-brand text-[var(--ls-primary-ink)]' : 'hover:tint-primary',
             contains({from:day.key,to:day.end,start:0,end:1440}, today) ? 'ring-1 ring-inset ring-[var(--ls-brand-primary)]' : '',
             day.key < period.from || day.key > period.to ? 'text-muted' : '']"
-          @click="(!canBlock || !$event.detail) && activate(day.key)">
+          @click="clickCell($event, day.key)">
           <strong class="block capitalize [overflow-wrap:anywhere]">{{ day.label }}</strong>
           <span v-if="day.sessions" class="mt-1 block text-[11px]">● {{ day.sessions }} <span class="hidden lg:inline">ses.</span></span>
           <span v-if="day.unavailable" class="mt-1 block text-[11px]"><LockKeyhole class="inline size-3" /> {{ day.unavailable }}</span>
@@ -219,7 +237,11 @@ watch([anchor, view, showFree], () => {
 
 <style scoped>
 .arrow { border: 1px solid var(--color-line); border-radius: .5rem; padding: .45rem; }
-.event { padding: .45rem; font-size: .75rem; line-height: 1.25; border-radius: .5rem; min-height: 5rem; overflow-wrap: anywhere; }
+.event { padding: .45rem; font-size: .75rem; line-height: 1.25; border-radius: .5rem; min-height: 2.65rem; overflow-wrap: anywhere; }
 .busy { background: var(--ls-status-warning-soft); color: var(--ls-status-warning); }
-.selectable [data-period] { touch-action: none; cursor: crosshair; }
+.column { display: grid; grid-template-rows: subgrid; row-gap: .25rem; }
+.selectable [data-period] { cursor: crosshair; }
+.dragging [data-period] { touch-action: none; }
+.touch-toggle { display: none; }
+@media (any-pointer: coarse) { .touch-toggle { display: flex; } }
 </style>
