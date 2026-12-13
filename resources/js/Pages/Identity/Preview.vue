@@ -6,6 +6,7 @@ import AppButton from "../../Components/AppButton.vue";
 import AppCard from "../../Components/AppCard.vue";
 import AppTabs from "../../Components/AppTabs.vue";
 import StatusBadge from "../../Components/StatusBadge.vue";
+import AgendaPanel from "../../Features/Agenda/AgendaPanel.vue";
 import AdminRecycleBin from "../../Features/Catalog/AdminRecycleBin.vue";
 import TeamPanel from "../../Features/Catalog/TeamPanel.vue";
 import ServicesPanel from "../../Features/Catalog/ServicesPanel.vue";
@@ -377,12 +378,12 @@ function focusContent(): void {
             <p class="text-xs font-semibold uppercase tracking-wide text-primary">Área profesional</p>
             <h1 class="mt-1 text-2xl font-bold tracking-tight text-ink">Mi agenda</h1>
           </header>
-          <AppCard title="Agenda" caption="Agenda de la consulta.">
-            <p class="text-sm text-ink">
-              La agenda de la consulta estará disponible próximamente. Esta vista no crea horas ni
-              confirma atenciones.
-            </p>
-          </AppCard>
+          <AgendaPanel
+            v-if="session"
+            :key="activePractice.id + '/' + session.userId"
+            :practice-id="activePractice.id"
+            :user-id="session.userId"
+          />
         </section>
 
         <section v-else-if="view === 'patients'" data-testid="patients-panel" class="space-y-4">
