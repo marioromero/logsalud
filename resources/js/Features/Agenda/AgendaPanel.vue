@@ -7,6 +7,15 @@ import { scheduleFor } from "./schedule";
 
 const props = defineProps<{ practiceId: string; userId: string }>();
 const selected = ref<string | null>(null);
+const calendar = ref<HTMLElement | null>(null);
+
+// The shared calendar owns navigation. Keep a selection only while its slot is shown.
+function reconcileSelection() {
+  if (selected.value && !calendar.value?.querySelector('button[data-state="selected"]')) {
+    selected.value = null;
+  }
+}
+
 const events = scheduleFor(props.practiceId, props.userId, new Date());
 const sessions = events.filter((event) => event.state === "busy").length;
 const selectedLabel = computed(() => {
@@ -43,6 +52,22 @@ const selectedLabel = computed(() => {
         Limpiar selección
       </AppButton>
     </div>
-    <WeekCalendar v-model="selected" :events="events" />
+    <div ref="calendar" class="professional-calendar">
+      <WeekCalendar
+        v-model="selected"
+        :events="events"
+        @change="selected = null"
+        @vue:updated="reconcileSelection"
+      />
+    </div>
   </AppCard>
 </template>
+
+<style scoped>
+.professional-calendar :deep([data-day] p.truncate) {
+  white-space: normal;
+  overflow-wrap: anywhere;
+  overflow: visible;
+  text-overflow: clip;
+}
+</style>
