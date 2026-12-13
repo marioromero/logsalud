@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, ref, watch } from "vue";
-import { ChevronDown, LockKeyhole, Plus, SlidersHorizontal } from "lucide-vue-next";
+import { ChevronDown, LockKeyhole, SlidersHorizontal } from "lucide-vue-next";
 import AppAutocomplete from "../../Components/AppAutocomplete.vue";
 import AppButton from "../../Components/AppButton.vue";
 import AppCard from "../../Components/AppCard.vue";
@@ -32,6 +32,7 @@ const events = computed(() => {
 const blocks = computed(() => access.blocks(target.value).sort((a,b) => a.from.localeCompare(b.from) || a.start-b.start));
 const count = computed(() => blocks.value.filter(b => contains(b,today)).length +
   events.value.filter(e => e.date === today && e.state === "blocked").length);
+const blocking = ref(false);
 const selected = ref<Period | null>(null);
 const draft = ref<Period | null>(null);
 const releasing = ref<Block | null>(null);
@@ -46,7 +47,12 @@ const affected = computed(() => draft.value ? conflicts(draft.value,events.value
 const validation = computed(() => draft.value ? access.check(target.value,draft.value,reason.value) : "");
 const whole = computed(() => draft.value?.start === 0 && draft.value.end === 1440);
 
-watch(target, () => {
+watch(blocking, () => {
+  selected.value = null;
+  if (blocking.value) feedback.value = "";
+});
+watch([target, canBlock], () => {
+  blocking.value = false;
   selected.value = draft.value = releasing.value = null;
   feedback.value = "";
   if (detail.value) detail.value.open = false;
@@ -54,7 +60,7 @@ watch(target, () => {
 watch(draft, () => { agreed.value = false; error.value = ""; }, { deep: true });
 
 function create(period: Period) {
-  if (!canBlock.value) return;
+  if (!canBlock.value || !blocking.value) return;
   reason.value = feedback.value = "";
   draft.value = { ...period };
 }
@@ -67,6 +73,7 @@ function confirm() {
   if (!error.value) {
     feedback.value = "Bloqueo creado · " + describe(draft.value);
     draft.value = selected.value = null;
+    blocking.value = false;
   }
 }
 function inspect(id: number) {
@@ -93,12 +100,9 @@ function savePolicy() {
       <p class="text-xs font-semibold uppercase tracking-wide text-primary">{{ access.admin ? "Administración" : "Área profesional" }}</p>
       <h1 class="mt-1 text-2xl font-bold tracking-tight text-ink">{{ access.admin ? "Agendas del equipo" : "Mi agenda" }}</h1>
     </div>
-    <div class="flex flex-wrap gap-2">
-      <AppButton v-if="access.admin" variant="secondary" size="sm" @click="policy = access.policy(); editingPolicy = true">
+    <div v-if="access.admin" class="flex flex-wrap gap-2">
+      <AppButton variant="secondary" size="sm" @click="policy = access.policy(); editingPolicy = true">
         <SlidersHorizontal class="size-4" /> Permisos de bloqueo
-      </AppButton>
-      <AppButton v-if="canBlock" size="sm" @click="create(selected ?? { from: today, to: today, start: 0, end: 1440 })">
-        <Plus class="size-4" /> Nuevo bloqueo
       </AppButton>
     </div>
   </header>
@@ -141,10 +145,9 @@ function savePolicy() {
       <p data-testid="agenda-selection" class="text-sm font-semibold">{{ describe(selected) }}</p>
       <div class="flex flex-wrap gap-1">
         <AppButton size="sm" variant="ghost" @click="selected = null">Limpiar selección</AppButton>
-        <AppButton v-if="canBlock" size="sm" @click="create(selected)">Bloquear hora</AppButton>
       </div>
     </div>
-    <RangeCalendar :key="target" v-model="selected" :events="events" :blocks="blocks" :can-block="canBlock"
+    <RangeCalendar :key="target" v-model="selected" v-model:blocking="blocking" :events="events" :blocks="blocks" :can-block="canBlock"
       :today="today" @create="create" @inspect="inspect" />
     </template>
   </AppCard>

@@ -3,7 +3,8 @@ import { computed, ref, watch } from "vue";
 import { ChevronLeft, ChevronRight, LockKeyhole } from "lucide-vue-next";
 import { AGENDA_HOURS, WEEKDAY_LABELS, dateKey } from "../../Data/agenda";
 import type { AgendaEvent } from "../../Types";
-import { contains, minutes, overlaps, time, type Block, type Period } from "./blocks";
+import AppButton from "../../Components/AppButton.vue";
+import { contains, describe, minutes, overlaps, time, type Block, type Period } from "./blocks";
 
 const props = defineProps<{ events: AgendaEvent[]; blocks: Block[]; canBlock: boolean; today: string }>();
 const selection = defineModel<Period | null>({ required: true });
@@ -15,7 +16,7 @@ const anchor = ref(props.today);
 const showFree = ref(true);
 const detail = ref("");
 const grid = ref<HTMLElement>();
-const touchDrag = ref(false);
+const blocking = defineModel<boolean>('blocking', { required: true });
 const pointer = ref<number | null>(null);
 const first = ref("");
 const last = ref("");
@@ -109,10 +110,11 @@ function changeDay(key: string, mode: View) {
   }
 }
 function clickCell(event: MouseEvent, key: string) {
-  if (props.canBlock && event.detail && !((event as PointerEvent).pointerType === "touch" && !touchDrag.value)) return;
-  activate(key);
-}
-function activate(key: string) {
+  if (blocking.value) {
+    // A pointer selection is handled on release. Keyboard activation has no pointer event.
+    if (!event.detail) emit("create", span(key, key));
+    return;
+  }
   if (!hourly.value) changeDay(key, view.value === "year" ? "month" : "day");
   else selection.value = selection.value && overlaps(selection.value, span(key,key)) ? null : span(key,key);
 }
@@ -121,7 +123,7 @@ function cell(element: Element | null) {
   return item && grid.value?.contains(item) ? item.dataset.period : undefined;
 }
 function begin(e: PointerEvent) {
-  if (e.pointerType === "touch" && !touchDrag.value) return;
+  if (!blocking.value) return;
   const key = cell(e.target as Element);
   if (!key || !props.canBlock || !e.isPrimary || e.button !== 0 || pointer.value !== null) return;
   first.value = last.value = key;
@@ -143,13 +145,9 @@ function finish(e: PointerEvent) {
   move(e);
   const a = first.value, b = last.value;
   cancel();
-  if (a === b) activate(a);
-  else {
-    selection.value = null;
-    emit("create", span(a,b));
-  }
+  if (blocking.value && props.canBlock) emit("create", span(a,b));
 }
-watch([anchor, view, showFree], () => {
+watch([anchor, view, showFree, blocking], () => {
   selection.value = null;
   detail.value = "";
   cancel();
@@ -174,15 +172,27 @@ watch([anchor, view, showFree], () => {
     <div class="flex flex-wrap items-center gap-3 text-xs text-muted">
       <input aria-label="Elegir fecha" type="date" :value="anchor" data-testid="agenda-date"
         class="rounded-md border border-line bg-surface px-2 py-1.5 text-ink" @change="changeDay(($event.target as HTMLInputElement).value, view)" />
-      <label v-if="hourly" class="flex items-center gap-2"><input v-model="showFree" type="checkbox" data-testid="agenda-availability" />Mostrar disponibilidad</label>
-      <button v-if="canBlock" type="button" class="font-semibold text-primary underline underline-offset-2"
+      <label v-if="hourly && !blocking" class="flex items-center gap-2"><input v-model="showFree" type="checkbox" data-testid="agenda-availability" />Mostrar disponibilidad</label>
+      <AppButton v-if="canBlock" size="sm" class="ml-auto" data-testid="block-mode"
+        :aria-pressed="blocking" :variant="blocking ? 'secondary' : 'primary'" @click="blocking = !blocking">
+        <LockKeyhole class="size-4" /> {{ blocking ? "Salir del modo bloqueo" : "Modo bloqueo" }}
+      </AppButton>
+    </div>
+    <div v-if="blocking" data-testid="block-guide" class="tint-primary flex flex-wrap items-center justify-between gap-2 rounded-lg p-3 text-xs">
+      <div>
+        <strong class="text-primary">Modo bloqueo activo</strong>
+        <p class="mt-1">Arrastra sobre {{ hourly ? "las horas" : view === "month" ? "los días" : "los meses" }} o toca una sola casilla. Al soltar podrás revisar el período y añadir un motivo.</p>
+      </div>
+      <button type="button" class="font-semibold text-primary underline underline-offset-2"
         @click="emit('create', { ...period, start: 0, end: 1440 })">
         Bloquear {{ view === "week" ? "semana" : view === "year" ? "año" : view === "day" ? "día" : "mes" }} {{ view === "week" ? "completa" : "completo" }}
       </button>
     </div>
-    <label v-if="canBlock" class="touch-toggle items-center gap-2 text-xs"><input v-model="touchDrag" type="checkbox" /> Activar arrastre táctil</label>
-    <p v-if="canBlock" class="text-xs text-muted">Arrastra sobre {{ hourly ? "las horas" : view === "month" ? "los días" : "los meses" }} para bloquear un rango. También puedes usar «Nuevo bloqueo».</p>
-    <div ref="grid" class="select-none" :class="{ selectable: canBlock, dragging: touchDrag }"
+    <div v-if="first && marked" role="status" data-testid="drag-range"
+      class="pointer-events-none fixed bottom-5 left-1/2 z-40 max-w-[95vw] -translate-x-1/2 rounded-xl bg-brand px-4 py-2 text-sm font-semibold text-[var(--ls-primary-ink)] shadow-lg">
+      {{ describe(marked) }}
+    </div>
+    <div ref="grid" class="select-none" :class="{ selectable: blocking }"
       @pointerdown="begin" @pointermove="move" @pointerup="finish" @pointercancel="cancel" @lostpointercapture="cancel" @keydown.esc="cancel">
       <p v-if="view === 'day' && !days[0].events.length && !days[0].blocks.length" data-testid="agenda-empty" class="mb-2 text-xs text-muted">Sin sesiones ni bloqueos para esta fecha.</p>
       <div v-if="hourly" class="grid gap-1.5" :class="view === 'week' ? 'grid-cols-1 lg:grid-cols-7' : 'grid-cols-1'">
@@ -205,7 +215,7 @@ watch([anchor, view, showFree], () => {
                 <LockKeyhole class="mr-1 inline size-3" />Bloqueado
                 <span class="block text-[11px]">{{ time(Math.max(slot.block.start, slot.range.start)) }}–{{ time(Math.min(slot.block.end, slot.range.start + slot.rows * 60)) }}</span>
               </button>
-              <button v-else-if="showFree" type="button" :data-testid="'slot-' + slot.key" :data-period="slot.key"
+              <button v-else-if="showFree || blocking" type="button" :data-testid="'slot-' + slot.key" :data-period="slot.key"
                 :aria-pressed="!!selection && overlaps(selection,slot.range)" class="event w-full border border-line text-left"
                 :class="marked && overlaps(marked,slot.range) ? 'bg-brand text-[var(--ls-primary-ink)]' : 'text-muted hover:tint-primary'"
                 @click="clickCell($event, slot.key)">{{ slot.hour }} · Libre</button>
@@ -240,8 +250,11 @@ watch([anchor, view, showFree], () => {
 .event { padding: .45rem; font-size: .75rem; line-height: 1.25; border-radius: .5rem; min-height: 2.65rem; overflow-wrap: anywhere; }
 .busy { background: var(--ls-status-warning-soft); color: var(--ls-status-warning); }
 .column { display: grid; grid-template-rows: subgrid; row-gap: .25rem; }
-.selectable [data-period] { cursor: crosshair; }
-.dragging [data-period] { touch-action: none; }
-.touch-toggle { display: none; }
-@media (any-pointer: coarse) { .touch-toggle { display: flex; } }
+.selectable [data-period] {
+  touch-action: none;
+  cursor: crosshair;
+  outline: 1px dashed var(--ls-brand-primary);
+  outline-offset: -2px;
+}
+.selectable [data-period]:focus-visible { outline: 2px solid var(--ls-focus); }
 </style>
