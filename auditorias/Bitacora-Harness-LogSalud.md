@@ -548,3 +548,28 @@ Simulación independiente del volumen de salida, sin ejecutar OC. En orden Admin
 - Total 9.614 bytes, 90,8 % menos frente a leer los cuatro archivos completos. Estimación retrospectiva con conocimiento del defecto y anclas escogidas a posteriori. No equivale a ahorro real de tokens, tiempo o dinero. No demuestra suficiencia para programar.
 
 Decisión de diseño propuesta — mostrar de forma compacta las posiciones adicionales omitidas y admitir consultas de solo lectura para pilotos con autorización y base explícitas, separadas del despacho de producto. Conservar validación de alcance e históricos del proyecto. Comparar después en sesiones equivalentes con y sin consulta selectiva.
+
+## 20. Generador · Prueba real del lector sobre el despacho F-003-H · 14 de diciembre de 2026
+
+PR #2 de marioromero/harness-h-brido-1, commit 34d7e9b2c0edd0e67c007ad38dd7154ed441b899. El árbol publicado coincide con el ensayado. Se añadió la ubicación de coincidencias 4 a 15 y la última para listas mayores. Se conservan las tres ventanas originales. Una consulta de piloto recibe ID y SHA explícitos. Comprueba rama, commit único del paquete sobre su base, autoridad declarada, estado, grupo, fase y archivos exactos. Lee blobs del despacho. La dirección de ARCH debe existir fuera del comando. No acredita identidad, concede permisos de edición ni convierte un piloto en entrega.
+
+Se usó un clon aislado limpio en codex/agenda-regression-guards, HEAD c34c9ac1b778234090b7978fa910065eac6fbd41, estado real READY sin paquete activo. Python 3.12.16 con -P y PYTHONPATH dirigido al generador solo en el proceso del lector. Se conservó el núcleo instalado del proyecto. No hubo sync, claim, cambios de estado ni modificaciones del producto. Se confirmó git status limpio. El generador genérico sigue sin ser un sustituto directo de la validación de recibos históricos de LogSalud.
+
+### Medición de salida y tiempo
+
+Se repitieron las dos listas de anclas del registro 19 con python -P -m harness context --trial F-003-H seguido del SHA completo y cuatro pares --excerpt. Cinco repeticiones por lista con procesos nuevos, sin OC. Salidas idénticas en cada repetición, incluido el salto de línea. Tiempo de pared en ms, incluyendo arranque y Git.
+
+| Lista | Bytes | Muestras en ms | Mediana en ms |
+|---|---:|---|---:|
+| Inicial | 6.693 | 84,6 / 96,4 / 72,1 / 92,5 / 72,3 | 84,6 |
+| Ampliación | 2.958 | 73,3 / 69,0 / 99,4 / 91,0 / 82,1 | 82,1 |
+
+La primera consulta reportó las ocho posiciones de personRestore (45, 122, 200, 205, 218, 522, 530 y 538). La segunda devolvió la ventana de la clave en 530. Total 9.651 bytes frente a 104.500 de cuatro fuentes completas, reducción de salida del 90,76 %. Es una comparación de volumen en este caso retrospectivo. No se midieron tokens del modelo, velocidad de programación ni coste. Consultas elegidas con conocimiento previo del defecto.
+
+Validación local de contratos y diff limpia. 10 pruebas del lector y 93 de la suite incluyendo las 10, suite final en 13,516 s. GitHub Actions 49404050315 al registrar la medición — Validate project contracts success, Harness regression (ubuntu-latest) success, Harness regression (windows-latest) in_progress.
+
+### Próxima comparación con OC
+
+Dos sesiones vacías, misma versión del modelo, misma revisión y pregunta de diagnóstico de solo lectura. A con búsqueda habitual dirigida, B con extractos y ampliación si es necesaria. Invertir el orden en otra pareja solo si aporta información. Comparar acierto de ambas causas, líneas pertinentes, herramientas, contexto máximo, compactación, duración y coste si se expone. Separar preparación y espera. No confundir acceso a la causa conocida con una tarea de descubrimiento a ciegas. No repetir compilación ni suites para este diagnóstico.
+
+Pregunta prevista sobre la revisión c34c9ac — determinar cuándo se conserva un horario personalizado después de restaurar, qué ocurre al editar tras reconocer un conflicto y qué pruebas cubren ambas decisiones. Limitar la inspección a WeeklyHoursEditor.vue y tests/ui/agenda.spec.ts. Usar los mismos símbolos iniciales en ambas sesiones. En A, búsquedas nativas. En B, lector externo anclado a 34d7e9b y ampliación selectiva. Esta comparación aún no se ha ejecutado con un modelo.
