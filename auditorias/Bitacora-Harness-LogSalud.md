@@ -820,3 +820,37 @@ GitHub Actions 49414544235 sobre 80d2143 completó contratos, regresión Ubuntu 
 El informe ampliado coincide campo por campo con el snapshot del registro 28. Precisa dos invocaciones, la primera con cinco --excerpt y la segunda con dos --lines. La primera permitió observar restoreIsExact, restoreHours, clearWeek/writeWeek y el observador de WeeklyHoursEditor.vue (73–80, 134–140, 192–200 y 205–211), además del flujo weekly-restore en agenda.spec.ts 686–722. Quedó pendiente examinar las pruebas de conflictos y la edición posterior al reconocimiento. No hay rangos exactos ni identificador de sesión para demostrar una ejecución distinta.
 
 Verificación en GitHub de harness/context.py. El mensaje literal «line range outside source or reversed» aparece en 0e1d8e5 (blob 5b34dad70a471c4ba45c45f84043def346318e97) y está ausente en 80d2143 (blob 7431873f2ef13f69d69092a55a8d18a81cf162df). La segunda versión distingue rangos invertidos y recortes al final. No atribuir el bloqueo a C3 sin evidencia de la versión efectivamente invocada. Se mantiene una sola observación de C2.
+
+## 30. C3 · Lanzador ausente en la ruta invocada · 14 de diciembre de 2026
+
+OC informó un intento fallido, sin resultado de lectura. Python devolvió Errno 2 al intentar abrir .harness/.run/ab-c3/leer.py en logsalud-c2. No se ejecutó el lector. No consta si se completó la instalación en ese directorio. El instalador propuesto dependía de copiar leer.py de la carpeta anterior y un directorio de destino parcial podía impedir repetir git clone. Son hipótesis, no causas demostradas.
+
+El primer valor (5.489), el salto de 2.388 en paso 2 y la duración acumulada son compatibles con continuación de C2. Sin ID verificable no se puede asegurar. El único intento de esta intervención no se equipara a las cuatro herramientas de la sesión. Se excluye de comparaciones de calidad, tiempos, coste y eficiencia. Coste no expuesto, modelo informado deepseek/deepseek-flash.
+
+### Snapshot recibido
+
+```json
+{
+  "status": "LOCAL_PROVISIONAL",
+  "elapsed_s": 1317.838,
+  "first_successful_edit_tool_start_s": null,
+  "edit_step": null,
+  "edit_input_plus_cache_read": null,
+  "root_tools_before_edit": null,
+  "root_steps": 5,
+  "measured_steps": 5,
+  "root_input_plus_cache_read": {
+    "first": 5489,
+    "peak": 11266,
+    "last": 11266,
+    "largest_rise": 2388,
+    "rise_at_step": 2
+  },
+  "sessions": 1,
+  "tools": 4,
+  "compaction_markers": 0,
+  "missing_timestamps": 0
+}
+```
+
+En laboratorio se comprobó que el blob de context.py es 7431873f2ef13f69d69092a55a8d18a81cf162df y que el lanzador generado directamente devuelve 405 y 1000 con recorte explícito de ambos intervalos. Esto no verifica la instalación de Windows. Para recuperar, preparar un directorio nuevo sin reutilizar el lanzador previo, exigir la prueba funcional antes de abrir sesión y separar los datos de arranque de la medición del agente.
