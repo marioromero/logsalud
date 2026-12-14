@@ -720,3 +720,43 @@ Cinco procesos por medición en Linux. Salida estable para cada invocación. Lan
 ### Diseño de la prueba C
 
 Sesión nueva, mismo modelo y mismo caso, sin dar rangos ni soluciones. Conservar los tres puntos iniciales de A/B para que OC decida las ampliaciones. Dar el formato del comando de rangos y la sintaxis --session explícita. Primero evaluar calidad sobre los dos flujos, evidencia y vacíos. Después comparar pico menos inicio, duración hasta la captura y herramientas. No imponer un máximo de lecturas ni obligar a usar un segundo comando si el diagnóstico necesita otra vía. Registrar limitaciones de orden, variación del modelo y tamaño del prompt. Esta prueba está pendiente y no es un resultado de pago.
+
+## 26. C · Ensayo inválido por diferencias locales · 14 de diciembre de 2026
+
+DeepSeek V4.1 Flash 1214, deepseek/deepseek-flash, coste no disponible. OC informó de cambios rastreados y rechazo del lector por falta de limpieza. Continuó con grep, read y git diff. El operador informó que OC no escribió durante esta revisión. Se desconoce el origen de las modificaciones. El bloque de preparación anterior comprobaba HEAD y mostraba git status, pero no detenía el lanzamiento ante un estado modificado. Además el prompt permitía otras vías de lectura sin distinguir un fallo de precondición de un fragmento insuficiente.
+
+Contraste directo contra c34c9ac1b778234090b7978fa910065eac6fbd41. WeeklyHoursEditor.vue (blob 2bbd196edc16cc1e9f17d8cdf19b7e7752ec22e5) tiene watch(draft) en 205 y no contiene weekly-restore-confirm ni restorePrompt. En el informe aparecen la línea 221 y esos identificadores. tests/ui/agenda.spec.ts (blob 28d94d98033c8d3deed48193ca8b42ce5797a191) inicia en 652 la prueba de cambio de editores administrativos, no la de restauración profesional indicada por C. Las referencias no corresponden a la base de A/B. No aceptar las supuestas nuevas coberturas ni concluir que un modelo o lector es peor. El diagnóstico general de invalidación del reconocimiento coincide con la revisión previa.
+
+Se excluye de la comparación de rendimiento. Se conservan 160,041 s hasta el snapshot, 18 herramientas, 7 de 8 pasos medidos, crecimiento observado de 23.110 y mayor salto de 11.551 en paso 7. No consta cuánto tiempo correspondió a la incidencia ni si el paso sin contador tuvo mayor contexto.
+
+### Snapshot original C
+
+```json
+{
+  "status": "LOCAL_PROVISIONAL",
+  "elapsed_s": 160.041,
+  "first_successful_edit_tool_start_s": null,
+  "edit_step": null,
+  "edit_input_plus_cache_read": null,
+  "root_tools_before_edit": null,
+  "root_steps": 8,
+  "measured_steps": 7,
+  "root_input_plus_cache_read": {
+    "first": 5431,
+    "peak": 28541,
+    "last": 28541,
+    "largest_rise": 11551,
+    "rise_at_step": 7
+  },
+  "sessions": 1,
+  "tools": 18,
+  "compaction_markers": 0,
+  "missing_timestamps": 0
+}
+```
+
+### Control de recuperación
+
+Se reprodujo el rechazo en un clon desechable con una diferencia de modo de archivo preparada en el índice. Un segundo clon local sin enlaces duros desde ese origen conservó la revisión de despacho, quedó limpio y el lector devolvió correctamente las líneas 205 y 652. El estado del origen quedó intacto. Este ensayo prueba el aislamiento, no explica el origen de las modificaciones del operador.
+
+C2 pendiente. Usar un clon nuevo del mismo commit con el lector temporal. Verificar SHA, limpieza y ejecución real del lector antes de abrir sesión de pago. Si la consulta falla, detener el diagnóstico. No descartar, guardar temporalmente ni publicar cambios locales para ejecutar una medición.
