@@ -725,6 +725,65 @@ test("restoring inheritance inside the weekly editor protects unsaved changes", 
   await expect(page.getByTestId("person-hours-summary")).toContainText("08:00–18:00 todos los días");
 });
 
+test("repeated admin restoration reloads inherited Friday hours after keep and discard", async ({ page }) => {
+  await openAdminAgenda(page, "admin");
+  await selectProfessional(page, "Valentina", "valentina");
+  const today = await currentDay(page);
+  const customDay = spareDay(today, 2) === 4 ? spareDay(today, 3) : spareDay(today, 2);
+  const friday = 4;
+
+  await page.getByTestId("person-hours-edit").click();
+  await page.getByTestId("weekly-close-" + customDay).click();
+  await page.getByTestId("weekly-save").click();
+  await expect(page.getByTestId("person-hours-origin")).toHaveText("Personalizado");
+
+  // Restore a customized schedule, then edit Friday from 08:00 to 06:00 in the same editor.
+  await page.getByTestId("person-hours-restore").click();
+  await expect(page.getByTestId("weekly-origin")).toContainText("Se restaurará el horario heredado");
+  await expect(page.getByTestId("weekly-start-" + friday + "-0")).toHaveValue("08:00");
+  await setWeekTime(page, "weekly-start-" + friday + "-0", "06:00");
+  await expect(page.getByTestId("weekly-origin")).not.toContainText("Se restaurará el horario heredado");
+  await expect(page.getByTestId("weekly-start-" + friday + "-0")).toHaveValue("06:00");
+
+  // Keep editing preserves the draft; discarding reloads inherited hours and pending inheritance.
+  await page.getByTestId("weekly-restore").click();
+  await expect(page.getByTestId("admin-unsaved-confirm")).toBeVisible();
+  await expect(page.getByTestId("weekly-start-" + friday + "-0")).toHaveValue("06:00");
+  await page.getByTestId("admin-unsaved-keep").click();
+  await expect(page.getByTestId("admin-unsaved-confirm")).toHaveCount(0);
+  await expect(page.getByTestId("weekly-start-" + friday + "-0")).toHaveValue("06:00");
+
+  await page.getByTestId("weekly-restore").click();
+  await expect(page.getByTestId("admin-unsaved-confirm")).toBeVisible();
+  await page.getByTestId("admin-unsaved-discard").click();
+  await expect(page.getByTestId("admin-unsaved-confirm")).toHaveCount(0);
+  await expect(page.getByTestId("weekly-origin")).toContainText("Se restaurará el horario heredado");
+  await expect(page.getByTestId("weekly-start-" + friday + "-0")).toHaveValue("08:00");
+  await expect(page.getByTestId("weekly-end-" + friday + "-0")).toHaveValue("18:00");
+
+  // A second attempt must reload again even though restore was already accepted once.
+  await setWeekTime(page, "weekly-start-" + friday + "-0", "06:00");
+  await page.getByTestId("weekly-restore").click();
+  await expect(page.getByTestId("admin-unsaved-confirm")).toBeVisible();
+  await page.getByTestId("admin-unsaved-keep").click();
+  await expect(page.getByTestId("weekly-start-" + friday + "-0")).toHaveValue("06:00");
+  await page.getByTestId("weekly-restore").click();
+  await expect(page.getByTestId("admin-unsaved-confirm")).toBeVisible();
+  await page.getByTestId("admin-unsaved-discard").click();
+  await expect(page.getByTestId("admin-unsaved-confirm")).toHaveCount(0);
+  await expect(page.getByTestId("weekly-origin")).toContainText("Se restaurará el horario heredado");
+  await expect(page.getByTestId("weekly-start-" + friday + "-0")).toHaveValue("08:00");
+  await expect(page.getByTestId("weekly-closed-" + customDay)).toHaveCount(0);
+
+  await page.getByTestId("weekly-save").click();
+  await expect(page.getByTestId("person-hours-origin")).toHaveText("General");
+  await expect(page.getByTestId("person-hours-restore")).toHaveCount(0);
+  await page.getByTestId("person-hours-edit").click();
+  await expect(page.getByTestId("weekly-origin")).toContainText("Heredado del horario de la consulta");
+  await expect(page.getByTestId("weekly-start-" + friday + "-0")).toHaveValue("08:00");
+  await expect(page.getByTestId("weekly-end-" + friday + "-0")).toHaveValue("18:00");
+});
+
 test("a new practice default reaches inheriting professionals only", async ({ page }) => {
   await openAdminAgenda(page, "admin");
   const today = await currentDay(page);
@@ -800,6 +859,53 @@ test("professional self-edit stays individual and never touches the practice def
   await selectProfessional(page, "Tomás", "tomas");
   await expect(page.getByTestId("person-hours-summary")).toContainText("6 días con atención");
   await expect(page.getByTestId("person-hours-origin")).toHaveText("Personalizado");
+});
+
+test("professional unsaved weekly edits confirm before restoring current practice hours", async ({ page }) => {
+  await openAgenda(page, "professional");
+  const today = await page.getByTestId("agenda-date").inputValue();
+  const customDay = spareDay(today);
+  const editedDay = spareDay(today, 4);
+
+  await page.getByTestId("weekly-hours-open").click();
+  await page.getByTestId("weekly-close-" + customDay).click();
+  await page.getByTestId("weekly-save").click();
+  await expect(page.getByTestId("weekly-hours-origin")).toHaveText("Personalizado");
+
+  // A clean custom draft restores immediately without asking.
+  await page.getByTestId("weekly-hours-open").click();
+  await page.getByTestId("weekly-restore").click();
+  await expect(page.getByTestId("weekly-unsaved-confirm")).toHaveCount(0);
+  await expect(page.getByTestId("weekly-origin")).toContainText("Se restaurará el horario heredado");
+  await expect(page.getByTestId("weekly-closed-" + customDay)).toHaveCount(0);
+  await page.getByTestId("weekly-cancel").click();
+  await expect(page.getByTestId("weekly-editor")).toHaveCount(0);
+
+  // Unsaved edits require confirmation before replacing the draft.
+  await page.getByTestId("weekly-hours-open").click();
+  await expect(page.getByTestId("weekly-closed-" + customDay)).toBeVisible();
+  await setWeekTime(page, "weekly-start-" + editedDay + "-0", "06:00");
+  await page.getByTestId("weekly-restore").click();
+  await expect(page.getByTestId("weekly-unsaved-confirm")).toBeVisible();
+  await expect(page.getByTestId("weekly-origin")).toContainText("Personalizado");
+  await expect(page.getByTestId("weekly-start-" + editedDay + "-0")).toHaveValue("06:00");
+
+  await page.getByTestId("weekly-unsaved-keep").click();
+  await expect(page.getByTestId("weekly-unsaved-confirm")).toHaveCount(0);
+  await expect(page.getByTestId("weekly-start-" + editedDay + "-0")).toHaveValue("06:00");
+
+  await page.getByTestId("weekly-restore").click();
+  await expect(page.getByTestId("weekly-unsaved-confirm")).toBeVisible();
+  await page.getByTestId("weekly-unsaved-discard").click();
+  await expect(page.getByTestId("weekly-unsaved-confirm")).toHaveCount(0);
+  await expect(page.getByTestId("weekly-origin")).toContainText("Se restaurará el horario heredado");
+  await expect(page.getByTestId("weekly-start-" + editedDay + "-0")).toHaveValue("08:00");
+  await expect(page.getByTestId("weekly-closed-" + customDay)).toHaveCount(0);
+
+  await page.getByTestId("weekly-save").click();
+  await expect(page.getByTestId("weekly-editor")).toHaveCount(0);
+  await expect(page.getByTestId("weekly-hours-origin")).toHaveText("Heredado");
+  await expect(page.getByTestId("weekly-hours-summary")).toContainText("08:00–18:00 todos los días");
 });
 
 test("a practice-wide change asks for acknowledgement without patient data", async ({ page }) => {

@@ -43,6 +43,7 @@ const person = computed(() => roster.find((item) => item.id === target.value));
 const openEditor = ref<EditorName | null>(null);
 const pendingAction = ref<null | (() => void)>(null);
 const personRestore = ref(false);
+const personRestoreAttempt = ref(0);
 const generalHoursDirty = ref(false);
 const personHoursDirty = ref(false);
 
@@ -194,15 +195,18 @@ function togglePersonLead(): void {
   toggleEditor("person-lead", resetPersonLead);
 }
 
+function applyPersonRestore(): void {
+  personRestore.value = true;
+  personRestoreAttempt.value += 1;
+}
+
 function restorePersonHours(): void {
   if (openEditor.value === "person-hours") {
-    guard(() => {
-      personRestore.value = true;
-    });
+    guard(applyPersonRestore);
     return;
   }
   guard(() => {
-    personRestore.value = true;
+    applyPersonRestore();
     openEditor.value = "person-hours";
   });
 }
@@ -527,7 +531,7 @@ const generalPolicySummary = computed(() => policySummary(generalPolicyView.valu
           </div>
           <div
             v-if="openEditor === 'person-hours'"
-            :key="person.id + (personRestore ? '-restore' : '-edit')"
+            :key="person.id + (personRestore ? '-restore-' + personRestoreAttempt : '-edit')"
             data-testid="person-hours-editor"
             class="py-3"
           >

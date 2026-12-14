@@ -55,6 +55,10 @@ const week = computed(() => readWeek(props.practiceId, target.value));
 /** Self-management only: administrative configuration lives in Administrador > Agenda. */
 const canEditHours = computed(() => !!person.value && access.own === target.value);
 const editingHours = ref(false);
+const hoursDirty = ref(false);
+const hoursRestore = ref(false);
+const hoursRestoreAttempt = ref(0);
+const hoursPending = ref<null | (() => void)>(null);
 const hoursSummary = computed(() => weekSummary(week.value));
 
 watch(blocking, () => {
@@ -64,9 +68,12 @@ watch(blocking, () => {
 watch([target, canBlock], () => {
   blocking.value = false;
   selected.value = draft.value = releasing.value = null;
-  editingHours.value = false;
+  closeHours();
   feedback.value = "";
   if (detail.value) detail.value.open = false;
+});
+watch(hoursDirty, (dirty) => {
+  if (!dirty) hoursPending.value = null;
 });
 watch(draft, () => { agreed.value = false; error.value = ""; }, { deep: true });
 
@@ -103,10 +110,37 @@ function release() {
 }
 function openHours() {
   if (!canEditHours.value) return;
+  hoursDirty.value = false;
+  hoursRestore.value = false;
+  hoursPending.value = null;
   editingHours.value = true;
 }
 function closeHours() {
   editingHours.value = false;
+  hoursDirty.value = false;
+  hoursRestore.value = false;
+  hoursPending.value = null;
+}
+function guardHours(action: () => void) {
+  if (hoursDirty.value) {
+    hoursPending.value = action;
+    return;
+  }
+  action();
+}
+function keepEditingHours() {
+  hoursPending.value = null;
+}
+function discardHoursPending() {
+  const action = hoursPending.value;
+  hoursPending.value = null;
+  action?.();
+}
+function restoreHours() {
+  guardHours(() => {
+    hoursRestore.value = true;
+    hoursRestoreAttempt.value += 1;
+  });
 }
 function onHoursSaved(message: string) {
   feedback.value = message;
@@ -214,10 +248,31 @@ function onHoursSaved(message: string) {
   </AppModal>
   <AppModal :open="editingHours" title="Horario semanal" :description="person?.name" @close="closeHours">
     <div v-if="editingHours && person" class="dialog-body">
+      <div
+        v-if="hoursPending"
+        data-testid="weekly-unsaved-confirm"
+        role="alert"
+        class="rounded-lg border border-line bg-canvas p-3 text-xs"
+      >
+        <p>Hay cambios sin guardar. Si continúas, se descartan.</p>
+        <div class="mt-2 flex flex-wrap gap-2">
+          <AppButton size="sm" variant="ghost" data-testid="weekly-unsaved-keep" @click="keepEditingHours">
+            Seguir editando
+          </AppButton>
+          <AppButton size="sm" data-testid="weekly-unsaved-discard" @click="discardHoursPending">
+            Descartar y continuar
+          </AppButton>
+        </div>
+      </div>
       <WeeklyHoursEditor
+        :key="person.id + (hoursRestore ? '-hours-restore-' + hoursRestoreAttempt : '-hours-edit')"
         :practice-id="practiceId"
         :professional-id="person.id"
         :professional-name="person.name"
+        :start-in-restore="hoursRestore"
+        guard-restore
+        @request-restore="restoreHours"
+        @dirty="hoursDirty = $event"
         @saved="onHoursSaved"
       />
     </div>
