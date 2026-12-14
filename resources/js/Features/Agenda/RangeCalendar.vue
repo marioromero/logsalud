@@ -1,12 +1,14 @@
 <script setup lang="ts">
 import { computed, ref, watch } from "vue";
 import { ChevronLeft, ChevronRight, LockKeyhole } from "lucide-vue-next";
-import { AGENDA_HOURS, WEEKDAY_LABELS, dateKey } from "../../Data/agenda";
+import { WEEKDAY_LABELS, dateKey } from "../../Data/agenda";
 import type { AgendaEvent } from "../../Types";
 import AppButton from "../../Components/AppButton.vue";
 import { contains, describe, minutes, overlaps, time, type Block, type Period } from "./blocks";
+import { covers, intersects, rangesFor, type WeekSchedule } from "./weekly";
 
-const props = defineProps<{ events: AgendaEvent[]; blocks: Block[]; canBlock: boolean; today: string }>();
+type SlotAvailability = "full" | "partial" | "none" | "closed";
+const props = defineProps<{ events: AgendaEvent[]; blocks: Block[]; canBlock: boolean; today: string; week: WeekSchedule }>();
 const selection = defineModel<Period | null>({ required: true });
 const emit = defineEmits<{ create: [period: Period]; inspect: [id: number] }>();
 const views = { day: "Día", week: "Semana", month: "Mes", year: "Año" };
@@ -78,12 +80,39 @@ const days = computed(() => {
 function hourPeriod(key: string, hour: string): Period {
   return { from: key, to: key, start: minutes(hour), end: minutes(hour) + 60 };
 }
+function blockStart(block: Block, key: string) {
+  return block.from < key ? 0 : block.start;
+}
+function blockEnd(block: Block, key: string) {
+  return block.to > key ? 1440 : block.end;
+}
+const hours = computed(() => {
+  if (!hourly.value) return [];
+  const points: number[] = [];
+  for (const day of days.value) {
+    for (const range of rangesFor(props.week, day.key)) points.push(range.start, range.end);
+    for (const event of day.events) {
+      const start = minutes(event.start);
+      points.push(start, start + event.duration);
+    }
+    for (const block of day.blocks) points.push(blockStart(block, day.key), blockEnd(block, day.key));
+  }
+  const lower = points.length ? Math.min(8 * 60, Math.floor(Math.min(...points) / 60) * 60) : 8 * 60;
+  const upper = points.length ? Math.max(18 * 60, Math.ceil(Math.max(...points) / 60) * 60) : 18 * 60;
+  const slots: string[] = [];
+  for (let minute = Math.max(0, lower); minute < Math.min(1440, upper); minute += 60) slots.push(time(minute));
+  return slots.length ? slots : Array.from({ length: 10 }, (_, index) => time(8 * 60 + index * 60));
+});
 const columns = computed(() => hourly.value ? days.value.map(day => {
-  const slots = AGENDA_HOURS.map(hour => {
+  const availability = rangesFor(props.week, day.key);
+  const slots = hours.value.map(hour => {
     const range = hourPeriod(day.key, hour);
     const event = day.events.find(e => minutes(e.start) < range.end && minutes(e.start) + e.duration > range.start);
-    return { hour, range, key: day.key + "T" + hour, event, rows: 1,
-      block: event ? undefined : day.blocks.find(b => overlaps(b, range)) };
+    const block = event ? undefined : day.blocks.find(b => overlaps(b, range));
+    const full = covers(availability, range.start, range.end);
+    const state: SlotAvailability = availability.length === 0 ? "closed" :
+      full ? "full" : intersects(availability, range.start, range.end) ? "partial" : "none";
+    return { hour, range, key: day.key + "T" + hour, event, rows: 1, block, availability: state };
   });
   // Preserve appointment and break rows inside a multi-day block.
   const groups: typeof slots = [];
@@ -92,8 +121,23 @@ const columns = computed(() => hourly.value ? days.value.map(day => {
     if (slot.block && previous?.block === slot.block) previous.rows++;
     else groups.push(slot);
   }
-  return { ...day, slots: groups };
+  return { ...day, slots: groups, closed: availability.length === 0 };
 }) : []);
+function freePeriod(key: string): Period {
+  const from = key.slice(0, 10);
+  const start = minutes(key.slice(11));
+  const end = start + 60;
+  const clipped = rangesFor(props.week, from)
+    .map(range => ({ start: Math.max(range.start, start), end: Math.min(range.end, end) }))
+    .filter(range => range.start < range.end);
+  return { from, to: from, start: clipped[0]?.start ?? start, end: clipped[0]?.end ?? end };
+}
+function slotLabel(slot: { availability: SlotAvailability }) {
+  if (slot.availability === "closed") return "Cerrado";
+  if (slot.availability === "full") return "Libre";
+  if (slot.availability === "partial") return "Parcial";
+  return "No disponible";
+}
 function span(a: string, b: string): Period {
   const [from, to] = [a.slice(0,10), b.slice(0,10)].sort();
   if (hourly.value) {
@@ -116,7 +160,7 @@ function clickCell(event: MouseEvent, key: string) {
     return;
   }
   if (!hourly.value) changeDay(key, view.value === "year" ? "month" : "day");
-  else selection.value = selection.value && overlaps(selection.value, span(key,key)) ? null : span(key,key);
+  else selection.value = selection.value && overlaps(selection.value, span(key,key)) ? null : freePeriod(key);
 }
 function cell(element: Element | null) {
   const item = element?.closest<HTMLElement>("[data-period]");
@@ -140,14 +184,32 @@ function cancel() {
   pointer.value = null;
   first.value = last.value = "";
 }
+function swallowClick() {
+  // The click synthesized after a pointer release would otherwise land on the
+  // dialog backdrop and close the period dialog that release just opened.
+  const stop = (event: MouseEvent) => {
+    event.stopImmediatePropagation();
+    event.preventDefault();
+  };
+  document.addEventListener("click", stop, { capture: true, once: true });
+  window.setTimeout(() => document.removeEventListener("click", stop, true), 0);
+}
 function finish(e: PointerEvent) {
   if (pointer.value !== e.pointerId) return;
   move(e);
   const a = first.value, b = last.value;
   cancel();
-  if (blocking.value && props.canBlock) emit("create", span(a,b));
+  if (blocking.value && props.canBlock) {
+    swallowClick();
+    emit("create", span(a,b));
+  }
 }
 watch([anchor, view, showFree, blocking], () => {
+  selection.value = null;
+  detail.value = "";
+  cancel();
+});
+watch(() => props.week, () => {
   selection.value = null;
   detail.value = "";
   cancel();
@@ -196,10 +258,14 @@ watch([anchor, view, showFree, blocking], () => {
       @pointerdown="begin" @pointermove="move" @pointerup="finish" @pointercancel="cancel" @lostpointercapture="cancel" @keydown.esc="cancel">
       <p v-if="view === 'day' && !days[0].events.length && !days[0].blocks.length" data-testid="agenda-empty" class="mb-2 text-xs text-muted">Sin sesiones ni bloqueos para esta fecha.</p>
       <div v-if="hourly" class="grid gap-1.5" :class="view === 'week' ? 'grid-cols-1 lg:grid-cols-7' : 'grid-cols-1'">
-        <section v-for="day in columns" :key="day.key" :data-day="day.key" class="column min-w-0" :style="{ gridRow: 'span ' + (AGENDA_HOURS.length + 1) }">
+        <section v-for="day in columns" :key="day.key" :data-day="day.key" :data-closed="day.closed ? 'true' : 'false'"
+          class="column min-w-0" :style="{ gridRow: 'span ' + (hours.length + 1) }">
           <button type="button" class="mb-1.5 w-full rounded-md py-1.5 text-xs font-semibold"
             :class="day.key === today ? 'tint-primary text-primary' : 'bg-canvas text-muted'"
-            @click="changeDay(day.key,'day')">{{ WEEKDAY_LABELS[(date(day.key).getDay()+6)%7] }} {{ day.label }}</button>
+            @click="changeDay(day.key,'day')">
+            {{ WEEKDAY_LABELS[(date(day.key).getDay()+6)%7] }} {{ day.label }}
+            <span v-if="day.closed" class="ml-1 text-[10px] font-normal opacity-80" :data-testid="'day-closed-' + day.key">Cerrado</span>
+          </button>
           <div class="contents">
             <template v-for="slot in day.slots" :key="slot.key">
               <div v-if="slot.event" :data-through="slot.key" :data-testid="'agenda-event-' + slot.event.id" class="event"
@@ -216,9 +282,12 @@ watch([anchor, view, showFree, blocking], () => {
                 <span class="block text-[11px]">{{ time(Math.max(slot.block.start, slot.range.start)) }}–{{ time(Math.min(slot.block.end, slot.range.start + slot.rows * 60)) }}</span>
               </button>
               <button v-else-if="showFree || blocking" type="button" :data-testid="'slot-' + slot.key" :data-period="slot.key"
+                :data-availability="slot.availability"
+                :disabled="!blocking && (slot.availability === 'closed' || slot.availability === 'none')"
                 :aria-pressed="!!selection && overlaps(selection,slot.range)" class="event w-full border border-line text-left"
-                :class="marked && overlaps(marked,slot.range) ? 'bg-brand text-[var(--ls-primary-ink)]' : 'text-muted hover:tint-primary'"
-                @click="clickCell($event, slot.key)">{{ slot.hour }} · Libre</button>
+                :class="marked && overlaps(marked,slot.range) ? 'bg-brand text-[var(--ls-primary-ink)]' :
+                  slot.availability === 'full' || blocking ? 'text-muted hover:tint-primary' : 'bg-canvas text-muted'"
+                @click="clickCell($event, slot.key)">{{ slot.hour }} · {{ slotLabel(slot) }}</button>
               <div v-else class="event bg-canvas" />
             </template>
           </div>

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, ref, watch } from "vue";
-import { ChevronDown, LockKeyhole, SlidersHorizontal } from "lucide-vue-next";
+import { CalendarClock, ChevronDown, LockKeyhole, SlidersHorizontal } from "lucide-vue-next";
 import AppAutocomplete from "../../Components/AppAutocomplete.vue";
 import AppButton from "../../Components/AppButton.vue";
 import AppCard from "../../Components/AppCard.vue";
@@ -10,6 +10,7 @@ import { dateKey } from "../../Data/agenda";
 import { scheduleFor } from "./schedule";
 import RangeCalendar from "./RangeCalendar.vue";
 import { agendaAccess, conflicts, contains, describe, minutes, team, time, type Block, type Period } from "./blocks";
+import { affectedAppointments, readWeek, validateWeek, WEEKDAY_NAMES, writeWeek, type WeekSchedule } from "./weekly";
 
 const props = defineProps<{ practiceId: string; session: MockSession }>();
 const access = agendaAccess(props.session, props.practiceId);
@@ -46,6 +47,23 @@ const error = ref("");
 const affected = computed(() => draft.value ? conflicts(draft.value,events.value) : []);
 const validation = computed(() => draft.value ? access.check(target.value,draft.value,reason.value) : "");
 const whole = computed(() => draft.value?.start === 0 && draft.value.end === 1440);
+const week = computed(() => readWeek(props.practiceId, target.value));
+const canEditHours = computed(() => !!person.value && (access.admin || access.own === target.value));
+const editingHours = ref(false);
+const hoursDraft = ref<WeekSchedule | null>(null);
+const hoursAgreed = ref(false);
+const copyFrom = ref(0);
+const copyTargets = ref<number[]>([]);
+const hoursError = computed(() => hoursDraft.value ? validateWeek(hoursDraft.value) : "");
+const hoursAffected = computed(() => hoursDraft.value ? affectedAppointments(hoursDraft.value, events.value, today) : []);
+const hoursSummary = computed(() => {
+  const schedule = week.value;
+  const open = schedule.filter(day => day.length).length;
+  const standard = schedule.every(day => day.length === 1 && day[0].start === 480 && day[0].end === 1080);
+  if (!open) return "Horario semanal: todos los días cerrados.";
+  if (standard) return "Horario semanal: 08:00–18:00 todos los días.";
+  return "Horario semanal: " + open + (open === 1 ? " día con atención." : " días con atención.");
+});
 
 watch(blocking, () => {
   selected.value = null;
@@ -54,10 +72,13 @@ watch(blocking, () => {
 watch([target, canBlock], () => {
   blocking.value = false;
   selected.value = draft.value = releasing.value = null;
+  editingHours.value = false;
+  hoursDraft.value = null;
   feedback.value = "";
   if (detail.value) detail.value.open = false;
 });
 watch(draft, () => { agreed.value = false; error.value = ""; }, { deep: true });
+watch(hoursDraft, () => { hoursAgreed.value = false; }, { deep: true });
 
 function create(period: Period) {
   if (!canBlock.value || !blocking.value) return;
@@ -92,6 +113,54 @@ function savePolicy() {
   editingPolicy.value = false;
   feedback.value = "Permisos actualizados para esta consulta.";
 }
+function openHours() {
+  if (!canEditHours.value) return;
+  hoursDraft.value = readWeek(props.practiceId, target.value);
+  hoursAgreed.value = false;
+  copyFrom.value = 0;
+  copyTargets.value = [];
+  editingHours.value = true;
+}
+function closeHours() {
+  editingHours.value = false;
+  hoursDraft.value = null;
+}
+function addRange(day: number) {
+  const schedule = hoursDraft.value;
+  if (!schedule) return;
+  const ranges = schedule[day];
+  if (!ranges.length) {
+    ranges.push({ start: 8 * 60, end: 18 * 60 });
+    return;
+  }
+  const last = ranges[ranges.length - 1];
+  if (last.end + 60 <= 1440) {
+    ranges.push({ start: last.end, end: last.end + 60 });
+    return;
+  }
+  const first = ranges[0];
+  if (first.start >= 60) ranges.unshift({ start: first.start - 60, end: first.start });
+}
+function closeDay(day: number) {
+  hoursDraft.value?.[day]?.splice(0);
+}
+function copyHours() {
+  const schedule = hoursDraft.value;
+  if (!schedule || !copyTargets.value.length) return;
+  const source = schedule[copyFrom.value].map(range => ({ ...range }));
+  for (const day of copyTargets.value) {
+    if (day !== copyFrom.value) schedule[day] = source.map(range => ({ ...range }));
+  }
+  copyTargets.value = [];
+}
+function saveHours() {
+  const schedule = hoursDraft.value;
+  if (!schedule || !canEditHours.value || hoursError.value) return;
+  if (hoursAffected.value.length && !hoursAgreed.value) return;
+  writeWeek(props.practiceId, target.value, schedule);
+  feedback.value = "Horario semanal guardado. Las citas existentes se mantienen.";
+  closeHours();
+}
 </script>
 
 <template>
@@ -118,6 +187,12 @@ function savePolicy() {
           <dt>Bloqueos de hoy</dt><dd class="text-xl font-bold" data-testid="today-blocks">{{ count }}</dd>
         </div>
       </dl>
+    </div>
+    <div v-if="canEditHours" class="mb-3 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-line px-3 py-2">
+      <p class="text-xs text-muted" data-testid="weekly-hours-summary">{{ hoursSummary }}</p>
+      <AppButton size="sm" variant="secondary" data-testid="weekly-hours-open" @click="openHours">
+        <CalendarClock class="size-4" /> Horario semanal
+      </AppButton>
     </div>
     <p v-if="!person" class="text-sm text-muted">Elige un profesional para ver su agenda.</p>
     <template v-else>
@@ -148,7 +223,7 @@ function savePolicy() {
       </div>
     </div>
     <RangeCalendar :key="target" v-model="selected" v-model:blocking="blocking" :events="events" :blocks="blocks" :can-block="canBlock"
-      :today="today" @create="create" @inspect="inspect" />
+      :today="today" :week="week" @create="create" @inspect="inspect" />
     </template>
   </AppCard>
   <p v-else>Sin profesionales disponibles en esta consulta.</p>
@@ -202,6 +277,65 @@ function savePolicy() {
     <template #actions>
       <AppButton variant="ghost" @click="editingPolicy = false">Cancelar</AppButton>
       <AppButton :disabled="policy.mode === 'some' && !policy.ids.length" @click="savePolicy">Guardar permisos</AppButton>
+    </template>
+  </AppModal>
+  <AppModal :open="editingHours" title="Horario semanal" :description="person?.name" @close="closeHours">
+    <div v-if="hoursDraft" class="dialog-body" data-testid="weekly-editor">
+      <p class="text-xs text-muted">Horario recurrente de atención. Los tramos se aplican a las semanas siguientes y usan pasos de 15 minutos.</p>
+      <section v-for="(ranges, day) in hoursDraft" :key="day" class="rounded-lg border border-line p-2" :data-testid="'weekly-day-' + day">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <strong class="text-sm">{{ WEEKDAY_NAMES[day] }}</strong>
+          <span v-if="!ranges.length" class="text-xs text-muted" :data-testid="'weekly-closed-' + day">Cerrado</span>
+          <div class="flex flex-wrap gap-1">
+            <AppButton v-if="ranges.length" size="sm" variant="ghost" :data-testid="'weekly-close-' + day" @click="closeDay(day)">Cerrar día</AppButton>
+            <AppButton size="sm" variant="secondary" :data-testid="'weekly-add-' + day" @click="addRange(day)">Agregar tramo</AppButton>
+          </div>
+        </div>
+        <div v-for="(range, index) in ranges" :key="index" class="mt-2 grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto] items-end gap-2">
+          <label>Desde
+            <input class="field" type="time" step="900" :value="time(range.start)" :data-testid="'weekly-start-' + day + '-' + index"
+              @change="range.start = minutes(($event.target as HTMLInputElement).value)" />
+          </label>
+          <label>Hasta
+            <input class="field" type="time" step="900" :value="time(range.end)" :data-testid="'weekly-end-' + day + '-' + index"
+              @change="range.end = minutes(($event.target as HTMLInputElement).value)" />
+          </label>
+          <AppButton size="sm" variant="ghost" :data-testid="'weekly-remove-' + day + '-' + index" @click="ranges.splice(index, 1)">Quitar</AppButton>
+        </div>
+      </section>
+      <section class="rounded-lg border border-line p-2">
+        <p class="text-sm font-semibold">Copiar horario</p>
+        <div class="mt-2 flex flex-wrap items-end gap-2">
+          <label class="min-w-32">Desde
+            <select v-model.number="copyFrom" class="field" data-testid="weekly-copy-source">
+              <option v-for="(name, day) in WEEKDAY_NAMES" :key="name" :value="day">{{ name }}</option>
+            </select>
+          </label>
+          <div class="flex flex-wrap gap-2">
+            <label v-for="(name, day) in WEEKDAY_NAMES" :key="'copy-' + day" class="flex items-center gap-1 text-xs">
+              <input v-model="copyTargets" type="checkbox" :value="day" :data-testid="'weekly-copy-' + day" />{{ name }}
+            </label>
+          </div>
+          <AppButton size="sm" variant="secondary" :disabled="!copyTargets.length" data-testid="weekly-copy-apply" @click="copyHours">Copiar</AppButton>
+        </div>
+      </section>
+      <p v-if="hoursError" role="alert" class="text-sm text-[var(--color-danger)]" data-testid="weekly-error">{{ hoursError }}</p>
+      <div v-if="hoursAffected.length" data-testid="weekly-affected" class="rounded-lg bg-canvas p-3 text-sm">
+        <p class="font-medium text-[var(--color-danger)]">Hay {{ hoursAffected.length }} {{ hoursAffected.length === 1 ? "cita que quedaría" : "citas que quedarían" }} fuera del horario.</p>
+        <ul class="mt-1 space-y-1">
+          <li v-for="event in hoursAffected" :key="event.id">
+            {{ event.date.split("-").reverse().join("/") }} · {{ event.start }} · {{ event.patient }}
+          </li>
+        </ul>
+        <label class="mt-2 flex items-start gap-2">
+          <input v-model="hoursAgreed" data-testid="weekly-keep-bookings" type="checkbox" class="mt-1" />
+          <span>Mantener las citas existentes sin moverlas ni cancelarlas.</span>
+        </label>
+      </div>
+    </div>
+    <template #actions>
+      <AppButton variant="ghost" data-testid="weekly-cancel" @click="closeHours">Cancelar</AppButton>
+      <AppButton :disabled="!!hoursError || (hoursAffected.length > 0 && !hoursAgreed)" data-testid="weekly-save" @click="saveHours">Guardar horario</AppButton>
     </template>
   </AppModal>
 </template>

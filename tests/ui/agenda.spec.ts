@@ -98,6 +98,16 @@ async function switchProfile(page: Page, profile: string) {
   await page.getByTestId("nav-agenda").click();
 }
 
+async function setWeekTime(page: Page, testid: string, value: string) {
+  const input = page.getByTestId(testid);
+  await input.fill(value);
+  await input.dispatchEvent("change");
+}
+
+function weekdayOf(key: string): number {
+  return (new Date(key + "T12:00:00").getDay() + 6) % 7;
+}
+
 test("the previous preview URL is clean, including after login", async ({page}) => {
   await page.goto("/preview?qa=1");
   await expect(page.getByTestId("preview-toolbar")).toHaveCount(0);
@@ -288,4 +298,174 @@ test("blocking is explicit, cancellation keeps the mode and exiting restores nav
   await day.click();
   await expect(page.getByTestId("agenda-view-day")).toHaveAttribute("aria-pressed", "true");
   await expect(page.getByRole("dialog")).toHaveCount(0);
+});
+
+test("weekly hours support split shifts and closed days on the calendar", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await openAgenda(page, "professional");
+  await page.getByTestId("weekly-hours-open").click();
+  await expect(page.getByTestId("weekly-editor")).toBeVisible();
+  await expect(page.getByTestId("weekly-start-0-0")).toHaveValue("08:00");
+  await expect(page.getByTestId("weekly-end-0-0")).toHaveValue("18:00");
+  await expect(page.getByTestId("weekly-start-0-0")).toHaveAttribute("step", "900");
+
+  await setWeekTime(page, "weekly-end-0-0", "12:00");
+  await page.getByTestId("weekly-add-0").click();
+  await setWeekTime(page, "weekly-start-0-1", "14:00");
+  await setWeekTime(page, "weekly-end-0-1", "18:00");
+  await page.getByTestId("weekly-close-1").click();
+  await expect(page.getByTestId("weekly-closed-1")).toBeVisible();
+  await page.getByTestId("weekly-save").click();
+
+  await expect(page.getByTestId("weekly-editor")).toHaveCount(0);
+  await expect(page.getByTestId("weekly-hours-summary")).toContainText("6 días con atención");
+  const columns = page.locator("[data-day]");
+  const monday = await columns.nth(0).getAttribute("data-day");
+  const tuesday = await columns.nth(1).getAttribute("data-day");
+  await expect(page.getByTestId("slot-" + monday + "T09:00")).toContainText("Libre");
+  await expect(page.getByTestId("slot-" + monday + "T12:00")).toHaveAttribute("data-availability", "none");
+  await expect(page.getByTestId("slot-" + monday + "T14:00")).toContainText("Libre");
+  await expect(page.getByTestId("day-closed-" + tuesday)).toBeVisible();
+  await expect(page.getByTestId("slot-" + tuesday + "T09:00")).toHaveAttribute("data-availability", "closed");
+  await expect(page.getByTestId("agenda-event-consultation")).toBeVisible();
+  await expect(page.getByTestId("agenda-event-break")).toBeVisible();
+});
+
+test("weekly hours copy a day to the selected days", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await openAgenda(page, "professional");
+  await page.getByTestId("weekly-hours-open").click();
+  await setWeekTime(page, "weekly-start-4-0", "10:00");
+  await setWeekTime(page, "weekly-end-4-0", "16:00");
+  await page.getByTestId("weekly-copy-source").selectOption("4");
+  await page.getByTestId("weekly-copy-5").check();
+  await page.getByTestId("weekly-copy-6").check();
+  await page.getByTestId("weekly-copy-apply").click();
+  await expect(page.getByTestId("weekly-start-5-0")).toHaveValue("10:00");
+  await expect(page.getByTestId("weekly-end-5-0")).toHaveValue("16:00");
+  await expect(page.getByTestId("weekly-start-6-0")).toHaveValue("10:00");
+  await page.getByTestId("weekly-save").click();
+
+  const columns = page.locator("[data-day]");
+  const saturday = await columns.nth(5).getAttribute("data-day");
+  await expect(page.getByTestId("slot-" + saturday + "T09:00")).toHaveAttribute("data-availability", "none");
+  await expect(page.getByTestId("slot-" + saturday + "T10:00")).toContainText("Libre");
+  await expect(page.getByTestId("slot-" + saturday + "T16:00")).toHaveAttribute("data-availability", "none");
+});
+
+test("weekly hours reject overlapping and off-step ranges", async ({ page }) => {
+  await openAgenda(page, "professional");
+  await page.getByTestId("weekly-hours-open").click();
+  await page.getByTestId("weekly-add-0").click();
+  await expect(page.getByTestId("weekly-start-0-1")).toHaveValue("18:00");
+  await expect(page.getByTestId("weekly-save")).toBeEnabled();
+
+  await setWeekTime(page, "weekly-start-0-1", "17:07");
+  await expect(page.getByTestId("weekly-error")).toContainText("pasos de 15 minutos");
+  await expect(page.getByTestId("weekly-save")).toBeDisabled();
+
+  await setWeekTime(page, "weekly-start-0-1", "17:00");
+  await expect(page.getByTestId("weekly-error")).toContainText("superponerse");
+  await expect(page.getByTestId("weekly-save")).toBeDisabled();
+
+  await setWeekTime(page, "weekly-start-0-1", "18:00");
+  await expect(page.getByTestId("weekly-error")).toHaveCount(0);
+  await expect(page.getByTestId("weekly-save")).toBeEnabled();
+});
+
+test("weekly hours cancellation keeps the saved week", async ({ page }) => {
+  await openAgenda(page, "professional");
+  await page.getByTestId("weekly-hours-open").click();
+  await page.getByTestId("weekly-close-0").click();
+  await expect(page.getByTestId("weekly-closed-0")).toBeVisible();
+  await page.getByTestId("weekly-cancel").click();
+  await expect(page.getByTestId("weekly-editor")).toHaveCount(0);
+  await expect(page.getByTestId("weekly-hours-summary")).toContainText("08:00–18:00 todos los días");
+
+  await page.getByTestId("weekly-hours-open").click();
+  await expect(page.getByTestId("weekly-closed-0")).toHaveCount(0);
+  await expect(page.getByTestId("weekly-start-0-0")).toHaveValue("08:00");
+});
+
+test("weekly hours preview partially affected appointments until acknowledged", async ({ page }) => {
+  await openAgenda(page, "professional");
+  const today = await page.getByTestId("agenda-date").inputValue();
+  const index = weekdayOf(today);
+  await page.getByTestId("weekly-hours-open").click();
+  await setWeekTime(page, "weekly-end-" + index + "-0", "10:30");
+  await expect(page.getByTestId("weekly-affected")).toContainText("Camila R.");
+  await expect(page.getByTestId("weekly-save")).toBeDisabled();
+
+  await page.getByTestId("weekly-keep-bookings").check();
+  await expect(page.getByTestId("weekly-save")).toBeEnabled();
+  await page.getByTestId("weekly-save").click();
+
+  await expect(page.getByTestId("agenda-event-consultation")).toContainText("45 min");
+  await expect(page.getByTestId("agenda-event-break")).toBeVisible();
+  const todayColumn = page.locator("[data-day='" + today + "']");
+  await expect(todayColumn.getByTestId("slot-" + today + "T09:00")).toContainText("Libre");
+  await expect(todayColumn.getByTestId("slot-" + today + "T11:00")).toHaveAttribute("data-availability", "none");
+});
+
+test("weekly hours apply outside the old grid and to the next week", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await openAgenda(page, "professional");
+  const columns = page.locator("[data-day]");
+  const monday = await columns.nth(0).getAttribute("data-day");
+  await page.getByTestId("weekly-hours-open").click();
+  await setWeekTime(page, "weekly-start-0-0", "06:00");
+  await setWeekTime(page, "weekly-end-0-0", "20:00");
+  await page.getByTestId("weekly-save").click();
+
+  await expect(page.getByTestId("slot-" + monday + "T06:00")).toContainText("Libre");
+  await expect(page.getByTestId("slot-" + monday + "T19:00")).toContainText("Libre");
+  await page.getByTestId("agenda-next").click();
+  const nextMonday = await columns.nth(0).getAttribute("data-day");
+  const nextTuesday = await columns.nth(1).getAttribute("data-day");
+  expect(nextMonday).not.toBe(monday);
+  await expect(page.getByTestId("slot-" + nextMonday + "T06:00")).toContainText("Libre");
+  await expect(page.getByTestId("slot-" + nextMonday + "T19:00")).toContainText("Libre");
+  await expect(page.getByTestId("slot-" + nextTuesday + "T06:00")).toHaveAttribute("data-availability", "none");
+});
+
+test("weekly hours stay scoped to the practice and professional", async ({ page }) => {
+  await openAgenda(page, "admin");
+  await page.getByTestId("agenda-professional-input").fill("Valentina");
+  await page.getByTestId("agenda-professional-option-pro-valentina").click();
+  await expect(page.getByTestId("weekly-hours-summary")).toContainText("08:00–18:00");
+  const today = await page.getByTestId("agenda-date").inputValue();
+  await page.getByTestId("weekly-hours-open").click();
+  await page.getByTestId("weekly-close-" + weekdayOf(today)).click();
+  await expect(page.getByTestId("weekly-affected")).toContainText("Cita");
+  await expect(page.getByTestId("weekly-affected")).not.toContainText("Elisa M.");
+  await page.getByTestId("weekly-keep-bookings").check();
+  await page.getByTestId("weekly-save").click();
+  await expect(page.getByTestId("weekly-hours-summary")).toContainText("6 días con atención");
+
+  await page.getByTestId("agenda-professional-input").fill("Tomás");
+  await page.getByTestId("agenda-professional-option-pro-tomas").click();
+  await expect(page.getByTestId("weekly-hours-summary")).toContainText("08:00–18:00 todos los días");
+  await switchProfile(page, "second_practice");
+  await expect(page.getByTestId("weekly-hours-summary")).toContainText("08:00–18:00 todos los días");
+  await switchProfile(page, "professional");
+  await expect(page.getByTestId("weekly-hours-summary")).toContainText("08:00–18:00 todos los días");
+  await switchProfile(page, "admin");
+  await page.getByTestId("agenda-professional-input").fill("Valentina");
+  await page.getByTestId("agenda-professional-option-pro-valentina").click();
+  await expect(page.getByTestId("weekly-hours-summary")).toContainText("6 días con atención");
+});
+
+test("weekly hours editor fits a narrow screen", async ({ page }) => {
+  await openAgenda(page, "professional");
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.getByTestId("weekly-hours-open").click();
+  await expect(page.getByTestId("weekly-editor")).toBeVisible();
+  const box = await page.getByRole("dialog").boundingBox();
+  expect(box?.width ?? 999).toBeLessThanOrEqual(390);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
+  await setWeekTime(page, "weekly-start-0-0", "06:00");
+  await setWeekTime(page, "weekly-end-0-0", "20:00");
+  await page.getByTestId("weekly-save").click();
+  await expect(page.getByTestId("weekly-editor")).toHaveCount(0);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
 });
