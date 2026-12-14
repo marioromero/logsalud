@@ -134,7 +134,6 @@ test("manages professionals with validation, logical deletion, recycle bin and s
 
   // Restore from Administrador > Papelera > Profesionales.
   await openSection(page, "settings");
-  await expect(page.getByTestId("admin-recycle-bin")).toContainText("Papelera");
   await expect(page.getByTestId("admin-recycle-bin")).toContainText("Profesionales");
   await page.locator("#team-recycle-search").fill("Nuevo Profesional Editado");
   const recycleRow = page.getByTestId("team-recycle-row").filter({ hasText: "Nuevo Profesional Editado" });

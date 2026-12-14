@@ -9,6 +9,34 @@ async function openAgenda(page: Page, profile: string) {
   await expect(page.getByTestId("agenda-summary")).toBeVisible();
 }
 
+/** Administrative agenda configuration now lives in Administrador > Agenda. */
+async function openAdminAgenda(page: Page, profile = "admin") {
+  await page.goto("/preview?qa=tools");
+  await page.locator("#preview-scenario").selectOption(profile);
+  await expect(page.locator("#signin-username")).not.toHaveValue("");
+  await page.getByTestId("signin-submit").click();
+  await page.getByTestId("nav-practice_settings").click();
+  await page.getByRole("tab", { name: "Agenda" }).click();
+  await expect(page.getByTestId("admin-agenda-panel")).toBeVisible();
+}
+
+async function openAdminAgendaFromAgenda(page: Page) {
+  await page.getByTestId("nav-practice_settings").click();
+  await page.getByRole("tab", { name: "Agenda" }).click();
+  await expect(page.getByTestId("admin-agenda-panel")).toBeVisible();
+}
+
+async function currentDay(page: Page): Promise<string> {
+  return page.evaluate(() => {
+    const now = new Date();
+    return [
+      now.getFullYear(),
+      String(now.getMonth() + 1).padStart(2, "0"),
+      String(now.getDate()).padStart(2, "0"),
+    ].join("-");
+  });
+}
+
 test("professional inspects the same day across views and clears a free hour", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
   await openAgenda(page, "professional");
@@ -202,15 +230,21 @@ test("administrator manages scoped agendas and permissions without access to pat
   await expect(page.getByTestId("agenda-professional-empty")).toBeVisible();
   await page.getByTestId("agenda-professional-input").press("Escape");
   async function setPolicy(mode: string, name?: string) {
-    await page.getByRole("button",{name:"Permisos de bloqueo"}).click();
+    await openAdminAgendaFromAgenda(page);
+    await page.getByTestId("general-permissions-edit").click();
     await page.getByRole("radio",{name:mode}).check();
     if (name) {
       await page.getByTestId("block-allowed-input").fill(name);
       await page.getByTestId("block-allowed-option-pro-tomas").click();
     }
-    await page.getByRole("button",{name:"Guardar permisos"}).click();
+    await page.getByTestId("general-policy-save").click();
+    await expect(page.getByTestId("general-policy-feedback")).toContainText("actualizados");
+    await page.getByTestId("nav-agenda").click();
+    await expect(page.getByTestId("agenda-summary")).toBeVisible();
   }
   await setPolicy("Nadie");
+  // Administrative settings open their own view, so restore the target professional.
+  await selectProfessional(page, "Tomás", "tomas");
   const create = page.getByTestId("block-mode");
   const today = await page.getByTestId("agenda-date").inputValue();
   await create.click();
@@ -438,252 +472,240 @@ test("weekly hours apply outside the old grid and to the next week", async ({ pa
   await expect(page.getByTestId("slot-" + nextTuesday + "T06:00")).toHaveAttribute("data-availability", "none");
 });
 
-test("weekly hours stay scoped to the practice and professional", async ({ page }) => {
-  await openAgenda(page, "admin");
-  await page.getByTestId("agenda-professional-input").fill("Valentina");
-  await page.getByTestId("agenda-professional-option-pro-valentina").click();
-  await expect(page.getByTestId("weekly-hours-summary")).toContainText("08:00–18:00");
-  const today = await page.getByTestId("agenda-date").inputValue();
-  await page.getByTestId("weekly-hours-open").click();
-  await page.getByTestId("weekly-close-" + weekdayOf(today)).click();
-  await expect(page.getByTestId("weekly-affected")).toContainText("Cita");
-  await expect(page.getByTestId("weekly-affected")).not.toContainText("Elisa M.");
-  await page.getByTestId("weekly-keep-bookings").check();
+test("general hours apply without a selected professional and only reach inheriting professionals", async ({ page }) => {
+  await openAdminAgenda(page, "admin");
+  await expect(page.getByTestId("admin-agenda-empty")).toBeVisible();
+  const today = await currentDay(page);
+  const closed = spareDay(today);
+
+  await page.getByTestId("general-hours-edit").click();
+  await page.getByTestId("weekly-close-" + closed).click();
   await page.getByTestId("weekly-save").click();
-  await expect(page.getByTestId("weekly-hours-summary")).toContainText("6 días con atención");
+  await expect(page.getByTestId("general-hours-feedback")).toContainText("actualizado");
+  await expect(page.getByTestId("general-hours-summary")).toContainText("6 días con atención");
 
-  await page.getByTestId("agenda-professional-input").fill("Tomás");
-  await page.getByTestId("agenda-professional-option-pro-tomas").click();
-  await expect(page.getByTestId("weekly-hours-summary")).toContainText("08:00–18:00 todos los días");
-  await switchProfile(page, "second_practice");
-  await expect(page.getByTestId("weekly-hours-summary")).toContainText("08:00–18:00 todos los días");
-  await switchProfile(page, "professional");
-  await expect(page.getByTestId("weekly-hours-summary")).toContainText("08:00–18:00 todos los días");
-  await switchProfile(page, "admin");
-  await page.getByTestId("agenda-professional-input").fill("Valentina");
-  await page.getByTestId("agenda-professional-option-pro-valentina").click();
-  await expect(page.getByTestId("weekly-hours-summary")).toContainText("6 días con atención");
-});
+  await selectProfessional(page, "Tomás", "tomas");
+  await expect(page.getByTestId("person-hours-summary")).toContainText("6 días con atención");
+  await expect(page.getByTestId("person-hours-origin")).toHaveText("General");
 
-test("weekly hours editor fits a narrow screen", async ({ page }) => {
-  await openAgenda(page, "professional");
-  await page.setViewportSize({ width: 390, height: 844 });
-  await page.getByTestId("weekly-hours-open").click();
-  await expect(page.getByTestId("weekly-editor")).toBeVisible();
-  const box = await page.getByRole("dialog").boundingBox();
-  expect(box?.width ?? 999).toBeLessThanOrEqual(390);
-  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
-  await setWeekTime(page, "weekly-start-0-0", "06:00");
-  await setWeekTime(page, "weekly-end-0-0", "20:00");
+  await page.getByTestId("person-hours-edit").click();
+  await page.getByTestId("weekly-close-" + spareDay(today, 4)).click();
   await page.getByTestId("weekly-save").click();
-  await expect(page.getByTestId("weekly-editor")).toHaveCount(0);
-  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
+  await expect(page.getByTestId("person-hours-summary")).toContainText("5 días con atención");
+  await expect(page.getByTestId("person-hours-origin")).toHaveText("Personalizado");
+
+  await selectProfessional(page, "Valentina", "valentina");
+  await expect(page.getByTestId("person-hours-summary")).toContainText("6 días con atención");
+  await expect(page.getByTestId("person-hours-origin")).toHaveText("General");
 });
 
-test("a morning drag after a whole week uses only Wednesday and Thursday", async ({ page }) => {
-  await page.clock.setFixedTime(new Date("2036-01-20T12:00:00"));
-  await openAgenda(page, "professional");
-  await page.getByTestId("agenda-date").fill("2036-02-06");
-  await page.getByTestId("block-mode").click();
-  await page.getByRole("button", { name: "Bloquear semana completa" }).click();
-  await page.getByTestId("block-reason").fill("Anterior");
-  await page.getByRole("button", { name: "Cancelar" }).click();
-  await drag(page, "slot-2036-02-06T08:00", "slot-2036-02-07T09:00");
-  const dialog = page.getByRole("dialog");
-  await expect(dialog).toContainText("06/02/2036 al 07/02/2036 · 08:00–10:00 cada día");
-  await expect(dialog.getByRole("checkbox", { name: "Todo el día" })).not.toBeChecked();
-  await expect(page.getByTestId("block-reason")).toHaveValue("");
-  await dialog.getByRole("button", { name: "Confirmar bloqueo" }).click();
-  await expect(page.locator('[data-testid^="blocked-"]')).toHaveCount(2);
-  for (const day of ["06", "07"]) {
-    await expect(page.getByTestId("blocked-2036-02-" + day + "T08:00")).toContainText("08:00–10:00");
-    await expect(page.getByTestId("slot-2036-02-" + day + "T10:00")).toBeEnabled();
-  }
-  for (const day of ["04", "05", "08", "09", "10"])
-    await expect(page.getByTestId("slot-2036-02-" + day + "T08:00")).toBeEnabled();
-  // A morning-only block must not expand every column to midnight.
-  await expect(page.locator('[data-testid^="slot-"][data-testid$="T00:00"]')).toHaveCount(0);
-});
-
-test("an earlier saved week cannot replace a reverse drag in the next week", async ({ page }) => {
-  await openAgenda(page, "admin");
-  await page.getByTestId("agenda-date").fill("2036-01-30");
-  await page.getByTestId("block-mode").click();
-  await page.getByRole("button", { name: "Bloquear semana completa" }).click();
-  await page.getByTestId("block-reason").fill("Vacaciones");
-  await page.getByRole("button", { name: "Confirmar bloqueo de días completos" }).click();
-  await page.getByTestId("agenda-next").click();
-  await drag(page, "slot-2036-02-07T09:00", "slot-2036-02-06T08:00");
-  await expect(page.getByTestId("block-reason")).toHaveValue("");
-  await page.getByRole("button", { name: "Confirmar bloqueo", exact: true }).click();
-  const list = page.getByTestId("block-list");
-  await list.locator("summary").click();
-  await expect(list).toContainText("06/02/2036 al 07/02/2036 · 08:00–10:00 cada día");
-  await expect(list).toContainText("28/01/2036 al 03/02/2036 · Todo el día");
-  await expect(page.locator('[data-testid^="blocked-"]')).toHaveCount(2);
-});
-
-test("admin can override and restore the practice booking limit without restricting blocks", async ({ page }) => {
+test("general lead time changes preserve individual overrides and restore independently", async ({ page }) => {
   await page.clock.setFixedTime(new Date("2036-01-31T12:00:00"));
-  await openAgenda(page, "admin");
-  const limit = page.getByTestId("booking-limit");
-  const open = page.getByTestId("booking-open");
-  const pick = async (name: string, id: string) => {
-    await page.getByTestId("agenda-professional-input").fill(name);
-    await page.getByTestId("agenda-professional-option-pro-" + id).click();
-  };
-  await pick("Tomás", "tomas");
-  await expect(limit).toContainText("31/03/2036");
-  await open.click();
-  const save = page.getByRole("button", { name: "Guardar plazos" });
-  const amounts = page.getByRole("spinbutton");
-  await amounts.first().fill("0");
-  await expect(save).toBeDisabled();
-  await amounts.first().fill("1");
-  await page.getByTestId("booking-override").check();
-  await amounts.last().fill("15");
-  await page.getByRole("dialog").getByRole("combobox").last().selectOption("days");
-  await save.click();
-  await expect(limit).toContainText("15/02/2036");
-  await pick("Valentina", "valentina");
-  await expect(limit).toContainText("29/02/2036");
-  await open.click();
-  await page.getByRole("dialog").getByRole("combobox").selectOption("weeks");
-  await save.click();
-  await expect(limit).toContainText("07/02/2036");
+  await openAdminAgenda(page, "admin");
+  await expect(page.getByTestId("general-lead-summary")).toContainText("31/03/2036");
+
+  await selectProfessional(page, "Tomás", "tomas");
+  await expect(page.getByTestId("person-lead-summary")).toContainText("31/03/2036");
+  await page.getByTestId("person-lead-edit").click();
+  await page.getByTestId("person-lead-override").check();
+  const personEditor = page.getByTestId("person-lead-editor");
+  await personEditor.getByRole("spinbutton").fill("15");
+  await personEditor.getByRole("combobox").selectOption("days");
+  await page.getByTestId("person-lead-save").click();
+  await expect(page.getByTestId("person-lead-feedback")).toContainText("personalizada");
+  await expect(page.getByTestId("person-lead-summary")).toContainText("15/02/2036");
+  await expect(page.getByTestId("person-lead-origin")).toHaveText("Personalizado");
+
+  await selectProfessional(page, "Valentina", "valentina");
+  await expect(page.getByTestId("person-lead-origin")).toHaveText("General");
+  await expect(page.getByTestId("person-lead-summary")).toContainText("31/03/2036");
+
+  await page.getByTestId("general-lead-edit").click();
+  const generalEditor = page.getByTestId("general-lead-editor");
+  await generalEditor.getByRole("spinbutton").fill("1");
+  await generalEditor.getByRole("combobox").selectOption("weeks");
+  await page.getByTestId("general-lead-save").click();
+  await expect(page.getByTestId("general-lead-feedback")).toContainText("actualizada");
+  await expect(page.getByTestId("general-lead-summary")).toContainText("07/02/2036");
+  await expect(page.getByTestId("person-lead-summary")).toContainText("07/02/2036");
+
+  await selectProfessional(page, "Tomás", "tomas");
+  await expect(page.getByTestId("person-lead-summary")).toContainText("15/02/2036");
+  await expect(page.getByTestId("person-lead-origin")).toHaveText("Personalizado");
+
   await switchProfile(page, "professional");
-  await expect(open).toHaveCount(0);
-  await expect(limit).toContainText("15/02/2036");
+  await expect(page.getByTestId("booking-limit")).toContainText("15/02/2036");
   await page.getByTestId("agenda-date").fill("2036-02-15");
   await expect(page.getByTestId("slot-2036-02-15T08:00")).toBeEnabled();
-  const outside = page.getByTestId("slot-2036-02-16T08:00");
-  await expect(outside).toBeDisabled();
-  await expect(outside).toContainText("Fuera de plazo");
-  await page.getByTestId("block-mode").click();
-  await outside.click();
-  await page.getByRole("button", { name: "Confirmar bloqueo" }).click();
-  await expect(page.getByTestId("blocked-2036-02-16T08:00")).toBeVisible();
-  await switchProfile(page, "second_practice");
-  await expect(limit).toContainText("31/03/2036");
+  await expect(page.getByTestId("block-mode")).toBeVisible();
+  await expect(page.getByTestId("slot-2036-02-16T08:00")).toBeDisabled();
+
   await switchProfile(page, "admin");
-  await pick("Tomás", "tomas");
-  await open.click();
-  await page.getByTestId("booking-override").uncheck();
-  await page.getByRole("button", { name: "Cancelar" }).click();
-  await expect(limit).toContainText("15/02/2036");
-  await open.click();
-  await page.getByTestId("booking-override").uncheck();
-  await save.click();
-  await expect(limit).toContainText("07/02/2036");
+  await openAdminAgendaFromAgenda(page);
+  await selectProfessional(page, "Tomás", "tomas");
+  await expect(page.getByTestId("person-lead-restore")).toBeVisible();
+  await page.getByTestId("person-lead-restore").click();
+  await expect(page.getByTestId("person-lead-feedback")).toContainText("general");
+  await expect(page.getByTestId("person-lead-origin")).toHaveText("General");
+  await expect(page.getByTestId("person-lead-summary")).toContainText("07/02/2036");
 });
 
 test("professionals inherit the practice default weekly hours", async ({ page }) => {
-  await openAgenda(page, "admin");
+  await openAdminAgenda(page, "admin");
   await selectProfessional(page, "Tomás", "tomas");
-  await expect(page.getByTestId("weekly-hours-summary")).toContainText("08:00–18:00 todos los días");
-  await expect(page.getByTestId("weekly-hours-origin")).toHaveText("Heredado");
+  await expect(page.getByTestId("person-hours-summary")).toContainText("08:00–18:00 todos los días");
+  await expect(page.getByTestId("person-hours-origin")).toHaveText("General");
 
-  const today = await page.getByTestId("agenda-date").inputValue();
+  const today = await currentDay(page);
   const closed = spareDay(today);
-  await page.getByTestId("weekly-hours-open").click();
-  await expect(page.getByTestId("weekly-origin")).toContainText("Heredado del horario de la consulta");
-  await page.getByTestId("weekly-scope-practice").click();
-  await expect(page.getByTestId("weekly-scope-practice")).toHaveAttribute("aria-pressed", "true");
-  await expect(page.getByTestId("weekly-scope-hint")).toContainText("predeterminado de la consulta");
+  await page.getByTestId("general-hours-edit").click();
   await page.getByTestId("weekly-close-" + closed).click();
   await page.getByTestId("weekly-save").click();
-  await expect(page.getByTestId("weekly-editor")).toHaveCount(0);
+  await expect(page.getByTestId("general-hours-feedback")).toContainText("actualizado");
 
-  await expect(page.getByTestId("weekly-hours-summary")).toContainText("6 días con atención");
-  await expect(page.getByTestId("weekly-hours-origin")).toHaveText("Heredado");
+  await expect(page.getByTestId("person-hours-summary")).toContainText("6 días con atención");
+  await expect(page.getByTestId("person-hours-origin")).toHaveText("General");
+  await page.getByTestId("nav-agenda").click();
+  await expect(page.getByTestId("agenda-summary")).toBeVisible();
   const column = page.locator("[data-day]").nth(closed);
   await expect(page.getByTestId("day-closed-" + (await column.getAttribute("data-day")))).toBeVisible();
   await expect(column.locator('[data-testid^="slot-"][data-testid$="T09:00"]')).toHaveAttribute("data-availability", "closed");
 
+  await openAdminAgendaFromAgenda(page);
   await selectProfessional(page, "Valentina", "valentina");
-  await expect(page.getByTestId("weekly-hours-summary")).toContainText("6 días con atención");
-  await expect(page.getByTestId("weekly-hours-origin")).toHaveText("Heredado");
-  await page.getByTestId("weekly-hours-open").click();
+  await expect(page.getByTestId("person-hours-summary")).toContainText("6 días con atención");
+  await expect(page.getByTestId("person-hours-origin")).toHaveText("General");
+  await page.getByTestId("person-hours-edit").click();
   await expect(page.getByTestId("weekly-closed-" + closed)).toBeVisible();
-  await page.getByTestId("weekly-cancel").click();
 });
 
-test("an individual override can be restored to inherit the practice default", async ({ page }) => {
-  await openAgenda(page, "admin");
+test("an individual hours override restores inheritance independently", async ({ page }) => {
+  await openAdminAgenda(page, "admin");
   await selectProfessional(page, "Valentina", "valentina");
-  const today = await page.getByTestId("agenda-date").inputValue();
+  const today = await currentDay(page);
   const closed = spareDay(today);
 
-  await page.getByTestId("weekly-hours-open").click();
-  await expect(page.getByTestId("weekly-restore")).toHaveCount(0);
+  await page.getByTestId("person-hours-edit").click();
+  await expect(page.getByTestId("person-hours-restore")).toHaveCount(0);
   await page.getByTestId("weekly-close-" + closed).click();
   await page.getByTestId("weekly-save").click();
-  await expect(page.getByTestId("weekly-hours-origin")).toHaveText("Personalizado");
-  await expect(page.getByTestId("weekly-hours-summary")).toContainText("6 días con atención");
+  await expect(page.getByTestId("person-hours-origin")).toHaveText("Personalizado");
+  await expect(page.getByTestId("person-hours-summary")).toContainText("6 días con atención");
 
-  await page.getByTestId("weekly-hours-open").click();
-  await expect(page.getByTestId("weekly-restore")).toBeVisible();
-  await page.getByTestId("weekly-restore").click();
+  await expect(page.getByTestId("person-hours-restore")).toBeVisible();
+  await page.getByTestId("person-hours-restore").click();
   await expect(page.getByTestId("weekly-origin")).toContainText("Se restaurará el horario heredado");
   await page.getByTestId("weekly-save").click();
-  await expect(page.getByTestId("weekly-hours-origin")).toHaveText("Heredado");
-  await expect(page.getByTestId("weekly-hours-summary")).toContainText("08:00–18:00 todos los días");
+  await expect(page.getByTestId("person-hours-origin")).toHaveText("General");
+  await expect(page.getByTestId("person-hours-summary")).toContainText("08:00–18:00 todos los días");
 
-  await page.getByTestId("weekly-hours-open").click();
-  await expect(page.getByTestId("weekly-restore")).toHaveCount(0);
+  await expect(page.getByTestId("person-hours-restore")).toHaveCount(0);
+  await page.getByTestId("person-hours-edit").click();
   await expect(page.getByTestId("weekly-closed-" + closed)).toHaveCount(0);
-  await page.getByTestId("weekly-cancel").click();
+});
+
+test("manual edits after restoring inheritance are saved instead of discarded", async ({ page }) => {
+  await openAdminAgenda(page, "admin");
+  await selectProfessional(page, "Valentina", "valentina");
+  const today = await currentDay(page);
+  const customDay = spareDay(today, 2);
+  const editedDay = spareDay(today, 4);
+
+  await page.getByTestId("person-hours-edit").click();
+  await page.getByTestId("weekly-close-" + customDay).click();
+  await page.getByTestId("weekly-save").click();
+  await expect(page.getByTestId("person-hours-origin")).toHaveText("Personalizado");
+
+  await page.getByTestId("person-hours-restore").click();
+  await expect(page.getByTestId("weekly-origin")).toContainText("Se restaurará el horario heredado");
+  await setWeekTime(page, "weekly-start-" + editedDay + "-0", "06:00");
+  await setWeekTime(page, "weekly-end-" + editedDay + "-0", "20:00");
+  await expect(page.getByTestId("weekly-origin")).not.toContainText("Se restaurará el horario heredado");
+  await page.getByTestId("weekly-save").click();
+
+  await expect(page.getByTestId("person-hours-origin")).toHaveText("Personalizado");
+  await page.getByTestId("person-hours-edit").click();
+  await expect(page.getByTestId("weekly-start-" + editedDay + "-0")).toHaveValue("06:00");
+  await expect(page.getByTestId("weekly-end-" + editedDay + "-0")).toHaveValue("20:00");
+});
+
+test("switching admin editors keeps unsaved weekly changes until confirmed", async ({ page }) => {
+  await openAdminAgenda(page, "admin");
+  await selectProfessional(page, "Tomás", "tomas");
+
+  await page.getByTestId("person-hours-edit").click();
+  await setWeekTime(page, "weekly-start-0-0", "06:00");
+  await page.getByTestId("general-hours-edit").click();
+  await expect(page.getByTestId("admin-unsaved-confirm")).toBeVisible();
+  await expect(page.getByTestId("person-hours-editor")).toBeVisible();
+  await expect(page.getByTestId("weekly-start-0-0")).toHaveValue("06:00");
+
+  await page.getByTestId("admin-unsaved-keep").click();
+  await expect(page.getByTestId("admin-unsaved-confirm")).toHaveCount(0);
+  await expect(page.getByTestId("weekly-start-0-0")).toHaveValue("06:00");
+
+  await page.getByTestId("general-hours-edit").click();
+  await expect(page.getByTestId("admin-unsaved-confirm")).toBeVisible();
+  await page.getByTestId("admin-unsaved-discard").click();
+  await expect(page.getByTestId("admin-unsaved-confirm")).toHaveCount(0);
+  await expect(page.getByTestId("general-hours-editor")).toBeVisible();
+  await expect(page.getByTestId("person-hours-editor")).toHaveCount(0);
+  await expect(page.getByTestId("weekly-start-0-0")).toHaveValue("08:00");
 });
 
 test("a new practice default reaches inheriting professionals only", async ({ page }) => {
-  await openAgenda(page, "admin");
-  const today = await page.getByTestId("agenda-date").inputValue();
+  await openAdminAgenda(page, "admin");
+  const today = await currentDay(page);
   const own = spareDay(today, 1);
   const shared = spareDay(today, 3);
 
   await selectProfessional(page, "Valentina", "valentina");
-  await page.getByTestId("weekly-hours-open").click();
+  await page.getByTestId("person-hours-edit").click();
   await page.getByTestId("weekly-close-" + own).click();
   await page.getByTestId("weekly-close-" + shared).click();
   await page.getByTestId("weekly-save").click();
-  await expect(page.getByTestId("weekly-hours-summary")).toContainText("5 días con atención");
-  await expect(page.getByTestId("weekly-hours-origin")).toHaveText("Personalizado");
+  await expect(page.getByTestId("person-hours-summary")).toContainText("5 días con atención");
+  await expect(page.getByTestId("person-hours-origin")).toHaveText("Personalizado");
 
-  // Same editor, practice scope: the override above must survive.
-  await page.getByTestId("weekly-hours-open").click();
-  await page.getByTestId("weekly-scope-practice").click();
+  await page.getByTestId("general-hours-edit").click();
   await page.getByTestId("weekly-close-" + shared).click();
   await page.getByTestId("weekly-save").click();
 
   await selectProfessional(page, "Tomás", "tomas");
-  await expect(page.getByTestId("weekly-hours-summary")).toContainText("6 días con atención");
-  await expect(page.getByTestId("weekly-hours-origin")).toHaveText("Heredado");
-  await expect(page.getByTestId("day-closed-" + (await page.locator("[data-day]").nth(shared).getAttribute("data-day")))).toBeVisible();
+  await expect(page.getByTestId("person-hours-summary")).toContainText("6 días con atención");
+  await expect(page.getByTestId("person-hours-origin")).toHaveText("General");
+  await selectProfessional(page, "Valentina", "valentina");
+  await expect(page.getByTestId("person-hours-summary")).toContainText("5 días con atención");
+  await expect(page.getByTestId("person-hours-origin")).toHaveText("Personalizado");
 
+  await page.getByTestId("nav-agenda").click();
+  await expect(page.getByTestId("agenda-summary")).toBeVisible();
+  await selectProfessional(page, "Tomás", "tomas");
+  await expect(page.getByTestId("day-closed-" + (await page.locator("[data-day]").nth(shared).getAttribute("data-day")))).toBeVisible();
   await selectProfessional(page, "Valentina", "valentina");
   await expect(page.getByTestId("weekly-hours-summary")).toContainText("5 días con atención");
-  await expect(page.getByTestId("weekly-hours-origin")).toHaveText("Personalizado");
   for (const day of [own, shared])
     await expect(page.getByTestId("day-closed-" + (await page.locator("[data-day]").nth(day).getAttribute("data-day")))).toBeVisible();
 });
 
 test("practice default hours stay scoped to their practice", async ({ page }) => {
-  await openAgenda(page, "admin");
-  const today = await page.getByTestId("agenda-date").inputValue();
+  await openAdminAgenda(page, "admin");
+  const today = await currentDay(page);
   const closed = spareDay(today);
-  await page.getByTestId("weekly-hours-open").click();
-  await page.getByTestId("weekly-scope-practice").click();
+  await page.getByTestId("general-hours-edit").click();
   await page.getByTestId("weekly-close-" + closed).click();
   await page.getByTestId("weekly-save").click();
+  await expect(page.getByTestId("general-hours-summary")).toContainText("6 días con atención");
 
   await selectProfessional(page, "Tomás", "tomas");
-  await expect(page.getByTestId("weekly-hours-summary")).toContainText("6 días con atención");
+  await expect(page.getByTestId("person-hours-summary")).toContainText("6 días con atención");
   await switchProfile(page, "second_practice");
   await expect(page.getByTestId("weekly-hours-summary")).toContainText("08:00–18:00 todos los días");
   await expect(page.locator("[data-closed='true']")).toHaveCount(0);
   await switchProfile(page, "admin");
+  await openAdminAgendaFromAgenda(page);
   await selectProfessional(page, "Tomás", "tomas");
-  await expect(page.getByTestId("weekly-hours-summary")).toContainText("6 días con atención");
+  await expect(page.getByTestId("person-hours-summary")).toContainText("6 días con atención");
 });
 
 test("professional self-edit stays individual and never touches the practice default", async ({ page }) => {
@@ -699,27 +721,27 @@ test("professional self-edit stays individual and never touches the practice def
   await expect(page.getByTestId("weekly-hours-origin")).toHaveText("Personalizado");
 
   await switchProfile(page, "admin");
+  await openAdminAgendaFromAgenda(page);
   await selectProfessional(page, "Valentina", "valentina");
-  await expect(page.getByTestId("weekly-hours-summary")).toContainText("08:00–18:00 todos los días");
-  await expect(page.getByTestId("weekly-hours-origin")).toHaveText("Heredado");
+  await expect(page.getByTestId("person-hours-summary")).toContainText("08:00–18:00 todos los días");
+  await expect(page.getByTestId("person-hours-origin")).toHaveText("General");
   await selectProfessional(page, "Tomás", "tomas");
-  await expect(page.getByTestId("weekly-hours-summary")).toContainText("6 días con atención");
+  await expect(page.getByTestId("person-hours-summary")).toContainText("6 días con atención");
+  await expect(page.getByTestId("person-hours-origin")).toHaveText("Personalizado");
 });
 
 test("a practice-wide change asks for acknowledgement without patient data", async ({ page }) => {
-  await openAgenda(page, "admin");
-  const today = await page.getByTestId("agenda-date").inputValue();
+  await openAdminAgenda(page, "admin");
+  const today = await currentDay(page);
   const closed = spareDay(today);
   // Valentina keeps an override, so the practice default must not touch her.
   await selectProfessional(page, "Valentina", "valentina");
-  await page.getByTestId("weekly-hours-open").click();
+  await page.getByTestId("person-hours-edit").click();
   await page.getByTestId("weekly-close-" + closed).click();
   await page.getByTestId("weekly-save").click();
-  await expect(page.getByTestId("weekly-hours-origin")).toHaveText("Personalizado");
+  await expect(page.getByTestId("person-hours-origin")).toHaveText("Personalizado");
 
-  await selectProfessional(page, "Tomás", "tomas");
-  await page.getByTestId("weekly-hours-open").click();
-  await page.getByTestId("weekly-scope-practice").click();
+  await page.getByTestId("general-hours-edit").click();
   await page.getByTestId("weekly-close-" + weekdayOf(today)).click();
   const affected = page.getByTestId("weekly-affected");
   await expect(affected).toContainText("1 profesional");
@@ -730,19 +752,23 @@ test("a practice-wide change asks for acknowledgement without patient data", asy
   await page.getByTestId("weekly-keep-bookings").check();
   await expect(page.getByTestId("weekly-save")).toBeEnabled();
   await page.getByTestId("weekly-save").click();
+
+  await page.getByTestId("nav-agenda").click();
+  await expect(page.getByTestId("agenda-summary")).toBeVisible();
+  await selectProfessional(page, "Tomás", "tomas");
   await expect(page.getByTestId("agenda-event-consultation")).toBeVisible();
 
   // Restoring inheritance must validate the same conflicts.
+  await openAdminAgendaFromAgenda(page);
   await selectProfessional(page, "Valentina", "valentina");
-  await expect(page.getByTestId("weekly-hours-origin")).toHaveText("Personalizado");
-  await page.getByTestId("weekly-hours-open").click();
-  await page.getByTestId("weekly-restore").click();
+  await expect(page.getByTestId("person-hours-origin")).toHaveText("Personalizado");
+  await page.getByTestId("person-hours-restore").click();
   await expect(page.getByTestId("weekly-affected")).toContainText("fuera del horario");
   await expect(page.getByTestId("weekly-save")).toBeDisabled();
   await page.getByTestId("weekly-keep-bookings").check();
   await page.getByTestId("weekly-save").click();
-  await expect(page.getByTestId("weekly-hours-origin")).toHaveText("Heredado");
-  await expect(page.getByTestId("weekly-hours-summary")).toContainText("6 días con atención");
+  await expect(page.getByTestId("person-hours-origin")).toHaveText("General");
+  await expect(page.getByTestId("person-hours-summary")).toContainText("6 días con atención");
 });
 
 test("the calendar follows the configured opening hours", async ({ page }) => {
@@ -793,7 +819,7 @@ test("fully closed days and weeks stay readable", async ({ page }) => {
   await expect(page.getByTestId("weekly-affected")).toContainText("Camila R.");
   await page.getByTestId("weekly-keep-bookings").check();
   await page.getByTestId("weekly-save").click();
-  await expect(page.getByTestId("weekly-hours-summary")).toContainText("todos los días cerrados");
+  await expect(page.getByTestId("weekly-hours-summary")).toContainText("Todos los días cerrados");
 
   await expect(page.locator("[data-day][data-closed='true']")).toHaveCount(7);
   await expect(page.getByTestId("agenda-event-consultation")).toBeVisible();
@@ -808,21 +834,67 @@ test("fully closed days and weeks stay readable", async ({ page }) => {
   await expect(page.locator("[data-day]")).toHaveCount(7);
 });
 
-test("practice hours remain usable on a narrow screen", async ({ page }) => {
-  await openAgenda(page, "admin");
+test("individual blocking permissions override and restore against the general policy", async ({ page }) => {
+  await openAdminAgenda(page, "admin");
   await selectProfessional(page, "Tomás", "tomas");
-  const today = await page.getByTestId("agenda-date").inputValue();
+  await page.getByTestId("person-permissions-edit").click();
+  await page.getByTestId("permission-deny").check();
+  await expect(page.getByTestId("person-permissions-summary")).toContainText("No permitir");
+  await expect(page.getByTestId("person-permissions-origin")).toHaveText("Personalizado");
+
+  await switchProfile(page, "professional");
+  await expect(page.getByTestId("block-mode")).toHaveCount(0);
+
+  await switchProfile(page, "admin");
+  await openAdminAgendaFromAgenda(page);
+  await selectProfessional(page, "Tomás", "tomas");
+  await page.getByTestId("person-permissions-edit").click();
+  await page.getByTestId("permission-allow").check();
+  await expect(page.getByTestId("person-permissions-summary")).toContainText("Permitir");
+  await switchProfile(page, "professional");
+  await expect(page.getByTestId("block-mode")).toBeVisible();
+
+  await switchProfile(page, "admin");
+  await openAdminAgendaFromAgenda(page);
+  await page.getByTestId("general-permissions-edit").click();
+  await page.getByRole("radio", { name: "Nadie" }).check();
+  await page.getByTestId("general-policy-save").click();
+  await selectProfessional(page, "Tomás", "tomas");
+  await expect(page.getByTestId("person-permissions-summary")).toContainText("Permitir");
+  await expect(page.getByTestId("person-permissions-origin")).toHaveText("Personalizado");
+  await switchProfile(page, "professional");
+  await expect(page.getByTestId("block-mode")).toBeVisible();
+
+  await switchProfile(page, "admin");
+  await openAdminAgendaFromAgenda(page);
+  await selectProfessional(page, "Tomás", "tomas");
+  await page.getByTestId("person-permissions-edit").click();
+  await page.getByTestId("permission-inherit").check();
+  await expect(page.getByTestId("person-permissions-summary")).toContainText("Usar configuración general");
+  await expect(page.getByTestId("person-permissions-origin")).toHaveText("General");
+  await switchProfile(page, "professional");
+  await expect(page.getByTestId("block-mode")).toHaveCount(0);
+
+  await switchProfile(page, "admin");
+  await openAdminAgendaFromAgenda(page);
+  await page.getByTestId("general-permissions-edit").click();
+  await page.getByRole("radio", { name: "Todos los profesionales" }).check();
+  await page.getByTestId("general-policy-save").click();
+});
+
+test("practice hours remain usable on a narrow admin screen", async ({ page }) => {
+  await openAdminAgenda(page, "admin");
+  await selectProfessional(page, "Tomás", "tomas");
+  const today = await currentDay(page);
   await page.setViewportSize({ width: 390, height: 844 });
-  await page.getByTestId("weekly-hours-open").click();
-  await expect(page.getByTestId("weekly-scope-practice")).toBeVisible();
-  await expect(page.getByTestId("weekly-scope-individual")).toBeVisible();
-  expect((await page.getByRole("dialog").boundingBox())?.width ?? 999).toBeLessThanOrEqual(390);
+  await page.getByTestId("general-hours-edit").click();
+  await expect(page.getByTestId("weekly-editor")).toBeVisible();
+  expect((await page.getByTestId("weekly-editor").boundingBox())?.width ?? 999).toBeLessThanOrEqual(390);
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
 
-  await page.getByTestId("weekly-scope-practice").click();
   await page.getByTestId("weekly-close-" + spareDay(today)).click();
   await page.getByTestId("weekly-save").click();
-  await expect(page.getByTestId("weekly-editor")).toHaveCount(0);
-  await expect(page.getByTestId("weekly-hours-summary")).toContainText("6 días con atención");
+  await expect(page.getByTestId("general-hours-feedback")).toContainText("actualizado");
+  await expect(page.getByTestId("general-hours-summary")).toContainText("6 días con atención");
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
 });

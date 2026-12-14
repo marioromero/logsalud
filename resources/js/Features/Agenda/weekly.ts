@@ -38,6 +38,17 @@ export function cloneWeek(week: WeekSchedule): WeekSchedule {
   return week.map((day) => day.map((range) => ({ ...range })));
 }
 
+/** Compact description of an effective week for summary rows. */
+export function weekSummary(week: WeekSchedule): string {
+  const open = week.filter((day) => day.length).length;
+  const standard = week.every(
+    (day) => day.length === 1 && day[0].start === 8 * 60 && day[0].end === 18 * 60,
+  );
+  if (!open) return "Todos los días cerrados";
+  if (standard) return "08:00–18:00 todos los días";
+  return open === 1 ? "1 día con atención" : `${open} días con atención`;
+}
+
 /** Practice-wide default that every professional inherits unless they override it. */
 export function practiceWeek(practice: string): WeekSchedule {
   const saved = store[practice]?.general;

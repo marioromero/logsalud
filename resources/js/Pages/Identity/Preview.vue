@@ -7,6 +7,7 @@ import AppCard from "../../Components/AppCard.vue";
 import AppTabs from "../../Components/AppTabs.vue";
 import StatusBadge from "../../Components/StatusBadge.vue";
 import AgendaPanel from "../../Features/Agenda/AgendaPanel.vue";
+import AdminAgendaPanel from "../../Features/Agenda/AdminAgendaPanel.vue";
 import AdminRecycleBin from "../../Features/Catalog/AdminRecycleBin.vue";
 import TeamPanel from "../../Features/Catalog/TeamPanel.vue";
 import ServicesPanel from "../../Features/Catalog/ServicesPanel.vue";
@@ -49,9 +50,10 @@ function entryView(): ModuleId {
 
 const view = ref<ModuleId>(entryView());
 const setupFlow = ref(view.value === "practice_settings" && !activePractice.value.setupComplete);
-const adminTab = ref("ajustes");
+const adminTab = ref("consulta");
 const adminTabs: TabItem[] = [
-  { id: "ajustes", label: "Ajustes" },
+  { id: "consulta", label: "Consulta" },
+  { id: "agenda", label: "Agenda" },
   { id: "papelera", label: "Papelera" },
 ];
 const deniedMessage = ref("");
@@ -93,7 +95,7 @@ const unavailableModules = computed(() =>
 watch(session, () => {
   view.value = entryView();
   setupFlow.value = view.value === "practice_settings" && !activePractice.value.setupComplete;
-  adminTab.value = "ajustes";
+  adminTab.value = "consulta";
   deniedMessage.value = "";
   simulationNotice.value = "";
   brandOverride.value = null;
@@ -106,7 +108,7 @@ function navigate(moduleId: string): void {
     view.value = target;
     setupFlow.value = target === "practice_settings" && !activePractice.value.setupComplete;
     if (target === "practice_settings") {
-      adminTab.value = "ajustes";
+      adminTab.value = "consulta";
     }
     deniedMessage.value = "";
     simulationNotice.value = "";
@@ -220,8 +222,7 @@ function focusContent(): void {
             {{ deniedMessage }}
           </AppAlert>
           <p class="text-xs text-muted">
-            La denegación proviene del adaptador tipado; no se ejecutó ninguna acción ni se mostró
-            un éxito ficticio.
+            No se ejecutó ninguna acción ni se mostró un éxito ficticio.
           </p>
           <AppButton data-testid="denied-back" variant="secondary" @click="deniedMessage = ''; view = 'overview'">
             Volver al resumen
@@ -231,8 +232,7 @@ function focusContent(): void {
         <section v-else-if="view === 'overview'" data-testid="overview-panel" class="space-y-4">
           <header class="flex flex-wrap items-end justify-between gap-2">
             <div>
-              <p class="text-xs font-semibold uppercase tracking-wide text-primary">Intranet</p>
-              <h1 class="mt-1 text-2xl font-bold tracking-tight text-ink">Resumen de la consulta</h1>
+              <h1 class="text-2xl font-bold tracking-tight text-ink">Resumen de la consulta</h1>
               <p class="mt-1 text-sm text-muted">
                 {{ activePractice.displayName }} · sesión de {{ session?.displayName }}
               </p>
@@ -249,11 +249,11 @@ function focusContent(): void {
               <p class="text-sm text-ink">
                 {{ activePractice.setupComplete ? "Configuración inicial completada" : "Configuración inicial pendiente" }}
               </p>
-              <p class="mt-1 text-xs text-muted">
-                {{ activePractice.setupComplete ? "Nombre, contacto, logo y colores." : "Solo el rol administrativo puede completarla." }}
+              <p v-if="!activePractice.setupComplete" class="mt-1 text-xs text-muted">
+                Solo el rol administrativo puede completarla.
               </p>
             </AppCard>
-            <AppCard title="Sesión" caption="Sesión activa">
+            <AppCard title="Sesión">
               <p class="text-sm text-ink">{{ activePractice.email }}</p>
               <p class="mt-1 text-xs text-muted">{{ activePractice.phone }}</p>
             </AppCard>
@@ -285,11 +285,7 @@ function focusContent(): void {
             </p>
           </AppCard>
 
-          <AppCard
-            title="Próximamente"
-            caption="Funciones previstas para próximas versiones."
-            data-testid="future-modules-card"
-          >
+          <AppCard title="Próximamente" data-testid="future-modules-card">
             <div v-if="unavailableModules.length" class="flex flex-wrap gap-2">
               <span
                 v-for="module in unavailableModules"
@@ -301,26 +297,18 @@ function focusContent(): void {
               </span>
             </div>
             <p v-else class="text-xs text-muted">Su rol no tiene módulos futuros visibles.</p>
-            <p class="mt-2 text-xs text-muted">
-              Finanzas y herramientas de plataforma no forman parte de esta vista y no aparecen en
-              la navegación.
-            </p>
           </AppCard>
         </section>
 
         <section v-else-if="view === 'practice_settings'" data-testid="practice-settings-panel" class="space-y-4">
           <header>
-            <p class="text-xs font-semibold uppercase tracking-wide text-primary">Administración</p>
-            <h1 data-testid="settings-title" class="mt-1 text-2xl font-bold tracking-tight text-ink">
+            <h1 data-testid="settings-title" class="text-2xl font-bold tracking-tight text-ink">
               Administrador
             </h1>
-            <p class="mt-1 text-sm text-muted">
-              Identidad y papelera de la consulta. Los cambios se guardan en este navegador.
-            </p>
           </header>
           <AppTabs v-model="adminTab" :tabs="adminTabs" label="Secciones de administrador">
             <template #default="{ active }">
-              <div v-show="active === 'ajustes'" data-testid="admin-settings-tab" class="space-y-4">
+              <div v-show="active === 'consulta'" data-testid="admin-consulta-tab" class="space-y-4">
                 <FirstRunSetup
                   v-if="setupFlow"
                   :practice="activePractice"
@@ -335,6 +323,14 @@ function focusContent(): void {
                   @saved="onSaved"
                 />
               </div>
+              <div v-show="active === 'agenda'" data-testid="admin-agenda-tab" class="space-y-4">
+                <AdminAgendaPanel
+                  v-if="session"
+                  :key="activePractice.id + '/' + session.userId"
+                  :practice-id="activePractice.id"
+                  :session="session"
+                />
+              </div>
               <div v-show="active === 'papelera'" data-testid="admin-recycle-tab" class="space-y-4">
                 <AdminRecycleBin :practice-id="activePractice.id" :key="activePractice.id" />
               </div>
@@ -344,11 +340,7 @@ function focusContent(): void {
 
         <section v-else-if="view === 'team'" data-testid="team-panel" class="space-y-4">
           <header>
-            <p class="text-xs font-semibold uppercase tracking-wide text-primary">Administración</p>
-            <h1 class="mt-1 text-2xl font-bold tracking-tight text-ink">Equipo de la consulta</h1>
-            <p class="mt-1 text-sm text-muted">
-              Profesionales de esta consulta.
-            </p>
+            <h1 class="text-2xl font-bold tracking-tight text-ink">Equipo de la consulta</h1>
           </header>
           <TeamPanel
             :practice-id="activePractice.id"
@@ -359,12 +351,7 @@ function focusContent(): void {
 
         <section v-else-if="view === 'services'" data-testid="services-panel" class="space-y-4">
           <header>
-            <p class="text-xs font-semibold uppercase tracking-wide text-primary">Administración</p>
-            <h1 class="mt-1 text-2xl font-bold tracking-tight text-ink">Tratamientos</h1>
-            <p class="mt-1 text-sm text-muted">
-              Variantes Consulta y Domicilio independientes, asignaciones y cobertura. Sin reserva
-              ni agenda en esta vista.
-            </p>
+            <h1 class="text-2xl font-bold tracking-tight text-ink">Tratamientos</h1>
           </header>
           <ServicesPanel
             :practice-id="activePractice.id"
@@ -384,8 +371,7 @@ function focusContent(): void {
 
         <section v-else-if="view === 'patients'" data-testid="patients-panel" class="space-y-4">
           <header>
-            <p class="text-xs font-semibold uppercase tracking-wide text-primary">Área profesional</p>
-            <h1 class="mt-1 text-2xl font-bold tracking-tight text-ink">Pacientes</h1>
+            <h1 class="text-2xl font-bold tracking-tight text-ink">Pacientes</h1>
           </header>
           <AppCard title="Próximamente" caption="Sin datos de personas reales.">
             <p class="text-sm text-ink">

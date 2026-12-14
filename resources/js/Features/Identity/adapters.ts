@@ -165,14 +165,14 @@ const MODULE_DEFINITIONS: Record<ModuleId, ModuleDefinition> = {
 
 const NAVIGATION_ORDER: ModuleId[] = [
   "overview",
-  "practice_settings",
+  "agenda",
   "team",
   "services",
-  "agenda",
   "patients",
   "clinical",
   "reports",
   "messages",
+  "practice_settings",
 ];
 
 interface FixtureDefinition {
