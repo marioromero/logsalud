@@ -523,3 +523,28 @@ Próxima comprobación — revisar el diff contra c34c9ac y verificar que se res
   "missing_timestamps": 0
 }
 ```
+
+## 18. F-003-H · Contraprueba independiente · 14 de diciembre de 2026
+
+GitHub confirmó codex/agenda-restore-h en d462a3270e85671c5448b8a515bdb2b05368646e, padre c34c9ac1b778234090b7978fa910065eac6fbd41. Tres archivos autorizados, +171/−6, sin cambios de backend, permisos ni estado. git diff --check limpio. La clave del editor cambia al aceptar la restauración, incluso si ya estaba en modo de restauración. Conservar el borrador no incrementa el contador. El profesional tiene su propia confirmación antes de restaurar un borrador modificado.
+
+Prueba controlada con los mismos dos casos de agenda.spec.ts de H contra dos compilaciones aisladas. Chromium 138, Playwright, un trabajador por versión, HTML local mínimo con la página Inertia Identity/Preview y qa=tools. Sin Laravel ni acceso al puerto del operador. El lanzador inicial de Chromium carecía de binario y la primera plantilla local no suministraba el JSON de Inertia en script. Se corrigió el entorno temporal antes de medir, sin editar fuentes de producto.
+
+| Caso | Padre c34c9ac | H d462a32 |
+|---|---|---|
+| Administración, restauración reiterada | Falla en línea 760, sigue indicando Personalizado tras descartar | Pasa en 1,3 s. Conserva 06:00, descarta a 08:00–18:00, repite y comprueba herencia tras guardar y reabrir |
+| Profesional, cambios pendientes | Falla en línea 889, falta weekly-unsaved-confirm | Pasa en 1,1 s. Restauración limpia directa, cancelar conserva lo guardado, conservar y descartar funcionan, guardar devuelve Heredado |
+
+Build de H con vue-tsc y Vite correcto. Fase Vite 3,42 s en H y 3,53 s en el padre. H 2/2 en 3,1 s totales. Las 35 pruebas completas siguen siendo evidencia de OC. Conformidad técnica acotada a ambas regresiones. Sin promoción ni merge.
+
+## 19. Lectura selectiva · Ensayo de compatibilidad y volumen · 14 de diciembre de 2026
+
+Copia desechable de c34c9ac. Se simuló estado activo únicamente en la copia de laboratorio para examinar la ruta de validación. No hay despacho ni cambio real de estado. El generador genérico (árbol 69837d9faa610581126e3f67b45d26886965c9d5) falla al validar un recibo histórico sin base (KeyError). El núcleo de LogSalud mantiene la excepción acotada D-061 por digest. Al combinar en memoria la consulta nueva con los validadores de LogSalud, estos rechazan correctamente tratar trial_only como trabajo formal. El comando de extracción no se ejecutó con éxito. No trasplantar el núcleo completo ni desactivar estas protecciones.
+
+Simulación independiente del volumen de salida, sin ejecutar OC. En orden AdminAgendaPanel.vue, WeeklyHoursEditor.vue, AgendaPanel.vue y agenda.spec.ts, los cuatro archivos completos suman 104.500 bytes. Se reprodujo únicamente el recorte de ventanas del generador en dos búsquedas (hasta tres coincidencias, cinco líneas previas y siete posteriores, 4.000 caracteres por archivo, JSON compacto ASCII).
+
+- personRestore, requestRestore, WeeklyHoursEditor, weekly-restore dieron 6.657 bytes. La primera búsqueda de personRestore encontró 8 coincidencias y las tres primeras no incluían la clave de línea 530.
+- :key="person.id, guardRestore, function openHours, restoring inheritance inside dieron 2.957 bytes adicionales, incluyendo la clave.
+- Total 9.614 bytes, 90,8 % menos frente a leer los cuatro archivos completos. Estimación retrospectiva con conocimiento del defecto y anclas escogidas a posteriori. No equivale a ahorro real de tokens, tiempo o dinero. No demuestra suficiencia para programar.
+
+Decisión de diseño propuesta — mostrar de forma compacta las posiciones adicionales omitidas y admitir consultas de solo lectura para pilotos con autorización y base explícitas, separadas del despacho de producto. Conservar validación de alcance e históricos del proyecto. Comparar después en sesiones equivalentes con y sin consulta selectiva.
