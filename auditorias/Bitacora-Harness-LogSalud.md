@@ -462,3 +462,11 @@ La causa probable del segundo caso es que [restorePersonHours](https://github.co
 Los archivos completos sumaban 91.532 bytes. La reducción relevante frente a las nueve consultas separadas fue de 981 bytes (13,4 %). La diferencia frente a archivos íntegros (93,0 %) corresponde a una selección conocida de antemano, no al ahorro incremental de agrupar. Se encontraron los nueve términos, sin líneas omitidas por el presupuesto. No se midió descubrimiento, tokens del proveedor, proceso de arranque, latencia de OC ni tiempo hasta editar en un proyecto real. No atribuir un ahorro de minutos al resultado local. Para probarlo en uso real se requiere un paquete activo y una rama que contenga la herramienta.
 
 [CI del generador](https://github.com/marioromero/harness-h-brido-1/actions/runs/49397928351) correcta en contratos, Ubuntu y Windows para f3cfcba. No se hizo merge.
+
+## 16. F-003-H · Inicio bloqueado y despacho local de ARCH · 14 de diciembre de 2026
+
+OC confirmó el worktree correcto, base b0c2e21 limpia y modelo deepseek/deepseek-flash. READY, active_packet nulo, next_actor ARCH y F-003 como próximo grupo. La consulta de entrega respondió NO_PENDING_HANDOFF. La sincronización del flujo normal rechazó la rama experimental con SYNC_BLOCKED. No hubo escrituras de producto. Sin medidas de tokens, ventana, tiempos o coste. No se comunicaron compactaciones.
+
+La primera instrucción no distinguió suficientemente el ensayo local del flujo normal de entrega. ARCH registró [el paquete de ensayo F-003-H](https://github.com/marioromero/logsalud/blob/c34c9ac1b778234090b7978fa910065eac6fbd41/.harness/packets/F-003-H.json), único cambio contra la base. Cuatro rutas permitidas, autorización de pago individual, dos regresiones a reproducir, sin entrega, publicación de producto ni cambios de estado. La actualización local y la ejecución quedan pendientes de OC. Si se continúa la sesión, conservar el tiempo bruto y distinguir la espera por intervención de ARCH. No comparar ese reloj como trabajo activo. La optimización del generador f3cfcba no está instalada en este ensayo.
+
+Para el generador, evaluar distinguir un ensayo local aprobado y anclado a una base de un OK normal antes de sincronizar. No inferir autorización solo por la existencia de un archivo o rama.
