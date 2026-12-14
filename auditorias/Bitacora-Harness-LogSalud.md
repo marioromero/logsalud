@@ -376,3 +376,58 @@ Los enlaces de código señalan revisiones concretas salvo los PR, que son regis
 **Protocolo.** Conservar la sesión, archivos locales y evidencia útil. Reanudar la primera operación pendiente tras comprobar si la interrumpida dejó cambios. Sin medición intermedia adicional. Al cierre, conservar un único snapshot y, si el registro lo permite, identificar el primer paso de pago, los modelos efectivos, la última operación gratuita y el intervalo entre ambos. Etiquetar como mixta solo si se confirma el uso de ambos. Mantener el tiempo bruto y distinguir las pausas medidas. Sin datos segmentados, no atribuir rendimiento, coste o uso de ventana al modelo de pago. No calcular la ocupación de ambos con el mismo denominador.
 
 **Estado pendiente.** Resultado funcional, regresiones, tiempos, coste y snapshot aún no informados. El próximo registro se añadirá en esta rama de auditoría, fuera del generador y del flujo de producto.
+
+## 13. F-003-G · Resultado comunicado el 14 de diciembre de 2026
+
+Actualiza la incidencia de §12. **Sesión mixta, verificación local favorable y revisión del diff pendiente.** Según el propietario, el modelo gratuito agotó su cuota. OC confirmó que continuó con DeepSeek V4.1 Flash 1214 (`deepseek/deepseek-flash`) durante la inspección de anticipación y AdminAgendaPanel, antes de editar. Se verificaron HEAD y limpieza al reanudar. Hay una sola sesión en el corte. No hay desglose por modelo, coste observado, tiempo exacto del relevo ni prueba de que el límite de contexto causara la interrupción. La punta consultada de codex/admin-agenda-simplified seguía en 1e396120b3cce0248cd01a92b098ef24ffbf1148. Los cambios de G no estaban publicados.
+
+### Reproducción y cambios declarados por OC
+
+- La aserción previa en tests/ui/agenda.spec.ts:706 falló al modificar un horario personalizado y activar la restauración interna. Faltó admin-unsaved-confirm y se perdió el borrador. Se confirmó la hipótesis de §8 en el ámbito administrativo.
+- La acción interna weekly-restore delega al control del panel mediante guard-restore y request-restore cuando hay cambios. Permite seguir editando o descartar. El borrador limpio restaura directamente. Según OC no se cambió el flujo profesional. Falta comprobar si ese flujo requiere la misma protección y si se cubre restaurar, editar y restaurar por segunda vez.
+- OC informó recuperar semana cancelada antes de arrastrar, semana guardada seguida de arrastre inverso en la siguiente, cero inválido, 31 de enero más un mes en 2036 igual a 29 de febrero, bloqueo fuera del plazo reservable y protección del borrador. Son seis comportamientos, no seis nuevas pruebas independientes.
+- Solo tres archivos autorizados modificados según OC, sin commit. El servidor del puerto 8126 no se intervino. No consta una nueva comprobación visual ni CI del candidato. No se ejecutaron cambios de producto desde el arquitecto.
+
+### Tiempos y resultados
+
+| Medida | Valor | Interpretación |
+|---|---:|---|
+| Ventana bruta | 2.221,966 s | 37 min 01,966 s, incluye interrupción |
+| Hasta primera edición | 1.985,168 s | 33 min 05,168 s, mezcla exploración y pausa no cuantificada |
+| Desde primera edición al corte | 236,798 s | 3 min 56,798 s por diferencia. Incluye validación, no mide todo el trabajo de pago |
+| Build | 42,60 s | Código 0. Vite 15,95 s dentro de esta ventana |
+| Pruebas enfocadas | 7/7 | 23,2 s comunicados por el ejecutor, 26,07 s de pared |
+| Suite agenda | 33/33 | 1,4 min redondeados por el ejecutor, 87,86 s de pared |
+| git diff --check | Limpio | Duración no disponible |
+
+Suma de las tres duraciones de pared de validación informadas, 156,530 s. Si fueron sucesivas y posteriores a la primera edición, representarían el 66,1 % de ese tramo y quedarían 80,268 s sin atribuir. No hay intervalos nativos para confirmar la unión. El fallo inicial reproducido puede añadir tiempo aparte. No sumar Vite al build ni contar 7 + 33 como 40 casos únicos.
+
+### Corte LOCAL_PROVISIONAL
+
+```json
+{
+  "status": "LOCAL_PROVISIONAL",
+  "elapsed_s": 2221.966,
+  "first_successful_edit_tool_start_s": 1985.168,
+  "edit_step": 24,
+  "edit_input_plus_cache_read": 61961,
+  "root_tools_before_edit": 48,
+  "root_steps": 34,
+  "measured_steps": 33,
+  "root_input_plus_cache_read": {
+    "first": 5600,
+    "peak": 84566,
+    "last": 84566,
+    "largest_rise": 10433,
+    "rise_at_step": 25
+  },
+  "sessions": 1,
+  "tools": 69,
+  "compaction_markers": 0,
+  "missing_timestamps": 0
+}
+```
+
+Crecimiento neto previo de 56.361 y posterior de 22.605. El máximo observado superó la referencia de 80.000 en 4.566. Primera edición por encima de la referencia de 20.000–35.000. El mayor salto siguió al paso de primera edición, sin atribución causal. 48 de 69 herramientas comenzaron antes de editar (69,6 %). Un paso sin medición de tokens pese a cero timestamps ausentes. No se sabe cuál ni por qué. Ningún marcador de compactación registrado. Los objetivos temporales de arranque y total no se pueden evaluar como tiempos activos sin medir la pausa.
+
+**Decisión.** Mantener G como caso de continuidad y control de regresión. No usarlo para declarar superioridad del modelo de pago ni para calcular ahorro causal de las lecturas por símbolos. Siguiente verificación de solo lectura sobre el diff publicado y, si hay evidencia nativa accesible, separación por modelo y pausa. Para una comparación de rendimiento usar tarea, base y controles iguales sin interrupción.
