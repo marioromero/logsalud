@@ -1,0 +1,57 @@
+{
+  "id": "F-003-H",
+  "title": "Protect repeated and professional weekly schedule restoration",
+  "status": "APPROVED",
+  "stage": "FRONTEND",
+  "approval_basis": "Explicit ARCH dispatch for owner-authorized local implementation and test only, 2026-12-14. EXECUTION.md local experiment path. This is not an OK, live HH1 claim, review-only task or delivery. No roadmap credit.",
+  "requirements": [
+    "R-003"
+  ],
+  "depends_on": [
+    "F-002"
+  ],
+  "allowed_paths": [
+    "resources/js/Features/Agenda/AdminAgendaPanel.vue",
+    "resources/js/Features/Agenda/WeeklyHoursEditor.vue",
+    "resources/js/Features/Agenda/AgendaPanel.vue",
+    "tests/ui/agenda.spec.ts"
+  ],
+  "acceptance": [
+    "Admin: restore inherited hours on a customized schedule, edit Friday from 08:00 to 06:00, restore again in the same editor. Keep editing must preserve 06:00. Discard must reliably reload 08:00 and pending inheritance, including repeated attempts. Verify save and reopen.",
+    "Professional: editing an unsaved customized weekly schedule and restoring must ask before replacing the draft. Keep preserves edits, discard reloads current practice hours. Reuse the existing confirmation pattern. No extra prompt on a clean draft.",
+    "Preserve save semantics, edit-after-restore, appointment acknowledgement, role and practice isolation, layout and existing coverage. Add regression cases for both paths."
+  ],
+  "gate_ids": [],
+  "file_checks": [],
+  "visual_scenarios": [
+    "Exercise repeat restoration as administrator and unsaved restoration as professional, keep or discard, save and reopen."
+  ],
+  "publication": "PR",
+  "components": [
+    "calendar"
+  ],
+  "design_changes": [],
+  "new_components": [],
+  "architecture_refs": [],
+  "risk_floor": 2,
+  "risks": [],
+  "review_required": true,
+  "replacements": [],
+  "group_id": "F-003",
+  "trial_only": true,
+  "experiment": {
+    "mode": "LOCAL_ONLY",
+    "base_branch": "codex/agenda-regression-guards",
+    "product_base_sha": "b0c2e21c714a18641116e3bfacb673139801c989",
+    "worktree": "logsalud-f003-c",
+    "authority": "ARCH approves local edits within allowed_paths. The only expected change from product_base_sha at start is this packet. READY, null active_packet and no live handoff are intentional. Stay on this branch. Do not run sync, claim, deliver, publish or change state or permissions.",
+    "model": "Owner explicitly authorizes deepseek/deepseek-flash for this trial only after free quota exhaustion. No subagents or other paid models.",
+    "focus": "AdminAgendaPanel.restorePersonHours sets personRestore to true even if already true. Inspect the keyed editor and WeeklyHoursEditor.requestRestore. Inspect AgendaPanel only at professional editor. Use focused test ranges around weekly-restore. Preserve prior changes.",
+    "verify": "Reproduce both cases, correct them, run npm.cmd run build, focused tests and full tests/ui/agenda.spec.ts, git diff --check. Reuse successful checks on unchanged content. Keep preview 8126 available. No backend, remote writes, commits, HH1, merge or VERIFIED. Stop at EDITED_ONLY.",
+    "measure": "One final python -m harness audit snapshot for this session, --session with exact ID if available. Return compact original JSON and existing telemetry for model, window, tokens, cost and test durations when available. Note interrupted dispatch and wait time if known. No extra audit or export."
+  },
+  "start_files": [
+    "resources/js/Features/Agenda/AdminAgendaPanel.vue",
+    "resources/js/Features/Agenda/WeeklyHoursEditor.vue"
+  ]
+}
