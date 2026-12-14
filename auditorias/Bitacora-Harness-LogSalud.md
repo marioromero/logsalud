@@ -1,0 +1,378 @@
+# Bitácora de auditoría · Harness Híbrido y LogSalud
+
+**Inicio del registro 14 de diciembre de 2026 · Versión 1.1 · Documento externo al software**
+
+Esta bitácora permite auditar el rediseño del generador y las pruebas posteriores en LogSalud. No forma parte de las instrucciones de ejecución. No cargarla completa en el contexto de un agente que vaya a programar. Las secciones 3 y 10 reúnen las cifras comparables y los datos reutilizables.
+
+## 1. Punto de partida y pregunta de auditoría
+
+El propietario buscaba avanzar con una autorización corta («OK»), conservar la revisión proporcional al riesgo y evitar que cada cambio arrastrara el historial de los anteriores. El arquitecto define el alcance y revisa. OpenCode (OC) implementa y verifica. GitHub conserva versiones y ejecuta controles. Los pilotos locales tienen otro recorrido y se identifican por separado.
+
+En la plantilla 1.2, incluso una corrección pequeña podía movilizar varios roles, validación local, revisión y publicación. Cada cambio legítimo podía invalidar evidencia. La demora se sentía como una sola espera, aunque editar el texto, verificar un candidato acumulado e integrar una rama eran trabajos distintos. Ese es el origen de la «bola de nieve» reportada. La hipótesis inicial de que todo el exceso provenía de las instrucciones permanentes resultó insuficiente.
+
+El rediseño de la plantilla 2.0 permitió edición directa según riesgo, entrega por PR, consulta selectiva de contratos, reutilización limitada de evidencia y controles específicos. LogSalud conservó reglas y auditoría nativas propias. Los ensayos posteriores añadieron orientación hacia archivos, cambios de sesión y ajustes en los prompts. La política de interfaz concisa se incorporó al generador en una rama de revisión. La aplicación se usó como caso de prueba, sin convertir su tecnología o sus reglas de negocio en requisitos universales.
+
+**Balance al corte.** El propietario considera satisfactorio el resultado visual de E/F. La constitución de una sesión ligera está documentada. El consumo crece mucho durante la exploración y también después de editar. No hay un ensayo pareado que demuestre cuánto ahorra el generador completo, ni una comparación con un modelo de pago. La revisión de cobertura al final detectó pérdidas específicas. Esta bitácora no otorga aprobación de integración, promoción de F-003 ni cierre de HH1.
+
+### Evidencia heredada de LogSalud
+
+Fuente secundaria para esta revisión, encargo maestro §3 y decisiones D-060/D-061. Los casos tienen alcances distintos y algunas ventanas se solapan.
+
+| Caso | Intervención y tiempos aportados | Qué permite concluir |
+|---|---|---|
+| C04 | 1.339 s de actividad observada, 22 min 19 s | Antecedente de una ventana larga. Sin desglose fiable de la causa. |
+| C05 | 11,5 s del implementador, 444,9 s de unión de actividad y 193,6 s de controles locales | Una edición de pocas líneas puede ser una fracción pequeña del trabajo. No sumar las tres cifras. |
+| C06 | 856,5 s, 113 pasos, 175 llamadas, 11 lecturas del mismo archivo de pruebas entre roles | Indicio directo de repetición. Falta distinguir qué porciones y versiones se leyeron. |
+| C07 | Revisión detectó textos fuera del alcance. Bloqueo previo a publicación. Transferencia compacta y verificación inconclusa | El control detectó un defecto real. Sin tiempos desglosados. |
+| C08 | 6,609 s desde delegación a dos sustituciones, 40,461 s desde la orden a esas ediciones, 224,688 s de controles finales locales y CI adicional | Los relojes de edición están anidados. El candidato abarcaba 15 archivos previos. No es una referencia de coste íntegro de una corrección aislada. |
+
+### Fuentes y alcance
+
+- **Registros locales de pruebas** conservados en el espacio de trabajo, informe de entrega y código del generador. Se consultaron resultados históricos, sin presentarlos como ejecuciones nuevas.
+- **Informes OC** aportados por el propietario, incluidos los textos pegados 5 y 6, snapshots y diagnósticos retrospectivos. No se dispone de los exportes nativos completos para volver a medir todas las sesiones. Las cifras conservan la precisión publicada.
+- **Verificación del arquitecto** mediante revisión de GitHub, pruebas propias indicadas expresamente y cálculos derivados. El propietario realizó la evaluación de uso. La valoración visual es independiente del resultado de CI.
+- **Limitación de archivos**. E y F comparten el mismo commit Git. El estado intermedio E se conoce por informe. Un diff D→F no permite decidir en cuál de las dos sesiones se eliminó una aserción.
+- **Entorno OC**. Windows y PowerShell 5.1, OpenCode v2.5.1 observado en la revisión inicial. Modelo gratuito de referencia `opencode/deepseek-v4.1-flash-free`. Catálogo local de C con 200.000 tokens de contexto y 32.000 de salida máxima. No hay prueba individual del binario o configuración efectiva para cada sesión. Sin ensayo pagado. El coste cero informado no permite estimar facturación de otro proveedor.
+
+## 2. Ensayos del generador y traslado a LogSalud
+
+### 2.1 Regresión local
+
+La base de la plantilla fue [c21bf4f](https://github.com/marioromero/harness-h-brido-1/commit/c21bf4fd068e59a7279625e604988eabc91a6985). El encargo identificaba 81 archivos y 60 métodos de prueba en la entrada. El entorno documentado en RELEASE.md fue Linux, Python 3.12.16, Git 2.56.1 y Node 24.24.0. Los nombres de registro identifican trazas locales, no archivos desplegados. Las corridas incluyen repeticiones y ampliaciones de la misma suite. **No sumar casos para calcular pruebas únicas.**
+
+| Registro | Casos | Tiempo de suite (s) | Resultado y alcance |
+|---|---:|---:|---|
+| baseline | 60 | 9,992 | Base original correcta |
+| t1 | 60 | 0,673 | 52 errores de bloqueo de ruta sensible. El tiempo corto se debe a fallos tempranos |
+| t2 | 60 | 9,735 | 3 errores, dos por rutas sensibles y uno por detección de ruta de credenciales. El mensaje no demuestra una credencial expuesta |
+| t3 | 60 | 10,286 | Regresión de compatibilidad correcta |
+| newtests | 13 | 1,093 | Subconjunto nuevo correcto |
+| full | 73 | 11,999 | Correcto |
+| full2 | 73 | 11,550 | Repetición correcta |
+| full3 | 77 | 11,724 | Suite ampliada correcta |
+| full4 | 77 | 11,691 | Repetición correcta |
+| full5 | 80 | 11,952 | 60 pruebas conservadas y 20 nuevas en la entrega |
+| winlocal | 80 | 12,660 | Repetición local correcta. El nombre del registro no certifica ejecución nativa en Windows |
+| porttests | 96 | 12,956 | Traslado al proyecto correcto |
+| portfinal | 99 | 12,831 | Verificación ampliada del traslado correcta |
+| Btests | 101 | 12,971 | Preparación del piloto B correcta |
+| leanlog | 82 | 12,254 | Generador con orientación inicial correcta |
+| weeklytests | 104 | 13,145 | Preparación del piloto semanal en LogSalud correcta |
+| Regla de diseño bilingüe | 1 | 0,631 | Prueba aislada correcta |
+| Generador en 53b5e3a | 83 | 57,241 | Suite completa correcta. El entorno y las cargas no están controlados para atribuir el aumento a una regla |
+
+Los mensajes de fallos técnicos simulados en pruebas negativas se distinguen del veredicto final de unittest. La plantilla pasó también validate y diff --check según la entrega. No hay tiempos fiables para esos dos comandos en la entrega ni referencias Git individuales para todas las corridas intermedias.
+
+### 2.2 Microprueba determinista de edición literal
+
+Una iteración de calentamiento y 30 medidas. Se prepara un archivo mínimo, se corrigen dos literales en una escritura, se verifica que literal_check reconozca dos objetivos y se miden ambas etapas con reloj monotónico. La creación de la muestra se excluye. La comprobación sí usa Git local.
+
+| Serie | Edición mediana en ms | Mín.–máx. edición | Verificación mediana en ms | Mín.–máx. verificación |
+|---|---:|---:|---:|---:|
+| Informe de entrega | 0,014 | N/D | 10,289 | 9,850–13,131 |
+| Repetición durante esta auditoría | 0,01538 | 0,01402–0,25654 | 14,56398 | 11,58838–43,81395 |
+
+Repetición desde la raíz del generador en Linux con `PYTHONPATH=. python tests/harness/benchmark.py`. Árbol Git comprobado `016ebd7c7a171a09c033975c3b1e63b4e255a27f`. No intervienen modelo, arranque de CLI, red, revisión, CI ni aceptación. Las medianas en milisegundos no predicen la duración de una tarea OC.
+
+### 2.3 Piloto D-060 de instrucciones mínimas
+
+LogSalud en `000d3b3`. Dos directorios aislados con el mismo blob de `20ff715`, instrucción y modelo. No se editó el repositorio real. Informe OC con coste declarado cero.
+
+| Condición | Desde prompt a edición | Hasta reposo | Cola después de editar, calculada | Herramientas | Pasos | Resultado |
+|---|---:|---:|---:|---:|---:|---|
+| A sin AGENTS | 10,72 s | 12,29 s | 1,57 s | 3 | 4 | Exacto byte por byte |
+| C con AGENTS mínimo | 8,85 s | 13,59 s | 4,74 s | 4 | 5 | Exacto y comprobación de diff |
+
+La ventaja hasta editar fue 1,87 s y solo 0,23 s desde el primer paso nativo. C terminó en reposo 1,30 s después que A. Una pareja sin inversión del orden no separa calentamiento de efecto de instrucciones. D-061 cerró el piloto como exploratorio. Informe original local en `.harness/.run/D-060/result.md`, sin comentario en issue 6 cerrado.
+
+## 3. Diccionario de medición y serie de campo
+
+La ventana comienza en la primera solicitud del usuario registrada y termina en el corte del snapshot. Puede incluir esperas. **Antes** mide hasta el inicio de la primera herramienta nativa de escritura que terminó bien. **Después** es la resta de esa cifra al total. Incluye la escritura, ejecución del modelo, validación, reintentos y otras esperas. Una edición hecha desde shell puede no figurar como primera edición. Los tiempos de comandos marcados con «+» son instantes desde el inicio, nunca duraciones del comando.
+
+El contexto aproximado de un paso es `input + cache_read` de la sesión raíz. El máximo de esos pasos no es el consumo facturable, la memoria de la máquina ni el número de tokens nuevos. Diferencias entre muestras indican crecimiento neto observado. Un salto posterior a una llamada no mide con exactitud su salida. La suma de todas las entradas vuelve a contar prefijos. Una compactación interrumpe la serie. «N/D» indica evidencia insuficiente.
+
+| Piloto | Total s | Antes s | Después s | % del tiempo antes | Paso de edición | Pasos totales | Herramientas antes / totales | Compactaciones |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| B bloqueo simple | 476,5 | 237,288 | ≈239,212 | 49,8 % | 34 | 54 | 45¹ / 66 | 0 |
+| C horario semanal | 2.081,725 | 357,045 | 1.724,680 | 17,2 % | 26 | 118 | 49 / 163 | 1 |
+| D herencia por consulta | 668,186 | 131,560 | 536,626 | 19,7 % | 11 | 46 | 14 / 50 | 0 |
+| E administración | 908,176 | 185,646 | 722,530 | 20,4 % | 24 | 90 | 27 / 114 | 1 |
+| F simplificación | 1.127,536 | 100,381 | 1.027,155 | 8,9 % | 18 | 81 | 29 / 133 | 0 |
+
+¹ B reconstruido sumando las categorías del diagnóstico, sin JSON integral de snapshot. C–F tienen una sesión cada uno, todos los pasos del corte medidos, cero marcas de tiempo ausentes y estado LOCAL_PROVISIONAL. Los tiempos de publicación manual y revisión externa no están incluidos. Los redondeos de B se heredan del informe.
+
+| Piloto | Inicio | Edición | Aumento previo | Pico | Último | Pico / 200.000 | Salto máximo y paso |
+|---|---:|---:|---:|---:|---:|---:|---|
+| B | 6.099 | 52.388 | 46.289 | 72.110 | 72.110 | 36,1 % | +9.251 en 28 |
+| C | 6.077 | 108.684 | 102.607 | 168.360 | 124.944 | 84,2 % | +17.428 en 22 |
+| D | 4.866 | 43.831 | 38.965 | 83.714 | 83.714 | 41,9 % | +8.248 en 12 |
+| E | 5.732 | 122.442 | 116.710 | 169.763 | 134.729 | 84,9 % | +17.350 en 13 |
+| F | 5.898 | 70.194 | 64.296 | 163.632 | 163.632 | 81,8 % | +9.459 en 51 |
+
+La suma del tiempo de B a F es aproximadamente 5.262,123 s, 87 min 42 s. No representa todo el proyecto. Son cinco tareas distintas, con código reutilizado de las anteriores, pruebas diferentes y sin control de carga del proveedor. No hay cinco réplicas de una misma tarea.
+
+## 4. Compatibilidad y primer piloto visual
+
+### 4.1 Migración de LogSalud y agenda inicial · PR 9 y 10
+
+**Objetivo.** Reducir coste de orientación sin invalidar contratos anteriores. OC examinó la versión migrada, los permisos y una agenda de solo navegación en un directorio aislado en `b1c8b15`.
+
+- En el generador base, AGENTS.md pasó de 2.517 a 509 bytes. Sumado al rol principal, de 2.902 a 901. La guía de ejecución previa añadía 3.546 bytes. En LogSalud la base era otra, de 4.313 a 509 bytes para AGENTS.md, aproximadamente −88 %. EXECUTION.md bajó 68 % y opencode.json aumentó 55 % por matrices de permisos. Bytes de configuración no equivalen a contexto incorporado.
+- OC v2.5.1 cargó 97 reglas del orquestador y 75 del revisor. Python 3.12, validate, doctor, status y 9 digests de legacy.json correctos. En la revisión, main carecía de protección y no se acreditó identidad independiente de revisión. La política PR_ONLY por sí sola no obligaba a GitHub a hacerla cumplir. Comprobar el estado vigente antes de integrar.
+- PR 10 contenía cuatro archivos. Pasaron tres pruebas de navegador, temas y ancho móvil. La persona revisora detectó una hora seleccionada que sobrevivía a la navegación y duración truncada a 1.280 px pese a que el texto figuraba en el DOM. Existían dos fuentes de fixtures de agenda. PR 10 estaba apilado sobre PR 9.
+- Tiempo de revisión ≈450 s en 40 turnos. Build 12,29 s y Playwright 13,9 s. CI PR 10 ≈100 s. PR 9 controles ≈99 s, harness Linux 26 s y Windows 160 s. Son ventanas potencialmente simultáneas. No sumar CI al tiempo interactivo.
+- ≈40 llamadas shell, dos lecturas de imagen, dos grep, una escritura denegada, tres relecturas y cero subagentes. Entrada acumulada 103.565, salida 13.991, razonamiento 15.080 y caché leída 1.926.016. Sin pytest local. Pruebas de harness cubiertas por CI según OC.
+
+### 4.2 Corrección visual dirigida · 481ed45
+
+**Cambio.** Limpiar selección al cambiar semana, vista o fecha y hacer visible la duración. OC verificó 1.280 × 800, texto completo en dos líneas, ancho real y disponible de 90 px y alto de 32 px, sin elipsis ni errores de página. Se restableció aria-pressed a falso. El propietario valoró bien la presentación e identificó que aún no había operación de bloqueo.
+
+**Coste.** ≈78 s de intervención, 10,59 s de compilación y menos de 10 s de inspección focalizada. ≈10 operaciones shell, una captura, sin ediciones ni subagentes en esa comprobación. Cuatro turnos al exportar, entrada 8.766, salida 1.876, razonamiento 2.854 y caché 448.896. Pico de un paso 117.114, de los cuales 115.584 en caché. Sin evento de compactación. CI verde reutilizada, sin repetir suite de núcleo no afectada. El estado previo de sesión desaconseja comparar ese pico con un arranque limpio.
+
+## 5. Ensayos funcionales B y C
+
+### 5.1 B · Bloquear una hora
+
+Base `5642ee5`, worktree logsalud-f003-review, puerto 8123. OC añadió confirmación y cancelación, bloqueo de 60 minutos, comprobación de colisiones, conteos diarios y reversión exclusiva de bloqueos propios. Dos archivos modificados, estado en memoria. Build correcto, Playwright 4/4 y diff limpio. Sin duraciones diferenciadas de build y prueba.
+
+La primera edición llegó a +237,288 s. La unión sin doble conteo de herramientas previas ocupó 62,921 s. Quedan 174,367 s sin atribuir, que no pueden asignarse automáticamente a inferencia. Hubo una llamada fallida y ningún final de herramienta perdido. Registro de los mayores saltos:
+
+| Paso | Entrada y caché | Aumento | Operación precedente |
+|---|---:|---:|---|
+| 22 | N/D | 5.510 | Lectura de WeekCalendar.vue |
+| 26 | 31.843 | N/D | Referencia antes de la siguiente subida |
+| 27 | 38.027 | 6.184 | AppButton, AppCard y otra lectura |
+| 28 | 47.278 | 9.251 | Lectura por shell |
+| 29 | 48.732 | 1.454 | Otra operación shell |
+
+**Evaluación.** El usuario confirmó el funcionamiento y rechazó la ergonomía de bloquear una hora cada vez. Una prueba técnica positiva no predijo aceptación de la interacción.
+
+### 5.2 Rangos y modo bloqueo · PR 11
+
+Se introdujeron períodos por horas, días y meses, permisos por profesional, motivos administrativos y personales, lista plegable y vista limpia. Preview independiente en 8124, preservando 8123. Preparación `26cc9b5`, compilación y respuestas HTTP 200. Tras el comentario del propietario se corrigió la secuencia en `8d7833d`.
+
+OC verificó botón accesible antes de elegir una hora, selección durante el gesto y modal al soltar. La respuesta de app.js coincidió por SHA-256 con el archivo recompilado. El propietario había abierto inicialmente el puerto 8123, correspondiente a la versión antigua. Confirmó la nueva interacción al abrir 8124. Sin tiempo total, pico ni snapshot comparables. No imputar a este ensayo los números de B.
+
+### 5.3 C · Horarios semanales y disponibilidad dinámica
+
+Base `5362c2f` derivada de PR 11. Primer ensayo de orientación con start_files en un flujo local, sin ejecutar el recorrido completo de entrega. OC implementó jornadas partidas, cierres, copia, validación y conflictos, manteniendo citas, almuerzo y bloqueos. Cuatro archivos. Build correcto, 18/18 pruebas de agenda, 10 previas y 8 nuevas. Preview 8126. Publicado posteriormente en `b018f13`.
+
+| Instante desde el prompt (s) | Observación |
+|---|---|
+| 3,4 | Primera lectura fallida en el directorio principal |
+| 67,1 / 79,5 / 93,9 | Pasos 15, 18 y 21, subidas de 10.565, 11.256 y 12.399 tras reconocimiento, lectura de calendario y pruebas, y listados |
+| 258,3 | Paso 22, +17.428 tras dos búsquedas Select-String. Intervalo previo de 164,4 s sin causa probada |
+| 322,0 | Paso 24, +9.798 tras documentación y shell |
+| 335,6 / 336,9 | Cambio al worktree y reinyección de instrucciones. No demuestra que todo el trabajo anterior se perdiera |
+| 350,3 / 357,045 / 370,6 | Creación del registro de escritura, arranque medido de la primera escritura exitosa, primera herramienta edit. Comparar siempre con el segundo valor |
+| 472,1 / 476,0 | Primer intento de build fallido y siguiente invocación |
+| 518,6 / 638,3 / 754,4 | Fallos de pruebas. En 754,4 también se invocó build |
+| 857,6 | Rechazo de un comando por estructura no analizable |
+| 905,7 / 908,4 | Última edición antes de la compactación y evento automático entre pasos 59 y 60. De 168.360 a 26.037 |
+| 935,8 / 1.045,6 | Fallo de prueba y subida de 10.166 posterior a extracción de traza |
+| 1.141,3 / 1.206,9 / 1.230,2 / 1.273,5 / 1.334,6 | Build, dos pruebas temporales, fallo y tercera prueba temporal |
+| 1.383,9 / 1.453,2 / 1.522,9 | Tres builds. Los dos primeros comandos eran idénticos. Verificar cambios entre ellos antes de calificarlos de redundantes |
+| 1.804,6 / 1.922,8 | Fallos reportados. Último inicio de build registrado en 1.922,8 |
+| 2.081,725 | Corte de medición. La ejecución final de pruebas fue correcta según OC |
+
+**Desglose.** 357,045 s antes de editar, 551,355 s entre primera edición y compactación, 1.173,325 s posteriores al evento. No hay duración de la compactación. La suma de entrada y caché de las peticiones fue aproximadamente 10,38 millones. El pico simultáneo observado fue 168.360.
+
+- 64 shell, 54 read, 34 edit, 5 grep, 4 glob, 1 execute, 1 write. De las 54 lecturas, 32 rutas distintas. Agenda.spec 8 veces, RangeCalendar 7 y AgendaPanel 6. Una misma ruta puede cambiar entre lecturas.
+- 8 invocaciones de build, 16 relacionadas con Playwright, incluidas operaciones auxiliares, y 7 fallos de prueba. El informe menciona tanto 2 como 4 extracciones de traza. No hay cifra fiable única. Diez salidas de shell no cero, un fallo de lectura y un rechazo se deben mantener separados.
+- 90 herramientas antes de compactar y 73 después. 24 y 11 escrituras respectivamente. Siete de diez rutas consultadas después ya habían aparecido. No prueba pérdida causal de memoria.
+- Fallos de interacción táctil, cierre inmediato por clic sintetizado y navegación en pantalla estrecha. La segunda compactación descrita en el diagnóstico posterior quedó fuera de la ventana.
+- La política de agentes denegó add, commit y push. El propietario publicó desde PowerShell. El coste operativo de ese paso no aparece en la medición. No se alteraron permisos.
+
+**Evaluación.** La función era práctica. El propietario observó una aparente semana bloqueada al arrastrar cuatro casillas. Se comprobó posteriormente que la causa visible era la expansión de todas las columnas a medianoche.
+
+## 6. Intervención del arquitecto y ensayo D
+
+### 6.1 Entre C y D · Prueba de regresión y anticipación
+
+El arquitecto desarrolló esta intervención directamente antes de que el propietario reservase la programación de LogSalud a OC. Excluirla de cualquier comparación entre sesiones del modelo gratuito. Se partió de `b018f13` y se publicó en dos cambios, `402f062` y `4bac8a8`. No se tocó main.
+
+- **Preparación.** Instalación de 77 paquetes en 12 s. El primer arranque del navegador falló por ejecutable ausente. El entorno alternativo instaló dos paquetes auxiliares en 12 s. Un intento posterior encontró el servidor inaccesible. Se usó un servidor local temporal que suministraba la página Inertia de preview al frontend compilado. Sin PHP/Laravel, sin afirmación sobre rutas reales o autenticación.
+- **Reproducción antes del arreglo.** Build Vite de referencia 4,52 s. La nueva prueba canceló una semana, arrastró de miércoles 08:00 a jueves 09:00 y confirmó. Se almacenaron dos mañanas 08:00–10:00. La aserción final esperó cero celdas de medianoche y encontró siete. Intervalo de espera de esa aserción 5 s. No se reprodujo un bloqueo real de siete días.
+- **Corrección.** Se ajustaron límites de la grilla, se reforzó el inicio de borrador, se cambió el botón por candado y se diferenció el aviso de días completos. 19/19 en 20,6 s. Corrida dirigida de dos pruebas en 2,8 s, una de ellas con semana anterior confirmada y arrastre inverso.
+- **Anticipación.** Predeterminado de dos meses, excepción por profesional, días/semanas/meses, herencia, fin de mes y límite inclusivo. Operar bloqueos sigue permitido fuera de la ventana de reserva. Build con verificación de tipos correcto. Registro final 21/21 en 25,0 s, contratos y diff correctos. Hubo advertencias sobre fuentes al compilar. El servidor temporal respondió correctamente a solicitudes de fuentes. Árbol de GitHub idéntico al verificado.
+- **Límite de medición.** Los tiempos de suites parciales son corridas separadas y superpuestas en cobertura. No se conoce el tiempo total comparable del arquitecto ni un snapshot de OC para este tramo.
+
+### 6.2 D · Horario general con excepciones individuales
+
+Base `4bac8a8`. Sesión nueva iniciada en el worktree correcto con archivos y símbolos de entrada. OC añadió horario general editable, excepciones, restauración y conflictos de profesionales que heredan, sin nombres de pacientes en avisos agregados. La ventana semanal pasó a ajustarse a los horarios, con conservación de citas y bloqueos parciales externos. Una fila sigue representando 60 minutos con precisión parcial a 15 minutos.
+
+Tiempo hasta editar 131,560 s, tramo restante 536,626 s. Mayor subida en paso 12, inmediatamente después del paso de edición, sin atribución de coste. Se obtuvo el snapshot al identificar la sesión exacta. El intento inicial ambiguo no produjo medición. Build correcto, Playwright 31/31 (21 anteriores y 10 nuevas), diff limpio. Tiempos por comando N/D. Publicado como `97cf851`. El propietario validó las funciones y pidió reorganizar la configuración.
+
+La revisión estática encontró que guardar después de restaurar y editar podía ignorar las ediciones. Cambiar de ámbito también podía borrar un borrador sin advertencia. Estas observaciones motivaron E.
+
+## 7. Ensayos transversales E y F
+
+### 7.1 E · Menú, administración y extracción del editor
+
+OC trabajó en la base `97cf851`. Se reorganizaron los menús, se crearon las pestañas Consulta, Agenda y Papelera y se separó la configuración de la vista operativa. Se reportó solución de los dos defectos de D. El propietario consideró la función operativa pero detectó ruido visual y mezcla de alcances. Cambios locales conservados para F.
+
+Informe OC de 15:18:42 a 15:33:52, ≈910 s. Snapshot a 908,176 s con 90 pasos y 114 herramientas. El export terminó con 92 pasos y 115 herramientas. La propia medición comenzó en el paso 91, +907,4 s. El análisis excluyó la sesión de diagnóstico. Ambos conteos son compatibles con cortes diferentes.
+
+#### Secuencia completa previa a editar en E
+
+Operación de la fila anterior al punto medido. La ordenación temporal no identifica cuánto aportó cada herramienta.
+
+| Paso | Entrada + caché | Δ | Actividad anterior |
+|---:|---:|---:|---|
+| 1 | 5732 | — | Prompt |
+| 2 | 5865 | 133 | Git, raíz y estado |
+| 3 | 6865 | 1000 | Listado de tres directorios |
+| 4 | 7840 | 975 | Tamaños de archivos |
+| 5 | 13670 | 5830 | adapters.ts |
+| 6 | 20641 | 6971 | IdentityShell.vue |
+| 7 | 26486 | 5845 | Preview.vue |
+| 8 | 30977 | 4491 | IdentitySettingsForm.vue |
+| 9 | 40618 | 9641 | AgendaPanel.vue |
+| 10 | 46048 | 5430 | weekly, blocks, booking, LeadTimeFields, schedule |
+| 11 | 46617 | 569 | Listado de pruebas y package.json |
+| 12 | 62891 | 16274 | agenda.spec.ts |
+| 13 | 80241 | 17350 | identity.spec.ts |
+| 14 | 83098 | 2857 | identity.spec.ts desde 1190 |
+| 15 | 84335 | 1237 | Documentación y primeras 120 líneas de EXECUTION.md |
+| 16 | 87035 | 2700 | AppTabs, AppCard, FormSection, AppModal |
+| 17 | 90653 | 3618 | Playwright, FirstRunSetup y useIdentityPreview |
+| 18 | 97585 | 6932 | storage.ts, 140 líneas |
+| 19 | 99348 | 1763 | Búsqueda en fixtures.ts |
+| 20 | 103898 | 4550 | AppAutocomplete.vue |
+| 21 | 105054 | 1156 | Búsqueda en RangeCalendar.vue |
+| 22 | 111267 | 6213 | Búsqueda en pruebas de UI |
+| 23 | 112406 | 1139 | catalog.spec.ts, líneas 1 a 80 |
+| 24 | 122442 | 10036 | Inspección binaria de AgendaPanel, salida mínima reportada |
+
+Los pasos 12 y 13 suman 33.624, el 28,8 % del crecimiento previo de 116.710. La subida de 6.971 sucede tras IdentityShell, pese a que un resumen la asignó a adapters. Se da prioridad a la cronología. El salto del paso 24 ilustra por qué no se puede facturar una diferencia de contexto a un comando concreto.
+
+14 llamadas read sobre 13 archivos, 12 sin rango explícito y 2 parciales. Diez operaciones de lectura por shell. El informe clasifica 26 archivos distintos e incluye 20 de implementación, 3 de pruebas, 2 de configuración y 1 del harness. No es un inventario de bytes entregados al modelo.
+
+#### Reloj de E
+
+| Instante (s) | Evento | Interpretación |
+|---:|---|---|
+| 0 | Instrucción inicial | Inicio |
+| 185,646 | Primera edición | La traza alternativa indicó 185,2 s |
+| 301,8 | Primer control de tipos reportado | 116,154 s después de la primera edición |
+| 423,5 | Compactación automática, pasos 61→62 | 237,854 s tras primera edición. De 169.763 a 38.743, caída de 131.020 |
+| 514,0 | Siguiente edición observada | 90,5 s después. Hubo 18 lecturas o búsquedas en los pasos 63–79. No equivale a tiempo de resumen |
+| 552,8 | Playwright según la cronología aportada | No hay duración individual |
+| 647,5 | Última edición reportada | 461,854 s entre primera y última, con verificaciones intercaladas |
+| 907,4 | Inicio del snapshot | 259,9 s después de la última edición |
+| 908,176 | Corte | 260,676 s desde la última edición |
+
+32 de 39 ediciones anteriores al evento y 7 posteriores. Resumen de 6.993 caracteres. Petición de compactación con 1.683 de entrada y 103.936 de caché. No se debe sumar a la ocupación del paso 61. Ocurrió durante la implementación. No hay evidencia suficiente para atribuirle cada relectura posterior.
+
+OC informó 1 build (paso 81), 3 registros de typecheck (46 fallido, 47 y 81 correctos, el último coincide con build). Reintento npm a npm.cmd. Cinco invocaciones Playwright, pasos 83, 85 dos veces, 86 y 88. Fallaron 83 y una del 85. Tres comandos con salida no cero, ningún error de transporte de herramienta. Fallos corregidos. Resultado de agenda 33, identidad 23 y catálogo 6, total 62. Diff limpio. No hay tiempos individuales de cada suite.
+
+### 7.2 F · Dos niveles de ajustes y reducción de textos
+
+Punto de partida local con E sin commit. OC recibió instrucciones de búsqueda por símbolos, lectura por tramos y consulta de pruebas relevantes. Retiró el selector de ámbito, separó ajustes generales e individuales, plegó editores e incorporó permisos individuales. Redujo texto redundante en vistas administrativas y operativas. La evaluación del propietario fue positiva.
+
+- 100,381 s hasta la primera edición y 1.027,155 s restantes, el 91,1 % del reloj. El segundo tramo abarca todo lo posterior, sin tiempos fiables por fase.
+- Entrada más caché de 5.898 a 70.194 antes de editar, aumento de 64.296. Desde edición hasta el último paso, aumento neto de 93.438, un 57,1 % de la última muestra. Pico en el último paso, sin marcadores de compactación. En el paso 51 se observó +9.459. No conocemos la operación responsable.
+- 29 herramientas antes de editar, 104 restantes. Build correcto. Agenda 31/31, identidad 23/23, catálogo 6/6, galería 17/17. Total 77/77. Diff sin errores con advertencia de finales de línea. No constan las invocaciones fallidas previas ni la duración separada de los comandos.
+- **Comparabilidad.** En las mismas tres suites E tuvo 62 y F tuvo 60. Los 17 casos de galería explican el incremento del total. No usar 77 frente a 62 como indicador de crecimiento de cobertura.
+- En E→F la primera edición llegó 85,265 s antes, el tramo posterior creció 304,625 s y el total aumentó 219,360 s. La cuenta al editar bajó 52.248 tokens observados (42,7 %) y el pico solo 6.131 (3,6 %). E compactó y F no. Comparar los últimos puntos sin ese dato distorsiona el resultado. No se controlaron tamaño del cambio, número de suites, caché ni carga del proveedor.
+
+## 8. Revisión independiente del resultado E/F
+
+El repositorio confirmó un commit por encima de D en `codex/admin-agenda-simplified`. La comparación [97cf851…1e39612](https://github.com/marioromero/logsalud/compare/97cf85123a8a36bf8f0b891c3106c9a27ebf6cbd...1e396120b3cce0248cd01a92b098ef24ffbf1148) contiene 15 archivos. Revisión estática de código y pruebas. No se recompiló ni ejecutó el producto en esta revisión.
+
+| Comprobación | Evidencia verificable | Dictamen |
+|---|---|---|
+| Orden lateral | [adapters.ts, líneas 166–176](https://github.com/marioromero/logsalud/blob/1e396120b3cce0248cd01a92b098ef24ffbf1148/resources/js/Features/Identity/adapters.ts#L166-L176) | Incluido aunque faltaba en la lista incremental de F. Resumen, Agenda, restantes, Administrador |
+| Restaurar y después editar | [WeeklyHoursEditor.vue, 171–201](https://github.com/marioromero/logsalud/blob/1e396120b3cce0248cd01a92b098ef24ffbf1148/resources/js/Features/Agenda/WeeklyHoursEditor.vue#L171-L201) y [agenda.spec.ts, 607–630](https://github.com/marioromero/logsalud/blob/1e396120b3cce0248cd01a92b098ef24ffbf1148/tests/ui/agenda.spec.ts#L607-L630) | Cubre edición manual después de restaurar y reapertura del valor personalizado |
+| Cambiar de editor con borrador | [agenda.spec.ts, 632–654](https://github.com/marioromero/logsalud/blob/1e396120b3cce0248cd01a92b098ef24ffbf1148/tests/ui/agenda.spec.ts#L632-L654) | Cubre quedarse y descartar al cambiar de editor interno. No generalizar a toda navegación |
+| Política general Nadie y excepción Permitir | [agenda.spec.ts, 837–883](https://github.com/marioromero/logsalud/blob/1e396120b3cce0248cd01a92b098ef24ffbf1148/tests/ui/agenda.spec.ts#L837-L883) | Se comprueba desde el perfil profesional y se prueba restaurar |
+| Bloqueo consecutivo ordinario | [agenda.spec.ts, 798–812](https://github.com/marioromero/logsalud/blob/1e396120b3cce0248cd01a92b098ef24ffbf1148/tests/ui/agenda.spec.ts#L798-L812) | Sigue comprobando dos mañanas y ausencia de horas espurias |
+| Semana previa cancelada o guardada | [Pruebas originales, 483–524](https://github.com/marioromero/logsalud/blob/97cf85123a8a36bf8f0b891c3106c9a27ebf6cbd/tests/ui/agenda.spec.ts#L483-L524) | En el archivo nuevo falta el antecedente de semana completa y la secuencia de arrastre inverso en la semana siguiente. Volver a cubrir ambos |
+| Anticipación y fin de mes | [Antes, 526–578](https://github.com/marioromero/logsalud/blob/97cf85123a8a36bf8f0b891c3106c9a27ebf6cbd/tests/ui/agenda.spec.ts#L526-L578) y [ahora, 502–551](https://github.com/marioromero/logsalud/blob/1e396120b3cce0248cd01a92b098ef24ffbf1148/tests/ui/agenda.spec.ts#L502-L551) | Sigue el límite inclusivo. Ya no se ven las mismas aserciones de cero inválido, 29 de febrero y creación efectiva del bloqueo fuera del plazo de reserva |
+
+**Posible defecto nuevo que OC debe reproducir.** Con un horario ya personalizado, abrir su editor, modificar una hora y pulsar «Restaurar herencia» dentro del editor. El [botón interno, líneas 229–235](https://github.com/marioromero/logsalud/blob/1e396120b3cce0248cd01a92b098ef24ffbf1148/resources/js/Features/Agenda/WeeklyHoursEditor.vue#L229-L235) llama directamente a [restoreHours, 132–138](https://github.com/marioromero/logsalud/blob/1e396120b3cce0248cd01a92b098ef24ffbf1148/resources/js/Features/Agenda/WeeklyHoursEditor.vue#L132-L138), que reemplaza el borrador. En cambio el [control exterior, 197–208](https://github.com/marioromero/logsalud/blob/1e396120b3cce0248cd01a92b098ef24ffbf1148/resources/js/Features/Agenda/AdminAgendaPanel.vue#L197-L208) pasa por guard. La operación inversa ya probada, restaurar y luego editar, no comprueba esta secuencia. Riesgo de perder cambios sin guardar, no de borrar una cita persistida. Verificar también repetir Restaurar tras modificar el borrador restaurado.
+
+El panel administrativo tiene 694 líneas nuevas y el editor semanal 395. Son candidatos para búsquedas dirigidas. El tamaño por sí solo no indica mala arquitectura ni demuestra que OC leyera cada archivo entero en F. No dividir componentes para reducir una métrica sin comprobar un beneficio.
+
+## 9. Decisiones y próximos experimentos
+
+1. **Conservar el modelo gratuito como referencia.** Un modelo de pago no se ha comparado. No imputar la compactación a la calidad del modelo. El límite nominal es distinto del umbral efectivo. Solo C y E ofrecen eventos automáticos correlacionados con picos cercanos a 169 mil.
+2. **Proteger la cobertura antes de optimizar la verificación.** Recuperar en OC las secuencias perdidas y probar el riesgo de borradores. Comprobar aserciones y estados tras guardar, no solo número de tests o presencia de texto. No aumentar suites por rutina.
+3. **Medir lo posterior a la primera edición de F.** Usar la sesión original identificada por las cifras de §10. Reutilizar registros, sin repetir build, navegador o modelo para simular la sesión. Dividir por primera edición, primera validación, última edición y corte. Emitir tiempos relativos, unión de intervalos de herramientas, mayores saltos y reintentos. No descargar a contexto el historial completo ni razonamiento interno.
+4. **Ensayo de lectura controlado.** Comparar la misma tarea y base en directorios limpios. A con instrucciones actuales y B con referencias a símbolos y pruebas concretas. Mismo modelo y versión, herramientas, entorno, condiciones de aceptación y caché documentada. Alternar AB y BA, idealmente tres pares o más si el coste se justifica. Conservar fallos. Registrar mediana y rango, y verificar equivalencia del comportamiento. No atribuir efecto causal a E→F.
+5. **Separar medición del flujo completo.** Los pilotos no ejercitaron toda la cadena claim, coordinación, PR, revisión, CI, integración y aceptación. Medirla por separado con tiempos de cola y ejecución de CI, intervención manual y revisión por identidad distinta cuando corresponda. No relajar permisos para obtener una cifra mejor.
+6. **Prioridad de diseño.** Mantener instrucciones cortas y orientar por dependencia real. La guía actual ya pide lecturas acotadas. Verificar primero si se aplica. Evitar añadir otro manual, un auditor obligatorio o límites rígidos de pasos.
+7. **Criterio de éxito propuesto.** Igual cobertura funcional y permisos, sin pérdidas silenciosas de borrador. Para un cambio transversal comparable, estudiar un pico de 80–120 mil y una primera edición en menos de 150 s como referencias, no como condiciones de aprobación. La prioridad es reducir tiempo total y relecturas sin degradar comportamiento.
+
+### Preguntas para quien audite este trabajo
+
+- ¿Qué conclusión cambia al excluir el trabajo del arquitecto y las pruebas añadidas de galería?
+- ¿Qué pruebas faltan respecto del candidato anterior y qué aserciones sustitutas se inspeccionaron?
+- ¿Cuánto de la espera fue una herramienta activa, cuánto espera externa medida y cuánto queda sin explicación?
+- ¿Se reportaron también fracasos, operaciones denegadas, reinicios y pausas? ¿Se mantuvo constante el proveedor?
+- ¿Se está comparando una tarea local con un candidato acumulado de varios archivos y publicación completa?
+- ¿Qué decisión concreta cambiaría al pedir otra auditoría? Si ninguna cambia, conservar la evidencia existente.
+
+## 10. Datos reutilizables y trazabilidad
+
+CSV con punto decimal y sin separador de miles. Los valores de B son reconstruidos, los de C–F se transcriben de cortes OC. La última columna cuenta las pruebas comunicadas de la ejecución final, sin sumar reintentos.
+
+```csv
+trial,elapsed_s,first_successful_edit_tool_start_s,edit_step,edit_input_plus_cache_read,root_tools_before_edit,root_steps,measured_steps,first,peak,last,largest_rise,rise_at_step,sessions,tools,compaction_markers,missing_timestamps,passed
+B,476.5,237.288,34,52388,45,54,,6099,72110,72110,9251,28,1,66,0,,4
+C,2081.725,357.045,26,108684,49,118,118,6077,168360,124944,17428,22,1,163,1,0,18
+D,668.186,131.56,11,43831,14,46,46,4866,83714,83714,8248,12,1,50,0,0,31
+E,908.176,185.646,24,122442,27,90,90,5732,169763,134729,17350,13,1,114,1,0,62
+F,1127.536,100.381,18,70194,29,81,81,5898,163632,163632,9459,51,1,133,0,0,77
+```
+
+Cálculos para replicar con filas de la tabla
+
+- Tiempo restante = elapsed_s − first_successful_edit_tool_start_s.
+- Aumento previo = edit_input_plus_cache_read − first.
+- Ocupación relativa = peak / 200000. No aplicar a otro límite sin verificarlo.
+- Diferencia relativa al pasar de E a F = (F − E) / E. Un valor negativo indica disminución.
+- En sesiones sin compactación, last − edit_input_plus_cache_read mide variación neta posterior. Si hay compactación, separar los tramos. No usar el resultado como facturación.
+
+### Índice de evidencia
+
+| Elemento | Localizador |
+|---|---|
+| Plantilla, cambios y límites | [PR 2](https://github.com/marioromero/harness-h-brido-1/pull/2) · [RELEASE.md](https://github.com/marioromero/harness-h-brido-1/blob/53b5e3a004ddc52fba2cafc4cecbcca98c8d0b9e/RELEASE.md) · [microprueba](https://github.com/marioromero/harness-h-brido-1/blob/53b5e3a004ddc52fba2cafc4cecbcca98c8d0b9e/tests/harness/benchmark.py) |
+| Orientación y política de texto | [82905b3](https://github.com/marioromero/harness-h-brido-1/commit/82905b381c617d1bf599921a8d0df29d692dbf49) · [53b5e3a](https://github.com/marioromero/harness-h-brido-1/commit/53b5e3a004ddc52fba2cafc4cecbcca98c8d0b9e) |
+| Migración y pilotos | [PR 9](https://github.com/marioromero/logsalud/pull/9) · [PR 10](https://github.com/marioromero/logsalud/pull/10) · [PR 11](https://github.com/marioromero/logsalud/pull/11) |
+| Decisiones D-060 a D-064 | [Directorio de decisiones en la base C](https://github.com/marioromero/logsalud/tree/5362c2f95402d4e7cc1ddcc785c4d62ce0738ce9/.harness/decisions) |
+| Algoritmo del snapshot de LogSalud | [audit.py, líneas 512–550](https://github.com/marioromero/logsalud/blob/5362c2f95402d4e7cc1ddcc785c4d62ce0738ce9/harness/audit.py#L512-L550) |
+| Implementación C y correcciones posteriores | [b018f13](https://github.com/marioromero/logsalud/commit/b018f13910f10d909b89d18d7fb680487d9ec4f3) · [402f062](https://github.com/marioromero/logsalud/commit/402f062c337d92655dfc2ba8818b5f7d12a669ba) · [4bac8a8](https://github.com/marioromero/logsalud/commit/4bac8a8546d07f8ebddb2f98cce11106dc9a6c96) |
+| Implementación D | [97cf851](https://github.com/marioromero/logsalud/commit/97cf85123a8a36bf8f0b891c3106c9a27ebf6cbd) |
+| Implementación conjunta E/F | [1e39612](https://github.com/marioromero/logsalud/commit/1e396120b3cce0248cd01a92b098ef24ffbf1148) |
+
+Los enlaces de código señalan revisiones concretas salvo los PR, que son registros vivos. Los informes de sesión provienen de la conversación del propietario. Las credenciales, los exportes brutos y los datos internos del modelo quedan fuera de este documento.
+
+## 11. Adenda experimental tras la revisión · tamaño de entrada para una corrección acotada
+
+**Pregunta.** Para investigar si «Restaurar herencia» puede descartar un borrador, ¿cuánto texto contiene una selección explícita de las rutas de control, en comparación con tres archivos enteros?
+
+**Método.** Lectura del commit 1e39612 del repositorio LogSalud. Se contaron bytes UTF-8 incluyendo los saltos de línea que devolvió GitHub. Rangos inclusivos, numerados desde 1. Se usó la implementación ya localizada para seleccionar tramos. No se modificó ni se ejecutó el producto.
+
+| Archivo | Líneas del archivo | Rangos evaluados | Líneas elegidas | Bytes completos | Bytes elegidos |
+|---|---:|---|---:|---:|---:|
+| AdminAgendaPanel.vue | 694 | 94–101, 134–169, 197–209, 509–543 | 92 | 24.089 | 2.539 |
+| WeeklyHoursEditor.vue | 395 | 67–88, 119–139, 171–237 | 110 | 12.425 | 3.385 |
+| tests/ui/agenda.spec.ts | 900 | 12–21, 582–654 | 83 | 48.683 | 4.557 |
+| **Total** | **1.989** | | **285** | **85.197** | **10.481** |
+
+**Resultado y límites.** La selección contiene un 87,7 % menos bytes y un 85,7 % menos líneas. Es una comparación retrospectiva de contenido de una sola tarea. Para determinar esos rangos el revisor ya disponía de los archivos. No se midió el coste de descubrirlos, llamadas adicionales, tokenización, latencia, helpers que falten ni la implementación. No convertir el 87,7 % en una promesa de ahorro de tokens o tiempo. Estos rangos solo son válidos en esta revisión. Dirigir a OC por función y caso de prueba si el código cambia.
+
+**Prueba siguiente propuesta.** Partir de ese commit, confirmar primero el caso de edición seguida de restauración y proteger ambos caminos si se reproduce. Restituir las comprobaciones perdidas de §8 en una intervención identificable. En la medición conservar apertura, primera edición, primera prueba, última edición, cierre y veredicto por caso. Si falta algún instante, reportarlo como no disponible.
+
+
+## 12. F-003-G · Registro abierto el 14 de diciembre de 2026
+
+**Objetivo.** Verificar si la restauración interna descarta el borrador, corregir únicamente si corresponde y recuperar los escenarios de regresión identificados en §8. Medir una intervención dirigida por símbolos sobre la base 1e396120b3cce0248cd01a92b098ef24ffbf1148. No hay cambios del producto publicados sobre esa rama en la comprobación de este corte.
+
+**Incidencia.** El propietario comunicó agotamiento del modelo gratuito durante la intervención. Solicitó continuar con un modelo de pago de mayor contexto. La decisión D-047 prevé el relevo manual en la misma sesión al agotar cuota. La autorización para continuar sustituye la restricción inicial de usar solo el modelo gratuito en esta prueba. Aún no consta que se ejecutara un paso de pago. No se ha observado el punto exacto del corte local ni se ha medido su duración. Agotar cuota no demuestra saturación de contexto, fallo de la aplicación ni compactación.
+
+**Protocolo.** Conservar la sesión, archivos locales y evidencia útil. Reanudar la primera operación pendiente tras comprobar si la interrumpida dejó cambios. Sin medición intermedia adicional. Al cierre, conservar un único snapshot y, si el registro lo permite, identificar el primer paso de pago, los modelos efectivos, la última operación gratuita y el intervalo entre ambos. Etiquetar como mixta solo si se confirma el uso de ambos. Mantener el tiempo bruto y distinguir las pausas medidas. Sin datos segmentados, no atribuir rendimiento, coste o uso de ventana al modelo de pago. No calcular la ocupación de ambos con el mismo denominador.
+
+**Estado pendiente.** Resultado funcional, regresiones, tiempos, coste y snapshot aún no informados. El próximo registro se añadirá en esta rama de auditoría, fuera del generador y del flujo de producto.
