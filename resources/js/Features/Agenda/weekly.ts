@@ -18,9 +18,17 @@ export const WEEKDAY_NAMES = [
 
 const DEFAULT_RANGE: TimeRange = { start: 8 * 60, end: 18 * 60 };
 
+/** Practice-wide default week plus the professionals that customized it. */
+type PracticeSchedules = { general: WeekSchedule; overrides: Record<string, WeekSchedule> };
+
 // Shared only across role changes and navigation in this preview. No persistence
 // or remote calls: a page reload restores the synthetic default week.
-const store = reactive<Record<string, Record<string, WeekSchedule>>>({});
+const store = reactive<Record<string, PracticeSchedules>>({});
+
+function state(practice: string): PracticeSchedules {
+  if (!store[practice]) store[practice] = { general: defaultWeek(), overrides: {} };
+  return store[practice];
+}
 
 export function defaultWeek(): WeekSchedule {
   return Array.from({ length: 7 }, () => [{ ...DEFAULT_RANGE }]);
@@ -30,14 +38,36 @@ export function cloneWeek(week: WeekSchedule): WeekSchedule {
   return week.map((day) => day.map((range) => ({ ...range })));
 }
 
-export function readWeek(practice: string, professional: string): WeekSchedule {
-  const saved = store[practice]?.[professional];
+/** Practice-wide default that every professional inherits unless they override it. */
+export function practiceWeek(practice: string): WeekSchedule {
+  const saved = store[practice]?.general;
   return saved ? cloneWeek(saved) : defaultWeek();
 }
 
+export function inheritsWeek(practice: string, professional: string): boolean {
+  return !store[practice]?.overrides[professional];
+}
+
+/** Effective week: the individual override or, when absent, the latest practice default. */
+export function readWeek(practice: string, professional: string): WeekSchedule {
+  const saved = store[practice]?.overrides[professional] ?? store[practice]?.general;
+  return saved ? cloneWeek(saved) : defaultWeek();
+}
+
+/** Individual override. Self-edit and administrator edits both land here. */
 export function writeWeek(practice: string, professional: string, week: WeekSchedule): void {
-  if (!store[practice]) store[practice] = {};
-  store[practice][professional] = cloneWeek(week);
+  state(practice).overrides[professional] = cloneWeek(week);
+}
+
+/** Practice default. Individual overrides are preserved. */
+export function writePracticeWeek(practice: string, week: WeekSchedule): void {
+  state(practice).general = cloneWeek(week);
+}
+
+/** Drop the override so the professional inherits the practice default again. */
+export function clearWeek(practice: string, professional: string): void {
+  const current = store[practice];
+  if (current) delete current.overrides[professional];
 }
 
 export function weekdayIndex(key: string): number {

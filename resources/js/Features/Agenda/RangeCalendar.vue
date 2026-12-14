@@ -79,22 +79,29 @@ const days = computed(() => {
 function hourPeriod(key: string, hour: string): Period {
   return { from: key, to: key, start: minutes(hour), end: minutes(hour) + 60 };
 }
+// Whole-day blocks describe availability, not opening hours: they must not stretch
+// the grid to 00:00–24:00.
+const wholeDay = (period: Period | Block) => period.start <= 0 && period.end >= 1440;
 const hours = computed(() => {
   if (!hourly.value) return [];
   const points: number[] = [];
+  // The visible grid follows the effective working hours of the displayed days:
+  // the earliest opening and the latest closing in weekly view, that day's own
+  // schedule in daily view.
   for (const day of days.value) {
     for (const range of rangesFor(props.week, day.key)) points.push(range.start, range.end);
     for (const event of day.events) {
       const start = minutes(event.start);
       points.push(start, start + event.duration);
     }
-    for (const block of day.blocks) points.push(block.start, block.end);
+    for (const block of day.blocks) if (!wholeDay(block)) points.push(block.start, block.end);
   }
-  const lower = points.length ? Math.min(8 * 60, Math.floor(Math.min(...points) / 60) * 60) : 8 * 60;
-  const upper = points.length ? Math.max(18 * 60, Math.ceil(Math.max(...points) / 60) * 60) : 18 * 60;
+  if (!points.length) return [];
+  const lower = Math.max(0, Math.floor(Math.min(...points) / 60) * 60);
+  const upper = Math.min(1440, Math.ceil(Math.max(...points) / 60) * 60);
   const slots: string[] = [];
-  for (let minute = Math.max(0, lower); minute < Math.min(1440, upper); minute += 60) slots.push(time(minute));
-  return slots.length ? slots : Array.from({ length: 10 }, (_, index) => time(8 * 60 + index * 60));
+  for (let minute = lower; minute < upper; minute += 60) slots.push(time(minute));
+  return slots;
 });
 const columns = computed(() => hourly.value ? days.value.map(day => {
   const availability = rangesFor(props.week, day.key);
@@ -255,6 +262,7 @@ watch(() => props.week, () => {
     <div ref="grid" class="select-none" :class="{ selectable: blocking }"
       @pointerdown="begin" @pointermove="move" @pointerup="finish" @pointercancel="cancel" @lostpointercapture="cancel" @keydown.esc="cancel">
       <p v-if="view === 'day' && !days[0].events.length && !days[0].blocks.length" data-testid="agenda-empty" class="mb-2 text-xs text-muted">Sin sesiones ni bloqueos para esta fecha.</p>
+      <p v-if="hourly && !hours.length" data-testid="agenda-no-hours" class="mb-2 text-xs text-muted">No hay horario de atención para este período.</p>
       <div v-if="hourly" class="grid gap-1.5" :class="view === 'week' ? 'grid-cols-1 lg:grid-cols-7' : 'grid-cols-1'">
         <section v-for="day in columns" :key="day.key" :data-day="day.key" :data-closed="day.closed ? 'true' : 'false'"
           class="column min-w-0" :style="{ gridRow: 'span ' + (hours.length + 1) }">

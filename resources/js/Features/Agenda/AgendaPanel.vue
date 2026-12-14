@@ -12,7 +12,8 @@ import { bookingLimit, type BookingRules } from "./booking";
 import LeadTimeFields from "./LeadTimeFields.vue";
 import RangeCalendar from "./RangeCalendar.vue";
 import { agendaAccess, conflicts, contains, describe, minutes, team, time, type Block, type Period } from "./blocks";
-import { affectedAppointments, readWeek, validateWeek, WEEKDAY_NAMES, writeWeek, type WeekSchedule } from "./weekly";
+import { affectedAppointments, clearWeek, cloneWeek, inheritsWeek, practiceWeek, readWeek, validateWeek,
+  WEEKDAY_NAMES, writePracticeWeek, writeWeek, type WeekSchedule } from "./weekly";
 
 const props = defineProps<{ practiceId: string; session: MockSession }>();
 const access = agendaAccess(props.session, props.practiceId);
@@ -73,6 +74,21 @@ const copyFrom = ref(0);
 const copyTargets = ref<number[]>([]);
 const hoursError = computed(() => hoursDraft.value ? validateWeek(hoursDraft.value) : "");
 const hoursAffected = computed(() => hoursDraft.value ? affectedAppointments(hoursDraft.value, events.value, today) : []);
+const hoursScope = ref<"practice" | "individual">("individual");
+const hoursRestore = ref(false);
+/** Professionals that currently inherit the practice default. */
+const inheritors = computed(() => roster.filter(p => inheritsWeek(props.practiceId, p.id)));
+/** Practice-wide impact, aggregated per professional and without patient data. */
+const practiceAffected = computed(() => {
+  if (!hoursDraft.value || hoursScope.value !== "practice") return [];
+  return inheritors.value
+    .map(p => ({ id: p.id, name: p.name,
+      count: affectedAppointments(hoursDraft.value!, scheduleFor(props.practiceId, p.id, now), today).length }))
+    .filter(row => row.count > 0);
+});
+const practiceAffectedTotal = computed(() => practiceAffected.value.reduce((sum, row) => sum + row.count, 0));
+const hoursPending = computed(() => hoursScope.value === "practice"
+  ? practiceAffectedTotal.value : hoursAffected.value.length);
 const hoursSummary = computed(() => {
   const schedule = week.value;
   const open = schedule.filter(day => day.length).length;
@@ -92,6 +108,8 @@ watch([target, canBlock], () => {
   rulesDraft.value = null;
   editingHours.value = false;
   hoursDraft.value = null;
+  hoursRestore.value = false;
+  hoursScope.value = "individual";
   feedback.value = "";
   if (detail.value) detail.value.open = false;
 });
@@ -136,6 +154,8 @@ function savePolicy() {
 }
 function openHours() {
   if (!canEditHours.value) return;
+  hoursScope.value = "individual";
+  hoursRestore.value = false;
   hoursDraft.value = readWeek(props.practiceId, target.value);
   hoursAgreed.value = false;
   copyFrom.value = 0;
@@ -145,6 +165,24 @@ function openHours() {
 function closeHours() {
   editingHours.value = false;
   hoursDraft.value = null;
+  hoursRestore.value = false;
+  hoursScope.value = "individual";
+}
+/** Reuse the same editor for the practice default or the individual schedule. */
+function setScope(scope: "practice" | "individual") {
+  if (scope === "practice" && !access.admin) return;
+  hoursScope.value = scope;
+  hoursRestore.value = false;
+  hoursDraft.value = cloneWeek(scope === "practice"
+    ? practiceWeek(props.practiceId) : readWeek(props.practiceId, target.value));
+  hoursAgreed.value = false;
+  copyTargets.value = [];
+}
+function restoreHours() {
+  if (!canEditHours.value) return;
+  hoursRestore.value = true;
+  hoursDraft.value = practiceWeek(props.practiceId);
+  hoursAgreed.value = false;
 }
 function addRange(day: number) {
   const schedule = hoursDraft.value;
@@ -177,9 +215,18 @@ function copyHours() {
 function saveHours() {
   const schedule = hoursDraft.value;
   if (!schedule || !canEditHours.value || hoursError.value) return;
-  if (hoursAffected.value.length && !hoursAgreed.value) return;
-  writeWeek(props.practiceId, target.value, schedule);
-  feedback.value = "Horario semanal guardado. Las citas existentes se mantienen.";
+  if (hoursPending.value && !hoursAgreed.value) return;
+  if (hoursScope.value === "practice") {
+    if (!access.admin) return;
+    writePracticeWeek(props.practiceId, schedule);
+    feedback.value = "Horario de la consulta actualizado. Los horarios personalizados se mantienen.";
+  } else if (hoursRestore.value) {
+    clearWeek(props.practiceId, target.value);
+    feedback.value = "Se restauró el horario heredado de la consulta. Las citas existentes se mantienen.";
+  } else {
+    writeWeek(props.practiceId, target.value, schedule);
+    feedback.value = "Horario semanal guardado. Las citas existentes se mantienen.";
+  }
   closeHours();
 }
 </script>
@@ -214,6 +261,7 @@ function saveHours() {
     </div>
     <div v-if="canEditHours" class="mb-3 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-line px-3 py-2">
       <p class="text-xs text-muted" data-testid="weekly-hours-summary">{{ hoursSummary }}
+        <span class="ml-1 rounded-full bg-canvas px-2 py-0.5 text-[11px]" data-testid="weekly-hours-origin">{{ inheritsWeek(practiceId, target) ? "Heredado" : "Personalizado" }}</span>
         <span class="inline-block" data-testid="booking-limit">Reservas hasta el {{ latest.split("-").reverse().join("/") }} inclusive.</span>
       </p>
       <AppButton size="sm" variant="secondary" data-testid="weekly-hours-open" @click="openHours">
@@ -329,6 +377,28 @@ function saveHours() {
   </AppModal>
   <AppModal :open="editingHours" title="Horario semanal" :description="person?.name" @close="closeHours">
     <div v-if="hoursDraft" class="dialog-body" data-testid="weekly-editor">
+      <div v-if="access.admin" role="group" aria-label="Ámbito del horario" class="flex flex-wrap gap-1 rounded-lg border border-line bg-canvas p-1">
+        <button type="button" data-testid="weekly-scope-practice" :aria-pressed="hoursScope === 'practice'"
+          class="rounded-md px-3 py-1.5 text-xs font-semibold" :class="hoursScope === 'practice' ? 'bg-brand text-[var(--ls-primary-ink)]' : 'text-muted'"
+          @click="setScope('practice')">Predeterminado de la consulta</button>
+        <button type="button" data-testid="weekly-scope-individual" :aria-pressed="hoursScope === 'individual'"
+          class="rounded-md px-3 py-1.5 text-xs font-semibold" :class="hoursScope === 'individual' ? 'bg-brand text-[var(--ls-primary-ink)]' : 'text-muted'"
+          @click="setScope('individual')">{{ person?.name }}</button>
+      </div>
+      <p class="text-xs text-muted" data-testid="weekly-scope-hint">
+        <template v-if="hoursScope === 'practice'">Horario predeterminado de la consulta. Lo heredan
+          {{ inheritors.length === 1 ? "1 profesional" : inheritors.length + " profesionales" }} y los horarios personalizados no cambian.</template>
+        <template v-else>Horario recurrente de atención de {{ person?.name }}. Al guardar queda como horario personalizado.</template>
+      </p>
+      <div v-if="hoursScope === 'individual'" class="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-line px-2 py-1.5 text-xs">
+        <span data-testid="weekly-origin">
+          <template v-if="hoursRestore">Se restaurará el horario heredado de la consulta.</template>
+          <template v-else-if="inheritsWeek(practiceId, target)">Heredado del horario de la consulta.</template>
+          <template v-else>Personalizado para {{ person?.name }}.</template>
+        </span>
+        <AppButton v-if="!hoursRestore && !inheritsWeek(practiceId, target)" size="sm" variant="ghost"
+          data-testid="weekly-restore" @click="restoreHours">Restaurar herencia</AppButton>
+      </div>
       <p class="text-xs text-muted">Horario recurrente de atención. Los tramos se aplican a las semanas siguientes y usan pasos de 15 minutos.</p>
       <section v-for="(ranges, day) in hoursDraft" :key="day" class="rounded-lg border border-line p-2" :data-testid="'weekly-day-' + day">
         <div class="flex flex-wrap items-center justify-between gap-2">
@@ -368,7 +438,18 @@ function saveHours() {
         </div>
       </section>
       <p v-if="hoursError" role="alert" class="text-sm text-[var(--color-danger)]" data-testid="weekly-error">{{ hoursError }}</p>
-      <div v-if="hoursAffected.length" data-testid="weekly-affected" class="rounded-lg bg-canvas p-3 text-sm">
+      <div v-if="practiceAffected.length" data-testid="weekly-affected" class="rounded-lg bg-canvas p-3 text-sm">
+        <p class="font-medium text-[var(--color-danger)]">Hay {{ practiceAffectedTotal }} {{ practiceAffectedTotal === 1 ? "cita que quedaría" : "citas que quedarían" }} fuera del horario predeterminado
+          en {{ practiceAffected.length === 1 ? "1 profesional" : practiceAffected.length + " profesionales" }}.</p>
+        <ul class="mt-1 space-y-1">
+          <li v-for="row in practiceAffected" :key="row.id">{{ row.name }} · {{ row.count }} {{ row.count === 1 ? "cita" : "citas" }}</li>
+        </ul>
+        <label class="mt-2 flex items-start gap-2">
+          <input v-model="hoursAgreed" data-testid="weekly-keep-bookings" type="checkbox" class="mt-1" />
+          <span>Mantener las citas existentes sin moverlas ni cancelarlas.</span>
+        </label>
+      </div>
+      <div v-else-if="hoursScope === 'individual' && hoursAffected.length" data-testid="weekly-affected" class="rounded-lg bg-canvas p-3 text-sm">
         <p class="font-medium text-[var(--color-danger)]">Hay {{ hoursAffected.length }} {{ hoursAffected.length === 1 ? "cita que quedaría" : "citas que quedarían" }} fuera del horario.</p>
         <ul class="mt-1 space-y-1">
           <li v-for="event in hoursAffected" :key="event.id">
@@ -383,7 +464,7 @@ function saveHours() {
     </div>
     <template #actions>
       <AppButton variant="ghost" data-testid="weekly-cancel" @click="closeHours">Cancelar</AppButton>
-      <AppButton :disabled="!!hoursError || (hoursAffected.length > 0 && !hoursAgreed)" data-testid="weekly-save" @click="saveHours">Guardar horario</AppButton>
+      <AppButton :disabled="!!hoursError || (hoursPending > 0 && !hoursAgreed)" data-testid="weekly-save" @click="saveHours">Guardar horario</AppButton>
     </template>
   </AppModal>
 </template>
