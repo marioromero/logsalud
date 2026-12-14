@@ -469,3 +469,45 @@ test("weekly hours editor fits a narrow screen", async ({ page }) => {
   await expect(page.getByTestId("weekly-editor")).toHaveCount(0);
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
 });
+
+test("a morning drag after a whole week uses only Wednesday and Thursday", async ({ page }) => {
+  await openAgenda(page, "professional");
+  await page.getByTestId("agenda-date").fill("2036-02-06");
+  await page.getByTestId("block-mode").click();
+  await page.getByRole("button", { name: "Bloquear semana completa" }).click();
+  await page.getByTestId("block-reason").fill("Anterior");
+  await page.getByRole("button", { name: "Cancelar" }).click();
+  await drag(page, "slot-2036-02-06T08:00", "slot-2036-02-07T09:00");
+  const dialog = page.getByRole("dialog");
+  await expect(dialog).toContainText("06/02/2036 al 07/02/2036 · 08:00–10:00 cada día");
+  await expect(dialog.getByRole("checkbox", { name: "Todo el día" })).not.toBeChecked();
+  await expect(page.getByTestId("block-reason")).toHaveValue("");
+  await dialog.getByRole("button", { name: "Confirmar bloqueo" }).click();
+  await expect(page.locator('[data-testid^="blocked-"]')).toHaveCount(2);
+  for (const day of ["06", "07"]) {
+    await expect(page.getByTestId("blocked-2036-02-" + day + "T08:00")).toContainText("08:00–10:00");
+    await expect(page.getByTestId("slot-2036-02-" + day + "T10:00")).toBeEnabled();
+  }
+  for (const day of ["04", "05", "08", "09", "10"])
+    await expect(page.getByTestId("slot-2036-02-" + day + "T08:00")).toBeEnabled();
+  // A morning-only block must not expand every column to midnight.
+  await expect(page.locator('[data-testid^="slot-"][data-testid$="T00:00"]')).toHaveCount(0);
+});
+
+test("an earlier saved week cannot replace a reverse drag in the next week", async ({ page }) => {
+  await openAgenda(page, "admin");
+  await page.getByTestId("agenda-date").fill("2036-01-30");
+  await page.getByTestId("block-mode").click();
+  await page.getByRole("button", { name: "Bloquear semana completa" }).click();
+  await page.getByTestId("block-reason").fill("Vacaciones");
+  await page.getByRole("button", { name: "Confirmar bloqueo de días completos" }).click();
+  await page.getByTestId("agenda-next").click();
+  await drag(page, "slot-2036-02-07T09:00", "slot-2036-02-06T08:00");
+  await expect(page.getByTestId("block-reason")).toHaveValue("");
+  await page.getByRole("button", { name: "Confirmar bloqueo", exact: true }).click();
+  const list = page.getByTestId("block-list");
+  await list.locator("summary").click();
+  await expect(list).toContainText("06/02/2036 al 07/02/2036 · 08:00–10:00 cada día");
+  await expect(list).toContainText("28/01/2036 al 03/02/2036 · Todo el día");
+  await expect(page.locator('[data-testid^="blocked-"]')).toHaveCount(2);
+});

@@ -1,9 +1,8 @@
 <script setup lang="ts">
 import { computed, ref, watch } from "vue";
-import { ChevronLeft, ChevronRight, LockKeyhole } from "lucide-vue-next";
+import { ChevronLeft, ChevronRight, LockKeyhole, LockKeyholeOpen } from "lucide-vue-next";
 import { WEEKDAY_LABELS, dateKey } from "../../Data/agenda";
 import type { AgendaEvent } from "../../Types";
-import AppButton from "../../Components/AppButton.vue";
 import { contains, describe, minutes, overlaps, time, type Block, type Period } from "./blocks";
 import { covers, intersects, rangesFor, type WeekSchedule } from "./weekly";
 
@@ -80,12 +79,6 @@ const days = computed(() => {
 function hourPeriod(key: string, hour: string): Period {
   return { from: key, to: key, start: minutes(hour), end: minutes(hour) + 60 };
 }
-function blockStart(block: Block, key: string) {
-  return block.from < key ? 0 : block.start;
-}
-function blockEnd(block: Block, key: string) {
-  return block.to > key ? 1440 : block.end;
-}
 const hours = computed(() => {
   if (!hourly.value) return [];
   const points: number[] = [];
@@ -95,7 +88,7 @@ const hours = computed(() => {
       const start = minutes(event.start);
       points.push(start, start + event.duration);
     }
-    for (const block of day.blocks) points.push(blockStart(block, day.key), blockEnd(block, day.key));
+    for (const block of day.blocks) points.push(block.start, block.end);
   }
   const lower = points.length ? Math.min(8 * 60, Math.floor(Math.min(...points) / 60) * 60) : 8 * 60;
   const upper = points.length ? Math.max(18 * 60, Math.ceil(Math.max(...points) / 60) * 60) : 18 * 60;
@@ -179,6 +172,7 @@ function move(e: PointerEvent) {
   const el = document.elementFromPoint(e.clientX, e.clientY);
   const key = cell(el) ?? (el && grid.value?.contains(el) ? el.closest<HTMLElement>("[data-through]")?.dataset.through : null);
   if (key) last.value = key;
+  return key;
 }
 function cancel() {
   pointer.value = null;
@@ -196,10 +190,9 @@ function swallowClick() {
 }
 function finish(e: PointerEvent) {
   if (pointer.value !== e.pointerId) return;
-  move(e);
-  const a = first.value, b = last.value;
+  const a = first.value, b = move(e);
   cancel();
-  if (blocking.value && props.canBlock) {
+  if (a && b && blocking.value && props.canBlock) {
     swallowClick();
     emit("create", span(a,b));
   }
@@ -235,10 +228,14 @@ watch(() => props.week, () => {
       <input aria-label="Elegir fecha" type="date" :value="anchor" data-testid="agenda-date"
         class="rounded-md border border-line bg-surface px-2 py-1.5 text-ink" @change="changeDay(($event.target as HTMLInputElement).value, view)" />
       <label v-if="hourly && !blocking" class="flex items-center gap-2"><input v-model="showFree" type="checkbox" data-testid="agenda-availability" />Mostrar disponibilidad</label>
-      <AppButton v-if="canBlock" size="sm" class="ml-auto" data-testid="block-mode"
-        :aria-pressed="blocking" :variant="blocking ? 'secondary' : 'primary'" @click="blocking = !blocking">
-        <LockKeyhole class="size-4" /> {{ blocking ? "Salir del modo bloqueo" : "Modo bloqueo" }}
-      </AppButton>
+      <button v-if="canBlock" type="button" data-testid="block-mode"
+        class="ml-auto inline-flex size-9 items-center justify-center rounded-lg border transition-colors"
+        :class="blocking ? 'border-transparent bg-brand text-[var(--ls-primary-ink)]' : 'border-line text-muted hover:tint-primary'"
+        aria-label="Modo bloqueo" :title="blocking ? 'Salir del modo bloqueo' : 'Activar modo bloqueo'"
+        :aria-pressed="blocking" @click="blocking = !blocking">
+        <LockKeyhole v-if="blocking" aria-hidden="true" class="size-4" />
+        <LockKeyholeOpen v-else aria-hidden="true" class="size-4" />
+      </button>
     </div>
     <div v-if="blocking" data-testid="block-guide" class="tint-primary flex flex-wrap items-center justify-between gap-2 rounded-lg p-3 text-xs">
       <div>

@@ -81,7 +81,10 @@ watch(draft, () => { agreed.value = false; error.value = ""; }, { deep: true });
 watch(hoursDraft, () => { hoursAgreed.value = false; }, { deep: true });
 
 function create(period: Period) {
-  if (!canBlock.value || !blocking.value) return;
+  if (!canBlock.value || !blocking.value || draft.value) return;
+  selected.value = null;
+  agreed.value = false;
+  error.value = "";
   reason.value = feedback.value = "";
   draft.value = { ...period };
 }
@@ -229,7 +232,7 @@ function saveHours() {
   <p v-else>Sin profesionales disponibles en esta consulta.</p>
 
   <AppModal :open="!!draft" title="Bloquear período" :description="person?.name" @close="draft = null">
-    <form v-if="draft" id="block-form" class="dialog-body" @submit.prevent="confirm">
+    <form v-if="draft" id="block-form" autocomplete="off" class="dialog-body" @submit.prevent="confirm">
       <div class="grid grid-cols-2 gap-2">
         <label>Desde<input v-model="draft.from" class="field" type="date" required /></label>
         <label>Hasta<input v-model="draft.to" class="field" type="date" required /></label>
@@ -239,7 +242,7 @@ function saveHours() {
         <label>Inicio<input class="field" type="time" :value="time(draft.start)" required @change="draft.start = minutes(($event.target as HTMLInputElement).value)" /></label>
         <label>Fin<input class="field" type="time" :value="time(draft.end)" required @change="draft.end = minutes(($event.target as HTMLInputElement).value)" /></label>
       </div>
-      <p class="text-xs font-medium text-primary">{{ describe(draft) }}</p>
+      <p class="tint-primary rounded-lg p-3 text-sm font-semibold text-primary" role="status">{{ describe(draft) }}</p>
       <label>Motivo (opcional)
         <input v-model="reason" :list="access.admin ? 'block-reasons' : undefined" maxlength="100"
           class="field" data-testid="block-reason" autocomplete="off" :placeholder="access.admin ? 'Busca o escribe un motivo' : 'Escribe un motivo personal'" />
@@ -255,7 +258,7 @@ function saveHours() {
     </form>
     <template #actions>
       <AppButton variant="ghost" @click="draft = null">Cancelar</AppButton>
-      <AppButton :disabled="!!validation || (!!affected.length && !agreed)" type="submit" form="block-form">Confirmar bloqueo</AppButton>
+      <AppButton :disabled="!!validation || (!!affected.length && !agreed)" type="submit" form="block-form">{{ whole && draft && draft.from !== draft.to ? "Confirmar bloqueo de días completos" : "Confirmar bloqueo" }}</AppButton>
     </template>
   </AppModal>
   <AppModal :open="!!releasing" title="¿Liberar este período?" :description="releasing ? describe(releasing) : ''" @close="releasing = null">
