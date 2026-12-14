@@ -573,3 +573,43 @@ Validación local de contratos y diff limpia. 10 pruebas del lector y 93 de la s
 Dos sesiones vacías, misma versión del modelo, misma revisión y pregunta de diagnóstico de solo lectura. A con búsqueda habitual dirigida, B con extractos y ampliación si es necesaria. Invertir el orden en otra pareja solo si aporta información. Comparar acierto de ambas causas, líneas pertinentes, herramientas, contexto máximo, compactación, duración y coste si se expone. Separar preparación y espera. No confundir acceso a la causa conocida con una tarea de descubrimiento a ciegas. No repetir compilación ni suites para este diagnóstico.
 
 Pregunta prevista sobre la revisión c34c9ac — determinar cuándo se conserva un horario personalizado después de restaurar, qué ocurre al editar tras reconocer un conflicto y qué pruebas cubren ambas decisiones. Limitar la inspección a WeeklyHoursEditor.vue y tests/ui/agenda.spec.ts. Usar los mismos símbolos iniciales en ambas sesiones. En A, búsquedas nativas. En B, lector externo anclado a 34d7e9b y ampliación selectiva. Esta comparación aún no se ha ejecutado con un modelo.
+
+## 21. A/B de lectura · Resultado A y preparación de B · 14 de diciembre de 2026
+
+La CI del generador 34d7e9b terminó en verde en contratos, Ubuntu y Windows (run 49404050315). No se integró en main.
+
+A — sesión informada por el operador con DeepSeek V4.1 Flash 1214 (deepseek/deepseek-flash), estrategia nativa, revisión solicitada c34c9ac. El informe de OC no incluye comprobación independiente de su HEAD ni lista de llamadas. Una sesión de lectura, 20,297 s hasta el snapshot, 5 pasos medidos, 11 herramientas, contexto inicial 5.189, pico y último 27.400, diferencia 22.211, mayor incremento 9.113 al paso 3. Cero marcadores de compactación. No hay datos de coste ni desglose de tokens. Los null de edición son esperables. La diferencia pico menos inicio es un indicador de crecimiento observado, no consumo facturable.
+
+### Comprobación independiente de calidad
+
+Inspección estática en c34c9ac. WeeklyHoursEditor.vue 74–80, 134–140, 181–211 y 382. Restaurar sin modificar permite eliminar la personalización. Una modificación que se aparte del original y dispare el observador cancela la restauración. Volver después a los valores generales puede dejar una personalización idéntica que no heredará cambios futuros. Es una decisión funcional pendiente, no necesariamente un defecto. Cambiar el borrador revoca el reconocimiento. Si quedan citas afectadas hay que confirmar otra vez. Si desaparecen los conflictos, aún deben cumplirse las validaciones normales.
+
+agenda.spec.ts 627–650 prueba la edición posterior a la restauración desde administración. No acredita por sí misma el flujo del profesional. Las cuatro confirmaciones en 443, 824, 840 y 920 pasan al guardado sin editar de nuevo. OC identificó esa laguna, la vuelta manual a valores idénticos y la combinación con restauración. No se ejecutaron pruebas de interfaz en este diagnóstico.
+
+### Snapshot original A
+
+```json
+{
+  "status": "LOCAL_PROVISIONAL",
+  "elapsed_s": 20.297,
+  "first_successful_edit_tool_start_s": null,
+  "edit_step": null,
+  "edit_input_plus_cache_read": null,
+  "root_tools_before_edit": null,
+  "root_steps": 5,
+  "measured_steps": 5,
+  "root_input_plus_cache_read": {
+    "first": 5189,
+    "peak": 27400,
+    "last": 27400,
+    "largest_rise": 9113,
+    "rise_at_step": 3
+  },
+  "sessions": 1,
+  "tools": 11,
+  "compaction_markers": 0,
+  "missing_timestamps": 0
+}
+```
+
+B pendiente. En un clon de laboratorio con el despacho real, la consulta de restoreIsExact, agreed y weekly-restore mediante el lector aislado devolvió 5.567 bytes en Linux. Resultado idéntico al de la invocación externa y git status limpio. Esa medida del lector no es el contexto del modelo. El comando de auditoría del proyecto se mantiene separado. Comparar calidad y luego pico, diferencia desde el inicio, tiempo y herramientas. Una pareja A/B con orden fijo solo permite inferencias exploratorias.
