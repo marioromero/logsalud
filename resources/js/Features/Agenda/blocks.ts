@@ -1,3 +1,4 @@
+import { bookingLimit, type BookingRules, type LeadTime } from "./booking";
 import { reactive } from "vue";
 import type { MockSession } from "../Shared/identity";
 import type { AgendaEvent } from "../../Types";
@@ -6,7 +7,7 @@ import { readCatalogState } from "../Catalog/storage";
 export type Period = { from: string; to: string; start: number; end: number };
 export type Block = Period & { id: number; target: string; author: string; administrative: boolean; reason: string };
 export type Policy = { mode: "all" | "some" | "none"; ids: string[] };
-type State = { policy: Policy; blocks: Block[]; custom: string[] };
+type State = { general: LeadTime; overrides: Map<string, LeadTime>; policy: Policy; blocks: Block[]; custom: string[] };
 export const presets = ["Vacaciones", "Licencia médica", "Permiso especial"];
 const profileIds: Record<string, string> = {
   "central/u-pro": "pro-tomas", "central/u-dual": "pro-valentina", "norte/u-norte": "pro-ignacio",
@@ -55,10 +56,22 @@ export function agendaAccess(session: MockSession, practice: string) {
   const admin = scoped && (session.role === "administrator" || session.role === "dual");
   if (!scoped) throw new Error("Consulta no disponible");
   if (!practices.has(practice)) {
-    practices.set(practice, reactive<State>({ policy: { mode: "all", ids: [] }, blocks: [], custom: [] }));
+    practices.set(practice, reactive<State>({ general: { amount: 2, unit: "months" }, overrides: new Map(), policy: { mode: "all", ids: [] }, blocks: [], custom: [] }));
   }
   const state = practices.get(practice)!;
   const own = ownProfile(session);
+  function bookingRules(target: string): BookingRules {
+    const rule = admin || target === own ? state.overrides.get(target) : undefined;
+    return { general: { ...state.general }, individual: rule ? { ...rule } : null };
+  }
+  function saveRules(target: string, rules: BookingRules, today: string) {
+    if (!admin || !team(practice).some(p => p.id === target)) return false;
+    if (!bookingLimit(today, rules.general) || (rules.individual && !bookingLimit(today, rules.individual))) return false;
+    state.general = { ...rules.general };
+    if (rules.individual) state.overrides.set(target, { ...rules.individual });
+    else state.overrides.delete(target);
+    return true;
+  }
   function allowed(target: string) {
     return admin || (session.role === "professional" && !!own && own === target &&
       (state.policy.mode === "all" || (state.policy.mode === "some" && state.policy.ids.includes(target))));
@@ -100,7 +113,7 @@ export function agendaAccess(session: MockSession, practice: string) {
     const index = state.blocks.findIndex(b => b.id === id);
     if (index >= 0 && removable(state.blocks[index])) state.blocks.splice(index, 1);
   }
-  return { admin, own, allowed, blocks, update, check, add, removable, remove,
+  return { admin, own, bookingRules, saveRules, allowed, blocks, update, check, add, removable, remove,
     policy: () => ({ ...state.policy, ids: [...state.policy.ids] }),
     reasons: () => admin ? [...presets, ...state.custom] : [] };
 }

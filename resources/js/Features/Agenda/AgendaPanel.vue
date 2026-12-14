@@ -8,6 +8,8 @@ import AppModal from "../../Components/AppModal.vue";
 import type { MockSession } from "../Shared/identity";
 import { dateKey } from "../../Data/agenda";
 import { scheduleFor } from "./schedule";
+import { bookingLimit, type BookingRules } from "./booking";
+import LeadTimeFields from "./LeadTimeFields.vue";
 import RangeCalendar from "./RangeCalendar.vue";
 import { agendaAccess, conflicts, contains, describe, minutes, team, time, type Block, type Period } from "./blocks";
 import { affectedAppointments, readWeek, validateWeek, WEEKDAY_NAMES, writeWeek, type WeekSchedule } from "./weekly";
@@ -25,6 +27,21 @@ const person = computed(() => roster.find(p => p.id === target.value));
 const canBlock = computed(() => !!person.value && access.allowed(target.value));
 const now = new Date();
 const today = dateKey(now);
+const rulesDraft = ref<BookingRules | null>(null);
+const latest = computed(() => {
+  const rules = access.bookingRules(target.value);
+  return bookingLimit(today, rules.individual ?? rules.general);
+});
+const validRules = computed(() => {
+  const rules = rulesDraft.value;
+  return !!rules && !!bookingLimit(today, rules.general) && (!rules.individual || !!bookingLimit(today, rules.individual));
+});
+function saveBookingRules() {
+  if (!rulesDraft.value || !access.saveRules(target.value, rulesDraft.value, today)) return;
+  rulesDraft.value = null;
+  selected.value = null;
+  feedback.value = "Anticipación de reservas actualizada.";
+}
 const events = computed(() => {
   const list = scheduleFor(props.practiceId, target.value, now);
   if (access.own === target.value) return list;
@@ -72,6 +89,7 @@ watch(blocking, () => {
 watch([target, canBlock], () => {
   blocking.value = false;
   selected.value = draft.value = releasing.value = null;
+  rulesDraft.value = null;
   editingHours.value = false;
   hoursDraft.value = null;
   feedback.value = "";
@@ -173,6 +191,9 @@ function saveHours() {
       <h1 class="mt-1 text-2xl font-bold tracking-tight text-ink">{{ access.admin ? "Agendas del equipo" : "Mi agenda" }}</h1>
     </div>
     <div v-if="access.admin" class="flex flex-wrap gap-2">
+      <AppButton v-if="person" variant="secondary" size="sm" data-testid="booking-open" @click="rulesDraft = access.bookingRules(target)">
+        <CalendarClock class="size-4" /> Anticipación de reservas
+      </AppButton>
       <AppButton variant="secondary" size="sm" @click="policy = access.policy(); editingPolicy = true">
         <SlidersHorizontal class="size-4" /> Permisos de bloqueo
       </AppButton>
@@ -192,7 +213,9 @@ function saveHours() {
       </dl>
     </div>
     <div v-if="canEditHours" class="mb-3 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-line px-3 py-2">
-      <p class="text-xs text-muted" data-testid="weekly-hours-summary">{{ hoursSummary }}</p>
+      <p class="text-xs text-muted" data-testid="weekly-hours-summary">{{ hoursSummary }}
+        <span class="inline-block" data-testid="booking-limit">Reservas hasta el {{ latest.split("-").reverse().join("/") }} inclusive.</span>
+      </p>
       <AppButton size="sm" variant="secondary" data-testid="weekly-hours-open" @click="openHours">
         <CalendarClock class="size-4" /> Horario semanal
       </AppButton>
@@ -226,10 +249,32 @@ function saveHours() {
       </div>
     </div>
     <RangeCalendar :key="target" v-model="selected" v-model:blocking="blocking" :events="events" :blocks="blocks" :can-block="canBlock"
-      :today="today" :week="week" @create="create" @inspect="inspect" />
+      :today="today" :latest="latest" :week="week" @create="create" @inspect="inspect" />
     </template>
   </AppCard>
   <p v-else>Sin profesionales disponibles en esta consulta.</p>
+
+  <AppModal v-if="access.admin" :open="!!rulesDraft" title="Anticipación de reservas"
+    description="Define con cuánta anticipación se puede pedir una hora. Las citas existentes se mantienen." @close="rulesDraft = null">
+    <form v-if="rulesDraft && person" id="booking-form" class="dialog-body" @submit.prevent="saveBookingRules">
+      <LeadTimeFields v-model="rulesDraft.general" label="Plazo general de la consulta" />
+      <p class="text-xs text-muted">Aplica a todos los profesionales sin plazo propio.</p>
+      <label class="flex items-center gap-2">
+        <input type="checkbox" :checked="!!rulesDraft.individual" data-testid="booking-override"
+          @change="rulesDraft.individual = ($event.target as HTMLInputElement).checked ? { ...rulesDraft.general } : null" />
+        Usar un plazo propio para {{ person.name }}
+      </label>
+      <LeadTimeFields v-if="rulesDraft.individual" v-model="rulesDraft.individual" label="Plazo individual" />
+      <p v-if="validRules" class="text-xs text-primary">{{ person.name }} · Reservas hasta el
+        {{ bookingLimit(today, rulesDraft.individual ?? rulesDraft.general).split("-").reverse().join("/") }} inclusive.
+      </p>
+      <p v-else role="alert">Ingresa un plazo entero positivo con una fecha válida.</p>
+    </form>
+    <template #actions>
+      <AppButton variant="ghost" @click="rulesDraft = null">Cancelar</AppButton>
+      <AppButton form="booking-form" type="submit" :disabled="!validRules">Guardar plazos</AppButton>
+    </template>
+  </AppModal>
 
   <AppModal :open="!!draft" title="Bloquear período" :description="person?.name" @close="draft = null">
     <form v-if="draft" id="block-form" autocomplete="off" class="dialog-body" @submit.prevent="confirm">

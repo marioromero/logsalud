@@ -471,6 +471,7 @@ test("weekly hours editor fits a narrow screen", async ({ page }) => {
 });
 
 test("a morning drag after a whole week uses only Wednesday and Thursday", async ({ page }) => {
+  await page.clock.setFixedTime(new Date("2036-01-20T12:00:00"));
   await openAgenda(page, "professional");
   await page.getByTestId("agenda-date").fill("2036-02-06");
   await page.getByTestId("block-mode").click();
@@ -510,4 +511,58 @@ test("an earlier saved week cannot replace a reverse drag in the next week", asy
   await expect(list).toContainText("06/02/2036 al 07/02/2036 · 08:00–10:00 cada día");
   await expect(list).toContainText("28/01/2036 al 03/02/2036 · Todo el día");
   await expect(page.locator('[data-testid^="blocked-"]')).toHaveCount(2);
+});
+
+test("admin can override and restore the practice booking limit without restricting blocks", async ({ page }) => {
+  await page.clock.setFixedTime(new Date("2036-01-31T12:00:00"));
+  await openAgenda(page, "admin");
+  const limit = page.getByTestId("booking-limit");
+  const open = page.getByTestId("booking-open");
+  const pick = async (name: string, id: string) => {
+    await page.getByTestId("agenda-professional-input").fill(name);
+    await page.getByTestId("agenda-professional-option-pro-" + id).click();
+  };
+  await pick("Tomás", "tomas");
+  await expect(limit).toContainText("31/03/2036");
+  await open.click();
+  const save = page.getByRole("button", { name: "Guardar plazos" });
+  const amounts = page.getByRole("spinbutton");
+  await amounts.first().fill("0");
+  await expect(save).toBeDisabled();
+  await amounts.first().fill("1");
+  await page.getByTestId("booking-override").check();
+  await amounts.last().fill("15");
+  await page.getByRole("dialog").getByRole("combobox").last().selectOption("days");
+  await save.click();
+  await expect(limit).toContainText("15/02/2036");
+  await pick("Valentina", "valentina");
+  await expect(limit).toContainText("29/02/2036");
+  await open.click();
+  await page.getByRole("dialog").getByRole("combobox").selectOption("weeks");
+  await save.click();
+  await expect(limit).toContainText("07/02/2036");
+  await switchProfile(page, "professional");
+  await expect(open).toHaveCount(0);
+  await expect(limit).toContainText("15/02/2036");
+  await page.getByTestId("agenda-date").fill("2036-02-15");
+  await expect(page.getByTestId("slot-2036-02-15T08:00")).toBeEnabled();
+  const outside = page.getByTestId("slot-2036-02-16T08:00");
+  await expect(outside).toBeDisabled();
+  await expect(outside).toContainText("Fuera de plazo");
+  await page.getByTestId("block-mode").click();
+  await outside.click();
+  await page.getByRole("button", { name: "Confirmar bloqueo" }).click();
+  await expect(page.getByTestId("blocked-2036-02-16T08:00")).toBeVisible();
+  await switchProfile(page, "second_practice");
+  await expect(limit).toContainText("31/03/2036");
+  await switchProfile(page, "admin");
+  await pick("Tomás", "tomas");
+  await open.click();
+  await page.getByTestId("booking-override").uncheck();
+  await page.getByRole("button", { name: "Cancelar" }).click();
+  await expect(limit).toContainText("15/02/2036");
+  await open.click();
+  await page.getByTestId("booking-override").uncheck();
+  await save.click();
+  await expect(limit).toContainText("07/02/2036");
 });

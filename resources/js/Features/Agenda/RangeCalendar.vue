@@ -7,7 +7,7 @@ import { contains, describe, minutes, overlaps, time, type Block, type Period } 
 import { covers, intersects, rangesFor, type WeekSchedule } from "./weekly";
 
 type SlotAvailability = "full" | "partial" | "none" | "closed";
-const props = defineProps<{ events: AgendaEvent[]; blocks: Block[]; canBlock: boolean; today: string; week: WeekSchedule }>();
+const props = defineProps<{ events: AgendaEvent[]; blocks: Block[]; canBlock: boolean; today: string; latest: string; week: WeekSchedule }>();
 const selection = defineModel<Period | null>({ required: true });
 const emit = defineEmits<{ create: [period: Period]; inspect: [id: number] }>();
 const views = { day: "Día", week: "Semana", month: "Mes", year: "Año" };
@@ -105,7 +105,7 @@ const columns = computed(() => hourly.value ? days.value.map(day => {
     const full = covers(availability, range.start, range.end);
     const state: SlotAvailability = availability.length === 0 ? "closed" :
       full ? "full" : intersects(availability, range.start, range.end) ? "partial" : "none";
-    return { hour, range, key: day.key + "T" + hour, event, rows: 1, block, availability: state };
+    return { outside: day.key > props.latest, hour, range, key: day.key + "T" + hour, event, rows: 1, block, availability: state };
   });
   // Preserve appointment and break rows inside a multi-day block.
   const groups: typeof slots = [];
@@ -152,6 +152,7 @@ function clickCell(event: MouseEvent, key: string) {
     if (!event.detail) emit("create", span(key, key));
     return;
   }
+  if (hourly.value && key.slice(0, 10) > props.latest) return;
   if (!hourly.value) changeDay(key, view.value === "year" ? "month" : "day");
   else selection.value = selection.value && overlaps(selection.value, span(key,key)) ? null : freePeriod(key);
 }
@@ -280,11 +281,11 @@ watch(() => props.week, () => {
               </button>
               <button v-else-if="showFree || blocking" type="button" :data-testid="'slot-' + slot.key" :data-period="slot.key"
                 :data-availability="slot.availability"
-                :disabled="!blocking && (slot.availability === 'closed' || slot.availability === 'none')"
+                :disabled="!blocking && (slot.outside || slot.availability === 'closed' || slot.availability === 'none')"
                 :aria-pressed="!!selection && overlaps(selection,slot.range)" class="event w-full border border-line text-left"
                 :class="marked && overlaps(marked,slot.range) ? 'bg-brand text-[var(--ls-primary-ink)]' :
-                  slot.availability === 'full' || blocking ? 'text-muted hover:tint-primary' : 'bg-canvas text-muted'"
-                @click="clickCell($event, slot.key)">{{ slot.hour }} · {{ slotLabel(slot) }}</button>
+                  (!slot.outside && slot.availability === 'full') || blocking ? 'text-muted hover:tint-primary' : 'bg-canvas text-muted'"
+                @click="clickCell($event, slot.key)">{{ slot.hour }} · {{ slot.outside && (slot.availability === 'full' || slot.availability === 'partial') ? 'Fuera de plazo' : slotLabel(slot) }}</button>
               <div v-else class="event bg-canvas" />
             </template>
           </div>
