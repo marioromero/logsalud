@@ -814,3 +814,9 @@ Para C3, verificar el lector nuevo antes de abrir OC, permitir corregir errores 
 En GitHub Actions 49413793812 pasaron contratos y Ubuntu. En Windows la prueba test_empty_source_and_outside_only_never_invent_lines esperaba dos líneas y recibió cuatro. El fixture escribía CRLF explícito en modo texto y Windows volvía a traducir el salto. El commit 80d2143179986a9cf98eeab216ef6ba2c0186562 limita el cambio a tests/harness/test_excerpts.py. Usa bytes exactos para archivo vacío, LF y CRLF y conserva las aserciones. No se cambió la lógica de lectura. Repetición local de 101 pruebas en 13,555 s, contratos y diff correctos.
 
 GitHub Actions 49414544235 sobre 80d2143 completó contratos, regresión Ubuntu y regresión Windows con éxito. Sin merge ni cambios de producto.
+
+### Ampliación de C2 · Sin nueva muestra
+
+El informe ampliado coincide campo por campo con el snapshot del registro 28. Precisa dos invocaciones, la primera con cinco --excerpt y la segunda con dos --lines. La primera permitió observar restoreIsExact, restoreHours, clearWeek/writeWeek y el observador de WeeklyHoursEditor.vue (73–80, 134–140, 192–200 y 205–211), además del flujo weekly-restore en agenda.spec.ts 686–722. Quedó pendiente examinar las pruebas de conflictos y la edición posterior al reconocimiento. No hay rangos exactos ni identificador de sesión para demostrar una ejecución distinta.
+
+Verificación en GitHub de harness/context.py. El mensaje literal «line range outside source or reversed» aparece en 0e1d8e5 (blob 5b34dad70a471c4ba45c45f84043def346318e97) y está ausente en 80d2143 (blob 7431873f2ef13f69d69092a55a8d18a81cf162df). La segunda versión distingue rangos invertidos y recortes al final. No atribuir el bloqueo a C3 sin evidencia de la versión efectivamente invocada. Se mantiene una sola observación de C2.
