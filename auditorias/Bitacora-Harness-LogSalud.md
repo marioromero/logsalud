@@ -760,3 +760,9 @@ Se excluye de la comparación de rendimiento. Se conservan 160,041 s hasta el sn
 Se reprodujo el rechazo en un clon desechable con una diferencia de modo de archivo preparada en el índice. Un segundo clon local sin enlaces duros desde ese origen conservó la revisión de despacho, quedó limpio y el lector devolvió correctamente las líneas 205 y 652. El estado del origen quedó intacto. Este ensayo prueba el aislamiento, no explica el origen de las modificaciones del operador.
 
 C2 pendiente. Usar un clon nuevo del mismo commit con el lector temporal. Verificar SHA, limpieza y ejecución real del lector antes de abrir sesión de pago. Si la consulta falla, detener el diagnóstico. No descartar, guardar temporalmente ni publicar cambios locales para ejecutar una medición.
+
+## 27. C2 · Verificación previa del operador en Windows · 14 de diciembre de 2026
+
+El operador creó logsalud-c2 mediante clonación local sin enlaces duros, sobre codex/agenda-regression-guards. Superó la comprobación de HEAD c34c9ac1b778234090b7978fa910065eac6fbd41 y git status --porcelain vacío. Tras copiar el lector temporal, git status -sb mostró solo la rama y su seguimiento. El origen es el clon local. No se requiere publicación.
+
+La consulta conjunta --lines devolvió sin omisiones el inicio de la prueba de cambio de editores administrativos en tests/ui/agenda.spec.ts 652 y el observador del borrador en WeeklyHoursEditor.vue 205. Las dos referencias coinciden con la base. Se probó el funcionamiento del lector copiado, sin verificar por separado el digest del ejecutable. No se han recibido aún métricas de C2. Preparación fuera de la sesión del modelo. Si el lector falla, interrumpir la medición y distinguirla de un diagnóstico válido.
