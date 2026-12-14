@@ -470,3 +470,56 @@ OC confirmó el worktree correcto, base b0c2e21 limpia y modelo deepseek/deepsee
 La primera instrucción no distinguió suficientemente el ensayo local del flujo normal de entrega. ARCH registró [el paquete de ensayo F-003-H](https://github.com/marioromero/logsalud/blob/c34c9ac1b778234090b7978fa910065eac6fbd41/.harness/packets/F-003-H.json), único cambio contra la base. Cuatro rutas permitidas, autorización de pago individual, dos regresiones a reproducir, sin entrega, publicación de producto ni cambios de estado. La actualización local y la ejecución quedan pendientes de OC. Si se continúa la sesión, conservar el tiempo bruto y distinguir la espera por intervención de ARCH. No comparar ese reloj como trabajo activo. La optimización del generador f3cfcba no está instalada en este ensayo.
 
 Para el generador, evaluar distinguir un ensayo local aprobado y anclado a una base de un OK normal antes de sincronizar. No inferir autorización solo por la existencia de un archivo o rama.
+
+## 17. F-003-H · Resultado local comunicado el 14 de diciembre de 2026
+
+Fuente primaria de esta entrada — informe de OpenCode, modelo deepseek/deepseek-flash. Estado EDITED_ONLY. En GitHub, codex/agenda-regression-guards sigue en c34c9ac1b778234090b7978fa910065eac6fbd41, con el despacho. Queda pendiente revisar el diff local. Sin entrega, crédito de avance, HH1 ni modificación de main.
+
+### Qué se probó
+
+La revisión previa de G detectó que al restaurar por segunda vez y descartar se podía conservar un horario editado, y que el profesional perdía su borrador sin aviso. OC informa que AdminAgendaPanel.vue cambia la clave del editor en cada restauración aceptada. AgendaPanel.vue pide confirmación al profesional con cambios pendientes. Seguir editando conserva el borrador y descartar vuelve al horario general. En tests/ui/agenda.spec.ts se añadieron secuencias de restauración repetida, conservación, descarte, guardado y reapertura para administración y restauración limpia o con cambios para profesionales. Tres archivos declarados. No se aportó salida de pruebas fallidas previas a la corrección en H.
+
+| Medición | Resultado informado |
+|---|---|
+| Build npm.cmd run build | Correcto, duración no informada |
+| Casos focalizados | 2 aprobados en 8,3 s |
+| Suite de agenda | 35 aprobados en 1,5 min según el informe. No sumar los 2 focalizados |
+| git diff --check | Limpio, avisos LF/CRLF |
+| Preview 8126 | Sin intervención |
+| Inicio hasta primera edición exitosa | 397,617 s brutos, paso 16, 32 herramientas previas |
+| Primera edición hasta snapshot | 148,858 s por diferencia, incluye verificaciones |
+| Ventana total | 546,475 s. Espera por despacho sin medir |
+
+### Evidencia y límites
+
+Entrada más lectura de caché aumentó en 57.478 hasta la primera edición y en 15.199 desde allí al pico. Al editar ya alcanzaba el 80,4 % del pico observado. Se usaron 32 de 48 herramientas antes de editar. El mayor salto ocurrió en el paso 12, sin atribución verificable. Sin compactaciones registradas. Ventana efectiva, totales desglosados y coste desconocidos.
+
+En G transcurrieron 236,798 s desde la primera edición al snapshot frente a 148,858 s en H (−37,1 %). El pico bajó de 84.566 a 77.624 (−8,2 %), pero al editar se pasó de 61.961 a 62.425 (+464). Tareas distintas y arranques interrumpidos. G cambió de modelo antes de editar. No se puede atribuir la diferencia al pago, a la ventana del modelo ni a f3cfcba, ausente en H.
+
+Próxima comprobación — revisar el diff contra c34c9ac y verificar que se restauran los valores y la herencia tras reabrir. Para evaluar la lectura selectiva, comparar la misma tarea en sesiones nuevas con autorización resuelta desde el inicio, mismo modelo y base, variando solo el método de lectura. Medir contexto hasta la primera edición, herramientas, tiempo y cobertura conservada.
+
+### Snapshot comunicado por OC
+
+```json
+{
+  "status": "LOCAL_PROVISIONAL",
+  "elapsed_s": 546.475,
+  "first_successful_edit_tool_start_s": 397.617,
+  "edit_step": 16,
+  "edit_input_plus_cache_read": 62425,
+  "root_tools_before_edit": 32,
+  "root_steps": 23,
+  "measured_steps": 23,
+  "root_input_plus_cache_read": {
+    "first": 4947,
+    "peak": 77624,
+    "last": 77624,
+    "largest_rise": 13925,
+    "rise_at_step": 12
+  },
+  "sessions": 1,
+  "tools": 48,
+  "compaction_markers": 0,
+  "missing_timestamps": 0
+}
+```
