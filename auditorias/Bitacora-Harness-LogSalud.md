@@ -613,3 +613,11 @@ agenda.spec.ts 627–650 prueba la edición posterior a la restauración desde a
 ```
 
 B pendiente. En un clon de laboratorio con el despacho real, la consulta de restoreIsExact, agreed y weekly-restore mediante el lector aislado devolvió 5.567 bytes en Linux. Resultado idéntico al de la invocación externa y git status limpio. Esa medida del lector no es el contexto del modelo. El comando de auditoría del proyecto se mantiene separado. Comparar calidad y luego pico, diferencia desde el inicio, tiempo y herramientas. Una pareja A/B con orden fijo solo permite inferencias exploratorias.
+
+## 22. A/B · Diagnóstico B y fallo de captura · 14 de diciembre de 2026
+
+Informe del operador, deepseek/deepseek-flash (DeepSeek V4.1 Flash 1214). Resultado cualitativo consistente con A para las dos preguntas. Identificó la personalización posterior a restaurar y editar, la pérdida del reconocimiento al modificar el borrador, los dos casos según persistan o desaparezcan conflictos y la vuelta manual a valores heredados. La cobertura de agenda.spec.ts 627–650 se ejecuta como administrador. El informe B no demuestra por sí solo el uso efectivo del lector ni cubre explícitamente el cuarto reconocimiento de línea 920. Sin ejecución de build ni Playwright según OC.
+
+El comando de auditoría usó el ID como argumento posicional y terminó con código 1, sin JSON. En c34c9ac, harness/__main__.py 113–117 asigna el posicional a packet y reserva --session para la sesión. harness/audit.py 463–469 rechaza packet en snapshot antes de consultar el export. El prompt pedía el ID sin dar la sintaxis exacta. Mejora propuesta para futuros despachos — incluir el comando literal con --session y un mensaje de uso accionable.
+
+Recuperación pendiente por CLI desde el directorio original, sin nuevo turno del modelo. La captura tardía usa el reloj de recuperación, una ventana de 24 horas y puede incluir el intento fallido y la respuesta final. Separarla del corte original de A. No atribuir ventajas en tiempo, pasos ni contexto hasta alinear los cortes y comprobar la ejecución del lector. No se conoce el coste.
