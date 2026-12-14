@@ -691,3 +691,32 @@ Despacho c34c9ac, lector 34d7e9b, sin llamadas al modelo. Repetir las tres ancla
 Una consulta retrospectiva añadió hoursPending y weekly-keep-bookings al editor, y manual edits after y weekly-keep-bookings al spec. Resultado 10.970 bytes. Incluyó los cuatro puntos faltantes del editor, el comienzo del caso 627 y tres de cuatro confirmaciones. Señaló 920 en more_lines. Todavía faltaban el final del caso 627–650 y el cuerpo de la cuarta coincidencia. omitted_lines=0 mide truncamiento dentro de las ventanas elegidas, no cobertura de todas las coincidencias. Git limpio.
 
 Decisión — conservar la consulta opcional. Priorizar una segunda lectura por rangos exactos elegidos a partir de coincidencias e indicar qué posiciones solo se enumeran. Evitar ampliar automáticamente todos los fragmentos o imponer topes de herramientas. Los resultados actuales no exigen repetir la sesión pagada.
+
+## 25. Lectura por rangos · Ensayo retrospectivo y preparación de C · 14 de diciembre de 2026
+
+Generador PR #2, 0e1d8e59a75eae0158e4c9be12ecbbd7b8847aa8, árbol comprobado 939a6c4653a8c0dc791e07c919c0c8ae75c72445. Se añadió context --lines con intervalos inclusivos, múltiples archivos, fusión de solapamientos y rechazo de coordenadas inválidas o fuera del archivo. La búsqueda literal indica location_only para posiciones enumeradas sin contenido de la fila y clipped_lines para filas recortadas. Ambas rutas comparten límites, autorización, alcance, exclusiones y redacción. El lector sigue siendo opcional. No se instaló en el producto. Se conserva el comando audit de LogSalud para las mediciones.
+
+Validación local — 14 pruebas específicas incluidas en 97 aprobadas en 13,803 s. Contratos y git diff --check correctos. GitHub Actions 49410249389 aprobó contratos y regresiones en Ubuntu y Windows.
+### Reproducción sin modelo
+
+Misma base c34c9ac y los mismos dos archivos que A/B. Se eligieron 19 referencias conocidas para medir recuperación de líneas, sin evaluar aún la capacidad de descubrimiento. WeeklyHoursEditor.vue 74,134,184,192,198,206,355,375,382 y agenda.spec.ts 443,627,641,650,691,705,715,824,840,920.
+
+1. Anclas del editor restoreIsExact y agreed. Anclas de pruebas weekly-restore, weekly-keep-bookings y manual edits after. Resultado 8.888 bytes. De 19 referencias aparecieron 12 con contenido. Se identificaron por posición adicional 184,355,375,382 del editor y 920 del spec.
+2. Intervalos del editor 117-119,181-186,354-356,374-376,381-384 y del spec 635-650,914-922. Resultado 3.015 bytes. Se recuperaron las 7 referencias restantes y contexto contiguo. Cero filas repetidas entre consultas y ninguna fila omitida por el presupuesto.
+
+Total 11.903 bytes frente a 67.363 de los dos archivos completos (82,33 % menos). El denominador es una lectura completa hipotética. No es el consumo medido de A o B. No confundir recuperación de 19 líneas escogidas con cobertura funcional íntegra.
+
+| Invocación | Consulta | Muestras ms | Mediana ms |
+|---|---|---|---:|
+| Módulo externo | Literales | 75,9 / 77,7 / 70,2 / 72,1 / 87,7 | 75,9 |
+| Módulo externo | Rangos | 73,3 / 69,1 / 71,9 / 79,7 / 75,0 | 73,3 |
+| Lanzador temporal leer.py | Literales | 133,6 / 83,4 / 78,7 / 66,3 / 90,5 | 83,4 |
+| Lanzador temporal leer.py | Rangos | 66,6 / 80,7 / 83,9 / 68,0 / 111,2 | 80,7 |
+| Lanzador final con ID y SHA fijos | Literales | 92,7 / 88,3 / 67,1 / 70,8 / 63,6 | 70,8 |
+| Lanzador final con ID y SHA fijos | Rangos | 75,1 / 92,8 / 96,6 / 80,2 / 74,8 | 80,2 |
+
+Cinco procesos por medición en Linux. Salida estable para cada invocación. Lanzador ensayado desde .harness/.run/ab-c con el árbol publicado. Clon sin cambios rastreados.
+
+### Diseño de la prueba C
+
+Sesión nueva, mismo modelo y mismo caso, sin dar rangos ni soluciones. Conservar los tres puntos iniciales de A/B para que OC decida las ampliaciones. Dar el formato del comando de rangos y la sintaxis --session explícita. Primero evaluar calidad sobre los dos flujos, evidencia y vacíos. Después comparar pico menos inicio, duración hasta la captura y herramientas. No imponer un máximo de lecturas ni obligar a usar un segundo comando si el diagnóstico necesita otra vía. Registrar limitaciones de orden, variación del modelo y tamaño del prompt. Esta prueba está pendiente y no es un resultado de pago.
