@@ -666,3 +666,28 @@ Decisión provisional — mantener el lector opcional. Antes de recomendarlo por
   "missing_timestamps": 0
 }
 ```
+
+## 24. B · Reconstrucción por pasos y comprobación del alcance de la primera consulta · 14 de diciembre de 2026
+
+Fuente — metadatos de sesión extraídos por el operador. Cada segundo indica el final del paso desde el primer mensaje. El script etiquetó comandos por coincidencia de texto. completed es el estado de la herramienta, no garantiza el código de salida del proceso. La propia auditoría fallida lo ilustra.
+
+| Paso | s acumulados | Entrada + caché | Cambio | Herramientas de ese paso |
+|---|---:|---:|---:|---|
+| 1 | 3,31 | 5.346 | — | lector optimizado |
+| 2 | 5,81 | 7.329 | +1.983 | 2 grep |
+| 3 | 7,36 | 10.473 | +3.144 | 3 read |
+| 4 | 11,96 | 18.903 | +8.430 | grep y read |
+| 5 | 13,25 | 22.125 | +3.222 | 2 read |
+| 6 | 16,37 | 23.735 | +1.610 | shell |
+| 7 | 18,58 | 24.122 | +387 | intento de auditoría |
+| 8 | 27,72 | 24.257 | +135 | respuesta final |
+
+La sesión B invocó el lector primero. Hasta finalizar el paso 6, antes del paso de auditoría, hubo 11 herramientas, 6 pasos y un incremento de 18.389. A registró 11 herramientas, 5 pasos y un incremento de 22.211. En ese corte aproximado el pico de B es 13,38 % inferior y el incremento 17,21 % menor. El inicio exacto de la invocación de auditoría no está en este extracto. El reloj del snapshot A (20,297 s) no equivale al de la respuesta final B (27,72 s). El tiempo entre esa respuesta y la captura manual fue de unos 306,79 s. Sin afirmación de velocidad ni ahorro económico. Los saltos siguen a las herramientas del paso anterior. No se conoce el coste individual, los rangos de read ni la finalidad de shell. No inferir duplicación solo por el número de herramientas.
+
+### Reproducción de consultas en laboratorio
+
+Despacho c34c9ac, lector 34d7e9b, sin llamadas al modelo. Repetir las tres anclas prescritas en B produjo los mismos 5.567 bytes del registro 21. El editor mostraba el observador y la decisión de guardado, y enumeraba 184, 355, 375 y 382 sin mostrar su código. El fragmento de agenda.spec.ts se limitaba a la zona 686–722 con una discontinuidad. No contenía la prueba 627–650 ni las cuatro confirmaciones de 443, 824, 840 y 920.
+
+Una consulta retrospectiva añadió hoursPending y weekly-keep-bookings al editor, y manual edits after y weekly-keep-bookings al spec. Resultado 10.970 bytes. Incluyó los cuatro puntos faltantes del editor, el comienzo del caso 627 y tres de cuatro confirmaciones. Señaló 920 en more_lines. Todavía faltaban el final del caso 627–650 y el cuerpo de la cuarta coincidencia. omitted_lines=0 mide truncamiento dentro de las ventanas elegidas, no cobertura de todas las coincidencias. Git limpio.
+
+Decisión — conservar la consulta opcional. Priorizar una segunda lectura por rangos exactos elegidos a partir de coincidencias e indicar qué posiciones solo se enumeran. Evitar ampliar automáticamente todos los fragmentos o imponer topes de herramientas. Los resultados actuales no exigen repetir la sesión pagada.
