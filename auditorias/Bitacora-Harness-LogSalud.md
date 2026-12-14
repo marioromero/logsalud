@@ -766,3 +766,51 @@ C2 pendiente. Usar un clon nuevo del mismo commit con el lector temporal. Verifi
 El operador creó logsalud-c2 mediante clonación local sin enlaces duros, sobre codex/agenda-regression-guards. Superó la comprobación de HEAD c34c9ac1b778234090b7978fa910065eac6fbd41 y git status --porcelain vacío. Tras copiar el lector temporal, git status -sb mostró solo la rama y su seguimiento. El origen es el clon local. No se requiere publicación.
 
 La consulta conjunta --lines devolvió sin omisiones el inicio de la prueba de cambio de editores administrativos en tests/ui/agenda.spec.ts 652 y el observador del borrador en WeeklyHoursEditor.vue 205. Las dos referencias coinciden con la base. Se probó el funcionamiento del lector copiado, sin verificar por separado el digest del ejecutable. No se han recibido aún métricas de C2. Preparación fuera de la sesión del modelo. Si el lector falla, interrumpir la medición y distinguirla de un diagnóstico válido.
+
+## 28. C2 · Ensayo interrumpido por rango fuera del archivo · 14 de diciembre de 2026
+
+OC comunicó que la segunda consulta devolvió BLOCK: line range outside source or reversed. El modelo se detuvo siguiendo la instrucción de ARCH. No se entregó un diagnóstico evaluable. El mensaje anterior combinaba extremos invertidos y fuera de archivo. No se recibieron los intervalos exactos, por lo que se conserva la interpretación de OC sin atribuirle un intervalo concreto. Modelo informado deepseek/deepseek-flash (DeepSeek V4.1 Flash 1214). Coste desconocido.
+
+Tiempo hasta la captura 13,28 s. Dos herramientas y dos pasos medidos. Entrada más caché 5.489 a 7.877, aumento 2.388. Sin marcadores de compactación. Excluir de comparaciones de eficiencia y calidad con A/B. La tarea no terminó y el informe no permite atribuir la subida a una operación concreta.
+
+### Snapshot original C2
+
+```json
+{
+  "status": "LOCAL_PROVISIONAL",
+  "elapsed_s": 13.28,
+  "first_successful_edit_tool_start_s": null,
+  "edit_step": null,
+  "edit_input_plus_cache_read": null,
+  "root_tools_before_edit": null,
+  "root_steps": 2,
+  "measured_steps": 2,
+  "root_input_plus_cache_read": {
+    "first": 5489,
+    "peak": 7877,
+    "last": 7877,
+    "largest_rise": 2388,
+    "rise_at_step": 2
+  },
+  "sessions": 1,
+  "tools": 2,
+  "compaction_markers": 0,
+  "missing_timestamps": 0
+}
+```
+
+## 29. Generador · Límites de lectura por archivo · 14 de diciembre de 2026
+
+PR #2, commit 9c3a435bd034c7d3a3aeed3b64e6c6ed686c8030, árbol de GitHub igual al local de prueba de26d2980ecd948790ca429000be817dec3aac9f. El lector informa line_count en ambos modos. El límite de 300 líneas por intervalo se comprueba antes de recortar. Si el extremo final rebasa el archivo, devuelve las filas existentes y señala trimmed_at_eof. Si el inicio ya lo supera, informa past_eof y conserva las demás selecciones. Se mantienen los rechazos de intervalos invertidos o mal formados y las validaciones de permisos, archivos y revisión.
+
+Ensayo independiente sobre c34c9ac con intervalos elegidos en laboratorio. Antes, 380–430 del editor y 627–650 de pruebas devolvían código 1 sin resultados. Después, devuelve 380–405 y 627–650 (26 y 24 filas). Una segunda combinación, 406–420 y 995–1010, dio cero y seis filas. Los extremos exactos 405 y 1000 devolvieron una fila por archivo. Se contrastaron los textos y números contra las fuentes. Se verificó también el lanzador previsto para C3 con 405–430 y 1000–1002. Sin cambios rastreados en LogSalud.
+
+Regresión local — contratos y git diff --check correctos. 18 pruebas del lector incluidas en 101 aprobadas en 13,947 s. Repetición retrospectiva del registro 25 con el nuevo lector y las mismas 19 referencias. Sin omisiones ni duplicación entre las dos consultas. Literales 8.923 bytes, tiempos 66,2 / 75,9 / 98,9 / 89,4 / 88,8 ms. Rangos 3.050 bytes, tiempos 95,9 / 71,7 / 72,3 / 64,3 / 62,0 ms. El total aumenta 70 bytes por los recuentos de líneas. No representa consumo de tokens ni pruebas de un agente.
+
+Para C3, verificar el lector nuevo antes de abrir OC, permitir corregir errores de sintaxis o límites de intervalos y detenerse ante una discrepancia de base, estado o alcance. No sustituir el lector si no arranca. C3 pendiente.
+
+### Corrección de la prueba de portabilidad
+
+En GitHub Actions 49413793812 pasaron contratos y Ubuntu. En Windows la prueba test_empty_source_and_outside_only_never_invent_lines esperaba dos líneas y recibió cuatro. El fixture escribía CRLF explícito en modo texto y Windows volvía a traducir el salto. El commit 80d2143179986a9cf98eeab216ef6ba2c0186562 limita el cambio a tests/harness/test_excerpts.py. Usa bytes exactos para archivo vacío, LF y CRLF y conserva las aserciones. No se cambió la lógica de lectura. Repetición local de 101 pruebas en 13,555 s, contratos y diff correctos.
+
+GitHub Actions 49414544235 sobre 80d2143 completó contratos, regresión Ubuntu y regresión Windows con éxito. Sin merge ni cambios de producto.
