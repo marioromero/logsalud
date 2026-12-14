@@ -621,3 +621,48 @@ Informe del operador, deepseek/deepseek-flash (DeepSeek V4.1 Flash 1214). Result
 El comando de auditoría usó el ID como argumento posicional y terminó con código 1, sin JSON. En c34c9ac, harness/__main__.py 113–117 asigna el posicional a packet y reserva --session para la sesión. harness/audit.py 463–469 rechaza packet en snapshot antes de consultar el export. El prompt pedía el ID sin dar la sintaxis exacta. Mejora propuesta para futuros despachos — incluir el comando literal con --session y un mensaje de uso accionable.
 
 Recuperación pendiente por CLI desde el directorio original, sin nuevo turno del modelo. La captura tardía usa el reloj de recuperación, una ventana de 24 horas y puede incluir el intento fallido y la respuesta final. Separarla del corte original de A. No atribuir ventajas en tiempo, pasos ni contexto hasta alinear los cortes y comprobar la ejecución del lector. No se conoce el coste.
+
+## 23. A/B · Captura recuperada de B · 14 de diciembre de 2026
+
+El operador recuperó el snapshot de la sesión B con --session en el clon del experimento. El comando se ejecutó fuera del modelo. Una sesión por condición, orden A y después B, mismo modelo declarado. No hay telemetría de coste.
+
+| Indicador | A nativa | B con lector solicitado | B menos A |
+|---|---:|---:|---:|
+| Entrada + caché inicial | 5.189 | 5.346 | +157 |
+| Pico observado | 27.400 | 24.257 | −3.143 (−11,47 %) |
+| Pico menos inicio | 22.211 | 18.911 | −3.300 (−14,86 %) |
+| Mayor salto entre pasos | 9.113 en 3 | 8.430 en 4 | −683 (−7,49 %) |
+| Pasos medidos | 5/5 | 8/8 | +3 |
+| Herramientas | 11 | 12 | +1 |
+| Compactaciones | 0 | 0 | 0 |
+| Segundos hasta la captura | 20,297 | 334,507 | Cortes distintos |
+
+La sesión B empezó con una entrada algo mayor y aun así registró menor pico. Ambos informes resolvieron las dos preguntas y encontraron el vacío de reconfirmación. No hay prueba de ahorro monetario ni de tiempo. El reloj de B incluye la espera hasta la recuperación. Su muestra puede incluir el fallo y la respuesta de cierre, por lo que tampoco se atribuye la diferencia de pasos al lector. El volumen de texto del registro 20 corresponde a otro conjunto de cuatro archivos y otras consultas. No es un pronóstico del ahorro de contexto del modelo en esta prueba de dos archivos.
+
+Decisión provisional — mantener el lector opcional. Antes de recomendarlo por defecto, confirmar en los eventos nativos que se ejecutó con éxito, identificar el corte previo al intento de snapshot y comparar más tareas con el orden alternado si el resultado justifica el coste. Ninguna nueva ejecución de pago para recuperar los datos actuales.
+
+### Snapshot recuperado B
+
+```json
+{
+  "status": "LOCAL_PROVISIONAL",
+  "elapsed_s": 334.507,
+  "first_successful_edit_tool_start_s": null,
+  "edit_step": null,
+  "edit_input_plus_cache_read": null,
+  "root_tools_before_edit": null,
+  "root_steps": 8,
+  "measured_steps": 8,
+  "root_input_plus_cache_read": {
+    "first": 5346,
+    "peak": 24257,
+    "last": 24257,
+    "largest_rise": 8430,
+    "rise_at_step": 4
+  },
+  "sessions": 1,
+  "tools": 12,
+  "compaction_markers": 0,
+  "missing_timestamps": 0
+}
+```
