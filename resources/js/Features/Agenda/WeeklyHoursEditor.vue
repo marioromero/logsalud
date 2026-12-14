@@ -26,13 +26,15 @@ const props = withDefaults(
     admin?: boolean;
     scope?: "practice" | "individual";
     startInRestore?: boolean;
+    guardRestore?: boolean;
   }>(),
-  { admin: false, scope: "individual", startInRestore: false },
+  { admin: false, scope: "individual", startInRestore: false, guardRestore: false },
 );
 
 const emit = defineEmits<{
   (event: "saved", message: string): void;
   (event: "dirty", value: boolean): void;
+  (event: "request-restore"): void;
 }>();
 
 const now = new Date();
@@ -137,6 +139,14 @@ function restoreHours(): void {
   agreed.value = false;
 }
 
+function requestRestore(): void {
+  if (props.guardRestore) {
+    emit("request-restore");
+    return;
+  }
+  restoreHours();
+}
+
 function addRange(day: number): void {
   const schedule = draft.value;
   if (!schedule) return;
@@ -231,7 +241,7 @@ if (props.startInRestore && props.scope === "individual") restoreHours();
         size="sm"
         variant="ghost"
         data-testid="weekly-restore"
-        @click="restoreHours"
+        @click="requestRestore"
       >
         Restaurar herencia
       </AppButton>

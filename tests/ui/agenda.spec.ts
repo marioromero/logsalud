@@ -522,8 +522,22 @@ test("general lead time changes preserve individual overrides and restore indepe
 
   await page.getByTestId("general-lead-edit").click();
   const generalEditor = page.getByTestId("general-lead-editor");
+  await generalEditor.getByRole("spinbutton").fill("0");
+  await page.getByTestId("general-lead-save").click();
+  await expect(generalEditor.getByRole("alert")).toContainText("entero positivo");
+  await expect(page.getByTestId("general-lead-summary")).toContainText("31/03/2036");
+
   await generalEditor.getByRole("spinbutton").fill("1");
-  await generalEditor.getByRole("combobox").selectOption("weeks");
+  await generalEditor.getByRole("combobox").selectOption("months");
+  await page.getByTestId("general-lead-save").click();
+  await expect(page.getByTestId("general-lead-feedback")).toContainText("actualizada");
+  await expect(page.getByTestId("general-lead-summary")).toContainText("29/02/2036");
+  await expect(page.getByTestId("person-lead-summary")).toContainText("29/02/2036");
+
+  await page.getByTestId("general-lead-edit").click();
+  const generalEditorWeeks = page.getByTestId("general-lead-editor");
+  await generalEditorWeeks.getByRole("spinbutton").fill("1");
+  await generalEditorWeeks.getByRole("combobox").selectOption("weeks");
   await page.getByTestId("general-lead-save").click();
   await expect(page.getByTestId("general-lead-feedback")).toContainText("actualizada");
   await expect(page.getByTestId("general-lead-summary")).toContainText("07/02/2036");
@@ -538,7 +552,13 @@ test("general lead time changes preserve individual overrides and restore indepe
   await page.getByTestId("agenda-date").fill("2036-02-15");
   await expect(page.getByTestId("slot-2036-02-15T08:00")).toBeEnabled();
   await expect(page.getByTestId("block-mode")).toBeVisible();
-  await expect(page.getByTestId("slot-2036-02-16T08:00")).toBeDisabled();
+  const outside = page.getByTestId("slot-2036-02-16T08:00");
+  await expect(outside).toBeDisabled();
+  await expect(outside).toContainText("Fuera de plazo");
+  await page.getByTestId("block-mode").click();
+  await outside.click();
+  await page.getByRole("button", { name: "Confirmar bloqueo" }).click();
+  await expect(page.getByTestId("blocked-2036-02-16T08:00")).toBeVisible();
 
   await switchProfile(page, "admin");
   await openAdminAgendaFromAgenda(page);
@@ -651,6 +671,58 @@ test("switching admin editors keeps unsaved weekly changes until confirmed", asy
   await expect(page.getByTestId("general-hours-editor")).toBeVisible();
   await expect(page.getByTestId("person-hours-editor")).toHaveCount(0);
   await expect(page.getByTestId("weekly-start-0-0")).toHaveValue("08:00");
+});
+
+test("restoring inheritance inside the weekly editor protects unsaved changes", async ({ page }) => {
+  await openAdminAgenda(page, "admin");
+  await selectProfessional(page, "Valentina", "valentina");
+  const today = await currentDay(page);
+  const customDay = spareDay(today, 2);
+  const editedDay = spareDay(today, 4);
+
+  await page.getByTestId("person-hours-edit").click();
+  await page.getByTestId("weekly-close-" + customDay).click();
+  await page.getByTestId("weekly-save").click();
+  await expect(page.getByTestId("person-hours-origin")).toHaveText("Personalizado");
+
+  // A clean draft restores immediately without asking for confirmation.
+  await page.getByTestId("person-hours-edit").click();
+  await expect(page.getByTestId("weekly-origin")).toContainText("Personalizado");
+  await page.getByTestId("weekly-restore").click();
+  await expect(page.getByTestId("admin-unsaved-confirm")).toHaveCount(0);
+  await expect(page.getByTestId("weekly-origin")).toContainText("Se restaurará el horario heredado");
+  await page.getByTestId("person-hours-edit").click();
+  await expect(page.getByTestId("admin-unsaved-confirm")).toBeVisible();
+  await page.getByTestId("admin-unsaved-discard").click();
+  await expect(page.getByTestId("person-hours-editor")).toHaveCount(0);
+  await expect(page.getByTestId("person-hours-origin")).toHaveText("Personalizado");
+
+  // Unsaved edits are protected when restoring from inside the editor.
+  await page.getByTestId("person-hours-edit").click();
+  await setWeekTime(page, "weekly-start-" + editedDay + "-0", "06:00");
+  await expect(page.getByTestId("weekly-start-" + editedDay + "-0")).toHaveValue("06:00");
+
+  await page.getByTestId("weekly-restore").click();
+  await expect(page.getByTestId("admin-unsaved-confirm")).toBeVisible();
+  await expect(page.getByTestId("weekly-origin")).toContainText("Personalizado");
+  await expect(page.getByTestId("weekly-start-" + editedDay + "-0")).toHaveValue("06:00");
+
+  await page.getByTestId("admin-unsaved-keep").click();
+  await expect(page.getByTestId("admin-unsaved-confirm")).toHaveCount(0);
+  await expect(page.getByTestId("weekly-origin")).toContainText("Personalizado");
+  await expect(page.getByTestId("weekly-start-" + editedDay + "-0")).toHaveValue("06:00");
+
+  await page.getByTestId("weekly-restore").click();
+  await expect(page.getByTestId("admin-unsaved-confirm")).toBeVisible();
+  await page.getByTestId("admin-unsaved-discard").click();
+  await expect(page.getByTestId("admin-unsaved-confirm")).toHaveCount(0);
+  await expect(page.getByTestId("weekly-origin")).toContainText("Se restaurará el horario heredado");
+  await expect(page.getByTestId("weekly-closed-" + customDay)).toHaveCount(0);
+  await expect(page.getByTestId("weekly-start-" + editedDay + "-0")).toHaveValue("08:00");
+  await expect(page.getByTestId("weekly-end-" + editedDay + "-0")).toHaveValue("18:00");
+  await page.getByTestId("weekly-save").click();
+  await expect(page.getByTestId("person-hours-origin")).toHaveText("General");
+  await expect(page.getByTestId("person-hours-summary")).toContainText("08:00–18:00 todos los días");
 });
 
 test("a new practice default reaches inheriting professionals only", async ({ page }) => {
@@ -799,16 +871,44 @@ test("consecutive-day morning blocks keep the grid within working hours", async 
   await page.clock.setFixedTime(new Date("2036-01-20T12:00:00"));
   await openAgenda(page, "professional");
   await page.getByTestId("agenda-date").fill("2036-02-06");
+  await page.getByTestId("block-mode").click();
+  await page.getByRole("button", { name: "Bloquear semana completa" }).click();
+  await page.getByTestId("block-reason").fill("Anterior");
+  await page.getByRole("button", { name: "Cancelar" }).click();
   await drag(page, "slot-2036-02-06T08:00", "slot-2036-02-07T09:00");
-  await page.getByRole("button", { name: "Confirmar bloqueo" }).click();
+  const dialog = page.getByRole("dialog");
+  await expect(dialog).toContainText("06/02/2036 al 07/02/2036 · 08:00–10:00 cada día");
+  await expect(dialog.getByRole("checkbox", { name: "Todo el día" })).not.toBeChecked();
+  await expect(page.getByTestId("block-reason")).toHaveValue("");
+  await dialog.getByRole("button", { name: "Confirmar bloqueo" }).click();
 
   for (const day of ["06", "07"])
     await expect(page.getByTestId("blocked-2036-02-" + day + "T08:00")).toContainText("08:00–10:00");
   await expect(page.getByTestId("slot-2036-02-07T10:00")).toBeEnabled();
+  for (const day of ["04", "05", "08", "09", "10"])
+    await expect(page.getByTestId("slot-2036-02-" + day + "T08:00")).toBeEnabled();
   for (const hour of ["T00:00", "T07:00", "T18:00", "T23:00"])
     await expect(page.locator('[data-testid^="slot-"][data-testid$="' + hour + '"]')).toHaveCount(0);
   await expect(page.getByTestId("slot-2036-02-06T08:00")).toHaveCount(0);
   await expect(page.getByTestId("slot-2036-02-06T07:00")).toHaveCount(0);
+});
+
+test("an earlier saved week cannot replace a reverse drag in the next week", async ({ page }) => {
+  await openAgenda(page, "admin");
+  await page.getByTestId("agenda-date").fill("2036-01-30");
+  await page.getByTestId("block-mode").click();
+  await page.getByRole("button", { name: "Bloquear semana completa" }).click();
+  await page.getByTestId("block-reason").fill("Vacaciones");
+  await page.getByRole("button", { name: "Confirmar bloqueo de días completos" }).click();
+  await page.getByTestId("agenda-next").click();
+  await drag(page, "slot-2036-02-07T09:00", "slot-2036-02-06T08:00");
+  await expect(page.getByTestId("block-reason")).toHaveValue("");
+  await page.getByRole("button", { name: "Confirmar bloqueo", exact: true }).click();
+  const list = page.getByTestId("block-list");
+  await list.locator("summary").click();
+  await expect(list).toContainText("06/02/2036 al 07/02/2036 · 08:00–10:00 cada día");
+  await expect(list).toContainText("28/01/2036 al 03/02/2036 · Todo el día");
+  await expect(page.locator('[data-testid^="blocked-"]')).toHaveCount(2);
 });
 
 test("fully closed days and weeks stay readable", async ({ page }) => {

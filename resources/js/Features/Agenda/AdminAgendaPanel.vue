@@ -536,7 +536,9 @@ const generalPolicySummary = computed(() => policySummary(generalPolicyView.valu
               :professional-id="person.id"
               :professional-name="person.name"
               :start-in-restore="personRestore"
+              guard-restore
               admin
+              @request-restore="restorePersonHours"
               @saved="onPersonHoursSaved"
               @dirty="personHoursDirty = $event"
             />
