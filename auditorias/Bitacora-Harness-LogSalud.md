@@ -431,3 +431,34 @@ Suma de las tres duraciones de pared de validación informadas, 156,530 s. Si fu
 Crecimiento neto previo de 56.361 y posterior de 22.605. El máximo observado superó la referencia de 80.000 en 4.566. Primera edición por encima de la referencia de 20.000–35.000. El mayor salto siguió al paso de primera edición, sin atribución causal. 48 de 69 herramientas comenzaron antes de editar (69,6 %). Un paso sin medición de tokens pese a cero timestamps ausentes. No se sabe cuál ni por qué. Ningún marcador de compactación registrado. Los objetivos temporales de arranque y total no se pueden evaluar como tiempos activos sin medir la pausa.
 
 **Decisión.** Mantener G como caso de continuidad y control de regresión. No usarlo para declarar superioridad del modelo de pago ni para calcular ahorro causal de las lecturas por símbolos. Siguiente verificación de solo lectura sobre el diff publicado y, si hay evidencia nativa accesible, separación por modelo y pausa. Para una comparación de rendimiento usar tarea, base y controles iguales sin interrupción.
+
+## 14. F-003-G · Revisión independiente tras publicar · 14 de diciembre de 2026
+
+[Commit b0c2e21](https://github.com/marioromero/logsalud/commit/b0c2e21c714a18641116e3bfacb673139801c989). La comparación con 1e39612 confirma un commit y los tres archivos autorizados. AdminAgendaPanel conecta guard-restore y request-restore. WeeklyHoursEditor delega la solicitud al padre si la opción está activa. La suite recupera las secuencias de semana anterior cancelada y guardada, anticipación cero, fin de febrero bisiesto y bloqueo fuera del plazo. Incluye también el primer intento de restauración con cambios. Los 33/33 corresponden a la ejecución de OC.
+
+**Verificación independiente.** En una copia temporal del frontend compilé Vite (2,69 s). Usé Chromium y Playwright con página Inertia simulada, hora fija 21 de enero de 2036 y estado nuevo por perfil. Sin cambios al repositorio de LogSalud, sin Laravel, sin repetir toda la suite. Preparé un horario personalizado cerrando el miércoles y usé el viernes para cambiar 08:00 a 06:00. El resultado se inspeccionó en el borrador antes de guardar.
+
+| Secuencia | Confirmación | Valor observado | Dictamen |
+|---|---|---|---|
+| Administrador, personalizar, editar a 06:00, restaurar dentro del editor, descartar | Sí | 08:00, restauración pendiente | Correcto |
+| Administrador, restaurar limpio, editar a 06:00, volver a restaurar sin cerrar y descartar | Sí | 06:00, sigue personalizado | Fallo repetido en dos ejecuciones. Se esperaba 08:00 |
+| Profesional, horario personalizado, editar a 06:00 y restaurar | No | 08:00, el borrador de las 06:00 se pierde | Reproducido. El alcance de G preservaba el comportamiento profesional. Se propone extender la protección |
+
+La causa probable del segundo caso es que [restorePersonHours](https://github.com/marioromero/logsalud/blob/b0c2e21c714a18641116e3bfacb673139801c989/resources/js/Features/Agenda/AdminAgendaPanel.vue#L197-L208) vuelve a asignar true a personRestore cuando ya valía true. La clave del editor queda igual y no se recarga el borrador. El editor del profesional [no recibe la opción de delegación](https://github.com/marioromero/logsalud/blob/b0c2e21c714a18641116e3bfacb673139801c989/resources/js/Features/Agenda/AgendaPanel.vue#L215-L225). No se demostró pérdida de datos ya guardados. Pedir a OC cobertura de repetición, seguir editando, descartar y guardar/reabrir.
+
+## 15. Generador · Consulta opcional por archivo y texto literal
+
+[Commit f3cfcba en PR 2](https://github.com/marioromero/harness-h-brido-1/commit/f3cfcba6ba499ea2a5e827ee5f0aa6a2e5a78f08). Árbol 69837d9faa610581126e3f67b45d26886965c9d5. Se añadió context --excerpt PATH LITERAL repetible en una sola petición. Lee archivos de trabajo rastreados en el alcance del paquete activo. Une ventanas, indica líneas y coincidencias, acota la salida y aplica los filtros de ruta y redacción. Es búsqueda literal, no resolución semántica de dependencias. Sin pasos obligatorios, subagentes, plugins ni cambios de permisos. No se ha instalado en la rama del piloto de LogSalud.
+
+**Pruebas del generador.** Validate y diff --check correctos. Cuatro casos iniciales en 0,253 s. Suite final local 89/89 en 12,953 s incluidas seis pruebas de la consulta. Se verificaron agrupación, solapamiento, ausencia de coincidencias, archivos locales con cambios, rutas bloqueadas, límites, redacción, falta de paquete activo y enlaces simbólicos.
+
+**Microprueba en repositorio desechable.** Se copiaron las fuentes de G como app/AdminAgendaPanel.vue, app/WeeklyHoursEditor.vue y tests/agenda.spec.ts en el fixture Adaptive con nivel 2. Se midió main() de la CLI en proceso con reloj monotónico, incluyendo Git local y serialización JSON. Dos series, diez mediciones de cada variante después de consultar los resultados una vez. Siempre primero agrupada y después separada. Las nueve búsquedas fueron function restorePersonHours, :key="person.id, function guard( en el panel, function requestRestore, function restoreHours, weekly-restore, props.startInRestore en el editor, y restoring inheritance inside, admin-unsaved-discard en el spec.
+
+| Modo | Bytes de salida | Mediana en ms, serie 1 (mín.–máx.) | Mediana en ms, serie 2 (mín.–máx.) |
+|---|---:|---:|---:|
+| Una invocación con nueve entradas | 6.363 | 6,015 (5,813–7,058) | 6,459 (5,772–7,352) |
+| Nueve invocaciones por separado | 7.344 | 45,823 (44,349–53,545) | 46,822 (44,696–52,862) |
+
+Los archivos completos sumaban 91.532 bytes. La reducción relevante frente a las nueve consultas separadas fue de 981 bytes (13,4 %). La diferencia frente a archivos íntegros (93,0 %) corresponde a una selección conocida de antemano, no al ahorro incremental de agrupar. Se encontraron los nueve términos, sin líneas omitidas por el presupuesto. No se midió descubrimiento, tokens del proveedor, proceso de arranque, latencia de OC ni tiempo hasta editar en un proyecto real. No atribuir un ahorro de minutos al resultado local. Para probarlo en uso real se requiere un paquete activo y una rama que contenga la herramienta.
+
+[CI del generador](https://github.com/marioromero/harness-h-brido-1/actions/runs/49397928351) correcta en contratos, Ubuntu y Windows para f3cfcba. No se hizo merge.
