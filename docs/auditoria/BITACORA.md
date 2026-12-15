@@ -58,3 +58,20 @@ El recibo de OpenCode 2.5.1 coincide con el ID y el SHA del banco `ab8519d371700
 | Compactación y edición | 0 marcadores de compactación. Sin primera edición observada, como se esperaba del alcance |
 
 La captura fue provisional y corresponde a la verificación del mecanismo, no a un desarrollo de frontend. Las etiquetas de herramienta no identifican qué llamadas fueron lecturas repetidas o evitables. Los contadores del proveedor se conservan por separado, sin inferir facturación, capacidad restante o ahorro. Para medir compactación corresponde un despacho separado y una comparación desde el mismo checkpoint, con el mismo modelo y una continuación verificable. Medir el coste propio de compactar, el paso siguiente y el resultado, y registrar si difiere el estado de caché.
+
+## OC-CONTEXT-01 · Comparación observada y limitaciones
+
+El recibo coincide con el despacho, el SHA del banco y OpenCode 2.5.1 con DeepSeek Flash. Se publicó una sola vez y un intento posterior recuperó el mismo recibo. Ambas continuaciones devolvieron el JSON esperado sin herramientas. [Recibo inmutable](https://github.com/marioromero/logsalud/blob/bf181f0ebef4e28aee3c5e2f342530310fbcf703/docs/auditoria/resultados/OC-CONTEXT-01.json)
+
+| Medición | Sesión nueva | Sesión compactada |
+| --- | ---: | ---: |
+| Tiempo de pared de la continuación | 1,875 s | 1,719 s |
+| Entrada más caché leída del único paso | 5.046 | 5.451 |
+| Entrada | 182 | 587 |
+| Caché leída | 4.864 | 4.864 |
+
+La compactación manual registró un marcador completado, 3,000 s de pared, 570 tokens de entrada, 5.632 de caché leída, 362 de salida y 0 de razonamiento y escritura de caché. El recorrido compacto con la compactación y la continuación suma 4,719 s en este ensayo, excluida la semilla, el intervalo entre invocaciones y la coordinación. La actividad del proveedor dentro de la compactación queda sin duración nativa. Los 0,243 s a la marca se preservan en el recibo como lectura separada.
+
+Se conserva como evidencia exploratoria. El modelo de la semilla no devolvió la confirmación exacta pedida y la ventana de la sesión nueva se reconstruyó tras un error local del instrumento. Su tiempo monotónico de pared se midió. La comparación usa una sola observación por brazo en orden fijo, con un checkpoint explícito disponible para ambos. Por ello no mide recuperación de información ausente del checkpoint ni establece una ventaja causal. El resultado respalda mantener la sesión nueva como opción habitual entre tareas independientes y la compactación como recurso voluntario para continuar trabajo ligado.
+
+La compactación tenía contadores propios aunque no registró un paso ordinario en esa ventana. Se agregó al resumidor del maestro un bloque separado de marcadores, totales y cobertura. Las marcas no alteran los relojes de actividad ni se suman a los pasos ordinarios. La suite local pasó 107 pruebas en 14,550 s y los contratos se validaron. El candidato aislado sigue pendiente de CI en el PR #2. [Candidato maestro](https://github.com/marioromero/harness-h-brido-1/commit/1d15c7677fb177340d8a213f6f7ebe00d21bf8c1)
