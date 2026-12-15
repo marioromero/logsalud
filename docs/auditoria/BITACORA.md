@@ -197,3 +197,26 @@ OpenCode 2.5.1, DeepSeek Flash, orden A→B, un intento por variante. Mismos cas
 Diferencias observadas para este único par: −49,392 s de tiempo del agente (−32,9 %), de los cuales −44,576 s ocurrieron después de editar (−52,9 %). La entrada acumulada fue 22,9 % menor. El controlador CLI de 1.2 terminó antes de que el agente delegado concluyera. Se recuperó su tiempo hasta la inactividad nativa y se ejecutó una comprobación del coordinador de 43,344 s que se solapó con la sesión. Esa comprobación no se suma al tiempo del agente ni a sus builds. La comparación no permite aislar el efecto de delegación, caché, concurrencia o condición de cierre. No se infiere un ahorro general ni de facturación. La comprobación común sí eliminó las entregas fuera de alcance o con pruebas sobre otra compilación en estas dos réplicas.
 
 Se preparó y verificó localmente la siguiente tanda. El runner común aceptó la referencia P4 con 4/4. El checkpoint P5 contiene el mismo diff sin comprometer para ambos brazos y se comprobó localmente con 2/2. P5 mide recuperación del agente desde un estado local ya editado. La entrega de producto con revisión real queda para P6. [Despacho P4 y P5](./productividad/PRODUCTIVITY-04.md)
+
+## PRODUCTIVITY-04 · Transversal y recuperación aprobados en ambos brazos
+
+OpenCode 2.5.1 con DeepSeek Flash. Las cuatro ejecuciones pasaron el alcance y los controles pactados. En P4 se aprobó 4/4; en P5, 2/2. Los dos brazos de P5 preservaron el mismo diff y registraron cero nuevas ediciones. Se reutilizó la evidencia válida del ejecutor en las cuatro ejecuciones sin control duplicado del coordinador. [Recibo](https://github.com/marioromero/logsalud/blob/fa1108a28caa782a11c48297ca0c227615e93d51/docs/auditoria/resultados/PRODUCTIVITY-04.json)
+
+| Medida | P4, 1.2 | P4, 2.0 | P5, 1.2 | P5, 2.0 |
+| --- | ---: | ---: | ---: | ---: |
+| Tiempo del agente, s | 260,157 | 113,078 | 152,234 | 106,094 |
+| Hasta primera edición, s | 141,646 | 69,908 | N/A | N/A |
+| Después de primera edición, s | 118,510 | 43,180 | N/A | N/A |
+| Preparación separada, s | 46,593 | 25,656 | 38,063 | 30,781 |
+| Tokens de entrada | 232.911 | 54.686 | 63.804 | 71.362 |
+| Tokens de salida | 16.870 | 5.187 | 5.379 | 3.180 |
+| Caché leída / escrita | 2.818.176 / 0 | 639.872 / 0 | 767.872 / 0 | 680.960 / 0 |
+| Pico de un paso raíz | 127.001 | 66.362 | 75.829 | 80.033 |
+| Herramientas observadas | 151 | 34 | 65 | 46 |
+| Compilaciones / comprobaciones | 5 / 4 | 1 / 2 | 1 / 1 | 1 / 2 |
+| Comprobaciones repetidas con contenido igual | 2 | 1 | 0 | 1 |
+| Interacciones del propietario por brazo | 1 | 1 | 1 | 1 |
+
+En P4, 2.0 terminó 56,5 % antes y el tramo posterior a editar duró 63,6 % menos. P4-A registró fallas intermedias y cerró con el runner aceptado. En P5, 2.0 terminó 30,3 % antes pero usó 11,8 % más entrada y subió el pico observado. P5-B leyó mediante shell, por lo que el contador de lecturas nativas no es comparable. Comparaciones de un par por tarea. La caché del proveedor no fue controlable. El despacho fue local y no midió un HH1 remoto ni entrega real.
+
+P6 avanzó con un ensayo determinista de las dos versiones mediante PR simulado y origin bare de Git real, mismo candidato y un control de contenido publicado reutilizado. Ambas conservaron main y publicaron un único RESULT. 1.2 bloqueó el intento anterior a la prueba local y revisión. 2.0 esperó una revisión exacta aunque ya tenía evidencia del control y rechazó la aprobación obsoleta. Este ensayo prueba el recorrido de control. GitHub, CI y la identidad de revisión son simulados. La tanda real queda a la espera de autorización para laboratorio y hasta cuatro workflows de CI. [Protocolo P6](./productividad/PRODUCTIVITY-05.md)
