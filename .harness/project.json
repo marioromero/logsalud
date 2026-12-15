@@ -155,8 +155,8 @@
   },
   "reviewers": [],
   "integration": {
-    "mode": "PR_ONLY",
-    "evidence": "D-061: no main write or deployment. Branch protections and separate reviewer credentials not attested."
+    "mode": "ARCH_AUTHORIZED",
+    "evidence": "D-063: owner delegates in-scope integration to ARCH after exact CI and verification. Owner retains material product, visual, spending and release decisions."
   },
   "risk_paths": {
     "resources/js/Features/Agenda/": 2,
