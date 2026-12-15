@@ -2,11 +2,11 @@
 
 ## Estado vigente al 15 de diciembre de 2026
 
-**Harness 2.0 integrado en ambos repositorios.** La referencia para trabajo futuro es el último `main` verificado del repositorio correspondiente. El [maestro](https://github.com/marioromero/harness-h-brido-1/commit/61dc60e9327e61e9b0223f049f2ff75ecab58ef2) corresponde al PR #2 y [LogSalud](https://github.com/marioromero/logsalud/commit/3387acc7073d6f9599bdd19371d680a85caf7ab5) al PR #9 y D-062. Las ramas de ensayo son históricas. No repetir migración, onboarding, experimentos ni instalaciones al recuperar contexto.
+**Harness 2.0 integrado en ambos repositorios.** La referencia para trabajo futuro es el último `main` verificado del repositorio correspondiente. El [maestro](https://github.com/marioromero/harness-h-brido-1/commit/5fc3c7d31310e4efa7f203cd51a79f9cc9c145a9) incorpora el PR #3 y [LogSalud](https://github.com/marioromero/logsalud/commit/b5ade67d7c1be87e60d58522851f6443724b3048) incorpora el PR #12 y la decisión D-063. Las ramas de ensayo son históricas. No repetir migración, onboarding, experimentos ni instalaciones al recuperar contexto.
 
-Para retomar LogSalud consultar AGENTS.md, .harness/project.json, .harness/state.json y el relevo HH1 vigente. Al integrar, FRONTEND quedó READY, 2/8, sin paquete activo, ARCH siguiente, F-003 pendiente. Los ensayos previos de agenda siguen separados. Comparar su trabajo con la base actual antes de reutilizarlo, sin reemplazar el harness actualizado. Aplicar la política de integración del proyecto y confirmar los requisitos de revisión aplicables antes de despachar.
+Para retomar LogSalud consultar AGENTS.md, .harness/project.json, .harness/state.json y el relevo HH1 vigente. Al integrar, FRONTEND quedó READY, 2/8, sin paquete activo, ARCH siguiente, F-003 pendiente. Los ensayos previos de agenda siguen separados. Comparar su trabajo con la base actual antes de reutilizarlo, sin reemplazar el harness actualizado. Reutilizar la autorización existente al recibir OK. En READY comprobar el relevo de operaciones antes de preparar la siguiente tarea. ARCH verifica el alcance y la CI exacta e integra el trabajo delegado. Una segunda cuenta o revisión externa es opcional.
 
-La comparación de productividad se cerró para candidatos locales. P2 conserva un fallo de alcance. El ejercicio P6 con identidad independiente sigue diferido. La integración de mantenimiento no constituye ese ensayo ni aprueba el producto. Ver [resultados](./PRODUCTIVIDAD-RESUMEN.md) y [bitácora](./BITACORA.md).
+La comparación de productividad se cerró para candidatos locales. P2 conserva un fallo de alcance. El ejercicio P6 con aprobación por otra identidad registra la política anterior. La integración de mantenimiento no constituye ese ensayo ni aprueba el producto. Ver [resultados](./PRODUCTIVIDAD-RESUMEN.md) y [bitácora](./BITACORA.md).
 
 ## Objetivo permanente
 
