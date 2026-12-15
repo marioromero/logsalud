@@ -2,6 +2,7 @@
 import { computed, reactive, ref, watch } from "vue";
 import AppAlert from "../../Components/AppAlert.vue";
 import AppButton from "../../Components/AppButton.vue";
+import AppChoice from "../../Components/AppChoice.vue";
 import AppField from "../../Components/AppField.vue";
 import AppSelect from "../../Components/AppSelect.vue";
 import { formatClp } from "../../Composables/formatClp";
@@ -10,6 +11,14 @@ import { readCatalogState } from "../Catalog/storage";
 import { assignedProfessionals, VARIANT_LABELS, type CatalogState, type TreatmentVariant } from "../Shared/catalog";
 import type { Appointment, BookingInput } from "../Shared/agenda";
 import type { MockSession } from "../Shared/identity";
+import {
+  REPRESENTATIVE_RELATIONSHIPS,
+  TRANSACTIONAL_DETAIL,
+  TRANSACTIONAL_LABEL,
+  type PublicConsentReceipt,
+} from "../Shared/patients";
+import { createMockPatientsAdapter } from "../Patients/adapters";
+import ConsentNotice from "../Patients/ConsentNotice.vue";
 import { createMockAgendaAdapter } from "./appointments";
 import { isQaMode } from "../Identity/qa";
 import { agendaSettingsFor, ownProfile } from "./blocks";
@@ -25,10 +34,25 @@ const props = withDefaults(
   { mode: "public", session: undefined },
 );
 
-const emit = defineEmits<{ (event: "booked", appointment: Appointment): void }>();
+const emit = defineEmits<{
+  (event: "booked", appointment: Appointment, receipt: PublicConsentReceipt | null): void;
+}>();
 
 const adapter = createMockAgendaAdapter();
+const patientsAdapter = createMockPatientsAdapter();
 const qaMode = isQaMode();
+const relationshipOptions = REPRESENTATIVE_RELATIONSHIPS.map((option) => ({
+  value: option.value,
+  label: option.label,
+}));
+const consent = reactive({
+  care: false,
+  data: false,
+  marketing: false,
+  representative: false,
+  representativeName: "",
+  representativeRelationship: "",
+});
 const catalog = ref<CatalogState>(readCatalogState(props.practiceId));
 const today = dateKey(new Date());
 const PAGE_SIZE = 5;
@@ -318,6 +342,16 @@ function submit(): void {
     patient: { ...patient },
     simulateConflict: qaMode && simulateConflict.value,
   };
+  if (props.mode === "public") {
+    input.consent = {
+      care: consent.care,
+      data: consent.data,
+      marketing: consent.marketing,
+      declarant: consent.representative ? "representative" : "patient",
+      representativeName: consent.representativeName,
+      representativeRelationship: consent.representativeRelationship,
+    };
+  }
   const result =
     props.mode === "staff" && props.session
       ? adapter.bookAsStaff(props.session, props.practiceId, input, new Date())
@@ -329,10 +363,31 @@ function submit(): void {
     }
     return;
   }
+  let receipt: PublicConsentReceipt | null = null;
+  if (props.mode === "public") {
+    const consentResult = patientsAdapter.recordPublicConsent(
+      props.practiceId,
+      result.data.id,
+      {
+        patientName: result.data.patient.givenName,
+        care: consent.care,
+        data: consent.data,
+        marketing: consent.marketing,
+        declarant: consent.representative ? "representative" : "patient",
+        representativeName: consent.representativeName,
+        representativeRelationship: consent.representativeRelationship,
+      },
+    );
+    if (consentResult.status !== "valid") {
+      submitError.value = consentResult.message;
+      return;
+    }
+    receipt = consentResult.data;
+  }
   submitted.value = true;
   simulateConflict.value = false;
   selectedStart.value = "";
-  emit("booked", result.data);
+  emit("booked", result.data, receipt);
 }
 </script>
 
@@ -569,6 +624,64 @@ function submit(): void {
         autocomplete="tel"
       />
     </div>
+
+    <section
+      v-if="mode === 'public'"
+      data-testid="booking-consent"
+      class="grid gap-3 rounded-lg border border-line bg-canvas p-3"
+    >
+      <ConsentNotice id="booking-privacy" />
+      <p data-testid="booking-transactional-note" class="text-xs text-muted">
+        <span class="font-medium text-ink">{{ TRANSACTIONAL_LABEL }}.</span>
+        {{ TRANSACTIONAL_DETAIL }}
+      </p>
+      <div class="grid gap-2">
+        <AppChoice
+          id="booking-consent-care"
+          v-model="consent.care"
+          label="Consentimiento para la atención (necesario)"
+          help="Declaro que acepto la atención y sus condiciones. No viene marcado por defecto."
+        />
+        <AppChoice
+          id="booking-consent-data"
+          v-model="consent.data"
+          label="Tratamiento de datos personales (necesario)"
+          help="Declaro que acepto el tratamiento de mis datos para gestionar la reserva y la atención. No viene marcado por defecto."
+        />
+        <AppChoice
+          id="booking-consent-marketing"
+          v-model="consent.marketing"
+          label="Comunicaciones de marketing (opcional)"
+          help="Opcional y desactivado por defecto. Rechazarlo no impide reservar ni recibir atención."
+        />
+        <AppChoice
+          id="booking-consent-representative"
+          v-model="consent.representative"
+          label="Declaro en calidad de representante autorizado/a"
+          help="Marca solo si declaras por otra persona; la verificación de autoridad se resolverá en una etapa posterior."
+        />
+      </div>
+      <div v-if="consent.representative" class="grid gap-3 sm:grid-cols-2">
+        <AppField
+          id="booking-representative-name"
+          v-model="consent.representativeName"
+          label="Nombre de la persona representante"
+          required
+        />
+        <AppSelect
+          id="booking-representative-relationship"
+          v-model="consent.representativeRelationship"
+          label="Vínculo o autoridad"
+          :options="relationshipOptions"
+          placeholder="Seleccionar vínculo"
+          required
+        />
+      </div>
+      <p data-testid="booking-consent-note" class="text-xs text-muted">
+        Cada decisión se registra por separado con la versión del aviso. No se solicitan datos
+        clínicos ni se consultan registros previos por RUT.
+      </p>
+    </section>
 
     <div class="grid gap-2 rounded-lg border border-line bg-canvas p-3 text-xs text-muted">
       <p data-testid="booking-privacy-note">

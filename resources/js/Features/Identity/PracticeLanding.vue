@@ -6,6 +6,7 @@ import AppCard from "../../Components/AppCard.vue";
 import BrandMark from "../../Components/BrandMark.vue";
 import ThemeToggle from "../../Components/ThemeToggle.vue";
 import PublicBooking from "../Agenda/PublicBooking.vue";
+import MarketingPreferences from "../Patients/MarketingPreferences.vue";
 import LogoMark from "./LogoMark.vue";
 import { useIdentityPreview } from "./useIdentityPreview";
 
@@ -135,6 +136,10 @@ function closeBooking(): void {
         class="outline-none"
       >
         <PublicBooking :practice-id="activePractice.id" @close="closeBooking" />
+      </section>
+
+      <section id="public-marketing" aria-label="Preferencias de marketing y baja">
+        <MarketingPreferences />
       </section>
     </main>
 
