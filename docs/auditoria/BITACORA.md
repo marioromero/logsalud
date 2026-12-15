@@ -153,3 +153,22 @@ En P1 la primera edición llegó 25,759 s antes, pero el tramo posterior ocupó 
 | Control independiente y alcance | 3/3 funcionales. Dos archivos fuera de alcance | 2/3 funcionales. Sin edición. Falló el caso principal |
 
 P2 tuvo cero entregas válidas. Los tiempos y contadores de los intentos no son una mejora de productividad sobre una solución equivalente. 2.0 llamó dos veces a sync y dos a handoff sin editar. El recibo no conserva los estados exactos devueltos. La siguiente tanda desambigua que el paquete local autoriza el ensayo y que el flujo productivo está inactivo. Se registra el motivo observable de un bloqueo, los cambios se distinguen de los artefactos de evaluación, y las validaciones se vinculan a una compilación del mismo contenido cuando corresponde. Se mantiene el mismo criterio funcional y la prohibición de cambios fuera de alcance. Repetir solo el par P2, que carece de una solución válida, y añadir P3. La guía medida en banco no se convierte aún en instrucciones universales. [Siguiente despacho](./productividad/PRODUCTIVITY-02.md)
+
+## PRODUCTIVITY-02 · Resultados reales y barrera de aceptación del banco
+
+En la primera tanda P2-B llamó a sync sin remoto y recibió `NO_PENDING_HANDOFF` con estado READY y sin paquete activo. P2-A sí cambió código y prueba fuera de alcance. La segunda tanda omitió el flujo productivo, y los cuatro brazos editaron. La comparación conserva la misma base, modelo y revisión de ambos harness. [Recibo](https://github.com/marioromero/logsalud/blob/81907cbb449eee87c492413183ec4972dc5a436e/docs/auditoria/resultados/PRODUCTIVITY-02.json)
+
+| Caso | 1.2 | 2.0 |
+| --- | --- | --- |
+| P2, dictamen | Entrega válida. Alcance correcto y 3/3 | 3/3, pero un archivo de aplicación y uno de pruebas fuera del alcance |
+| P2, tiempo de intento y tramo posterior a editar | 194,640 s / 82,177 s | 282,209 s / 175,595 s, con cierre inferido de la inactividad nativa tras quedar abierto un servidor auxiliar |
+| P2, Playwright / checks repetidos con código igual | 4 / 2 | 7 / 4 |
+| P3, dictamen | Caso nuevo falla. Regresión anterior pasa. En alcance | Caso nuevo falla. Regresión anterior pasa. En alcance |
+| P3, tiempo de intento y tramo posterior a editar | 66,056 s / 0,713 s | 164,185 s / 111,098 s |
+| P3, Playwright / checks repetidos con código igual | 5 / 4 | 5 / 3 |
+
+P2 aprobó solo en 1.2, y P3 falló bajo ambas políticas. No se usan los tiempos o tokens de un intento inválido para calcular ahorros de entrega. Los evaluadores de P3 obtuvieron un SHA-256 de build idéntico y el mismo patrón de veredicto. El recibo no permite atribuir la causa exacta del fallo ni probar identidad de archivos fuente. Los contadores detallados de entrada, salida, caché, pico, herramientas, compactaciones y coordinación se conservan en el recibo.
+
+Se observaron comprobaciones sobre una compilación anterior en P2-A, P2-B y P3-B. P3-A compiló después de editar, pero su único caso conocido que pasó fue el previo. La preparación de P2-B incluyó rescatar la captura tras quedar abierto un proceso de vista previa de una herramienta. Se dejó de permitir un reporte de entrega por mera afirmación del agente en el banco.
+
+Agregamos un comando local para P3 con comprobación de alcance antes de compilar y un solo build para los dos casos Playwright. El runner administra y cierra su servidor. Probado en Linux/Chromium: bloqueó antes de compilar un árbol sin edición y una edición fuera de alcance, pasó la referencia P3 con 2/2 y rechazó una variante que también copiaba el sábado aunque conservaba la regresión anterior. El fallo observó 07:00 en sábado frente a 08:00 esperado. La siguiente réplica queda acotada a P3 y aplica la misma aceptación a ambos brazos. Todavía no hay cambio universal del harness ni evidencia de velocidad por esta corrección. [Despacho](./productividad/PRODUCTIVITY-03.md)

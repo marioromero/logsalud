@@ -1,0 +1,21 @@
+# PRODUCTIVITY-03 · P3 con aceptación obligatoria sobre el cambio compilado
+
+Una pareja nueva para P3. El primer intento de cada versión falló el caso principal, de modo que todavía no hay una comparación de entregas válidas. Conserva intacto el recibo anterior. El objetivo es comprobar si el control común elimina las entregas inválidas y las pruebas sobre un build viejo. No abrir P2, P4 ni otras réplicas con este despacho. La batería restante se prepara tras este recibo.
+
+Usa la misma revisión de LogSalud, las dos revisiones del harness, el modelo gratuito, la fecha fija y las reglas de aislamiento de [PRODUCTIVITY-01](./PRODUCTIVITY-01.md) y el despacho local explícito de [PRODUCTIVITY-02](./PRODUCTIVITY-02.md). Conserva el juicio técnico y la delegación propios de cada harness. Usa dos sesiones nuevas sobre copias separadas, en orden **A → B**. No confirmes una sesión próxima hasta que la anterior haya terminado y su proceso de prueba haya salido. Comprueba primero si ya existe `docs/auditoria/resultados/PRODUCTIVITY-03.json`. Si el recibo coincide con el ID y las revisiones, informa su enlace y termina.
+
+## Preparación común fuera de la ventana de medición
+
+En cada copia instala las dependencias bloqueadas. Aplica `P3.patch` y luego `fixture-clock.patch`. Copia desde este mismo directorio `accept_candidate.py`, `playwright.acceptance.config.ts`, `playwright.productivity.config.ts` y `preview.py`. Configura Playwright con el mismo Chromium y asegura que el puerto 8125 queda libre entre réplicas. El runner levanta y cierra su propio servidor. No arranques un servidor paralelo. Sella los archivos del banco y el frontend base en un commit local y guarda su SHA exacto. El agente no puede editar las pruebas, el runner ni ese commit. Registra esta preparación aparte de la medida del agente.
+
+## Tarea y cierre
+
+Añade la acción «Seleccionar lunes a viernes» al selector de copia semanal en `resources/js/Features/Agenda/WeeklyHoursEditor.vue`. Marca de lunes a viernes salvo el día de origen. No cambia ningún horario hasta pulsar Copiar y no selecciona fin de semana. El control usa `weekly-copy-weekdays` como identificador del botón. El único archivo de aplicación permitido es ese editor. Este despacho local autoriza la edición en la copia. Omite el sync, handoff y publicación del producto inactivo.
+
+Después de editar, para entregar ejecuta `python accept_candidate.py P3 <SHA_BASE>` desde la copia. Es el mismo comando en ambos brazos. Comprueba el alcance antes de compilar, construye el candidato actual y prueba el caso nuevo junto al control de copia existente en esa misma compilación. Si falla, inspecciona el primer defecto y corrige el input pertinente antes de ejecutarlo otra vez; no repitas para obtener más salida. Permite una corrección medida por brazo y conserva el fallo final si persiste. La sesión termina con el dictamen obtenido, incluyendo la evidencia `LAB_ACCEPTED` solo cuando el comando sale correctamente. Con errores de entorno reporta el bloqueo, sin introducir un cambio de proyecto o un modelo de pago.
+
+El coordinador comprueba el estado y los bytes del diff al cerrar. Verifica que el último resultado de aceptación ocurrió después de la última edición y corresponde al mismo candidato. Reutiliza esa evidencia si sigue vigente; ejecuta el control independiente una vez solo si es imprescindible para resolver un resultado sin prueba suficiente. Nunca acepta un resultado solo porque el agente lo afirmó.
+
+## Recibo
+
+Publica únicamente el recibo sanitizado `docs/auditoria/resultados/PRODUCTIVITY-03.json` en GitHub, con creación sin SHA en `audit/harness-continuidad` de LogSalud. Sigue los campos de PRODUCTIVITY-02. Separa tiempo de preparación, agente y control independiente, tiempos antes y después de editar, contadores del proveedor, cache, contextos raíz e hijo, herramientas, relecturas, compilaciones, pruebas repetidas sobre contenido igual, reintentos e intervención humana. Si un contador no existe, usa nulo. Para cada brazo registra exit status del runner, estado de alcance y resultado de ambos casos. Conserva fallos con una categoría y un detalle breve sin ID local, trazas crudas, prompts, respuestas ni código. Informa el enlace.
