@@ -1,0 +1,15 @@
+{
+  "id": "D-063",
+  "actor": "OWNER",
+  "status": "APPROVED",
+  "observed_at": "2026-12-15",
+  "receipt": "Owner directed both repositories to align OK-only continuity and remove the independent review requirement.",
+  "reason": "Avoid repeated owner confirmations and a separate technical identity for routine delivery.",
+  "affected_requirements": [],
+  "affected_groups": [],
+  "changes": {},
+  "selection": "Reuse granted authority. ARCH verifies approved scope, the exact candidate and required CI and may integrate in-scope PRs. Additional review is optional. OpenCode publishes topics. Preserve owner product and visual acceptance, spending and release decisions, phase boundaries and all required gates.",
+  "refs": [
+    "D-062"
+  ]
+}
