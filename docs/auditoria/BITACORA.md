@@ -100,3 +100,19 @@ La corrección de medición se conserva como resultado distinto. En el reloj sin
 El ensayo de frontend AUD-FRONT-01 midió 4,168 s para tres pruebas dirigidas y 36,637 s para la suite completa en la copia corregida, con 34 de 34 aprobadas. Estas fases tienen alcances distintos. El resultado respalda obtener señal dirigida temprano y reservar la suite completa para la entrega, manteniendo sus controles obligatorios.
 
 [Script](./comparar_reclamo.py) · [Mediciones por lote](./comparar_reclamo_resultados.json). Cada lote se reproduce ejecutando `python comparar_reclamo.py RUTA_COPIA_ANTES before` o `python comparar_reclamo.py RUTA_COPIA_DESPUES after` sobre los SHA indicados, utilizando los fixtures del directorio `tests/harness` de cada versión.
+
+## Productividad integral · preparación y controles de la comparación 1.2 vs. 2.0
+
+Comparación fijada a Harness 1.2 `c21bf4fd068e59a7279625e604988eabc91a6985` y 2.0 `1d15c7677fb177340d8a213f6f7ebe00d21bf8c1`. Copias de frontend desde LogSalud `c34c9ac1b778234090b7978fa910065eac6fbd41`. El plan cubre texto, defecto, pequeña función, cambio transversal, recuperación y entrega con revisión. [Despacho y protocolo](./productividad/PRODUCTIVITY-01.md)
+
+| Bloque | Hecho verificado | Alcance de la evidencia |
+| --- | --- | --- |
+| P1–P4 · calidad | Los cuatro nuevos casos rechazaron el frontend sin cambios y el caso administrativo de control pasó. La implementación experimental pasó los cuatro casos y los 33 previos de agenda, 37/37 en 42,0 s. Typecheck y Vite pasaron en la base y el candidato. | Chromium local, datos sintéticos, previsualización estática. La referencia se construyó una vez para verificar sensibilidad y cobertura. No es una medición de productividad por versión del harness. |
+| Calendario estable | La primera corrida de referencia dio 36/37. El test anterior de turnos divididos cerraba el martes y coincidía con las citas demo de ese día. Fijar el reloj común al 14 de diciembre en Santiago hizo pasar la suite preservando las aserciones. | Corrección de reproducibilidad del banco, aplicada a ambos brazos. Sin cambios de fecha en el código de aplicación. |
+| P5 · recuperación | La prueba original reanudó revisión y entrega conservando el trabajo. La de 2.0 recuperó alcance y checkpoint de un reclamo previo, conservó la edición y detectó una desviación de alcance. | Controles deterministas de ambos caminos con un repositorio Git descartable. Falta medir la sesión real con una interrupción en el mismo frontend. |
+| P6 · entrega | El original exigió la evidencia y revisión local antes de su publicación. El candidato 2.0 pasó la entrega con prueba remota por SHA y el control de revisión para el caso que la exige. En ambos se comprobó recuperación o idempotencia con Git local. | Git real en repositorios locales y GitHub/CI/revisiones simulados donde aplica. Los fixtures difieren. Sus tiempos unitarios no son una comparación de entregas reales. |
+| Maestro | Se materializaron ambas revisiones y se validaron los contratos. 60/60 pruebas locales para 1.2, 107/107 para 2.0. | Cobertura de regresión del harness. No se usa este conteo como productividad. |
+
+Las métricas end-to-end de tokens, contexto, edición, relecturas, depuración, verificaciones y tiempo del agente quedan pendientes de OpenCode. El primer par P1 A→B y el segundo P2 B→A conservan el mismo modelo y los mismos criterios por tarea. El estado de caché del proveedor se observa cuando se expone. Se mantienen la prueba local de recuperación entre revisiones 2.0 y el ensayo nativo de compactación como antecedentes, fuera del resultado integral 1.2 vs. 2.0.
+
+Los casos de aceptación, el servidor y la configuración se guardaron separados de la implementación de referencia. Ninguna variante se integró al producto ni se cambió el PR maestro. No se añadió instrumentación. [Referencia experimental](./evidencia/PRODUCTIVITY-reference.patch)

@@ -1,0 +1,215 @@
+--- a/resources/js/Features/Agenda/AgendaPanel.vue
++++ b/resources/js/Features/Agenda/AgendaPanel.vue
+@@ -5,6 +5,7 @@
+ import AppButton from "../../Components/AppButton.vue";
+ import AppCard from "../../Components/AppCard.vue";
+ import AppModal from "../../Components/AppModal.vue";
++import DiscardDraftNotice from "../../Components/DiscardDraftNotice.vue";
+ import type { MockSession } from "../Shared/identity";
+ import { dateKey } from "../../Data/agenda";
+ import { scheduleFor } from "./schedule";
+@@ -55,6 +56,8 @@
+ /** Self-management only: administrative configuration lives in Administrador > Agenda. */
+ const canEditHours = computed(() => !!person.value && access.own === target.value);
+ const editingHours = ref(false);
++const hoursDirty = ref(false);
++const confirmHoursClose = ref(false);
+ const hoursSummary = computed(() => weekSummary(week.value));
+ 
+ watch(blocking, () => {
+@@ -64,7 +67,7 @@
+ watch([target, canBlock], () => {
+   blocking.value = false;
+   selected.value = draft.value = releasing.value = null;
+-  editingHours.value = false;
++  closeHours();
+   feedback.value = "";
+   if (detail.value) detail.value.open = false;
+ });
+@@ -107,6 +110,15 @@
+ }
+ function closeHours() {
+   editingHours.value = false;
++  hoursDirty.value = false;
++  confirmHoursClose.value = false;
++}
++function requestCloseHours() {
++  if (hoursDirty.value) {
++    confirmHoursClose.value = true;
++    return;
++  }
++  closeHours();
+ }
+ function onHoursSaved(message: string) {
+   feedback.value = message;
+@@ -139,7 +151,7 @@
+         <span class="inline-block" data-testid="booking-limit">Reservas hasta el {{ latest.split("-").reverse().join("/") }} inclusive.</span>
+       </p>
+       <AppButton v-if="canEditHours" size="sm" variant="secondary" data-testid="weekly-hours-open" @click="openHours">
+-        <CalendarClock class="size-4" /> Horario semanal
++        <CalendarClock class="size-4" /> Editar horario semanal
+       </AppButton>
+     </div>
+     <p v-if="!person" class="text-sm text-muted">Elige un profesional para ver su agenda.</p>
+@@ -212,17 +224,20 @@
+       <AppButton @click="release">Confirmar liberación</AppButton>
+     </template>
+   </AppModal>
+-  <AppModal :open="editingHours" title="Horario semanal" :description="person?.name" @close="closeHours">
++  <AppModal :open="editingHours" title="Horario semanal" :description="person?.name" @close="requestCloseHours">
++    <DiscardDraftNotice v-if="confirmHoursClose" test-id="weekly-close"
++      @keep="confirmHoursClose = false" @discard="closeHours" />
+     <div v-if="editingHours && person" class="dialog-body">
+       <WeeklyHoursEditor
+         :practice-id="practiceId"
+         :professional-id="person.id"
+         :professional-name="person.name"
++        @dirty="hoursDirty = $event"
+         @saved="onHoursSaved"
+       />
+     </div>
+     <template #actions>
+-      <AppButton variant="ghost" data-testid="weekly-cancel" @click="closeHours">Cancelar</AppButton>
++      <AppButton variant="ghost" data-testid="weekly-cancel" @click="requestCloseHours">Cancelar</AppButton>
+     </template>
+   </AppModal>
+ </template>
+--- a/resources/js/Features/Agenda/AdminAgendaPanel.vue
++++ b/resources/js/Features/Agenda/AdminAgendaPanel.vue
+@@ -9,6 +9,7 @@
+ import { bookingLimit, type LeadTime } from "./booking";
+ import LeadTimeFields from "./LeadTimeFields.vue";
+ import WeeklyHoursEditor from "./WeeklyHoursEditor.vue";
++import DiscardDraftNotice from "../../Components/DiscardDraftNotice.vue";
+ import { inheritsWeek, practiceWeek, readWeek, weekSummary } from "./weekly";
+ 
+ const props = defineProps<{ practiceId: string; session: MockSession }>();
+@@ -462,22 +463,8 @@
+       />
+       <p v-else class="text-sm text-muted">Sin profesionales disponibles en esta consulta.</p>
+ 
+-      <div
+-        v-if="pendingAction"
+-        data-testid="admin-unsaved-confirm"
+-        role="alert"
+-        class="rounded-lg border border-line bg-canvas p-3 text-xs"
+-      >
+-        <p>Hay cambios sin guardar. Si continúas, se descartan.</p>
+-        <div class="mt-2 flex flex-wrap gap-2">
+-          <AppButton size="sm" variant="ghost" data-testid="admin-unsaved-keep" @click="keepEditing">
+-            Seguir editando
+-          </AppButton>
+-          <AppButton size="sm" data-testid="admin-unsaved-discard" @click="discardPending">
+-            Descartar y continuar
+-          </AppButton>
+-        </div>
+-      </div>
++      <DiscardDraftNotice v-if="pendingAction" test-id="admin-unsaved"
++        @keep="keepEditing" @discard="discardPending" />
+ 
+       <p v-if="!target" class="text-sm text-muted" data-testid="admin-agenda-empty">
+         Elige un profesional para ajustar su configuración.
+--- a/resources/js/Features/Agenda/WeeklyHoursEditor.vue
++++ b/resources/js/Features/Agenda/WeeklyHoursEditor.vue
+@@ -43,6 +43,7 @@
+ const draft = ref<WeekSchedule | null>(null);
+ const restore = ref(false);
+ const restoreBaseline = ref<WeekSchedule | null>(null);
++const confirmRestore = ref(false);
+ const agreed = ref(false);
+ const copyFrom = ref(0);
+ const copyTargets = ref<number[]>([]);
+@@ -119,6 +120,7 @@
+ );
+ 
+ function load(): void {
++  confirmRestore.value = false;
+   restore.value = false;
+   restoreBaseline.value = null;
+   draft.value = cloneWeek(
+@@ -132,6 +134,7 @@
+ }
+ 
+ function restoreHours(): void {
++  confirmRestore.value = false;
+   const inherited = practiceWeek(props.practiceId);
+   restore.value = true;
+   restoreBaseline.value = cloneWeek(inherited);
+@@ -142,6 +145,10 @@
+ function requestRestore(): void {
+   if (props.guardRestore) {
+     emit("request-restore");
++    return;
++  }
++  if (dirty.value) {
++    confirmRestore.value = true;
+     return;
+   }
+   restoreHours();
+@@ -237,7 +244,7 @@
+         <template v-else>Personalizado para {{ professionalName }}.</template>
+       </span>
+       <AppButton
+-        v-if="!restore && !inheritsWeek(practiceId, professionalId)"
++        v-if="!confirmRestore && !restore && !inheritsWeek(practiceId, professionalId)"
+         size="sm"
+         variant="ghost"
+         data-testid="weekly-restore"
+@@ -245,6 +252,19 @@
+       >
+         Restaurar herencia
+       </AppButton>
++    </div>
++
++    <div v-if="confirmRestore" class="rounded-lg border border-line bg-canvas p-3 text-xs"
++      data-testid="weekly-restore-confirm" role="alert">
++      <p>Hay cambios sin guardar. Si continúas, se descartan.</p>
++      <div class="mt-2 flex flex-wrap gap-2">
++        <AppButton size="sm" variant="ghost" data-testid="weekly-restore-keep" @click="confirmRestore = false">
++          Seguir editando
++        </AppButton>
++        <AppButton size="sm" data-testid="weekly-restore-discard" @click="restoreHours">
++          Descartar y continuar
++        </AppButton>
++      </div>
+     </div>
+ 
+     <section
+@@ -325,6 +345,14 @@
+         </div>
+         <AppButton
+           size="sm"
++          variant="ghost"
++          data-testid="weekly-copy-weekdays"
++          @click="copyTargets = [0, 1, 2, 3, 4].filter(day => day !== copyFrom)"
++        >
++          Seleccionar lunes a viernes
++        </AppButton>
++        <AppButton
++          size="sm"
+           variant="secondary"
+           :disabled="!copyTargets.length"
+           data-testid="weekly-copy-apply"
+--- /dev/null
++++ b/resources/js/Components/DiscardDraftNotice.vue
+@@ -0,0 +1,20 @@
++<script setup lang="ts">
++import AppButton from "./AppButton.vue";
++
++defineProps<{ testId: string }>();
++const emit = defineEmits<{ keep: []; discard: [] }>();
++</script>
++
++<template>
++  <div :data-testid="testId + '-confirm'" role="alert" class="rounded-lg border border-line bg-canvas p-3 text-xs">
++    <p>Hay cambios sin guardar. Si continúas, se descartan.</p>
++    <div class="mt-2 flex flex-wrap gap-2">
++      <AppButton size="sm" variant="ghost" :data-testid="testId + '-keep'" @click="emit('keep')">
++        Seguir editando
++      </AppButton>
++      <AppButton size="sm" :data-testid="testId + '-discard'" @click="emit('discard')">
++        Descartar y continuar
++      </AppButton>
++    </div>
++  </div>
++</template>

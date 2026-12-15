@@ -1,0 +1,36 @@
+--- a/tests/ui/agenda.spec.ts
++++ b/tests/ui/agenda.spec.ts
+@@ -36,6 +36,25 @@
+     ].join("-");
+   });
+ }
++
++test("P4 confirms professional closing before discarding a draft", async ({ page }) => {
++  await openAgenda(page, "professional");
++  await page.getByTestId("weekly-hours-open").click();
++  const start = page.getByTestId("weekly-start-0-0");
++  await setWeekTime(page, "weekly-start-0-0", "07:00");
++  await start.press("Escape");
++  await expect(page.getByTestId("weekly-close-confirm")).toBeVisible({ timeout: 1500 });
++  await expect(start).toHaveValue("07:00");
++  await page.getByTestId("weekly-close-keep").click();
++  await expect(start).toHaveValue("07:00");
++  await page.getByTestId("weekly-cancel").click();
++  await page.getByTestId("weekly-close-discard").click();
++  await expect(start).toHaveCount(0);
++  await page.getByTestId("weekly-hours-open").click();
++  await expect(start).toHaveValue("08:00");
++  await page.getByTestId("weekly-cancel").click();
++  await expect(start).toHaveCount(0);
++});
+ 
+ test("professional inspects the same day across views and clears a free hour", async ({ page }) => {
+   await page.setViewportSize({ width: 1280, height: 800 });
+@@ -423,6 +442,7 @@
+   await page.getByTestId("weekly-close-0").click();
+   await expect(page.getByTestId("weekly-closed-0")).toBeVisible();
+   await page.getByTestId("weekly-cancel").click();
++  await page.getByTestId("weekly-close-discard").click();
+   await expect(page.getByTestId("weekly-editor")).toHaveCount(0);
+   await expect(page.getByTestId("weekly-hours-summary")).toContainText("08:00–18:00 todos los días");
+ 

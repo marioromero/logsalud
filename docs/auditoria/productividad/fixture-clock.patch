@@ -1,0 +1,11 @@
+--- a/tests/ui/agenda.spec.ts
++++ b/tests/ui/agenda.spec.ts
+@@ -1,4 +1,8 @@
+ import { expect, test, type Page } from "@playwright/test";
++
++test.beforeEach(async ({ page }) => {
++  await page.clock.setFixedTime(new Date("2026-12-14T12:00:00-03:00"));
++});
+ 
+ async function openAgenda(page: Page, profile: string) {
+   await page.goto("/preview?qa=tools");

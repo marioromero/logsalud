@@ -1,0 +1,17 @@
+--- a/tests/ui/agenda.spec.ts
++++ b/tests/ui/agenda.spec.ts
+@@ -36,6 +36,14 @@
+     ].join("-");
+   });
+ }
++
++test("P1 labels the weekly editor action explicitly", async ({ page }) => {
++  await openAgenda(page, "professional");
++  const button = page.getByTestId("weekly-hours-open");
++  await expect(button).toHaveText("Editar horario semanal", { timeout: 1500 });
++  await button.click();
++  await expect(page.getByRole("dialog", { name: "Horario semanal" })).toBeVisible();
++});
+ 
+ test("professional inspects the same day across views and clears a free hour", async ({ page }) => {
+   await page.setViewportSize({ width: 1280, height: 800 });

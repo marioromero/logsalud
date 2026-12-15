@@ -1,0 +1,25 @@
+--- a/tests/ui/agenda.spec.ts
++++ b/tests/ui/agenda.spec.ts
+@@ -36,6 +36,22 @@
+     ].join("-");
+   });
+ }
++
++test("P3 applies copying to weekdays without changing weekends", async ({ page }) => {
++  await openAgenda(page, "professional");
++  await page.getByTestId("weekly-hours-open").click();
++  await setWeekTime(page, "weekly-start-0-0", "07:00");
++  await page.getByTestId("weekly-copy-weekdays").click({ timeout: 1500 });
++  await expect(page.getByTestId("weekly-copy-0")).not.toBeChecked();
++  await expect(page.getByTestId("weekly-start-1-0")).toHaveValue("08:00");
++  await page.getByTestId("weekly-copy-apply").click();
++  for (const day of [1, 2, 3, 4]) {
++    await expect(page.getByTestId(`weekly-start-${day}-0`)).toHaveValue("07:00");
++  }
++  for (const day of [5, 6]) {
++    await expect(page.getByTestId(`weekly-start-${day}-0`)).toHaveValue("08:00");
++  }
++});
+ 
+ test("professional inspects the same day across views and clears a free hour", async ({ page }) => {
+   await page.setViewportSize({ width: 1280, height: 800 });
