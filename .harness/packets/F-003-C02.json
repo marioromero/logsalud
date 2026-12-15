@@ -1,0 +1,90 @@
+{
+  "id": "F-003-C02",
+  "group_id": "F-003",
+  "title": "F-003 — hide test-only conflict controls in ordinary preview",
+  "status": "APPROVED",
+  "stage": "FRONTEND",
+  "approval_basis": "ARCH verification of RESULT 004 / PR #17 at 8e69ac859ea36b32b8d2b8bb6cc0223ef3c4dd9c; D-052, D-064 and D-066. Existing typed mock and test coverage accepted for scope, but four simulation checkboxes leak into normal UI. Only presentation boundary correction; no new domain rules.",
+  "requirements": [
+    "R-003"
+  ],
+  "depends_on": [
+    "F-002"
+  ],
+  "allowed_paths": [
+    "resources/js/Features/Agenda/",
+    "resources/js/Features/Shared/agenda.ts",
+    "resources/js/Features/Identity/IdentitySettingsForm.vue",
+    "resources/js/Features/Identity/PracticeLanding.vue",
+    "resources/js/Features/Identity/PreviewToolbar.vue",
+    "resources/js/Features/Identity/adapters.ts",
+    "resources/js/Features/Identity/qa.ts",
+    "resources/js/Features/Catalog/AdminRecycleBin.vue",
+    "resources/js/Features/Catalog/QuotePreview.vue",
+    "resources/js/Features/Catalog/ServicesPanel.vue",
+    "resources/js/Features/Catalog/TeamPanel.vue",
+    "resources/js/Pages/Identity/Preview.vue",
+    "tests/ui/agenda.spec.ts",
+    "tests/ui/catalog.spec.ts",
+    "tests/ui/identity.spec.ts"
+  ],
+  "start_files": [
+    "resources/js/Features/Agenda/BookingForm.vue",
+    "resources/js/Features/Agenda/PatientAppointmentManager.vue",
+    "resources/js/Features/Agenda/StaffAppointments.vue",
+    "tests/ui/agenda.spec.ts"
+  ],
+  "acceptance": [
+    "Recover exact product-only diff from 8e69ac859ea36b32b8d2b8bb6cc0223ef3c4dd9c relative to 36f6f339e792f13facba6c8475b94dc6cf98276f on the newly directed main base. Preserve all 30 product files, current behavior, tests and prior accepted workflow coverage; no harness import or rewriting. PR #17 retained as evidence.",
+    "Preserve D-066 thin mock boundary. No additional business validation, algorithm, security engine, or test matrix. No changes to booking/appointment business behavior.",
+    "Only expose the existing four synthetic conflict switches (booking-simulate-conflict, manage-simulate-conflict, staff-reschedule-conflict, staff-correction-conflict) when the established isQaMode() helper in Identity/qa.ts permits explicit ?qa=tools. Hide in ordinary /preview and ?qa=1, and do not pass forced conflict flags outside QA mode. Reuse existing helper and leave real feedback/error states intact. Keep QA-only tests working. Extend a focused UI regression to verify ordinary UI hides the switches, with existing QA scenario coverage; avoid redundant tests or broad redesign. Review any other obvious developer-only controls in these same touched surfaces only; report outside-scope defects, do not expand packet.",
+    "Preserve delivered day/week/month, blocking, permissions, inherited/custom weekly hours, restore/keep/discard/save, schedule conflict acknowledgement, QA opt-in, and previously accepted behaviors. No new authoritative scheduling algorithm in frontend.",
+    "Preserve delivered public/staff mock booking UX, including eligibility, available times, price/duration display, required fields, home coverage, success/conflict feedback, and default 15-minute/60-day/3-hour settings. D-066: typed mock responses demonstrate these rules; authoritative validation, pricing, assignment, slot calculation and transactional conflict enforcement are B-003/I-003.",
+    "Preserve delivered appointment-management UX, including cancel/reschedule, state correction, history, representative unauthorized and failed response states. Mock private links remain synthetic. Authoritative permission, state transition, concurrency, identity, token and persistence checks belong to backend/integration.",
+    "Preserve delivered es-CL UI, accessibility, bounded lists, responsive/light/dark themes and regression checks. Do not expand existing mock logic or add exhaustive domain tests; all mandatory current CI still applies. Keep preview/worktrees intact."
+  ],
+  "gate_ids": [],
+  "file_checks": [
+    {
+      "id": "AGENDA-UI",
+      "path": "tests/ui/agenda.spec.ts",
+      "operation": "exists",
+      "mandatory": true
+    }
+  ],
+  "visual_scenarios": [
+    "Administrator and professional: daily, weekly and monthly navigation; drag/keyboard range blocks, permissions, reasons, release; inherited/custom hours, split shifts, restore twice, keep/discard, save/reopen, conflict acknowledgement preserving existing appointments. Confirm both roles and practice isolation.",
+    "Patient and authorized staff: select eligible professional/treatment/modality and time, contact fields, Consulta/Domicilio address and price, confirmation and conflict feedback; cancel/reschedule before cutoff, reject after cutoff, preserve original after failure; authorized status change/history.",
+    "Regression of Administrador/Ajustes/Papelera, professional and treatment lists, normal preview without QA toolbar, explicit QA opt-in, light/dark and responsive layouts."
+  ],
+  "publication": "PR",
+  "components": [
+    "calendar",
+    "button",
+    "field",
+    "select",
+    "choice",
+    "date_time",
+    "form_structure",
+    "card",
+    "status",
+    "tabs",
+    "overlay",
+    "feedback",
+    "autocomplete_multi",
+    "collapsible_section",
+    "money_field",
+    "table"
+  ],
+  "design_changes": [],
+  "new_components": [],
+  "architecture_refs": [
+    "docs/project/architecture/FRONTEND-CORE.md"
+  ],
+  "risk_floor": 3,
+  "risks": [
+    "Role and consultation boundaries; mock appointment integrity and conflict rejection; patient identity/contact and price disclosure; prior accepted workflow regression."
+  ],
+  "review_required": false,
+  "replacements": []
+}
