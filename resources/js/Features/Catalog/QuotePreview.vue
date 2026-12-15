@@ -128,10 +128,7 @@ function generate(): void {
 </script>
 
 <template>
-  <AppCard
-    title="Cotización"
-    caption="Cálculo de precio sin reserva, pago ni agenda."
-  >
+  <AppCard title="Cotización">
     <div class="grid gap-3 sm:grid-cols-2">
       <AppSelect
         id="quote-treatment"
@@ -195,7 +192,6 @@ function generate(): void {
       <AppButton data-testid="quote-generate" size="sm" @click="generate">
         Calcular cotización
       </AppButton>
-      <span class="text-xs text-muted">No crea una reserva.</span>
     </div>
 
     <p v-if="error" data-testid="quote-error" class="mt-2 text-xs text-[var(--color-danger)]" role="alert">
@@ -232,9 +228,8 @@ function generate(): void {
         Sector: {{ snapshot.sectorDescription }}
       </p>
       <p data-testid="quote-snapshot-total" class="text-xs text-muted">
-        Cotización guardada: {{ formatClp(snapshot.totalClp) }} · {{ snapshot.durationMinutes }} min.
+        {{ formatClp(snapshot.totalClp) }} · {{ snapshot.durationMinutes }} min.
       </p>
-      <p class="text-xs text-muted">La cotización no crea una reserva.</p>
     </div>
     <p v-else class="mt-3 text-xs text-muted" data-testid="quote-empty">
       Genere una cotización para ver el desglose.

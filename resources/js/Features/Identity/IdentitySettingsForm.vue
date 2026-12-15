@@ -159,10 +159,14 @@ function submit(): void {
 <template>
   <div class="space-y-4">
     <AppCard
-      v-if="mode === 'setup'"
-      title="Consulta ya aprovisionada"
-      accent="primary"
-      caption="La consulta ya está creada; no se crea una nueva desde esta pantalla."
+      data-testid="identity-metadata"
+      :title="mode === 'setup' ? 'Consulta ya aprovisionada' : 'Datos de la consulta'"
+      :accent="mode === 'setup' ? 'primary' : 'none'"
+      :caption="
+        mode === 'setup'
+          ? 'La consulta ya está creada; no se crea una nueva desde esta pantalla.'
+          : 'Identificador, plan y aprovisionamiento son de solo lectura.'
+      "
     >
       <dl class="grid gap-2 text-sm sm:grid-cols-2">
         <div>
@@ -182,7 +186,7 @@ function submit(): void {
           <dd class="text-ink">{{ practice.provisionedOn }}</dd>
         </div>
       </dl>
-      <p class="mt-3 text-xs text-muted" data-testid="setup-provisioned-note">
+      <p v-if="mode === 'setup'" class="mt-3 text-xs text-muted" data-testid="setup-provisioned-note">
         No existe autoservicio de creación de consultas ni cambio de titularidad en esta vista.
       </p>
     </AppCard>
@@ -191,7 +195,6 @@ function submit(): void {
       <FormSection
         legend="Identidad y contacto"
         :step="mode === 'setup' ? 'Paso 2' : ''"
-        description="Nombre visible, descripción y datos de contacto de la consulta."
       >
         <AppField
           id="identity-name"
@@ -229,7 +232,7 @@ function submit(): void {
         </div>
       </FormSection>
 
-      <FormSection legend="Logo de la consulta" description="PNG, JPEG o WebP hasta 2 MB; vista local proporcional.">
+      <FormSection legend="Logo de la consulta">
         <FileField
           id="identity-logo"
           v-model="draft.logo"
@@ -312,7 +315,7 @@ function submit(): void {
         </div>
       </FormSection>
 
-      <FormSection legend="Colores de la marca" description="Dos colores HEX; se deriva texto, borde y foco accesibles.">
+      <FormSection legend="Colores de la marca">
         <div class="grid gap-3 sm:grid-cols-2">
           <ColorField
             id="identity-primary"
@@ -332,9 +335,6 @@ function submit(): void {
         <div class="rounded-lg border border-line bg-canvas px-3 py-2 text-xs text-muted">
           <p data-testid="color-contrast">
             Contraste texto/fondo: {{ contrast.toFixed(2) }}:1 (mínimo 4.5:1).
-          </p>
-          <p class="mt-1">
-            La marca se aplica a la intranet de la consulta; la galería conserva sus tokens.
           </p>
         </div>
       </FormSection>
