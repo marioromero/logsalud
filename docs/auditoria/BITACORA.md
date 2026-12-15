@@ -224,3 +224,7 @@ P6 avanzó con un ensayo determinista de las dos versiones mediante PR simulado 
 ## Inicio de P6 autorizado
 
 El propietario autorizó un laboratorio privado y hasta cuatro workflows con `OK P6`. El preflight en ARCH confirmó que no hay autenticación de GitHub CLI ni una operación conectora para crear el repositorio privado en este entorno. A la fecha de este registro no se inició CI ni se creó el laboratorio. Se transfirió la verificación de permisos e identidad independiente y la ejecución, si ambas comprobaciones pasan, al OpenCode local que publicó los recibos anteriores. La autorización ya consta en el despacho. [PRODUCTIVITY-05](./productividad/PRODUCTIVITY-05.md)
+
+## P6 bloqueado y resultados consolidados
+
+Validado recibo de PRODUCTIVITY-05. El OpenCode local encontró solo la cuenta propietaria/publicadora. No hay identidad revisora GitHub independiente habilitada. El laboratorio no se creó, no hubo PR y se iniciaron cero workflows. La autorización de hasta cuatro workflows queda registrada para cuando se resuelva el requisito. Los resultados aceptados P1, P3, P4 y P5, los fallos de P2 y la limitación de entrega real se reúnen en el [informe ejecutivo](./PRODUCTIVIDAD-RESUMEN.md). No repetir el preflight antes de que haya una identidad nueva autorizada.

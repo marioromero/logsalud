@@ -2,6 +2,8 @@
 
 ## Estado vigente de la auditoría
 
+[Informe ejecutivo comparativo](./PRODUCTIVIDAD-RESUMEN.md). P6 real está bloqueado por falta de identidad revisora independiente, con cero workflows iniciados. Retomar solo cuando se disponga de esa identidad. Los antecedentes y el candidato verificado se conservan.
+
 Consultar [BITACORA.md](./BITACORA.md) para la corrección del reloj, recuperación del alcance y despacho de OpenCode. Las revisiones de corte a continuación quedan como antecedente.
 
 ## Directriz vigente · productividad integral
