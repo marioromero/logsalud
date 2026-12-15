@@ -1126,6 +1126,12 @@ async function fillPatient(
   await page.locator("#booking-phone").fill(phone);
 }
 
+/** F-004: public booking requires separate care/data consent; marketing stays optional. */
+async function acceptPublicConsent(page: Page): Promise<void> {
+  await page.getByTestId("booking-consent-care").check();
+  await page.getByTestId("booking-consent-data").check();
+}
+
 test("public booking validates data, enforces home coverage, quotes CLP and keeps an immutable snapshot", async ({
   page,
 }) => {
@@ -1193,6 +1199,7 @@ test("public booking validates data, enforces home coverage, quotes CLP and keep
   await expect(page.getByTestId("booking-base")).toHaveText("$45.000");
   await expect(page.getByTestId("booking-surcharge")).toHaveText("$5.000");
   await expect(page.getByTestId("booking-total")).toHaveText("$50.000");
+  await acceptPublicConsent(page);
   await page.getByTestId("booking-submit").click();
   await expect(page.getByTestId("booking-confirmation")).toBeVisible();
   await expect(page.getByTestId("booking-confirmation-summary")).toContainText(
@@ -1279,6 +1286,7 @@ test("booking respects blocks, breaks, conflict simulation and patient cutoff/re
   await expect(page.getByTestId("booking-slot-2036-01-31T14:00")).toBeVisible();
 
   await fillPatient(page, "Paciente Flujo", "12.345.678-5", "flujo@demo.test", "+56 9 5555 0000");
+  await acceptPublicConsent(page);
   await page.getByTestId("booking-slot-2036-01-31T14:00").click();
   await page.getByTestId("booking-simulate-conflict").check();
   await page.getByTestId("booking-submit").click();
@@ -1547,6 +1555,7 @@ test("ordinary previews hide synthetic conflict switches outside explicit QA mod
       "publico@demo.test",
       "+56 9 4444 6666",
     );
+    await acceptPublicConsent(page);
     await page.getByTestId("booking-submit").click();
     await expect(page.getByTestId("booking-confirmation")).toBeVisible();
     await page.getByTestId("manage-reschedule-open").click();
@@ -1597,6 +1606,7 @@ test("admin booking settings govern interval, cutoff and required in-progress; a
   await page.getByTestId("booking-slot-search").fill("09:00");
   await page.getByTestId("booking-slot-2036-01-31T09:00").click();
   await fillPatient(page, "Paciente Corte", "12.345.678-5", "corte@demo.test", "+56 9 3333 0000");
+  await acceptPublicConsent(page);
   await page.getByTestId("booking-submit").click();
   await expect(page.getByTestId("booking-confirmation-summary")).toContainText(
     "31/01/2036 09:00",

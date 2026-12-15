@@ -11,6 +11,7 @@ import AdminAgendaPanel from "../../Features/Agenda/AdminAgendaPanel.vue";
 import AdminRecycleBin from "../../Features/Catalog/AdminRecycleBin.vue";
 import TeamPanel from "../../Features/Catalog/TeamPanel.vue";
 import ServicesPanel from "../../Features/Catalog/ServicesPanel.vue";
+import PatientsPanel from "../../Features/Patients/PatientsPanel.vue";
 import { deriveBrand } from "../../Composables/useBrand";
 import { useTheme } from "../../Composables/useTheme";
 import IdentityShell from "../../Features/Identity/IdentityShell.vue";
@@ -85,7 +86,9 @@ const adapterMessage = computed(() => {
   return state && state.status !== "valid" ? state.message : "";
 });
 
-const catalogView = computed(() => view.value === "team" || view.value === "services");
+const catalogView = computed(
+  () => view.value === "team" || view.value === "services" || view.value === "patients",
+);
 const catalogForcedState = computed<ForcedState>(() => forcedState.value as ForcedState);
 
 const unavailableModules = computed(() =>
@@ -373,12 +376,11 @@ function focusContent(): void {
           <header>
             <h1 class="text-2xl font-bold tracking-tight text-ink">Pacientes</h1>
           </header>
-          <AppCard title="Próximamente" caption="Sin datos de personas reales.">
-            <p class="text-sm text-ink">
-              El listado de pacientes y sus fichas clínicas estarán disponibles próximamente.
-              No se muestran pacientes ficticios como si fueran reales.
-            </p>
-          </AppCard>
+          <PatientsPanel
+            :practice-id="activePractice.id"
+            :forced-state="catalogForcedState"
+            @retry="resetForced"
+          />
         </section>
 
         <section v-else-if="view === 'clinical'" data-testid="clinical-panel" class="space-y-4">
