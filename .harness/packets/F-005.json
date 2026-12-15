@@ -1,0 +1,88 @@
+{
+  "id": "F-005",
+  "group_id": "F-005",
+  "title": "Clinical intake and attendance — authorized synthetic UI",
+  "status": "APPROVED",
+  "stage": "FRONTEND",
+  "approval_basis": "Approved R-005, D-004/D-009/D-012/D-016/D-018/D-038/D-039/D-052, D-054, D-066 and D-067. F-003 and F-004 technically integrated; F-004 exact main 453be4bfe2693db589ec0b940370a0e7d19191e8 full CI successful, see docs/work/evidence/F-004/VISUAL-PENDING.json. Visual acceptance outstanding. F-002 hard verified.",
+  "requirements": [
+    "R-005"
+  ],
+  "depends_on": [
+    "F-002"
+  ],
+  "allowed_paths": [
+    "resources/js/Features/Clinical/",
+    "resources/js/Features/Shared/clinical.ts",
+    "resources/js/Features/Patients/PatientDetail.vue",
+    "resources/js/Features/Patients/PatientsPanel.vue",
+    "resources/js/Features/Patients/adapters.ts",
+    "resources/js/Features/Shared/patients.ts",
+    "resources/js/Features/Identity/adapters.ts",
+    "resources/js/Pages/Identity/Preview.vue",
+    "resources/js/Features/Agenda/StaffAppointments.vue",
+    "tests/ui/clinical.spec.ts",
+    "tests/ui/patients.spec.ts",
+    "tests/ui/identity.spec.ts",
+    "tests/ui/agenda.spec.ts"
+  ],
+  "start_files": [
+    "resources/js/Pages/Identity/Preview.vue",
+    "resources/js/Features/Patients/PatientDetail.vue"
+  ],
+  "acceptance": [
+    "Replace clinical placeholder with coherent authorized professional/dual-role workflow, reachable from scoped patient directory and relevant completed appointment context; reuse approved navigation, kit, typed patient/catalog/agenda contracts. Display representative legitimate care participation/assignment and revocation outcomes, only scoped patient records; unauthorized administrator or other consultation/professional sees denial without clinical details, including representative record/media request. No self-grant of care or new assignment policy; show server-shaped fixture outcomes. Preserve enrollment and no patient portal access before verification; real access policy belongs to backend.",
+    "Clinical intake records owner-approved identification/contact fields (full name, RUT/document type and number, address, admission date, email, phone, birth date, sex, occupation, health system, representative/agent where applicable), record identifier/creation date/provider attribution, and approved evaluation fields (diagnosis, evaluation, anthropometry, physical examination, special tests, exams/images, symptoms, therapy objective and observations). Reuse patient identity, preserve verified contact-change workflow; no silent overwrite. Provide editable prefilled admission date at intake, do not derive from booking. Use proportional forms and optional clinical assessment entries as relevant; no invented medical defaults or exhaustive validation, no clinical data in public booking. Use synthetic examples only. If material field requiredness or policy is unresolved, preserve flexible UI and record question for backend specification rather than impose a new rule.",
+    "Record completed attendance (linked existing appointment or standalone as appropriate) with date/time, professional, actual required Consulta/Domicilio, treatment description, internal vs explicitly patient-visible notes, instructions, optional future program reference as presentation only. Chronological history, bounded searchable lists default five, expandable sections, attribution and explicit correction reason preserving original clinical entry; no clinical deletion or implicit change to appointment states. Demonstrate a representative failed save preserving draft/history. Only completed attendance counts once, irrespective of number of items; no plan engine, F-006 owns grouping/progress.",
+    "Allow one or more individual Tratamientos in attendance using eligible catalog examples, accessible predictive selection, distinct recorded default/catalog and authorized agreed integer CLP amounts, simple displayed total, preserve snapshots on historical records and corrections. Show permitted and denied/unchanged amount responses from minimal typed mocks, preserve existing pricing authority and D-025 deferred discount rules. No autonomous discount permissions, payment, tax, invoice, finance, quote engine or change to single-treatment public booking. Use shared money formatting/input.",
+    "Private photos/documents: represent local attachment selection/preview, explicitly chosen sharing visibility (private default), meaningful upload/rejection feedback and authorized preview/denied states using bundled synthetic media or metadata. No real file upload/network, durable storage, private media URLs, actual patient data, full media validation or security implementation. No public clinical data or portal expansion. Reuse existing UI kit; if new master control required report before modifying it.",
+    "D-066: use minimal typed in-memory fixtures and adapter outcomes to make workflows coherent, not a second backend. No new persistent browser clinical storage, no backend/DB/API, new dependencies, real permissions/validation, exhaustive tests, financial engine or release. Real rules, transactional clinical record/price snapshot integrity, care/media authorization, audit and private storage B-005/I-005; preserve clinical history and consent evidence. Test representative workflow success/error/denied, explicit sharing, historical correction, items and unchanged snapshot, preserve prior tests. All required exact candidate CI; no QA-only switches in normal preview, es-CL consulta/atenciones/Tratamientos/Programas terminology, responsive, keyboard, both themes. Keep existing accepted surfaces and report material out-of-scope defects rather than silently expanding."
+  ],
+  "gate_ids": [],
+  "file_checks": [
+    {
+      "id": "CLINICAL-UI",
+      "path": "tests/ui/clinical.spec.ts",
+      "operation": "exists",
+      "mandatory": true
+    }
+  ],
+  "visual_scenarios": [
+    "Authorized professional opens scoped patient clinical record, reviews or completes identity and intake assessment, saves and reviews chronological history; administrator without care and unauthorized professional see representative denial without data. Inspect desktop/mobile and both themes.",
+    "Record completed attendance with actual Consulta/Domicilio, separate internal and patient-visible observations/instructions, private synthetic media and explicit sharing; review a correction with retained original and attribution, failure feedback preserves prior state.",
+    "Select multiple individual Tratamientos, review catalog and agreed CLP price snapshots, total, historical preservation and a denied edit response; a completed attendance counts once, no financial or program engine. Recheck enrollment, agenda, identity/catalog and normal preview without QA controls."
+  ],
+  "publication": "PR",
+  "components": [
+    "layout",
+    "button",
+    "field",
+    "select",
+    "choice",
+    "date_time",
+    "form_structure",
+    "upload",
+    "table",
+    "card",
+    "status",
+    "tabs",
+    "overlay",
+    "feedback",
+    "media",
+    "timeline",
+    "autocomplete_multi",
+    "collapsible_section",
+    "money_field"
+  ],
+  "design_changes": [],
+  "new_components": [],
+  "architecture_refs": [
+    "docs/project/architecture/FRONTEND-CORE.md"
+  ],
+  "risk_floor": 3,
+  "risks": [
+    "Clinical privacy and scoped mock access, attributable history, media visibility and price snapshots; real backend enforcement explicitly deferred."
+  ],
+  "review_required": false,
+  "replacements": []
+}

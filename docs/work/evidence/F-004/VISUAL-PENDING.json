@@ -1,0 +1,68 @@
+{
+  "group_id": "F-004",
+  "status": "VISUAL_PENDING",
+  "packet_id": "F-004-C01",
+  "packet_blob": "1b7aa24c99dd365c78d3dbcbd3489a2cce757246",
+  "published_sha": "796105a74678043e54853450af2842c09a19aef7",
+  "base": "4cf0997d0f8d36526b56c1be93d4b296d263f860",
+  "tree": "469f25d3be43f9f22f836293cb1158daa8417676",
+  "integrated_sha": "453be4bfe2693db589ec0b940370a0e7d19191e8",
+  "pr": 21,
+  "risk": 3,
+  "gates": "REMOTE",
+  "ci": "SUCCESS",
+  "qa": "NOT_REQUIRED",
+  "review_ref": null,
+  "verify_ref": "https://github.com/marioromero/logsalud/issues/19#issuecomment-7753544313",
+  "ci_runs": {
+    "harness.yml": {
+      "sha": "796105a74678043e54853450af2842c09a19aef7",
+      "run_id": 49675352893,
+      "attempt": 1,
+      "status": "SUCCESS",
+      "basis": "EXECUTED"
+    },
+    "project-ci.yml": {
+      "sha": "796105a74678043e54853450af2842c09a19aef7",
+      "run_id": 49675351766,
+      "attempt": 1,
+      "status": "SUCCESS",
+      "basis": "EXECUTED"
+    }
+  },
+  "integration_receipt": {
+    "sha": "453be4bfe2693db589ec0b940370a0e7d19191e8",
+    "branch": "main",
+    "event": "push",
+    "status": "SUCCESS",
+    "workflows": [
+      {
+        "workflow": "harness.yml",
+        "run_id": 49675933877,
+        "attempt": 1,
+        "status": "SUCCESS",
+        "basis": "EXECUTED"
+      },
+      {
+        "workflow": "project-ci.yml",
+        "run_id": 49675934269,
+        "attempt": 1,
+        "status": "SUCCESS",
+        "basis": "EXECUTED"
+      }
+    ]
+  },
+  "owner_acceptance": null,
+  "visual_deferral": {
+    "decision_ref": "D-067",
+    "observed_at": "2026-12-15",
+    "reason": "Owner requested consolidated later visual inspection, not acceptance.",
+    "issue": 19,
+    "scenarios": [
+      "Authorized professional enrolls or verifies a patient, searches bounded list, handles existing/provisional identity and invitation send/failure/retry/copy, verified contact update and revoked-link feedback; unauthorized or other-consultation example is denied. Inspect ordinary preview and responsive layout.",
+      "Patient or verified representative reviews notice, declares separate choices with optional marketing initially off, sees correct confirmation/history and withdrawal/invalid-link response. Public reservation still works when marketing refused, without revealing existing records. No clinical history access before verification.",
+      "Regression of previously integrated agenda/booking, identity and catalog workflows, normal preview without QA switches, light/dark and desktop/mobile."
+    ],
+    "preview_required": true
+  }
+}
