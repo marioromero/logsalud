@@ -1,6 +1,6 @@
 # PRODUCTIVITY-05 · P6, entrega completa con revisión
 
-Estado: pendiente de autorización de infraestructura y CI. Usar las revisiones exactas de PRODUCTIVITY-01. Queda excluido LogSalud productivo, el PR maestro, cualquier integración, despliegue y uso de datos reales. El ensayo se detiene al obtener evidencia de candidato entregable o un bloqueo comprobado.
+Estado: autorizado por el propietario con `OK P6`. Límite de un laboratorio privado y cuatro workflows en total. Pendiente de preflight de identidad y permisos en OpenCode local. Usar las revisiones exactas de PRODUCTIVITY-01. Queda excluido LogSalud productivo, el PR maestro, cualquier integración, despliegue y uso de datos reales. El ensayo se detiene al obtener evidencia de candidato entregable o un bloqueo comprobado.
 
 ## Ejecución aprobable
 
@@ -11,3 +11,11 @@ Estado: pendiente de autorización de infraestructura y CI. Usar las revisiones 
 - El recibo sanitizado debe quedar en `docs/auditoria/resultados/PRODUCTIVITY-05.json` de LogSalud, rama `audit/harness-continuidad`, mediante create-only. Vincular únicamente al laboratorio y runs según acceso autorizado. No guardar ID de sesión, prompts, conversaciones, secretos, logs crudos o código. Se admite un recibo de bloqueo preciso. El propietario decide el presupuesto y evalúa resultados; ARCH prepara y verifica.
 
 El control previo `delivery_rehearsal.py` toma un checkout del harness exacto y la variante `1.2` o `2.0`. Ambas pruebas usan el mismo cambio de fixture, origin bare real, comprobación de contenido publicado y servicio GitHub/revisión simulados. Es una prueba determinista del recorrido y no se considera entrega real ni medición de tokens.
+
+## Preflight local activo
+
+ARCH comprobó que el entorno remoto de ChatGPT carece de una sesión de `gh` y que su conexión GitHub no expone creación de repositorios. Usa la conexión GitHub ya configurada en OpenCode local. Lee y procesa primero la salida mínima de `gh auth status` y la cuenta efectiva, sin imprimir credenciales. Identifica al implementador y una identidad técnica revisora existente, distinta y autorizada para aprobar el candidato, y comprueba disponibilidad efectiva de esa identidad. El propietario no debe revisar código ni copiar resultados.
+
+Si ambos permisos están disponibles, crea un único repo privado de prueba bajo la cuenta del propietario, sugerido `marioromero/harness-p6-lab` (verifica antes si existe; solo reusa si es el laboratorio de este despacho y su visibilidad es privada). La creación está autorizada. No agregues miembros ni modifiques permisos o configuración de productores. Antes de crear ramas o abrir PR, confirma que es el repo aislado y verifica el límite de gatillos. Continúa con Ejecución aprobable y registra los veredictos. El flujo local de OpenCode se autoriza como un único OK del propietario. No te detengas a solicitar decisiones de rutina.
+
+Si el cliente no tiene sesión GitHub utilizable, si el permiso de creación privada falta o si no hay una identidad independiente autorizada, publica un recibo sanitizado `PRODUCTIVITY-05.json` con `status: "BLOCKED"`, operación concreta, motivo observable y `ci_runs_started: 0`. Si es posible, una cuenta publicadora con acceso ya existente puede transportar ese recibo; cuando GitHub también impida publicarlo, reporta solo el bloqueo mínimo al propietario. No pidas un token en el chat, no uses la cuenta del implementador para aprobar, no abras un PR con la revisión sin resolver y no consumas CI para reintentar la preparación. Conserva la autorización dentro del límite concedido.
