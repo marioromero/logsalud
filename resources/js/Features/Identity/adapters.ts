@@ -111,7 +111,7 @@ const MODULE_DEFINITIONS: Record<ModuleId, ModuleDefinition> = {
     group: "clinical",
     availability: "available",
     visibility: "visible",
-    roles: ["professional", "dual"],
+    roles: ["administrator", "professional", "dual"],
   },
   patients: {
     id: "patients",
@@ -165,14 +165,14 @@ const MODULE_DEFINITIONS: Record<ModuleId, ModuleDefinition> = {
 
 const NAVIGATION_ORDER: ModuleId[] = [
   "overview",
-  "practice_settings",
+  "agenda",
   "team",
   "services",
-  "agenda",
   "patients",
   "clinical",
   "reports",
   "messages",
+  "practice_settings",
 ];
 
 interface FixtureDefinition {
@@ -312,7 +312,7 @@ export function resolveAccess(
     allowed: true,
     capability: {
       id: definition.id,
-      label: definition.label,
+      label: module === "agenda" && session.role !== "professional" ? "Agendas del equipo" : definition.label,
       availability: definition.availability,
     },
   };

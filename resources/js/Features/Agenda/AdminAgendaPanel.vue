@@ -1,0 +1,841 @@
+<script setup lang="ts">
+import { computed, ref, watch } from "vue";
+import AppAutocomplete from "../../Components/AppAutocomplete.vue";
+import AppButton from "../../Components/AppButton.vue";
+import FormSection from "../../Components/FormSection.vue";
+import type { MockSession } from "../Shared/identity";
+import { dateKey } from "../../Data/agenda";
+import { agendaAccess, team, type Permission, type Policy } from "./blocks";
+import { bookingLimit, type LeadTime } from "./booking";
+import LeadTimeFields from "./LeadTimeFields.vue";
+import WeeklyHoursEditor from "./WeeklyHoursEditor.vue";
+import { inheritsWeek, practiceWeek, readWeek, weekSummary } from "./weekly";
+
+const props = defineProps<{ practiceId: string; session: MockSession }>();
+
+const access = agendaAccess(props.session, props.practiceId);
+const roster = team(props.practiceId);
+const today = dateKey(new Date());
+
+type EditorName =
+  | "general-hours"
+  | "general-lead"
+  | "general-booking"
+  | "general-policy"
+  | "person-hours"
+  | "person-lead"
+  | "person-permission";
+
+const target = ref("");
+const options = roster.map((person) => ({
+  value: person.id,
+  label: person.name,
+  note: person.active ? "" : "Inactivo",
+}));
+const chosen = computed({
+  get: () => (target.value ? [target.value] : []),
+  set: (ids: string[]) => {
+    const next = ids[0] ?? "";
+    guard(() => select(next));
+  },
+});
+const person = computed(() => roster.find((item) => item.id === target.value));
+
+const openEditor = ref<EditorName | null>(null);
+const pendingAction = ref<null | (() => void)>(null);
+const personRestore = ref(false);
+const personRestoreAttempt = ref(0);
+const generalHoursDirty = ref(false);
+const personHoursDirty = ref(false);
+
+const savedBookingSettings = computed(() => access.settings());
+const generalBookingSummary = computed(() => {
+  const settings = savedBookingSettings.value;
+  return `Inicio cada ${settings.startIntervalMinutes} min · Cancelación con ${settings.cutoffHours} h de anticipación · ${
+    settings.requireInProgress ? "En curso obligatorio" : "En curso opcional"
+  }`;
+});
+const generalCutoff = ref(savedBookingSettings.value.cutoffHours);
+const generalInterval = ref(savedBookingSettings.value.startIntervalMinutes);
+const generalRequireInProgress = ref(savedBookingSettings.value.requireInProgress);
+const generalBookingError = ref("");
+const generalBookingFeedback = ref("");
+const generalBookingDirty = computed(() => {
+  const saved = savedBookingSettings.value;
+  return (
+    generalCutoff.value !== saved.cutoffHours ||
+    generalInterval.value !== saved.startIntervalMinutes ||
+    generalRequireInProgress.value !== saved.requireInProgress
+  );
+});
+
+const generalWeek = computed(() => practiceWeek(props.practiceId));
+const generalHours = computed(() => weekSummary(generalWeek.value));
+const generalRule = computed(() => access.generalRule());
+const generalLimit = computed(() => bookingLimit(today, generalRule.value));
+const generalPolicy = ref<Policy>(access.policy());
+const generalPolicyView = computed(() => access.policy());
+const generalPolicyDirty = computed(() => {
+  const saved = generalPolicyView.value;
+  return (
+    generalPolicy.value.mode !== saved.mode ||
+    generalPolicy.value.ids.join("|") !== saved.ids.join("|")
+  );
+});
+
+const generalLead = ref<LeadTime>({ ...generalRule.value });
+const generalLeadError = ref("");
+const generalLeadDirty = computed(() => !sameRule(generalLead.value, generalRule.value));
+
+const personWeek = computed(() =>
+  target.value ? readWeek(props.practiceId, target.value) : [],
+);
+const personHours = computed(() => (target.value ? weekSummary(personWeek.value) : ""));
+const personInherits = computed(() =>
+  target.value ? inheritsWeek(props.practiceId, target.value) : true,
+);
+const personRules = computed(() =>
+  target.value ? access.bookingRules(target.value) : null,
+);
+const personLimit = computed(() =>
+  personRules.value ? bookingLimit(today, personRules.value.individual ?? personRules.value.general) : "",
+);
+const personPermission = computed<Permission | "inherit">(() =>
+  target.value ? access.permission(target.value) : "inherit",
+);
+
+const personLead = ref<LeadTime | null>(null);
+const personLeadError = ref("");
+const personLeadDirty = computed(() => {
+  const saved = personRules.value?.individual ?? null;
+  const draft = personLead.value;
+  if (!saved && !draft) return false;
+  if (!saved || !draft) return true;
+  return !sameRule(saved, draft);
+});
+
+const anyDirty = computed(
+  () =>
+    (openEditor.value === "general-hours" && generalHoursDirty.value) ||
+    (openEditor.value === "person-hours" && personHoursDirty.value) ||
+    (openEditor.value === "general-lead" && generalLeadDirty.value) ||
+    (openEditor.value === "general-booking" && generalBookingDirty.value) ||
+    (openEditor.value === "general-policy" && generalPolicyDirty.value) ||
+    (openEditor.value === "person-lead" && personLeadDirty.value),
+);
+
+const generalHoursFeedback = ref("");
+const generalLeadFeedback = ref("");
+const generalPolicyFeedback = ref("");
+const generalPolicyError = ref("");
+const personHoursFeedback = ref("");
+const personLeadFeedback = ref("");
+const personPermissionFeedback = ref("");
+
+watch(anyDirty, (dirty) => {
+  if (!dirty) pendingAction.value = null;
+});
+
+watch(openEditor, (name) => {
+  if (name !== "general-hours") generalHoursDirty.value = false;
+  if (name !== "person-hours") personHoursDirty.value = false;
+});
+
+watch(target, () => {
+  openEditor.value = null;
+  personRestore.value = false;
+  resetPersonLead();
+  personHoursFeedback.value = "";
+  personLeadFeedback.value = "";
+  personPermissionFeedback.value = "";
+  personHoursDirty.value = false;
+});
+
+function sameRule(a: LeadTime, b: LeadTime): boolean {
+  return a.amount === b.amount && a.unit === b.unit;
+}
+
+function guard(action: () => void): void {
+  if (anyDirty.value) {
+    pendingAction.value = action;
+    return;
+  }
+  action();
+}
+
+function keepEditing(): void {
+  pendingAction.value = null;
+}
+
+function discardPending(): void {
+  const action = pendingAction.value;
+  pendingAction.value = null;
+  action?.();
+}
+
+function select(id: string): void {
+  target.value = id;
+}
+
+function toggleEditor(name: EditorName, before?: () => void): void {
+  if (openEditor.value === name) {
+    guard(() => {
+      openEditor.value = null;
+    });
+    return;
+  }
+  guard(() => {
+    before?.();
+    openEditor.value = name;
+  });
+}
+
+function resetGeneralLead(): void {
+  generalLead.value = { ...generalRule.value };
+  generalLeadError.value = "";
+}
+
+function toggleGeneralLead(): void {
+  toggleEditor("general-lead", resetGeneralLead);
+}
+
+function resetGeneralPolicy(): void {
+  generalPolicy.value = access.policy();
+  generalPolicyError.value = "";
+}
+
+function toggleGeneralPolicy(): void {
+  toggleEditor("general-policy", resetGeneralPolicy);
+}
+
+function resetGeneralBooking(): void {
+  const settings = access.settings();
+  generalCutoff.value = settings.cutoffHours;
+  generalInterval.value = settings.startIntervalMinutes;
+  generalRequireInProgress.value = settings.requireInProgress;
+  generalBookingError.value = "";
+}
+
+function toggleGeneralBooking(): void {
+  toggleEditor("general-booking", resetGeneralBooking);
+}
+
+function saveGeneralBooking(): void {
+  const saved = access.saveSettings({
+    cutoffHours: generalCutoff.value,
+    startIntervalMinutes: generalInterval.value,
+    requireInProgress: generalRequireInProgress.value,
+  });
+  if (!saved) {
+    generalBookingError.value =
+      "Revisa los valores: anticipación entre 1 y 168 horas e intervalo entre 5 y 240 minutos en pasos de 5.";
+    return;
+  }
+  resetGeneralBooking();
+  generalBookingFeedback.value = "Configuración de reservas actualizada.";
+  openEditor.value = null;
+}
+
+function resetPersonLead(): void {
+  const rule = personRules.value?.individual;
+  personLead.value = rule ? { ...rule } : null;
+  personLeadError.value = "";
+}
+
+function togglePersonLead(): void {
+  toggleEditor("person-lead", resetPersonLead);
+}
+
+function applyPersonRestore(): void {
+  personRestore.value = true;
+  personRestoreAttempt.value += 1;
+}
+
+function restorePersonHours(): void {
+  if (openEditor.value === "person-hours") {
+    guard(applyPersonRestore);
+    return;
+  }
+  guard(() => {
+    applyPersonRestore();
+    openEditor.value = "person-hours";
+  });
+}
+
+function onGeneralHoursSaved(message: string): void {
+  generalHoursFeedback.value = message;
+  openEditor.value = null;
+}
+
+function onPersonHoursSaved(message: string): void {
+  personHoursFeedback.value = message;
+  openEditor.value = null;
+  personRestore.value = false;
+}
+
+function saveGeneralLead(): void {
+  if (!access.saveGeneralRules(generalLead.value, today)) {
+    generalLeadError.value = "Ingresa un plazo entero positivo.";
+    return;
+  }
+  resetGeneralLead();
+  generalLeadFeedback.value = "Anticipación general actualizada.";
+  openEditor.value = null;
+}
+
+function savePersonLead(): void {
+  if (!target.value) return;
+  const rule = personLead.value;
+  if (rule && !bookingLimit(today, rule)) {
+    personLeadError.value = "Ingresa un plazo entero positivo.";
+    return;
+  }
+  if (!access.saveIndividualRules(target.value, rule, today)) {
+    personLeadError.value = "No fue posible guardar la anticipación.";
+    return;
+  }
+  personLeadFeedback.value = rule
+    ? "Anticipación personalizada actualizada."
+    : "Se usa la anticipación general.";
+  resetPersonLead();
+  openEditor.value = null;
+}
+
+function restorePersonLead(): void {
+  if (!target.value) return;
+  guard(() => {
+    access.saveIndividualRules(target.value, null, today);
+    resetPersonLead();
+    personLeadFeedback.value = "Se usa la anticipación general.";
+    openEditor.value = null;
+  });
+}
+
+function saveGeneralPolicy(): void {
+  if (generalPolicy.value.mode === "some" && !generalPolicy.value.ids.length) {
+    generalPolicyError.value = "Selecciona al menos un profesional.";
+    return;
+  }
+  access.update(generalPolicy.value);
+  resetGeneralPolicy();
+  generalPolicyFeedback.value = "Permisos generales actualizados.";
+  openEditor.value = null;
+}
+
+function setPersonPermission(value: Permission | "inherit"): void {
+  if (!target.value) return;
+  access.setPermission(target.value, value);
+  personPermissionFeedback.value =
+    value === "inherit"
+      ? "Se usa la configuración general."
+      : value === "allow"
+        ? "Bloqueos propios permitidos."
+        : "Bloqueos propios no permitidos.";
+}
+
+function policySummary(policy: Policy): string {
+  if (policy.mode === "all") return "Todos los profesionales";
+  if (policy.mode === "none") return "Nadie";
+  const names = policy.ids
+    .map((id) => roster.find((item) => item.id === id)?.name)
+    .filter((name): name is string => !!name);
+  return names.length ? names.join(", ") : "Solo los seleccionados";
+}
+
+function limitText(limit: string): string {
+  return limit ? `Reservas hasta el ${limit.split("-").reverse().join("/")}` : "Sin plazo configurado";
+}
+
+const personPermissionText = computed(() => {
+  if (personPermission.value === "allow") return "Permitir bloqueos propios";
+  if (personPermission.value === "deny") return "No permitir bloqueos propios";
+  return "Usar configuración general";
+});
+
+const personPermissionOrigin = computed(() =>
+  personPermission.value === "inherit" ? "General" : "Personalizado",
+);
+
+const generalPolicySummary = computed(() => policySummary(generalPolicyView.value));
+</script>
+
+<template>
+  <div data-testid="admin-agenda-panel" class="space-y-4">
+    <FormSection legend="Ajustes generales">
+      <div class="divide-y divide-line">
+        <div
+          data-testid="general-hours-row"
+          class="flex flex-wrap items-center justify-between gap-2 py-2 first:pt-0"
+        >
+          <div class="min-w-0">
+            <p class="text-sm font-medium text-ink">Horario semanal</p>
+            <p class="text-xs text-muted" data-testid="general-hours-summary">{{ generalHours }}</p>
+          </div>
+          <div class="flex items-center gap-2">
+            <span class="rounded-full bg-canvas px-2 py-0.5 text-[11px] text-muted">General</span>
+            <AppButton
+              size="sm"
+              variant="secondary"
+              data-testid="general-hours-edit"
+              @click="toggleEditor('general-hours')"
+            >
+              {{ openEditor === "general-hours" ? "Cerrar" : "Editar" }}
+            </AppButton>
+          </div>
+        </div>
+        <div
+          v-if="openEditor === 'general-hours'"
+          data-testid="general-hours-editor"
+          class="py-3"
+        >
+          <WeeklyHoursEditor
+            :practice-id="practiceId"
+            :professional-id="''"
+            :professional-name="''"
+            scope="practice"
+            admin
+            @saved="onGeneralHoursSaved"
+            @dirty="generalHoursDirty = $event"
+          />
+        </div>
+        <p
+          v-if="generalHoursFeedback"
+          data-testid="general-hours-feedback"
+          class="pb-2 text-xs text-primary"
+          role="status"
+        >
+          {{ generalHoursFeedback }}
+        </p>
+
+        <div
+          data-testid="general-lead-row"
+          class="flex flex-wrap items-center justify-between gap-2 py-2"
+        >
+          <div class="min-w-0">
+            <p class="text-sm font-medium text-ink">Anticipación de reservas</p>
+            <p class="text-xs text-muted" data-testid="general-lead-summary">{{ limitText(generalLimit) }}</p>
+          </div>
+          <div class="flex items-center gap-2">
+            <span class="rounded-full bg-canvas px-2 py-0.5 text-[11px] text-muted">General</span>
+            <AppButton
+              size="sm"
+              variant="secondary"
+              data-testid="general-lead-edit"
+              @click="toggleGeneralLead"
+            >
+              {{ openEditor === "general-lead" ? "Cerrar" : "Editar" }}
+            </AppButton>
+          </div>
+        </div>
+        <div v-if="openEditor === 'general-lead'" data-testid="general-lead-editor" class="grid gap-2 py-3">
+          <LeadTimeFields v-model="generalLead" label="Plazo general" />
+          <p v-if="generalLeadError" role="alert" class="text-xs text-[var(--color-danger)]">
+            {{ generalLeadError }}
+          </p>
+          <div class="flex flex-wrap items-center gap-2">
+            <AppButton size="sm" data-testid="general-lead-save" @click="saveGeneralLead">
+              Guardar
+            </AppButton>
+          </div>
+        </div>
+        <p
+          v-if="generalLeadFeedback"
+          data-testid="general-lead-feedback"
+          class="pb-2 text-xs text-primary"
+          role="status"
+        >
+          {{ generalLeadFeedback }}
+        </p>
+
+        <div
+          data-testid="general-booking-row"
+          class="flex flex-wrap items-center justify-between gap-2 py-2"
+        >
+          <div class="min-w-0">
+            <p class="text-sm font-medium text-ink">Reservas en línea y gestión de citas</p>
+            <p class="text-xs text-muted" data-testid="general-booking-summary">{{ generalBookingSummary }}</p>
+          </div>
+          <div class="flex items-center gap-2">
+            <span class="rounded-full bg-canvas px-2 py-0.5 text-[11px] text-muted">General</span>
+            <AppButton
+              size="sm"
+              variant="secondary"
+              data-testid="general-booking-edit"
+              @click="toggleGeneralBooking"
+            >
+              {{ openEditor === "general-booking" ? "Cerrar" : "Editar" }}
+            </AppButton>
+          </div>
+        </div>
+        <div
+          v-if="openEditor === 'general-booking'"
+          data-testid="general-booking-editor"
+          class="grid gap-3 py-3 text-sm"
+        >
+          <label class="grid gap-1">
+            Antelación mínima para que el paciente cancele o reprograme (horas)
+            <input
+              v-model.number="generalCutoff"
+              data-testid="general-cutoff-input"
+              type="number"
+              min="1"
+              max="168"
+              step="1"
+              class="field"
+            />
+          </label>
+          <label class="grid gap-1">
+            Intervalo entre horarios de inicio (minutos, pasos de 5)
+            <input
+              v-model.number="generalInterval"
+              data-testid="general-interval-input"
+              type="number"
+              min="5"
+              max="240"
+              step="5"
+              class="field"
+            />
+          </label>
+          <label class="flex items-start gap-2">
+            <input
+              v-model="generalRequireInProgress"
+              data-testid="general-require-inprogress"
+              type="checkbox"
+              class="mt-1"
+            />
+            <span>Exigir marcar En curso antes de Completar una cita confirmada.</span>
+          </label>
+          <p v-if="generalBookingError" role="alert" class="text-xs text-[var(--color-danger)]">
+            {{ generalBookingError }}
+          </p>
+          <div class="flex flex-wrap items-center gap-2">
+            <AppButton size="sm" data-testid="general-booking-save" @click="saveGeneralBooking">
+              Guardar
+            </AppButton>
+          </div>
+        </div>
+        <p
+          v-if="generalBookingFeedback"
+          data-testid="general-booking-feedback"
+          class="pb-2 text-xs text-primary"
+          role="status"
+        >
+          {{ generalBookingFeedback }}
+        </p>
+
+        <div
+          data-testid="general-permissions-row"
+          class="flex flex-wrap items-center justify-between gap-2 py-2 last:pb-0"
+        >
+          <div class="min-w-0">
+            <p class="text-sm font-medium text-ink">Permisos de bloqueo</p>
+            <p class="text-xs text-muted" data-testid="general-permissions-summary">{{ generalPolicySummary }}</p>
+          </div>
+          <div class="flex items-center gap-2">
+            <span class="rounded-full bg-canvas px-2 py-0.5 text-[11px] text-muted">General</span>
+            <AppButton
+              size="sm"
+              variant="secondary"
+              data-testid="general-permissions-edit"
+              @click="toggleGeneralPolicy"
+            >
+              {{ openEditor === "general-policy" ? "Cerrar" : "Editar" }}
+            </AppButton>
+          </div>
+        </div>
+        <div v-if="openEditor === 'general-policy'" data-testid="general-permissions-editor" class="grid gap-2 py-3">
+          <label class="flex items-center gap-2">
+            <input v-model="generalPolicy.mode" type="radio" value="all" /> Todos los profesionales
+          </label>
+          <label class="flex items-center gap-2">
+            <input v-model="generalPolicy.mode" type="radio" value="none" /> Nadie
+          </label>
+          <label class="flex items-center gap-2">
+            <input v-model="generalPolicy.mode" type="radio" value="some" /> Solo los seleccionados
+          </label>
+          <AppAutocomplete
+            v-if="generalPolicy.mode === 'some'"
+            id="block-allowed"
+            v-model="generalPolicy.ids"
+            label="Profesionales habilitados"
+            :options="options"
+            placeholder="Buscar por nombre"
+          />
+          <p v-if="generalPolicyError" role="alert" class="text-xs text-[var(--color-danger)]">
+            {{ generalPolicyError }}
+          </p>
+          <div class="flex flex-wrap items-center gap-2">
+            <AppButton size="sm" data-testid="general-policy-save" @click="saveGeneralPolicy">
+              Guardar
+            </AppButton>
+          </div>
+        </div>
+        <p
+          v-if="generalPolicyFeedback"
+          data-testid="general-policy-feedback"
+          class="pb-2 text-xs text-primary"
+          role="status"
+        >
+          {{ generalPolicyFeedback }}
+        </p>
+      </div>
+    </FormSection>
+
+    <FormSection legend="Ajustes personalizados">
+      <AppAutocomplete
+        v-if="roster.length"
+        id="agenda-professional"
+        v-model="chosen"
+        label="Profesional"
+        :options="options"
+        :multiple="false"
+        placeholder="Buscar profesional"
+      />
+      <p v-else class="text-sm text-muted">Sin profesionales disponibles en esta consulta.</p>
+
+      <div
+        v-if="pendingAction"
+        data-testid="admin-unsaved-confirm"
+        role="alert"
+        class="rounded-lg border border-line bg-canvas p-3 text-xs"
+      >
+        <p>Hay cambios sin guardar. Si continúas, se descartan.</p>
+        <div class="mt-2 flex flex-wrap gap-2">
+          <AppButton size="sm" variant="ghost" data-testid="admin-unsaved-keep" @click="keepEditing">
+            Seguir editando
+          </AppButton>
+          <AppButton size="sm" data-testid="admin-unsaved-discard" @click="discardPending">
+            Descartar y continuar
+          </AppButton>
+        </div>
+      </div>
+
+      <p v-if="!target" class="text-sm text-muted" data-testid="admin-agenda-empty">
+        Elige un profesional para ajustar su configuración.
+      </p>
+
+      <template v-else-if="person">
+        <p class="text-sm font-medium text-ink" data-testid="admin-agenda-target">
+          {{ person.name }}
+        </p>
+
+        <div class="divide-y divide-line">
+          <div
+            data-testid="person-hours-row"
+            class="flex flex-wrap items-center justify-between gap-2 py-2 first:pt-0"
+          >
+            <div class="min-w-0">
+              <p class="text-sm font-medium text-ink">Horario semanal</p>
+              <p class="flex flex-wrap items-center gap-2 text-xs text-muted">
+                <span data-testid="person-hours-summary">{{ personHours }}</span>
+                <span
+                  data-testid="person-hours-origin"
+                  class="rounded-full bg-canvas px-2 py-0.5 text-[11px]"
+                >
+                  {{ personInherits ? "General" : "Personalizado" }}
+                </span>
+              </p>
+            </div>
+            <div class="flex flex-wrap items-center gap-2">
+              <AppButton
+                v-if="!personInherits"
+                size="sm"
+                variant="ghost"
+                data-testid="person-hours-restore"
+                @click="restorePersonHours"
+              >
+                Restaurar
+              </AppButton>
+              <AppButton
+                size="sm"
+                variant="secondary"
+                data-testid="person-hours-edit"
+                @click="toggleEditor('person-hours', () => { personRestore = false; })"
+              >
+                {{ openEditor === "person-hours" ? "Cerrar" : "Editar" }}
+              </AppButton>
+            </div>
+          </div>
+          <div
+            v-if="openEditor === 'person-hours'"
+            :key="person.id + (personRestore ? '-restore-' + personRestoreAttempt : '-edit')"
+            data-testid="person-hours-editor"
+            class="py-3"
+          >
+            <WeeklyHoursEditor
+              :practice-id="practiceId"
+              :professional-id="person.id"
+              :professional-name="person.name"
+              :start-in-restore="personRestore"
+              guard-restore
+              admin
+              @request-restore="restorePersonHours"
+              @saved="onPersonHoursSaved"
+              @dirty="personHoursDirty = $event"
+            />
+          </div>
+          <p
+            v-if="personHoursFeedback"
+            data-testid="person-hours-feedback"
+            class="pb-2 text-xs text-primary"
+            role="status"
+          >
+            {{ personHoursFeedback }}
+          </p>
+
+          <div
+            data-testid="person-lead-row"
+            class="flex flex-wrap items-center justify-between gap-2 py-2"
+          >
+            <div class="min-w-0">
+              <p class="text-sm font-medium text-ink">Anticipación de reservas</p>
+              <p class="flex flex-wrap items-center gap-2 text-xs text-muted">
+                <span data-testid="person-lead-summary">{{ limitText(personLimit) }}</span>
+                <span
+                  data-testid="person-lead-origin"
+                  class="rounded-full bg-canvas px-2 py-0.5 text-[11px]"
+                >
+                  {{ personRules?.individual ? "Personalizado" : "General" }}
+                </span>
+              </p>
+            </div>
+            <div class="flex flex-wrap items-center gap-2">
+              <AppButton
+                v-if="personRules?.individual"
+                size="sm"
+                variant="ghost"
+                data-testid="person-lead-restore"
+                @click="restorePersonLead"
+              >
+                Restaurar
+              </AppButton>
+              <AppButton
+                size="sm"
+                variant="secondary"
+                data-testid="person-lead-edit"
+                @click="togglePersonLead"
+              >
+                {{ openEditor === "person-lead" ? "Cerrar" : "Editar" }}
+              </AppButton>
+            </div>
+          </div>
+          <div v-if="openEditor === 'person-lead'" data-testid="person-lead-editor" class="grid gap-2 py-3">
+            <label class="flex items-center gap-2">
+              <input
+                type="checkbox"
+                data-testid="person-lead-override"
+                :checked="!!personLead"
+                @change="personLead = ($event.target as HTMLInputElement).checked ? { ...(personRules?.individual ?? personRules?.general ?? generalRule) } : null"
+              />
+              Plazo propio para {{ person.name }}
+            </label>
+            <LeadTimeFields v-if="personLead" v-model="personLead" label="Plazo personalizado" />
+            <p v-if="personLeadError" role="alert" class="text-xs text-[var(--color-danger)]">
+              {{ personLeadError }}
+            </p>
+            <div class="flex flex-wrap items-center gap-2">
+              <AppButton size="sm" data-testid="person-lead-save" @click="savePersonLead">
+                Guardar
+              </AppButton>
+            </div>
+          </div>
+          <p
+            v-if="personLeadFeedback"
+            data-testid="person-lead-feedback"
+            class="pb-2 text-xs text-primary"
+            role="status"
+          >
+            {{ personLeadFeedback }}
+          </p>
+
+          <div
+            data-testid="person-permissions-row"
+            class="flex flex-wrap items-center justify-between gap-2 py-2 last:pb-0"
+          >
+            <div class="min-w-0">
+              <p class="text-sm font-medium text-ink">Permisos de bloqueo</p>
+              <p class="flex flex-wrap items-center gap-2 text-xs text-muted">
+                <span data-testid="person-permissions-summary">{{ personPermissionText }}</span>
+                <span
+                  data-testid="person-permissions-origin"
+                  class="rounded-full bg-canvas px-2 py-0.5 text-[11px]"
+                >
+                  {{ personPermissionOrigin }}
+                </span>
+              </p>
+            </div>
+            <AppButton
+              size="sm"
+              variant="secondary"
+              data-testid="person-permissions-edit"
+              @click="toggleEditor('person-permission')"
+            >
+              {{ openEditor === "person-permission" ? "Cerrar" : "Editar" }}
+            </AppButton>
+          </div>
+          <div
+            v-if="openEditor === 'person-permission'"
+            data-testid="person-permissions-editor"
+            class="grid gap-2 py-3"
+          >
+            <label class="flex items-center gap-2">
+              <input
+                type="radio"
+                name="person-permission"
+                value="inherit"
+                data-testid="permission-inherit"
+                :checked="personPermission === 'inherit'"
+                @change="setPersonPermission('inherit')"
+              />
+              Usar configuración general
+            </label>
+            <label class="flex items-center gap-2">
+              <input
+                type="radio"
+                name="person-permission"
+                value="allow"
+                data-testid="permission-allow"
+                :checked="personPermission === 'allow'"
+                @change="setPersonPermission('allow')"
+              />
+              Permitir
+            </label>
+            <label class="flex items-center gap-2">
+              <input
+                type="radio"
+                name="person-permission"
+                value="deny"
+                data-testid="permission-deny"
+                :checked="personPermission === 'deny'"
+                @change="setPersonPermission('deny')"
+              />
+              No permitir
+            </label>
+          </div>
+          <p
+            v-if="personPermissionFeedback"
+            data-testid="person-permissions-feedback"
+            class="pb-2 text-xs text-primary"
+            role="status"
+          >
+            {{ personPermissionFeedback }}
+          </p>
+        </div>
+      </template>
+    </FormSection>
+  </div>
+</template>
+
+<style scoped>
+.field {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  border-radius: 0.5rem;
+  border: 1px solid var(--color-line);
+  background: var(--color-surface);
+  color: var(--color-ink);
+  padding: 0.5rem 0.65rem;
+  font-size: 0.875rem;
+}
+</style>

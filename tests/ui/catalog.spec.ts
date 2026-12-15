@@ -1,7 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 
 async function signIn(page: Page, scenario: string): Promise<void> {
-  await page.goto("/preview?qa=1");
+  await page.goto("/preview?qa=tools");
   await page.locator("#preview-scenario").selectOption(scenario);
   await expect(page.locator("#signin-username")).not.toHaveValue("");
   await page.getByTestId("signin-submit").click();
@@ -134,7 +134,6 @@ test("manages professionals with validation, logical deletion, recycle bin and s
 
   // Restore from Administrador > Papelera > Profesionales.
   await openSection(page, "settings");
-  await expect(page.getByTestId("admin-recycle-bin")).toContainText("Papelera");
   await expect(page.getByTestId("admin-recycle-bin")).toContainText("Profesionales");
   await page.locator("#team-recycle-search").fill("Nuevo Profesional Editado");
   const recycleRow = page.getByTestId("team-recycle-row").filter({ hasText: "Nuevo Profesional Editado" });

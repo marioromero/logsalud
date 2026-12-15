@@ -153,12 +153,12 @@ const sessionLabel = computed(() => {
   <section
     data-testid="preview-toolbar"
     class="border-b-2 border-dashed border-[var(--ls-status-warning-line)] bg-[var(--ls-status-warning-soft)] px-3 py-3 text-[var(--ls-status-warning)] sm:px-7"
-    aria-label="Controles de vista previa sintética"
+    aria-label="Controles de prueba"
   >
     <div class="flex flex-wrap items-start justify-between gap-3">
       <div class="min-w-0">
         <p class="text-sm font-semibold" data-testid="preview-banner">
-          Vista previa sintética · sin autenticación real
+          Entorno de prueba · sin autenticación real
         </p>
         <p class="mt-0.5 text-xs" data-testid="preview-disclaimer">
           Demostración local: sin backend, base de datos, correo ni APIs reales. Los datos viven
@@ -214,7 +214,7 @@ const sessionLabel = computed(() => {
       <AppSelect
         id="preview-scenario"
         v-model="fixtureId"
-        label="Escenario sintético"
+        label="Escenario de prueba"
         :options="scenarioOptions"
         placeholder="Elegir escenario"
         help="Precarga credenciales de demostración; no autentica solo."
@@ -227,7 +227,7 @@ const sessionLabel = computed(() => {
         help="Fuerza respuestas deterministas de carga, error o permiso."
       />
       <div class="rounded-lg border border-line bg-surface px-3 py-2 text-xs text-muted">
-        <p class="font-medium text-ink">Credenciales sintéticas</p>
+        <p class="font-medium text-ink">Credenciales de prueba</p>
         <p data-testid="credentials-hint">
           admin/demo-admin · pro/demo-pro · dual/demo-dual · norte/demo-norte
         </p>

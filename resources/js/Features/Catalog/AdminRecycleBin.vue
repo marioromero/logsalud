@@ -132,7 +132,7 @@ function confirmRestore(): void {
 
 <template>
   <section data-testid="admin-recycle-bin" class="space-y-4" aria-label="Papelera">
-    <AppCard title="Papelera" caption="Elementos eliminados de la consulta.">
+    <AppCard>
       <AppAlert
         v-if="loadError"
         data-testid="admin-recycle-bin-error"
