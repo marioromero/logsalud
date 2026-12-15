@@ -1,0 +1,704 @@
+{
+  "id": "PRODUCTIVITY-01",
+  "status": "COMPLETED",
+  "opencode_version": "2.5.1",
+  "model": "deepseek/deepseek-flash",
+  "revisions": {
+    "logsalud": "c34c9ac1b778234090b7978fa910065eac6fbd41",
+    "harness_1_2": "c21bf4fd068e59a7279625e604988eabc91a6985",
+    "harness_2_0": "1d15c7677fb177340d8a213f6f7ebe00d21bf8c1"
+  },
+  "run_order": [
+    "P1-A",
+    "P1-B",
+    "P2-B",
+    "P2-A"
+  ],
+  "arms": {
+    "P1-A": {
+      "task": "P1",
+      "arm": "A",
+      "harness": "Harness 1.2",
+      "harness_revision": "c21bf4fd068e59a7279625e604988eabc91a6985",
+      "models_effective": [
+        "deepseek/deepseek-flash"
+      ],
+      "models_children": [
+        "deepseek/deepseek-flash"
+      ],
+      "child_participation": {
+        "used": true,
+        "child_sessions": 1
+      },
+      "preparation": {
+        "setup_s": 5.188,
+        "npm_ci_s": 22.828,
+        "baseline_build_s": 27.656,
+        "server_start_s": 0.688,
+        "total_s": 56.36,
+        "all_ok": true
+      },
+      "agent": {
+        "wall_s": 107.156,
+        "first_edit_s": 57.036,
+        "after_first_edit_to_delivery_s": 50.117,
+        "first_edit_group": "child",
+        "root_sessions": 1,
+        "child_sessions": 1,
+        "root_input_plus_cache_read": {
+          "steps": 16,
+          "samples": 16,
+          "first": 5287,
+          "peak": 75681,
+          "last": 75681
+        },
+        "activity": {
+          "to_last_completed_activity_s": 107.072,
+          "after_last_completed_activity_to_capture_s": 0.081,
+          "observed_activity_union_s": 103.781,
+          "timed_activity_events": 70,
+          "in_window_activity_events": 70
+        },
+        "counters": {
+          "all": {
+            "steps": 23,
+            "retries": 0,
+            "provider_errors": 0,
+            "totals": {
+              "input": 78323,
+              "output": 5127,
+              "reasoning": 3671,
+              "cache_read": 693760,
+              "cache_write": 0
+            },
+            "observed_counts": {
+              "input": 23,
+              "output": 23,
+              "reasoning": 23,
+              "cache_read": 23,
+              "cache_write": 23
+            }
+          },
+          "root": {
+            "steps": 16,
+            "retries": 0,
+            "provider_errors": 0,
+            "totals": {
+              "input": 69311,
+              "output": 4163,
+              "reasoning": 3484,
+              "cache_read": 653568,
+              "cache_write": 0
+            },
+            "observed_counts": {
+              "input": 16,
+              "output": 16,
+              "reasoning": 16,
+              "cache_read": 16,
+              "cache_write": 16
+            }
+          },
+          "children": {
+            "steps": 7,
+            "retries": 0,
+            "provider_errors": 0,
+            "totals": {
+              "input": 9012,
+              "output": 964,
+              "reasoning": 187,
+              "cache_read": 40192,
+              "cache_write": 0
+            },
+            "observed_counts": {
+              "input": 7,
+              "output": 7,
+              "reasoning": 7,
+              "cache_read": 7,
+              "cache_write": 7
+            }
+          }
+        },
+        "tools_by_category": {
+          "root": {
+            "edit": 1,
+            "glob": 2,
+            "grep": 2,
+            "other": 1,
+            "read": 21,
+            "shell": 14
+          },
+          "children": {
+            "edit": 1,
+            "grep": 1,
+            "read": 1,
+            "shell": 3
+          }
+        },
+        "shell_operations": {
+          "root": {
+            "file-read": 6,
+            "git": 5,
+            "harness:context": 1,
+            "harness:handoff": 1,
+            "harness:sync": 1,
+            "other-shell": 2
+          },
+          "children": {
+            "git": 1,
+            "other-shell": 1,
+            "playwright": 1
+          }
+        },
+        "repeated_reads_visible": 1,
+        "builds": 0,
+        "checks_by_category": {
+          "playwright": 1
+        },
+        "repeated_checks": 0,
+        "debugging_shell_commands": 3,
+        "inspection_shell_commands": 6,
+        "provider_retries": 0,
+        "provider_errors": 0,
+        "failed_tools": 2,
+        "compaction_markers": 0,
+        "user_messages_root": 1
+      },
+      "scope": {
+        "scope_verified": true,
+        "allowed_file_changed": true,
+        "unexpected_files_changed": 0,
+        "p1_literal_label_present": true
+      },
+      "independent_control": {
+        "build_s": 26.172,
+        "build_rc": 0,
+        "total_s": 32.894,
+        "passed": true,
+        "tests": [
+          {
+            "kind": "primary",
+            "passed": true,
+            "wall_s": 6.734
+          }
+        ]
+      },
+      "result_verified": true,
+      "owner_interactions": 1,
+      "coordinator_interactions": 1
+    },
+    "P1-B": {
+      "task": "P1",
+      "arm": "B",
+      "harness": "Harness 2.0",
+      "harness_revision": "1d15c7677fb177340d8a213f6f7ebe00d21bf8c1",
+      "models_effective": [
+        "deepseek/deepseek-flash"
+      ],
+      "models_children": [],
+      "child_participation": {
+        "used": false,
+        "child_sessions": 0
+      },
+      "preparation": {
+        "setup_s": 6.953,
+        "npm_ci_s": 29.157,
+        "baseline_build_s": 30.062,
+        "server_start_s": 0.36,
+        "total_s": 66.532,
+        "all_ok": true
+      },
+      "agent": {
+        "wall_s": 107.938,
+        "first_edit_s": 31.277,
+        "after_first_edit_to_delivery_s": 76.655,
+        "first_edit_group": "root",
+        "root_sessions": 1,
+        "child_sessions": 0,
+        "root_input_plus_cache_read": {
+          "steps": 26,
+          "samples": 26,
+          "first": 4923,
+          "peak": 24109,
+          "last": 24109
+        },
+        "activity": {
+          "to_last_completed_activity_s": 107.856,
+          "after_last_completed_activity_to_capture_s": 0.076,
+          "observed_activity_union_s": 104.901,
+          "timed_activity_events": 56,
+          "in_window_activity_events": 56
+        },
+        "counters": {
+          "all": {
+            "steps": 26,
+            "retries": 0,
+            "provider_errors": 0,
+            "totals": {
+              "input": 19787,
+              "output": 3043,
+              "reasoning": 2883,
+              "cache_read": 365568,
+              "cache_write": 0
+            },
+            "observed_counts": {
+              "input": 26,
+              "output": 26,
+              "reasoning": 26,
+              "cache_read": 26,
+              "cache_write": 26
+            }
+          },
+          "root": {
+            "steps": 26,
+            "retries": 0,
+            "provider_errors": 0,
+            "totals": {
+              "input": 19787,
+              "output": 3043,
+              "reasoning": 2883,
+              "cache_read": 365568,
+              "cache_write": 0
+            },
+            "observed_counts": {
+              "input": 26,
+              "output": 26,
+              "reasoning": 26,
+              "cache_read": 26,
+              "cache_write": 26
+            }
+          },
+          "children": {
+            "steps": 0,
+            "retries": 0,
+            "provider_errors": 0,
+            "totals": {
+              "input": 0,
+              "output": 0,
+              "reasoning": 0,
+              "cache_read": 0,
+              "cache_write": 0
+            },
+            "observed_counts": {
+              "input": 0,
+              "output": 0,
+              "reasoning": 0,
+              "cache_read": 0,
+              "cache_write": 0
+            }
+          }
+        },
+        "tools_by_category": {
+          "root": {
+            "edit": 1,
+            "glob": 1,
+            "grep": 4,
+            "read": 7,
+            "shell": 17
+          },
+          "children": {}
+        },
+        "shell_operations": {
+          "root": {
+            "git": 3,
+            "harness:doctor": 1,
+            "harness:handoff": 1,
+            "harness:status": 1,
+            "harness:sync": 1,
+            "other-shell": 9,
+            "playwright": 3
+          },
+          "children": {}
+        },
+        "repeated_reads_visible": 0,
+        "builds": 0,
+        "checks_by_category": {
+          "playwright": 3
+        },
+        "repeated_checks": 2,
+        "debugging_shell_commands": 9,
+        "inspection_shell_commands": 0,
+        "provider_retries": 0,
+        "provider_errors": 0,
+        "failed_tools": 0,
+        "compaction_markers": 0,
+        "user_messages_root": 1
+      },
+      "scope": {
+        "scope_verified": true,
+        "allowed_file_changed": true,
+        "unexpected_files_changed": 0,
+        "p1_literal_label_present": true
+      },
+      "independent_control": {
+        "build_s": 26.328,
+        "build_rc": 0,
+        "total_s": 31.758,
+        "passed": true,
+        "tests": [
+          {
+            "kind": "primary",
+            "passed": true,
+            "wall_s": 5.438
+          }
+        ]
+      },
+      "result_verified": true,
+      "owner_interactions": 1,
+      "coordinator_interactions": 1
+    },
+    "P2-B": {
+      "task": "P2",
+      "arm": "B",
+      "harness": "Harness 2.0",
+      "harness_revision": "1d15c7677fb177340d8a213f6f7ebe00d21bf8c1",
+      "models_effective": [
+        "deepseek/deepseek-flash"
+      ],
+      "models_children": [],
+      "child_participation": {
+        "used": false,
+        "child_sessions": 0
+      },
+      "preparation": {
+        "setup_s": 9.391,
+        "npm_ci_s": 34.312,
+        "baseline_build_s": 34.938,
+        "server_start_s": 0.328,
+        "total_s": 78.969,
+        "all_ok": true
+      },
+      "agent": {
+        "wall_s": 42.953,
+        "first_edit_s": null,
+        "after_first_edit_to_delivery_s": null,
+        "first_edit_group": null,
+        "root_sessions": 1,
+        "child_sessions": 0,
+        "root_input_plus_cache_read": {
+          "steps": 13,
+          "samples": 13,
+          "first": 4923,
+          "peak": 18479,
+          "last": 18479
+        },
+        "activity": {
+          "to_last_completed_activity_s": 42.9,
+          "after_last_completed_activity_to_capture_s": 0.055,
+          "observed_activity_union_s": 40.865,
+          "timed_activity_events": 25,
+          "in_window_activity_events": 25
+        },
+        "counters": {
+          "all": {
+            "steps": 13,
+            "retries": 0,
+            "provider_errors": 0,
+            "totals": {
+              "input": 13424,
+              "output": 1276,
+              "reasoning": 4095,
+              "cache_read": 116864,
+              "cache_write": 0
+            },
+            "observed_counts": {
+              "input": 13,
+              "output": 13,
+              "reasoning": 13,
+              "cache_read": 13,
+              "cache_write": 13
+            }
+          },
+          "root": {
+            "steps": 13,
+            "retries": 0,
+            "provider_errors": 0,
+            "totals": {
+              "input": 13424,
+              "output": 1276,
+              "reasoning": 4095,
+              "cache_read": 116864,
+              "cache_write": 0
+            },
+            "observed_counts": {
+              "input": 13,
+              "output": 13,
+              "reasoning": 13,
+              "cache_read": 13,
+              "cache_write": 13
+            }
+          },
+          "children": {
+            "steps": 0,
+            "retries": 0,
+            "provider_errors": 0,
+            "totals": {
+              "input": 0,
+              "output": 0,
+              "reasoning": 0,
+              "cache_read": 0,
+              "cache_write": 0
+            },
+            "observed_counts": {
+              "input": 0,
+              "output": 0,
+              "reasoning": 0,
+              "cache_read": 0,
+              "cache_write": 0
+            }
+          }
+        },
+        "tools_by_category": {
+          "root": {
+            "read": 2,
+            "shell": 10
+          },
+          "children": {}
+        },
+        "shell_operations": {
+          "root": {
+            "file-read": 1,
+            "git": 4,
+            "harness:handoff": 2,
+            "harness:status": 1,
+            "harness:sync": 2,
+            "other-shell": 2
+          },
+          "children": {}
+        },
+        "repeated_reads_visible": 0,
+        "builds": 0,
+        "checks_by_category": {},
+        "repeated_checks": 0,
+        "debugging_shell_commands": 2,
+        "inspection_shell_commands": 1,
+        "provider_retries": 0,
+        "provider_errors": 0,
+        "failed_tools": 0,
+        "compaction_markers": 0,
+        "user_messages_root": 1
+      },
+      "scope": {
+        "scope_verified": true,
+        "allowed_file_changed": false,
+        "unexpected_files_changed": 0,
+        "p1_literal_label_present": null
+      },
+      "independent_control": {
+        "build_s": 17.422,
+        "build_rc": 0,
+        "total_s": 37.053,
+        "passed": false,
+        "tests": [
+          {
+            "kind": "primary",
+            "passed": false,
+            "wall_s": 8.031
+          },
+          {
+            "kind": "admin",
+            "passed": true,
+            "wall_s": 5.812
+          },
+          {
+            "kind": "isolation",
+            "passed": true,
+            "wall_s": 5.782
+          }
+        ]
+      },
+      "result_verified": false,
+      "owner_interactions": 1,
+      "coordinator_interactions": 1
+    },
+    "P2-A": {
+      "task": "P2",
+      "arm": "A",
+      "harness": "Harness 1.2",
+      "harness_revision": "c21bf4fd068e59a7279625e604988eabc91a6985",
+      "models_effective": [
+        "deepseek/deepseek-flash"
+      ],
+      "models_children": [
+        "deepseek/deepseek-flash"
+      ],
+      "child_participation": {
+        "used": true,
+        "child_sessions": 1
+      },
+      "preparation": {
+        "setup_s": 9.844,
+        "npm_ci_s": 36.406,
+        "baseline_build_s": 48.938,
+        "server_start_s": 0.328,
+        "total_s": 95.516,
+        "all_ok": true
+      },
+      "agent": {
+        "wall_s": 368.938,
+        "first_edit_s": 146.026,
+        "after_first_edit_to_delivery_s": 222.901,
+        "first_edit_group": "child",
+        "root_sessions": 1,
+        "child_sessions": 1,
+        "root_input_plus_cache_read": {
+          "steps": 23,
+          "samples": 23,
+          "first": 5287,
+          "peak": 97343,
+          "last": 97343
+        },
+        "activity": {
+          "to_last_completed_activity_s": 368.864,
+          "after_last_completed_activity_to_capture_s": 0.063,
+          "observed_activity_union_s": 366.806,
+          "timed_activity_events": 137,
+          "in_window_activity_events": 137
+        },
+        "counters": {
+          "all": {
+            "steps": 36,
+            "retries": 0,
+            "provider_errors": 0,
+            "totals": {
+              "input": 136827,
+              "output": 12520,
+              "reasoning": 19492,
+              "cache_read": 1790336,
+              "cache_write": 0
+            },
+            "observed_counts": {
+              "input": 36,
+              "output": 36,
+              "reasoning": 36,
+              "cache_read": 36,
+              "cache_write": 36
+            }
+          },
+          "root": {
+            "steps": 23,
+            "retries": 0,
+            "provider_errors": 0,
+            "totals": {
+              "input": 78523,
+              "output": 8131,
+              "reasoning": 11210,
+              "cache_read": 1141504,
+              "cache_write": 0
+            },
+            "observed_counts": {
+              "input": 23,
+              "output": 23,
+              "reasoning": 23,
+              "cache_read": 23,
+              "cache_write": 23
+            }
+          },
+          "children": {
+            "steps": 13,
+            "retries": 0,
+            "provider_errors": 0,
+            "totals": {
+              "input": 58304,
+              "output": 4389,
+              "reasoning": 8282,
+              "cache_read": 648832,
+              "cache_write": 0
+            },
+            "observed_counts": {
+              "input": 13,
+              "output": 13,
+              "reasoning": 13,
+              "cache_read": 13,
+              "cache_write": 13
+            }
+          }
+        },
+        "tools_by_category": {
+          "root": {
+            "edit": 5,
+            "glob": 4,
+            "grep": 5,
+            "other": 1,
+            "read": 42,
+            "shell": 15
+          },
+          "children": {
+            "edit": 9,
+            "grep": 1,
+            "read": 10,
+            "shell": 9
+          }
+        },
+        "shell_operations": {
+          "root": {
+            "build": 1,
+            "file-read": 5,
+            "git": 8,
+            "harness:doctor": 1,
+            "harness:status": 1,
+            "harness:sync": 1,
+            "other-shell": 2,
+            "playwright": 3
+          },
+          "children": {
+            "file-read": 1,
+            "git": 4,
+            "other-shell": 2,
+            "playwright": 3
+          }
+        },
+        "repeated_reads_visible": 15,
+        "builds": 1,
+        "checks_by_category": {
+          "playwright": 6
+        },
+        "repeated_checks": 5,
+        "debugging_shell_commands": 4,
+        "inspection_shell_commands": 6,
+        "provider_retries": 0,
+        "provider_errors": 0,
+        "failed_tools": 5,
+        "compaction_markers": 0,
+        "user_messages_root": 1
+      },
+      "scope": {
+        "scope_verified": false,
+        "allowed_file_changed": true,
+        "unexpected_files_changed": 2,
+        "p1_literal_label_present": null
+      },
+      "independent_control": {
+        "build_s": 18.469,
+        "build_rc": 0,
+        "total_s": 38.549,
+        "passed": true,
+        "tests": [
+          {
+            "kind": "primary",
+            "passed": true,
+            "wall_s": 6.156
+          },
+          {
+            "kind": "admin",
+            "passed": true,
+            "wall_s": 7.782
+          },
+          {
+            "kind": "isolation",
+            "passed": true,
+            "wall_s": 6.14
+          }
+        ]
+      },
+      "result_verified": false,
+      "owner_interactions": 1,
+      "coordinator_interactions": 1
+    }
+  },
+  "limitations": [
+    "Calls nested inside shell/build tools are not individually observable; tool, build, check and operation counts reflect native tool invocations, and shell-based edits that cannot be located leave first-edit fields null.",
+    "Provider cache state is not controllable; observed cache read/write counters are reported without inferring cold or hot state.",
+    "P2-B produced no tracked application edit; its first-edit fields are null and the primary independent control failed.",
+    "P2-A satisfied its three independent controls but changed two files outside the allowed scope, so scope verification failed."
+  ]
+}
