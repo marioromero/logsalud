@@ -26,8 +26,7 @@
   ],
   "start_files": [
     "resources/js/Pages/Identity/Preview.vue",
-    "resources/js/Features/Agenda/BookingForm.vue",
-    "resources/js/Features/Shared/identity.ts"
+    "resources/js/Features/Agenda/BookingForm.vue"
   ],
   "acceptance": [
     "Replace existing Pacientes placeholder for authorized professional and dual role with coherent enrollment/directory UI; reuse existing shell, capability adapter and kit. Synthetic authorized records only, bounded searchable lists default five (D-054), empty/loading/error/forbidden and representative validation feedback. Staff creates/enrolls a patient with minimum identity/contact (given/full name as appropriate, RUT, email and telephone); verify identity/contact using representative typed mock results and handle existing provisional/verified identity without public disclosure or silent overwrite. Keep full clinical intake and clinical fields in F-005; no new unsupported admin clinical access. Preserve prior accepted identity/catalog and merged agenda behavior.",
