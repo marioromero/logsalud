@@ -1,0 +1,35 @@
+{
+  "id": "PRODUCTIVITY-05",
+  "status": "BLOCKED",
+  "opencode_version": "2.5.1",
+  "model": "deepseek/deepseek-flash",
+  "revisions": {
+    "logsalud": "c34c9ac1b778234090b7978fa910065eac6fbd41",
+    "harness_1_2": "c21bf4fd068e59a7279625e604988eabc91a6985",
+    "harness_2_0": "1d15c7677fb177340d8a213f6f7ebe00d21bf8c1"
+  },
+  "operation": "P6 preflight: validate private lab access and an independent authorized technical reviewer identity before creating the lab repository, opening PRs, or starting CI",
+  "blocker": {
+    "point": "independent reviewer identity preflight",
+    "reason": "Only one GitHub identity is configured and effective in the local client; it is the sole authenticated account, also the repository owner/publisher, with no organizations and no other collaborator on the reference harness repository. No distinct authorized reviewer identity is available to approve the candidate.",
+    "observable_facts": {
+      "authenticated_accounts_configured": 1,
+      "active_account": "marioromero",
+      "active_account_is_repository_owner": true,
+      "independent_reviewer_identity_available": false,
+      "organization_memberships": 0,
+      "other_collaborators_on_reference_repo": 0,
+      "target_lab_repo": "marioromero/harness-p6-lab",
+      "target_lab_repo_exists": false,
+      "target_lab_repo_created": false
+    }
+  },
+  "repo_created": false,
+  "prs_opened": 0,
+  "ci_runs_started": 0,
+  "workflows_started": 0,
+  "delivery_rehearsal": {
+    "executed": false,
+    "reason": "Preflight identity prerequisite failed before lab creation and delivery execution."
+  }
+}
