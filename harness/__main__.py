@@ -99,7 +99,13 @@ def _main(argv=None,root=None):
     ctx.add_argument("--actor",choices=("ARCH","OC"),default="ARCH")
     ctx.add_argument("--since",help="Last exact revision of instructions retained in this chat")
     ctx.add_argument("--retained",action="append",default=[],help="Actually retained document path (repeatable)")
+    ctx.add_argument("--trial", nargs=2, metavar=("ID", "DISPATCH_SHA"),
+                     help="Only with --excerpt or --lines for an explicitly directed read-only trial")
     selection=ctx.add_mutually_exclusive_group()
+    selection.add_argument("--excerpt", nargs=2, action="append", metavar=("PATH", "LITERAL"),
+                           help="Read nearby lines in active packet sources, repeat per anchor")
+    selection.add_argument("--lines", nargs=2, action="append", metavar=("PATH", "RANGES"),
+                           help="Read numbered lines, e.g. 7,12-15. Repeat for more files")
     selection.add_argument("--requirement")
     selection.add_argument("--component")
     selection.add_argument("--group")
@@ -111,13 +117,16 @@ def _main(argv=None,root=None):
     rb=sub.add_parser("review-brief")
     rb.add_argument("packet")
     au=sub.add_parser("audit")
-    au.add_argument("mode",choices=("on","off","status","collect","snapshot"))
+    au.add_argument("mode",choices=("on","off","status","collect","snapshot","summarize"))
     au.add_argument("packet",nargs="?")
     au.add_argument("--session")
+    au.add_argument("--observation")
     au.add_argument("--publish",action="store_true")
     h=sub.add_parser("handoff")
     h.add_argument("--actor",choices=("ARCH","OC"),default="OC")
     h.add_argument("--claim",action="store_true")
+    h.add_argument("--restore-work",action="store_true",
+                   help="restore the scoped work summary for an OC claim after context loss")
     h.add_argument("--emit",metavar="PACKET")
     for name in ("ci-check","ci-wait"):
         x=sub.add_parser(name)
@@ -207,7 +216,12 @@ def _main(argv=None,root=None):
         elif action=="status":
             emit(status(root))
         elif action=="context":
-            if args.requirement:
+            sources = args.excerpt or args.lines
+            need(not args.trial or sources, "--trial requires --excerpt or --lines")
+            if sources:
+                items = context.excerpts(root, sources, args.trial, ranges=bool(args.lines))
+                print(json.dumps(items, ensure_ascii=True, separators=(",", ":")))
+            elif args.requirement:
                 emit(context.lookup(root,"requirement",args.requirement))
             elif args.component:
                 emit(context.lookup(root,"component",args.component))
@@ -218,7 +232,14 @@ def _main(argv=None,root=None):
             else:
                 emit(context.route(root,args.actor,args.since,args.retained))
         elif action=="audit":
-            emit(audit.run(root,args.mode,args.packet,args.session,args.publish))
+            if args.mode=="summarize":
+                from .observations import summarize
+                need(args.observation and not (args.packet or args.session or args.publish),"audit summarize requires --observation only")
+                data=read(root,relative_path(args.observation))
+                emit(summarize(data["events"],data["start_ms"],data["captured_ms"]))
+            else:
+                need(not args.observation,"--observation is only used by audit summarize")
+                emit(audit.run(root,args.mode,args.packet,args.session,args.publish))
         elif action=="review-brief":
             emit(focus.review_brief(root,args.packet))
         elif action=="plan-focus":
@@ -249,7 +270,8 @@ def _main(argv=None,root=None):
             emit(sync(root,args.carry))
         elif action=="handoff":
             from .handoff import emit_task
-            emit(emit_task(root,args.emit) if args.emit else live(root,args.actor,args.claim))
+            need(not (args.emit and args.restore_work),"--restore-work cannot be used with --emit")
+            emit(emit_task(root,args.emit) if args.emit else live(root,args.actor,args.claim,restore_work=args.restore_work))
         elif action=="product-mode":
             return ci.product_mode(root)
         elif action=="core-impact":

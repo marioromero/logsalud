@@ -13,6 +13,7 @@ import time
 from collections import Counter, defaultdict
 
 from .common import *
+from . import observations
 
 BASE=".harness/.run/audit/"
 FLAG=BASE+"enabled.json"
@@ -25,6 +26,8 @@ TOOL_NAMES={"read","write","edit","glob","grep","bash","shell","task","skill",
             "code","codemode","agents","agent","agent.spawn","agent.wait",
             "todo","todowrite","todoread","webfetch","websearch","list"}
 AGENTS={"hh-orchestrator","hh-implementer","hh-reviewer","hh-explorer","hh-setup","build","plan","general","explore"}
+EDIT_TOOLS={"write","edit","file.write","file.edit","fs.write","fs.edit","apply_patch"}
+CHECK_OPERATIONS={"playwright","php-test","build","harness:verify","harness:validate","harness:ci-check"}
 ACTIONS={"sync","handoff","preflight","plan-focus","review-brief","context","verify","proof",
          "bind-review","bind-pre-review","deliver","post","recover","plan",
          "publish","prepare-publication","stage-publication","publish-check",
@@ -426,6 +429,7 @@ def collect(root,pid,comments,session=None,provisional=False):
     started=time.monotonic()
     sessions=native_sessions(root,lo,hi,session)
     summary=summarize(sessions,lo,hi)
+    summary["observation"]=observations.summarize((r for s in sessions for r in s["events"]),lo,hi)
     need(summary["events"]>0 and any(a["steps"] for a in summary["agents"].values()),
          "no native assistant steps observed in task window")
     report={"schema":1,"packet":pid,"source":"native-opencode-v2-session-export",
@@ -519,19 +523,35 @@ def snapshot(sessions,lo,hi):
     points=[]
     for i,r in enumerate(steps,1):
         t=r["tokens"]
-        if r["end_ms"] is not None and "input" in t and "cache_read" in t:
+        if r["end_ms"] is not None and r["start_ms"]<=r["end_ms"]<=hi and "input" in t and "cache_read" in t:
             points.append((i,t["input"]+t["cache_read"]))
     series=[v for _,v in points]
     # Adjacent samples only. Missing counters must not resemble a zero or a jump.
     jumps=[(b-a,j) for (i,a),(j,b) in zip(points,points[1:]) if j==i+1 and b>a]
     tools=[r for r in rows if r["kind"]=="tool" and r["start_ms"] is not None and r["start_ms"]>=start]
-    edit=min((r for r in tools if r["tool"] in {"write","edit","file.write","file.edit","fs.write","fs.edit","apply_patch"}
+    edit=min((r for r in tools if r["tool"] in EDIT_TOOLS
               and r["status"]=="completed"),key=lambda r:r["start_ms"],default=None)
     at=edit["start_ms"] if edit else None
     indexes=[i for i,r in enumerate(steps,1) if edit and r["start_ms"]==edit.get("parent_step_ms")]
     index=indexes[0] if len(indexes)==1 else None
     summary=summarize(sessions,lo,hi)
+    all_rows=[r for session in sessions for r in session["events"]]
+    observed=observations.summarize(all_rows,start,hi)
+    after_edit=None
+    if at is not None:
+        post=[r for r in all_rows if r["start_ms"] is not None and at<=r["start_ms"]<=hi]
+        post_tools=[r for r in post if r["kind"] in ("tool","shell")]
+        operations=Counter(tag for r in post_tools for tag in r.get("operation",[]))
+        reads=Counter((r["path"],r.get("offset"),r.get("limit"),r.get("startLine"),r.get("endLine"))
+                      for r in post_tools if r.get("path") and r.get("tool") in ("read","file.read","fs.read"))
+        last_edit=max((r["start_ms"] for r in tools if r["tool"] in EDIT_TOOLS and r["status"]=="completed"),default=None)
+        first_check=min((r["start_ms"] for r in post_tools if CHECK_OPERATIONS.intersection(r.get("operation",[]))),default=None)
+        after_edit=dict(first_tagged_check_start_s=duration(start,first_check),
+                        last_root_edit_start_s=duration(start,last_edit),
+                        tool_records=len(post_tools),tagged_operations=dict(sorted(operations.items())),
+                        repeat_same_read_requests=sum(count-1 for count in reads.values()))
     return dict(status="LOCAL_PROVISIONAL",elapsed_s=duration(start,hi),
+                observation=observed,after_first_root_edit=after_edit,
                 first_successful_edit_tool_start_s=duration(start,at),
                 edit_step=index,edit_input_plus_cache_read=dict(points).get(index),
                 root_tools_before_edit=sum(r["start_ms"]<at for r in tools) if edit else None,

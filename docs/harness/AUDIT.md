@@ -15,3 +15,7 @@ Native child pagination follows the opaque next cursor (which retains the origin
 Use `python -m harness audit snapshot` once at the end. The native session must have started in this worktree within the last 24 h. For ambiguity use `--session` with the verified current root ID. No HH1, publication or saved transcript. An unavailable export does not invalidate product tests.
 
 The provisional sample starts at the first observed user prompt. Elapsed time includes pauses and excludes collection and final reporting. Edit latency covers the start of the first successful native edit tool in the root, excluding shell edits. Tool counts and compaction markers include children. First, peak, last and greatest adjacent rise use completed root steps with both input and cache-read counters. These are provider observations, not remaining capacity or cost. Compare equivalent scopes and models. No observed marker does not guarantee the absence of compaction.
+
+## Measurement compatibility
+
+LogSalud adapts Harness 2.0 from marioromero/harness-h-brido-1 at 1d15c7677fb177340d8a213f6f7ebe00d21bf8c1. The native adapter derives from audit/harness-observability at ab8519d3717001bb82f0b7be646f07996bc6b0c0. Use observation.to_last_completed_activity_s to exclude post-activity waiting from elapsed_s. The CLI retains timing for checkpoints and audit for native snapshots and normalized summaries. See OBSERVATIONS.md.
