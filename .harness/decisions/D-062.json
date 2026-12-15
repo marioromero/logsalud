@@ -1,0 +1,17 @@
+{
+  "id": "D-062",
+  "actor": "OWNER",
+  "status": "APPROVED",
+  "observed_at": "2026-12-15",
+  "receipt": "Owner explicitly authorized the Harness 2.0 main migration in both repositories for all future work. No product merge, deployment or new spending authorized.",
+  "reason": "Use one current execution policy and preserve prior product acceptances.",
+  "affected_requirements": [],
+  "affected_groups": [],
+  "changes": {},
+  "selection": "Use Harness 2.0 profile 2 for every new packet and correction. Execution, review, delivery and recovery follow docs/harness/EXECUTION.md, HANDOFF.md and the active project profile. This supersedes previous blanket delegation, local full-suite, direct publication and setup instructions. Archived approvals remain evidence for their original scope only. F-003 trials remain outside product delivery. Owner authorization here is limited to harness maintenance. Preserve D-047 model spending constraints and the project integration and reviewer checks.",
+  "refs": [
+    "D-061",
+    "D-047",
+    "https://github.com/marioromero/harness-h-brido-1/commit/61dc60e9327e61e9b0223f049f2ff75ecab58ef2"
+  ]
+}

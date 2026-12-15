@@ -1,5 +1,9 @@
 # Retomar LogSalud
 
-Este proyecto está inicializado. Al recibir OK identifica repositorio, rama y tarea pendiente. El arquitecto consulta AGENTS.md, el estado actual y el relevo activo si existe. En OpenCode conserva cualquier trabajo local y verifica la revisión antes de actuar. No repitas el onboarding, las pruebas válidas ni D-060.
+El proyecto ya está inicializado con Harness 2.0. Al recibir OK, comprueba la rama, el estado y el relevo HH1 vigente. Conserva cualquier trabajo local pendiente. Si cambió el contexto, recupera el siguiente paso antes de editar.
 
-El ensayo de agenda es un PR de lectura y navegación con datos ficticios. No es una tarea HH1 ni habilita el cierre de F-003. Usa una copia separada para inspeccionarlo. Ante una revisión sin tarea activa, informa el punto pendiente. Para tareas normales consulta docs/harness/EXECUTION.md. Antes de integrar, confirma permisos, controles de rama y revisión independiente cuando corresponda. No hay autorización de producción.
+- Arquitectura sigue [ARCHITECT.md](docs/harness/ARCHITECT.md) y prepara la siguiente tarea cuando el estado sea READY y le corresponda actuar.
+- OpenCode sigue [EXECUTION.md](docs/harness/EXECUTION.md). Si no hay una tarea activa, informa quién debe continuar. Los paquetes de ensayo no autorizan trabajo de producto.
+- Para nuevas entregas rigen el perfil de [.harness/project.json](.harness/project.json) y [D-062](.harness/decisions/D-062.json). Las instrucciones de preparación y entrega de versiones anteriores solo documentan el historial. No repitas la instalación ni las verificaciones que conserven validez.
+
+El propietario evalúa los resultados funcionales y visuales. Los controles técnicos se acreditan mediante las pruebas y revisiones que correspondan al riesgo. La actualización del harness no autoriza despliegues.

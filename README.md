@@ -4,4 +4,4 @@ Front-end de consulta con datos de prueba. La vista local está en /preview y el
 
 [Inicio y continuidad](START-HERE.md) · [Alcance V1](docs/project/PRODUCT.md) · [Operación](docs/project/OPERATIONS.md) · [Protocolo de entrega](docs/harness/EXECUTION.md)
 
-La rama de adaptación usa Harness 2 y conserva los recibos históricos de F-001 y F-002. La agenda parcial sigue pendiente de revisión visual. El estado vigente se obtiene con `python -m harness status` y el avance con `python -m harness progress`.
+LogSalud usa Harness Híbrido 2.0. Consulta el estado vigente con `python -m harness status` y el avance con `python -m harness progress`. La decisión D-062 conserva las aceptaciones históricas de F-001 y F-002. Los ensayos de agenda en ramas separadas no cuentan como aceptación de F-003.
