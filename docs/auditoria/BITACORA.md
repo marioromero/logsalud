@@ -25,3 +25,20 @@ El despacho `OC-NATIVE-01` está publicado en esta rama. El único disparador de
 Una vez comprobada la fuente de métricas nativas, usar dos continuaciones de la misma tarea sintética con alcance, modelo, entorno, aceptación y estado de caché controlados. Una parte desde un checkpoint en sesión nueva y la otra desde el mismo checkpoint con compactación completada en la sesión que retiene trabajo ligado. Verificar estado, SHA, alcance, veredicto y siguiente operación, y medir captura, actividad, contadores observables y tiempo de la propia compactación. Preservar el registro de errores. El compactado es un mecanismo con pérdida según la documentación y su aceptación por la API no confirma que terminó. Se mantiene como estrategia de continuidad voluntaria, sin llamarlo tras cada tarea. [Documentación de OpenCode](https://opencode.ai/docs/compaction/)
 
 El uso de la API nativa y las diferencias de contexto, tiempo y cobertura entre modelos quedan pendientes de ejecución real. No se observó el contador de tokens propio de esta conversación.
+
+## AUD-FRONT-01 · Prueba con una corrección funcional de agenda
+
+Se tomó la previsualización compilada de LogSalud en `c34c9ac1b778234090b7978fa910065eac6fbd41`. El administrador ya tenía un control de descarte del borrador. El profesional podía guardar un horario personalizado, abrirlo, escribir 06:00 y perder esa edición al pulsar Restaurar herencia, que cambiaba el campo a 08:00 sin confirmar. La corrección en la copia aislada conserva el borrador al seguir editando, exige confirmación al restaurar sobre cambios, protege otra edición tras una restauración pendiente y mantiene la persistencia local condicionada a Guardar. [Código y reproducción](https://github.com/marioromero/logsalud/blob/0cc68cd9773f2cd1c97e8d9ba4eafaeae3f25180/docs/auditoria/AUD-FRONT-01.md)
+
+| Control | Resultado observado |
+| --- | --- |
+| Original, 3 casos dirigidos | Dos controles pasan. El caso nuevo falla en el valor de la hora (06:00 esperado, 08:00 observado). 6,716 s de reloj del comando, con espera de aserción del caso que falla. |
+| Corregido, mismos 3 casos | 3 pasan en 4,168 s de reloj del comando, incluido el flujo administrativo y la edición individual. |
+| Corregido, suite de agenda | 34 pasan en 36,637 s de reloj, con 33 previos y 1 nuevo. Incluye agenda administrativa, individual y permisos de bloqueo. |
+| Compilación y tipos | `npm run build` pasó en ambas versiones. 8,415 s para la base y 7,328 s para la corrección. Las dos compilaciones reportaron advertencias de rutas de fuentes. |
+| Contexto dirigido | La CLI del maestro recuperó 78 líneas desde seis anclajes agrupados en cuatro archivos. La respuesta JSON ocupó 4.164 bytes. Los cuatro archivos completos sumaban 104.500 bytes. La selección se hizo con los símbolos ya identificados. |
+| Alcance | El comprobador real `harness.project.scope` aceptó exactamente el editor y la especificación. Rechazó una edición de control en el panel administrador fuera de los dos archivos aprobados. |
+
+Linux, Chromium 138.0.7204.0, un trabajador, datos ficticios del preview y servidor local estático. Un primer lanzamiento con Chromium en modo proceso único cerró el navegador entre dos casos. El resultado válido usa el modo multiproceso. Los tiempos son una observación por recorrido y excluyen la preparación del entorno. Los casos dirigidos aportan respuesta temprana, la suite conserva la cobertura y los tamaños en bytes solo describen el texto. Este ensayo no mide tokens, duración de sesión, efecto marginal del harness frente a otra estrategia, integración con Laravel ni paridad entre modelos.
+
+Se incorporó al maestro la pauta de reproducir una regresión cuando sea viable, verificar el caso afectado y el consumidor vecino de un componente compartido, y conservar las pruebas requeridas. Se validaron contratos y diff. Es un cambio de guía sobre el candidato previo con 106 pruebas de Python en verde. Ningún cambio del producto fue integrado y el despacho de OpenCode sigue separado. [Candidato maestro](https://github.com/marioromero/harness-h-brido-1/commit/65dc3f3743f407cc7067e52e804ec954a2d3dbd0)
