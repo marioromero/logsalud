@@ -34,3 +34,28 @@ Use the profile 2 delivery and recovery procedures in ../harness/EXECUTION.md. F
 The project is in FRONTEND. Require isolated database checks before BACKEND and verified host, credential, mail and scheduler readiness before any authorized release.
 
 Retain statically detectable complete Tailwind class names and register new runtime sources explicitly. Keep administrative paths out of the application, builds and product tests. CONTROL_ONLY validates structure only. Keep CI impact inheritance, build reuse and PR merge reuse disabled until separately validated and approved. Preserve measured coverage before changing UI test parallelism.
+
+
+## D-066 — Universal responsibility boundary (all modules and all phases)
+
+The owner explicitly approved thin frontend mocks rather than a second implementation of backend business logic. This is mandatory when ARCH writes or reviews every new FRONTEND/BACKEND/INTEGRATION packet, including corrections. Product requirements remain complete; phase-specific acceptance is not a waiver of any rule.
+
+- **FRONTEND:** complete UI workflows, accessible controls, navigation, input assistance and presentation, client-side convenience validation, typed request/result contracts, local UI state and minimal synthetic adapter outcomes (success, loading, empty, invalid, forbidden, conflict, retry as relevant). Simulate only enough domain behavior to make the workflow coherent. Do not implement a second authoritative rules engine or exhaustive domain boundary tests; do not rely on UI hiding or client checks as security. A representative failure must display meaningful feedback and preserve previous state where appropriate.
+- **BACKEND:** sole authoritative implementation of business decisions, identity/permissions/tenant isolation, request validation, pricing and totals, state transitions, time and availability rules, uniqueness and referential integrity, transactions/concurrency, history, tokens, mail and private data. Enforce server-side even for requests bypassing the UI. Database constraints and transactions support invariants; do not put all business decisions into database constraints. Test normal and negative cases, edge cases and concurrency with appropriate isolated services/DB.
+- **INTEGRATION:** replace synthetic adapter with actual typed endpoint/Inertia flow, consume server results/errors, verify persisted and authorized end-to-end behavior, and reaccept affected UI. No independent frontend rule engine.
+- Preserve existing accepted UI, useful synthetic workflows, previous receipts and mandatory CI. Do not undertake blanket cleanup of delivered mocks or weaken tests solely for this decision; simplify opportunistically within approved scope, and remove obsolete mock behavior when integrating real adapters. Maintain the front-first phase barrier. When a new frontend issue is solely authoritative enforcement, record it in the corresponding B/I scope rather than opening a frontend implementation correction; if an error response UX is missing, test representative behavior only.
+
+Module allocation (applies to every matching F/B/I group, regardless of whether its packet predates this decision):
+
+| Module | Frontend contract and examples | Backend authority and integration proof |
+| --- | --- | --- |
+| 001 Identity/consultation | Login/setup, visual validation, role navigation, synthetic denied/expired states | Authentication/session, ownership, scope, image validation/storage, permissions |
+| 002 Professionals/treatments | Catalog forms, pricing display, assignment, delete/restore UI and synthetic rejection | Eligibility, assignment, authoritative prices, logical deletion/reference integrity, tenant isolation |
+| 003 Agenda/reservations | Calendar, availability examples, booking/cancel/reschedule/correction UX, conflict feedback | Actual effective slots, cutoff/horizon, price snapshots, transitions, overlap/reopening integrity and concurrent reservations |
+| 004 Patient/consent | Enrollment forms, invitations, consent/withdrawal and verification examples | Identity uniqueness, verified contact, representative authority, consent evidence and link revocation |
+| 005 Clinical/attendance | Intake, history, attachment and share controls, correction/price examples | Care authorization, private media, validation, attributable clinical history and item snapshots |
+| 006 Programs | Plan editing, drag/keyboard grouping, progress and capacity feedback | Membership integrity, state transitions, capacity, atomic counts and authorized price terms |
+| 007 Portal/notifications | Scoped patient UI, code/link and delivery/retry response examples | Token/OTP security and expiry, scoped disclosure, transactional mail, deduplication and stale reminder handling |
+| 008 Dashboard/activity | Bounded summaries, filter and role-specific empty/error views | Authorized aggregate queries, immutable attributed history, data minimization and scope |
+
+For B/I packets ARCH must explicitly carry the full approved R-* acceptance and enforcement deferred by D-066. R-009/R-010 map to module 008; R-007/R-008 map to module 007. D-066 does not change any approved product rule, release decision or gate. In particular the F-003 reactivation mock conflict is not proof of real appointment integrity; B-003 and I-003 retain that exact requirement.

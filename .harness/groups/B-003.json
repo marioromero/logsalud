@@ -14,5 +14,11 @@
     "epoch": 0,
     "failures": []
   },
-  "status": "PLANNED"
+  "status": "PLANNED",
+  "planning_decision_refs": [
+    "D-066"
+  ],
+  "planning_notes": [
+    "D-066: B-003 owns authoritative status reactivation integrity. Before any transition from CANCELLED or NO_SHOW to an occupying state, enforce same-consultation/professional full snapshotted-duration overlap exclusion against other occupying appointments under a shared transactional lock, excluding self. Reject conflict without mutating status/history or other appointment. Historical corrections must not inadvertently reapply new-booking horizon/past/eligibility rules; preserve acknowledged exceptions. Test partial overlap, valid/no-show corrections, concurrency and scope in isolated DB. I-003 verifies actual conflict response and unchanged UI/records end to end. Preserve R-003 in full."
+  ]
 }

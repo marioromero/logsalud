@@ -17,10 +17,12 @@
   "planning_decision_refs": [
     "D-054",
     "D-064",
-    "D-065"
+    "D-065",
+    "D-066"
   ],
   "planning_notes": [
     "R-003: paginate growing list/agenda-list views of appointments, availability rules and exceptions when needed; keep day/week/month calendar navigation and slot selection intact. Apply D-054 general rule; carry approved list contracts into corresponding B/I.",
-    "ARCH finding on RESULT 002: candidate 34f803687dc950379bc9f688ea0ded4b77884778 passes full CI but explicit reactivation can overlap a newly booked appointment. Do not integrate PR #15; preserve evidence and recover candidate in F-003-C01."
+    "ARCH finding on RESULT 002: candidate 34f803687dc950379bc9f688ea0ded4b77884778 passes full CI but explicit reactivation can overlap a newly booked appointment. Do not integrate PR #15; preserve evidence and recover candidate in F-003-C01.",
+    "D-066 supersedes the depth of the earlier C01 integrity finding, not its user-visible conflict outcome: preserve PR #15 product code, demonstrate a deterministic simulated reactivation conflict and unchanged UI state; defer comprehensive overlap enforcement to B-003/I-003. Earlier rejection reason retained as historical evidence."
   ]
 }
