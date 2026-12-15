@@ -1,6 +1,6 @@
 # PRODUCTIVITY-05 · P6, entrega completa con revisión
 
-Estado: autorizado por el propietario con `OK P6`. Límite de un laboratorio privado y cuatro workflows en total. Pendiente de preflight de identidad y permisos en OpenCode local. Usar las revisiones exactas de PRODUCTIVITY-01. Queda excluido LogSalud productivo, el PR maestro, cualquier integración, despliegue y uso de datos reales. El ensayo se detiene al obtener evidencia de candidato entregable o un bloqueo comprobado.
+Estado: **DIFERIDO** tras el [preflight de identidad bloqueado](../resultados/PRODUCTIVITY-05.json). Se aprobó originalmente un máximo de un laboratorio privado y cuatro workflows mediante `OK P6`. Se crearon cero repositorios, PR y workflows. La evaluación de productividad se cierra para piloto local. Este documento queda como protocolo histórico para una futura decisión explícita de retomar P6. Usar las revisiones exactas de PRODUCTIVITY-01. Queda excluido LogSalud productivo, el PR maestro, cualquier integración, despliegue y uso de datos reales. El ensayo se detiene al obtener evidencia de candidato entregable o un bloqueo comprobado.
 
 ## Ejecución aprobable
 

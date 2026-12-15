@@ -228,3 +228,9 @@ El propietario autorizó un laboratorio privado y hasta cuatro workflows con `OK
 ## P6 bloqueado y resultados consolidados
 
 Validado recibo de PRODUCTIVITY-05. El OpenCode local encontró solo la cuenta propietaria/publicadora. No hay identidad revisora GitHub independiente habilitada. El laboratorio no se creó, no hubo PR y se iniciaron cero workflows. La autorización de hasta cuatro workflows queda registrada para cuando se resuelva el requisito. Los resultados aceptados P1, P3, P4 y P5, los fallos de P2 y la limitación de entrega real se reúnen en el [informe ejecutivo](./PRODUCTIVIDAD-RESUMEN.md). No repetir el preflight antes de que haya una identidad nueva autorizada.
+
+## Cierre de evaluación para piloto
+
+El propietario dio curso a cerrar la evaluación con las mediciones válidas y diferir la aprobación independiente en GitHub. El candidato 2.0 `1d15c7677fb177340d8a213f6f7ebe00d21bf8c1` queda como referencia para un piloto hasta candidato local con controles funcionales sobre la compilación correspondiente al diff. P1, P3, P4 y P5 se conservaron como comparaciones con aceptación equivalente. P2 aporta una limitación de alcance y P6 queda como ensayo de entrega real pendiente. El PR #2 continúa abierto en el SHA validado por CI de Ubuntu y Windows. No se modificó ni fusionó el maestro, no se cambió el producto y no se inició CI de P6.
+
+La siguiente evaluación se abre con una tarea de piloto concreta. Si surge la necesidad de certificar el recorrido P6 completo, validar primero una identidad técnica revisora real. La condición solo aplica a ese recorrido. [Informe ejecutivo](./PRODUCTIVIDAD-RESUMEN.md)

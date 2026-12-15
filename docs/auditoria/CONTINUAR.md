@@ -2,7 +2,9 @@
 
 ## Estado vigente de la auditoría
 
-[Informe ejecutivo comparativo](./PRODUCTIVIDAD-RESUMEN.md). P6 real está bloqueado por falta de identidad revisora independiente, con cero workflows iniciados. Retomar solo cuando se disponga de esa identidad. Los antecedentes y el candidato verificado se conservan.
+**Evaluación de productividad cerrada para piloto controlado.** El candidato de referencia es `1d15c7677fb177340d8a213f6f7ebe00d21bf8c1` del PR #2. El alcance avalado llega a candidato local con diff acotado y controles sobre la compilación vigente. Un nuevo trabajo requiere su despacho correspondiente. [Informe ejecutivo comparativo](./PRODUCTIVIDAD-RESUMEN.md)
+
+P6 de entrega con revisión real queda diferido. El recibo de bloqueo registra que no se creó laboratorio ni se ejecutaron workflows. Retomar solo si comprobar ese recorrido pasa a ser un objetivo y existe una identidad revisora independiente. El recibo y los controles simulados permanecen como evidencia.
 
 Consultar [BITACORA.md](./BITACORA.md) para la corrección del reloj, recuperación del alcance y despacho de OpenCode. Las revisiones de corte a continuación quedan como antecedente.
 

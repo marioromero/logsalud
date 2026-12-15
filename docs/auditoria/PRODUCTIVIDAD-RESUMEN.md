@@ -1,10 +1,10 @@
 # Auditoría de productividad del Harness Híbrido
 
-## Dictamen
+## Dictamen de cierre para piloto
 
-El candidato 2.0 es apto para un piloto controlado hasta candidato local. Las cuatro tareas con resultados de calidad equivalentes muestran menos herramientas y salida en 2.0. El cambio trivial tarda prácticamente lo mismo. Las tareas pequeña y transversal muestran una reducción fuerte del trabajo posterior a editar. La recuperación local es más rápida con el mismo diff preservado, aunque su entrada y su pico de contexto aumentan.
+Se cierra esta evaluación de productividad con el candidato 2.0 apto para un piloto controlado hasta candidato local. Las cuatro tareas con resultados de calidad equivalentes muestran menos herramientas y salida en 2.0. El cambio trivial tarda prácticamente lo mismo. Las tareas pequeña y transversal muestran una reducción fuerte del trabajo posterior a editar. La recuperación local es más rápida con el mismo diff preservado, aunque su entrada y su pico de contexto aumentan.
 
-La evidencia todavía es insuficiente para generalizar a otros modelos o certificar la entrega completa con CI y revisión independiente. Se conserva el maestro probado en el PR #2 y su alcance. No se promueve la instrumentación o el runner específico de LogSalud como una obligación universal.
+La evidencia corresponde a tareas y modelos observados. El recorrido de entrega completa con CI y revisión independiente queda diferido y fuera del alcance aprobado para el piloto. Se conserva el maestro probado en el PR #2. Las herramientas de medición y el runner del banco siguen siendo optativos.
 
 - Base de LogSalud `c34c9ac1b778234090b7978fa910065eac6fbd41`.
 - Harness 1.2 `c21bf4fd068e59a7279625e604988eabc91a6985` y Harness 2.0 `1d15c7677fb177340d8a213f6f7ebe00d21bf8c1`.
