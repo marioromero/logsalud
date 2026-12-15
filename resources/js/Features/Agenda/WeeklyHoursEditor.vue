@@ -43,6 +43,7 @@ const admin = props.admin;
 const draft = ref<WeekSchedule | null>(null);
 const restore = ref(false);
 const restoreBaseline = ref<WeekSchedule | null>(null);
+const confirmRestore = ref(false);
 const agreed = ref(false);
 const copyFrom = ref(0);
 const copyTargets = ref<number[]>([]);
@@ -119,6 +120,7 @@ const hoursPending = computed(() =>
 );
 
 function load(): void {
+  confirmRestore.value = false;
   restore.value = false;
   restoreBaseline.value = null;
   draft.value = cloneWeek(
@@ -132,6 +134,7 @@ function load(): void {
 }
 
 function restoreHours(): void {
+  confirmRestore.value = false;
   const inherited = practiceWeek(props.practiceId);
   restore.value = true;
   restoreBaseline.value = cloneWeek(inherited);
@@ -142,6 +145,10 @@ function restoreHours(): void {
 function requestRestore(): void {
   if (props.guardRestore) {
     emit("request-restore");
+    return;
+  }
+  if (dirty.value) {
+    confirmRestore.value = true;
     return;
   }
   restoreHours();
@@ -237,7 +244,7 @@ if (props.startInRestore && props.scope === "individual") restoreHours();
         <template v-else>Personalizado para {{ professionalName }}.</template>
       </span>
       <AppButton
-        v-if="!restore && !inheritsWeek(practiceId, professionalId)"
+        v-if="!confirmRestore && !restore && !inheritsWeek(practiceId, professionalId)"
         size="sm"
         variant="ghost"
         data-testid="weekly-restore"
@@ -245,6 +252,19 @@ if (props.startInRestore && props.scope === "individual") restoreHours();
       >
         Restaurar herencia
       </AppButton>
+    </div>
+
+    <div v-if="confirmRestore" class="rounded-lg border border-line bg-canvas p-3 text-xs"
+      data-testid="weekly-restore-confirm" role="alert">
+      <p>Hay cambios sin guardar. Si continúas, se descartan.</p>
+      <div class="mt-2 flex flex-wrap gap-2">
+        <AppButton size="sm" variant="ghost" data-testid="weekly-restore-keep" @click="confirmRestore = false">
+          Seguir editando
+        </AppButton>
+        <AppButton size="sm" data-testid="weekly-restore-discard" @click="restoreHours">
+          Descartar y continuar
+        </AppButton>
+      </div>
     </div>
 
     <section

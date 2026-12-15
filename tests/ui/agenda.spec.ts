@@ -802,6 +802,51 @@ test("professional self-edit stays individual and never touches the practice def
   await expect(page.getByTestId("person-hours-origin")).toHaveText("Personalizado");
 });
 
+test("professional restores inherited hours only after confirming edits to discard", async ({ page }) => {
+  await openAgenda(page, "professional");
+  const today = await page.getByTestId("agenda-date").inputValue();
+  const editedDay = spareDay(today, 4);
+  const customDay = spareDay(today, 2);
+  const start = "weekly-start-" + editedDay + "-0";
+  const confirm = page.getByTestId("weekly-restore-confirm");
+  const restore = page.getByTestId("weekly-restore");
+
+  await page.getByTestId("weekly-hours-open").click();
+  await page.getByTestId("weekly-close-" + customDay).click();
+  await page.getByTestId("weekly-save").click();
+  await expect(page.getByTestId("weekly-hours-origin")).toHaveText("Personalizado");
+
+  await page.getByTestId("weekly-hours-open").click();
+  await setWeekTime(page, start, "06:00");
+  await restore.click();
+  await expect(page.getByTestId(start)).toHaveValue("06:00", { timeout: 1500 });
+  await expect(confirm).toBeVisible();
+  await page.getByTestId("weekly-restore-keep").click();
+  await expect(confirm).toHaveCount(0);
+  await expect(page.getByTestId(start)).toHaveValue("06:00");
+  await expect(page.getByTestId("weekly-origin")).toContainText("Personalizado");
+
+  await restore.click();
+  await page.getByTestId("weekly-restore-discard").click();
+  await expect(page.getByTestId(start)).toHaveValue("08:00");
+  await expect(page.getByTestId("weekly-origin")).toContainText("Se restaurará");
+  await setWeekTime(page, start, "07:00");
+  await restore.click();
+  await expect(confirm).toBeVisible();
+  await expect(page.getByTestId(start)).toHaveValue("07:00");
+  await page.getByTestId("weekly-restore-discard").click();
+  await page.getByTestId("weekly-cancel").click();
+  await expect(page.getByTestId("weekly-hours-origin")).toHaveText("Personalizado");
+
+  await page.getByTestId("weekly-hours-open").click();
+  await expect(page.getByTestId("weekly-closed-" + customDay)).toBeVisible();
+  await restore.click();
+  await expect(confirm).toHaveCount(0);
+  await expect(page.getByTestId("weekly-origin")).toContainText("Se restaurará");
+  await page.getByTestId("weekly-save").click();
+  await expect(page.getByTestId("weekly-hours-origin")).toHaveText("Heredado");
+});
+
 test("a practice-wide change asks for acknowledgement without patient data", async ({ page }) => {
   await openAdminAgenda(page, "admin");
   const today = await currentDay(page);
