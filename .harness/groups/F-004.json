@@ -6,18 +6,29 @@
     "R-004"
   ],
   "depends_on": [
-    "F-003"
+    "F-002"
   ],
   "visual_required": true,
   "correction_budget": {
     "epoch": 0,
     "failures": []
   },
-  "status": "PLANNED",
+  "status": "APPROVED",
   "planning_decision_refs": [
-    "D-054"
+    "D-054",
+    "D-066",
+    "D-067"
   ],
   "planning_notes": [
-    "R-004: paginate patient/user directory and invitations/verification records if shown as growing lists; filter only authorized patients, with full-collection search. Apply D-054 general rule; carry approved list contracts into corresponding B/I."
+    "R-004: paginate patient/user directory and invitations/verification records if shown as growing lists; filter only authorized patients, with full-collection search. Apply D-054 general rule; carry approved list contracts into corresponding B/I.",
+    "D-067: original F-003 dependency is technically satisfied (exact integrated full CI), but owner visual inspection deferred. F-002 remains hard VERIFIED dependency; F-003 remains explicit technical predecessor in technical_depends_on. ARCH verified before dispatch; no change to phase barrier or outstanding acceptance."
+  ],
+  "technical_depends_on": [
+    {
+      "group": "F-003",
+      "integrated_sha": "66e0e80dfa485aaaf2e82c8964835e3aefc2178c",
+      "receipt": "docs/work/evidence/F-003/VISUAL-PENDING.json",
+      "decision_ref": "D-067"
+    }
   ]
 }

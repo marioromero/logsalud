@@ -1,0 +1,25 @@
+{
+  "id": "D-067",
+  "actor": "OWNER",
+  "status": "APPROVED",
+  "observed_at": "2026-12-15",
+  "receipt": "Owner explicitly stated that visual inspection is unavailable now, requested development continue, and asked for a consolidated checklist of all remaining visual checks when available.",
+  "reason": "Allow frontend development to continue from technically integrated work without falsely recording owner acceptance or blocking independent UI work on owner availability.",
+  "affected_requirements": [],
+  "affected_groups": [
+    "F-003",
+    "F-004",
+    "F-005",
+    "F-006",
+    "F-007",
+    "F-008"
+  ],
+  "changes": {},
+  "selection": "During FRONTEND only, ARCH may defer owner inspection of a technically integrated group after verifying exact PR and post-merge full CI, keeping its status VISUAL_PENDING, issue, immutable packet, exact technical receipt and scenario checklist. Advance another frontend group only when its real technical dependencies are satisfied. Where a sequential roadmap edge would require prior VERIFIED solely for visual sequencing, replan that edge explicitly per dispatch: retain the technical predecessor and its exact receipt in the group and packet planning contract, keep the necessary hard VERIFIED dependencies, and record why the outstanding visual receipt does not block the next implementation. No changes to harness validators, prior requirements, backend/integration phase barriers, mandatory gates, release policy, or official verified counters. Do not mark a deferred group VERIFIED or close its issue without actual owner approval of exact scenarios/revision. Accumulate pending checks; when owner is available provide a single consolidated current-preview checklist, revalidate affected scenarios if subsequent product changes touch them. Reconcile feedback and verify all deferred groups before BACKEND. F-004 retains F-003 as a technical prerequisite (merged 66e0e80, full CI), and may proceed without F-003 owner visual receipt; F-002 is the last hard VERIFIED predecessor. No competing implementation task.",
+  "refs": [
+    "D-063",
+    "D-066",
+    "https://github.com/marioromero/logsalud/pull/18",
+    "https://github.com/marioromero/logsalud/issues/14"
+  ]
+}

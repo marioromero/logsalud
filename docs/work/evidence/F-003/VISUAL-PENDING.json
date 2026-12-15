@@ -1,0 +1,68 @@
+{
+  "group_id": "F-003",
+  "status": "VISUAL_PENDING",
+  "packet_id": "F-003-C02",
+  "packet_blob": "b293660e035ac51f1589a7f07094eac1256f2e3b",
+  "published_sha": "eb0fdae6ce8e6f4ba93e5f4d77b0709362d873ce",
+  "base": "2b735ffaab9f2ece1d0300dfc123c159bf754bd6",
+  "tree": "a9e75d5c614dff88e429be8d566f55bc8f200c61",
+  "integrated_sha": "66e0e80dfa485aaaf2e82c8964835e3aefc2178c",
+  "pr": 18,
+  "risk": 3,
+  "gates": "REMOTE",
+  "ci": "SUCCESS",
+  "qa": "NOT_REQUIRED",
+  "review_ref": null,
+  "verify_ref": "https://github.com/marioromero/logsalud/issues/14#issuecomment-7751903259",
+  "ci_runs": {
+    "harness.yml": {
+      "sha": "eb0fdae6ce8e6f4ba93e5f4d77b0709362d873ce",
+      "run_id": 49662581665,
+      "attempt": 1,
+      "status": "SUCCESS",
+      "basis": "EXECUTED"
+    },
+    "project-ci.yml": {
+      "sha": "eb0fdae6ce8e6f4ba93e5f4d77b0709362d873ce",
+      "run_id": 49662581663,
+      "attempt": 1,
+      "status": "SUCCESS",
+      "basis": "EXECUTED"
+    }
+  },
+  "integration_receipt": {
+    "sha": "66e0e80dfa485aaaf2e82c8964835e3aefc2178c",
+    "branch": "main",
+    "event": "push",
+    "status": "SUCCESS",
+    "workflows": [
+      {
+        "workflow": "harness.yml",
+        "run_id": 49663379036,
+        "attempt": 1,
+        "status": "SUCCESS",
+        "basis": "EXECUTED"
+      },
+      {
+        "workflow": "project-ci.yml",
+        "run_id": 49663379125,
+        "attempt": 1,
+        "status": "SUCCESS",
+        "basis": "EXECUTED"
+      }
+    ]
+  },
+  "owner_acceptance": null,
+  "visual_deferral": {
+    "decision_ref": "D-067",
+    "observed_at": "2026-12-15",
+    "reason": "Owner unavailable for inspection; explicitly requested defer, continue frontend, and consolidate pending checks.",
+    "issue": 14,
+    "scenarios": [
+      "Administrator and professional: daily, weekly and monthly navigation; drag/keyboard range blocks, permissions, reasons, release; inherited/custom hours, split shifts, restore twice, keep/discard, save/reopen, conflict acknowledgement preserving existing appointments. Confirm both roles and practice isolation.",
+      "Patient and authorized staff: select eligible professional/treatment/modality and time, contact fields, Consulta/Domicilio address and price, confirmation and conflict feedback; cancel/reschedule before cutoff, reject after cutoff, preserve original after failure; authorized status change/history.",
+      "Regression of Administrador/Ajustes/Papelera, professional and treatment lists, normal preview without QA toolbar, explicit QA opt-in, light/dark and responsive layouts."
+    ],
+    "preview_required": true
+  }
+}
