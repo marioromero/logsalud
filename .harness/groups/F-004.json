@@ -21,7 +21,8 @@
   ],
   "planning_notes": [
     "R-004: paginate patient/user directory and invitations/verification records if shown as growing lists; filter only authorized patients, with full-collection search. Apply D-054 general rule; carry approved list contracts into corresponding B/I.",
-    "D-067: original F-003 dependency is technically satisfied (exact integrated full CI), but owner visual inspection deferred. F-002 remains hard VERIFIED dependency; F-003 remains explicit technical predecessor in technical_depends_on. ARCH verified before dispatch; no change to phase barrier or outstanding acceptance."
+    "D-067: original F-003 dependency is technically satisfied (exact integrated full CI), but owner visual inspection deferred. F-002 remains hard VERIFIED dependency; F-003 remains explicit technical predecessor in technical_depends_on. ARCH verified before dispatch; no change to phase barrier or outstanding acceptance.",
+    "RESULT 002 PR #20 passed exact CI; defer comprehensive domain rules per D-066. C01 addresses product-interface gaps: nonpersistent patient mocks, patient-facing invitation preview, explicit unselected consent decision, representative scoped directory response. Preserve PR #20; no owner acceptance inferred."
   ],
   "technical_depends_on": [
     {

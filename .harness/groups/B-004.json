@@ -14,5 +14,11 @@
     "epoch": 0,
     "failures": []
   },
-  "status": "PLANNED"
+  "status": "PLANNED",
+  "planning_decision_refs": [
+    "D-066"
+  ],
+  "planning_notes": [
+    "D-066 / F-004 RESULT 002: B-004 authoritative care-scoped patient query/access, identity/contact and representative verification, uniqueness, real revocable enrollment links and verification, explicit purpose/version/declarant evidence, contact-change revocation, scoped withdrawal, persistence and transaction/mail outcome separation. Confirm applicable consent requirements/notice with OWNER before real production enforcement; frontend demo text is not a legal policy. B-005/B-007 and matching integration groups enforce relevant care/portal/mail boundaries. No real clinical or identity data in frontend fixtures."
+  ]
 }
