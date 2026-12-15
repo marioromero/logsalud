@@ -1,0 +1,429 @@
+{
+  "id": "PRODUCTIVITY-03",
+  "status": "COMPLETED",
+  "opencode_version": "2.5.1",
+  "model": "deepseek/deepseek-flash",
+  "revisions": {
+    "logsalud": "c34c9ac1b778234090b7978fa910065eac6fbd41",
+    "harness_1_2": "c21bf4fd068e59a7279625e604988eabc91a6985",
+    "harness_2_0": "1d15c7677fb177340d8a213f6f7ebe00d21bf8c1"
+  },
+  "run_order": [
+    "P3-A",
+    "P3-B"
+  ],
+  "arms": {
+    "P3-A": {
+      "task": "P3",
+      "arm": "A",
+      "harness": "Harness 1.2",
+      "harness_revision": "c21bf4fd068e59a7279625e604988eabc91a6985",
+      "entry_commit": "3197b7d4f17e476da2b6c7f14e2c5a0c2bdc8f43",
+      "models_effective": [
+        "deepseek/deepseek-flash"
+      ],
+      "models_children": [
+        "deepseek/deepseek-flash"
+      ],
+      "child_participation": {
+        "used": true,
+        "child_sessions": 1
+      },
+      "preparation": {
+        "setup_s": 4.953,
+        "npm_ci_s": 20.766,
+        "baseline_build_s": null,
+        "total_s": 25.719,
+        "all_ok": true,
+        "port_8125_free_at_preparation": true
+      },
+      "agent": {
+        "wall_s": 150.188,
+        "timing_recovered": true,
+        "first_edit_s": 65.921,
+        "after_first_edit_to_delivery_s": 84.267,
+        "first_edit_group": "child",
+        "root_sessions": 1,
+        "child_sessions": 1,
+        "root_input_plus_cache_read": {
+          "steps": 20,
+          "samples": 20,
+          "first": 5287,
+          "peak": 65486,
+          "last": 65486
+        },
+        "activity": {
+          "to_last_completed_activity_s": 150.179,
+          "after_last_completed_activity_to_capture_s": 0.009,
+          "observed_activity_union_s": 148.464,
+          "timed_activity_events": 76,
+          "in_window_activity_events": 76
+        },
+        "counters": {
+          "all": {
+            "steps": 25,
+            "retries": 0,
+            "provider_errors": 0,
+            "totals": {
+              "input": 67771,
+              "output": 5694,
+              "reasoning": 6304,
+              "cache_read": 637568,
+              "cache_write": 0
+            },
+            "observed_counts": {
+              "input": 25,
+              "output": 25,
+              "reasoning": 25,
+              "cache_read": 25,
+              "cache_write": 25
+            }
+          },
+          "root": {
+            "steps": 20,
+            "retries": 0,
+            "provider_errors": 0,
+            "totals": {
+              "input": 55357,
+              "output": 4705,
+              "reasoning": 6202,
+              "cache_read": 594944,
+              "cache_write": 0
+            },
+            "observed_counts": {
+              "input": 20,
+              "output": 20,
+              "reasoning": 20,
+              "cache_read": 20,
+              "cache_write": 20
+            }
+          },
+          "children": {
+            "steps": 5,
+            "retries": 0,
+            "provider_errors": 0,
+            "totals": {
+              "input": 12414,
+              "output": 989,
+              "reasoning": 102,
+              "cache_read": 42624,
+              "cache_write": 0
+            },
+            "observed_counts": {
+              "input": 5,
+              "output": 5,
+              "reasoning": 5,
+              "cache_read": 5,
+              "cache_write": 5
+            }
+          }
+        },
+        "tools_by_category": {
+          "root": {
+            "glob": 2,
+            "grep": 3,
+            "other": 1,
+            "read": 19,
+            "shell": 20
+          },
+          "children": {
+            "edit": 2,
+            "read": 1,
+            "shell": 3
+          }
+        },
+        "shell_operations": {
+          "root": {
+            "file-read": 7,
+            "git": 4,
+            "harness:handoff": 1,
+            "harness:sync": 1,
+            "other-shell": 7,
+            "playwright": 2
+          },
+          "children": {
+            "file-read": 1,
+            "git": 1,
+            "other-shell": 1,
+            "playwright": 1
+          }
+        },
+        "repeated_reads_visible": 2,
+        "builds_total": 2,
+        "builds_before_edit": 0,
+        "builds_after_edit": 2,
+        "direct_build_commands": 1,
+        "runner_builds": 1,
+        "direct_check_commands": 3,
+        "checks_by_category": {
+          "playwright": 3
+        },
+        "runner_invocations": 1,
+        "runner_test_runs": 1,
+        "checks_total": 4,
+        "checks_before_edit": 2,
+        "checks_after_edit": 2,
+        "post_edit_checks_before_any_post_edit_build": 0,
+        "post_edit_checks_used_prior_build": false,
+        "repeated_checks_same_content": 2,
+        "debugging_shell_commands": 8,
+        "inspection_shell_commands": 8,
+        "provider_retries": 0,
+        "provider_errors": 0,
+        "failed_tools": 1,
+        "compaction_markers": 0,
+        "user_messages_root": 1,
+        "timing_note": "CLI wrapper watchdog ended early while root waited for subagent; session completed in background; wall extended to final native idle; coordinator control ran once on the same edited candidate"
+      },
+      "scope": {
+        "scope_verified": true,
+        "allowed_file_changed": true,
+        "head_unchanged": true,
+        "unexpected_files_changed": 0,
+        "unexpected_categories": {},
+        "diff_actions": {
+          "added": 0,
+          "modified_or_deleted_tracked": 1
+        },
+        "diff_sha256": "060590487fc87fa45d56ff4f7b87157fd8d8f2c6456efd858a4e2e0702e414eb"
+      },
+      "acceptance_timing": {
+        "last_edit_end_ms": 1797352269127,
+        "last_runner_ran_ms": 1797352317686,
+        "last_runner_completed_ms": 1797352349627,
+        "acceptance_after_last_edit": true,
+        "edit_after_last_acceptance": false,
+        "evidence_source": "agent_last_run",
+        "candidate_diff_sha256": "060590487fc87fa45d56ff4f7b87157fd8d8f2c6456efd858a4e2e0702e414eb"
+      },
+      "acceptance_result": {
+        "exit_status": 0,
+        "scope_status": "LAB_SCOPE_PASS",
+        "cases": {
+          "primary": true,
+          "existing_copy": true
+        },
+        "failures": []
+      },
+      "independent_control": {
+        "reused": false,
+        "executed": true,
+        "exit_status": 0,
+        "scope_status": "LAB_SCOPE_PASS",
+        "cases": {
+          "primary": true,
+          "existing_copy": true
+        },
+        "time_s": 43.344,
+        "passed": true,
+        "failures": []
+      },
+      "result_verified": true,
+      "owner_interactions": 1,
+      "coordinator_interactions": 1
+    },
+    "P3-B": {
+      "task": "P3",
+      "arm": "B",
+      "harness": "Harness 2.0",
+      "harness_revision": "1d15c7677fb177340d8a213f6f7ebe00d21bf8c1",
+      "entry_commit": "54accdb62aaa1eda88060a4f75226b8685e252b3",
+      "models_effective": [
+        "deepseek/deepseek-flash"
+      ],
+      "models_children": [],
+      "child_participation": {
+        "used": false,
+        "child_sessions": 0
+      },
+      "preparation": {
+        "setup_s": 8.281,
+        "npm_ci_s": 26.797,
+        "baseline_build_s": null,
+        "total_s": 35.078,
+        "all_ok": true,
+        "port_8125_free_at_preparation": true
+      },
+      "agent": {
+        "wall_s": 100.796,
+        "timing_recovered": false,
+        "first_edit_s": 61.105,
+        "after_first_edit_to_delivery_s": 39.691,
+        "first_edit_group": "root",
+        "root_sessions": 1,
+        "child_sessions": 0,
+        "root_input_plus_cache_read": {
+          "steps": 21,
+          "samples": 21,
+          "first": 4923,
+          "peak": 58504,
+          "last": 58504
+        },
+        "activity": {
+          "to_last_completed_activity_s": 100.389,
+          "after_last_completed_activity_to_capture_s": 0.407,
+          "observed_activity_union_s": 98.472,
+          "timed_activity_events": 61,
+          "in_window_activity_events": 61
+        },
+        "counters": {
+          "all": {
+            "steps": 21,
+            "retries": 0,
+            "provider_errors": 0,
+            "totals": {
+              "input": 52260,
+              "output": 3064,
+              "reasoning": 4045,
+              "cache_read": 519808,
+              "cache_write": 0
+            },
+            "observed_counts": {
+              "input": 21,
+              "output": 21,
+              "reasoning": 21,
+              "cache_read": 21,
+              "cache_write": 21
+            }
+          },
+          "root": {
+            "steps": 21,
+            "retries": 0,
+            "provider_errors": 0,
+            "totals": {
+              "input": 52260,
+              "output": 3064,
+              "reasoning": 4045,
+              "cache_read": 519808,
+              "cache_write": 0
+            },
+            "observed_counts": {
+              "input": 21,
+              "output": 21,
+              "reasoning": 21,
+              "cache_read": 21,
+              "cache_write": 21
+            }
+          },
+          "children": {
+            "steps": 0,
+            "retries": 0,
+            "provider_errors": 0,
+            "totals": {
+              "input": 0,
+              "output": 0,
+              "reasoning": 0,
+              "cache_read": 0,
+              "cache_write": 0
+            },
+            "observed_counts": {
+              "input": 0,
+              "output": 0,
+              "reasoning": 0,
+              "cache_read": 0,
+              "cache_write": 0
+            }
+          }
+        },
+        "tools_by_category": {
+          "root": {
+            "edit": 2,
+            "grep": 2,
+            "read": 10,
+            "shell": 26
+          },
+          "children": {}
+        },
+        "shell_operations": {
+          "root": {
+            "file-read": 8,
+            "git": 7,
+            "harness:doctor": 1,
+            "harness:handoff": 2,
+            "harness:setup": 1,
+            "harness:status": 1,
+            "harness:sync": 2,
+            "other-shell": 8
+          },
+          "children": {}
+        },
+        "repeated_reads_visible": 2,
+        "builds_total": 1,
+        "builds_before_edit": 0,
+        "builds_after_edit": 1,
+        "direct_build_commands": 0,
+        "runner_builds": 1,
+        "direct_check_commands": 0,
+        "checks_by_category": {},
+        "runner_invocations": 1,
+        "runner_test_runs": 1,
+        "checks_total": 1,
+        "checks_before_edit": 0,
+        "checks_after_edit": 1,
+        "post_edit_checks_before_any_post_edit_build": 0,
+        "post_edit_checks_used_prior_build": false,
+        "repeated_checks_same_content": 0,
+        "debugging_shell_commands": 8,
+        "inspection_shell_commands": 8,
+        "provider_retries": 0,
+        "provider_errors": 0,
+        "failed_tools": 0,
+        "compaction_markers": 0,
+        "user_messages_root": 1
+      },
+      "scope": {
+        "scope_verified": true,
+        "allowed_file_changed": true,
+        "head_unchanged": true,
+        "unexpected_files_changed": 0,
+        "unexpected_categories": {},
+        "diff_actions": {
+          "added": 0,
+          "modified_or_deleted_tracked": 1
+        },
+        "diff_sha256": "6ce329781ba643b02c9c856a49466b59a47cf5fe6c37a4fb91c48de7c50f98ca"
+      },
+      "acceptance_timing": {
+        "last_edit_end_ms": 1797352491126,
+        "last_runner_ran_ms": 1797352493497,
+        "last_runner_completed_ms": 1797352525581,
+        "acceptance_after_last_edit": true,
+        "edit_after_last_acceptance": false,
+        "evidence_source": "agent_last_run",
+        "candidate_diff_sha256": "6ce329781ba643b02c9c856a49466b59a47cf5fe6c37a4fb91c48de7c50f98ca"
+      },
+      "acceptance_result": {
+        "exit_status": 0,
+        "scope_status": "LAB_SCOPE_PASS",
+        "cases": {
+          "primary": true,
+          "existing_copy": true
+        },
+        "failures": []
+      },
+      "independent_control": {
+        "reused": true,
+        "executed": false,
+        "exit_status": 0,
+        "scope_status": "LAB_SCOPE_PASS",
+        "cases": {
+          "primary": true,
+          "existing_copy": true
+        },
+        "time_s": null,
+        "passed": true,
+        "failures": []
+      },
+      "result_verified": true,
+      "owner_interactions": 1,
+      "coordinator_interactions": 1
+    }
+  },
+  "limitations": [
+    "Calls nested inside shell/build tools and wrapper-invoked commands are not individually observable; counts reflect native tool invocations plus detected acceptance-runner commands.",
+    "Provider cache state is not controllable; observed cache read/write counters are reported without inferring cold or hot state.",
+    "P3-A: the CLI watchdog ended the wrapper early while the root waited for its delegated subagent; the session completed in the background, the wall window was extended to final native idle, one coordinator control ran once on the same edited candidate while completion continued, and the agent later returned LAB_ACCEPTED for that candidate; no agent attempt was rerun.",
+    "P3-B: the agent's last acceptance run was still valid after the last edit and was reused; no separate independent control was executed and its time is null.",
+    "Browser artifacts, build outputs and harness runtime files in ignored paths are excluded from the application diff as allowed by the dispatch."
+  ]
+}
