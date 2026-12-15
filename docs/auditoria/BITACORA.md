@@ -79,3 +79,24 @@ La compactación tenía contadores propios aunque no registró un paso ordinario
 ## CI del candidato maestro en el PR #2
 
 Con la autorización del propietario se avanzó la rama del [PR #2](https://github.com/marioromero/harness-h-brido-1/pull/2) al candidato exacto `1d15c7677fb177340d8a213f6f7ebe00d21bf8c1`. La [corrida 49552908996](https://github.com/marioromero/harness-h-brido-1/actions/runs/49552908996), intento 1, terminó correctamente. GitHub ejecutó y aprobó la validación de contratos y del alcance del candidato, además de la suite de regresión en Ubuntu y Windows. El PR continúa abierto en ese SHA, pendiente de revisión e integración.
+
+## Comparación del candidato anterior y el actual
+
+Antes `80d2143179986a9cf98eeab216ef6ba2c0186562`. Después `1d15c7677fb177340d8a213f6f7ebe00d21bf8c1`. Se materializaron ambos árboles desde GitHub y se usó el mismo fixture de Git con la consulta al issue simulada. Linux, Python 3.12.16 y Git 2.56.1. Se alternó AB/BA en cinco pares de lotes, con dos invocaciones de calentamiento y seis observaciones por operación y lote. El reloj mide el proceso local usando `perf_counter_ns`. Excluye el arranque del proceso, llamadas remotas e inferencia.
+
+| Medida | Antes | Después |
+| --- | ---: | ---: |
+| Consultas para recuperar el alcance tras perder contexto | 2, reclamo y lectura del paquete | 1, reclamo con restauración |
+| Datos devueltos por recuperación | 831 bytes | 730 bytes (−12,2 %) |
+| Tiempo local de recuperación, mediana de 30 | 5,994 ms | 12,299 ms (+6,305 ms) |
+| Datos del reclamo habitual | 326 bytes | 326 bytes |
+| Tiempo local del reclamo habitual, mediana de 30 | 6,082 ms | 6,257 ms |
+| Pruebas locales | 101/101 | 107/107 |
+
+El brazo anterior leyó el paquete completo de este fixture por separado tras el reclamo habitual. El nuevo concentra el alcance aprobado y el siguiente paso en el reclamo, revalida alcance y mantiene la edición. En ambos ensayos la recuperación preservó el borrador, sin ejecutar gates. El número de consultas es el de las operaciones del agente en el ensayo. El desglose interno incluye operaciones de Git. La reducción en bytes depende del paquete y de qué campos necesitaría leer el agente. No se observó ahorro de tokens ni de tiempo de modelo en esta comparación.
+
+La corrección de medición se conserva como resultado distinto. En el reloj sintético, atrasar la captura inflaba la lectura de 2 s a 62 s. El candidato conserva los 2 s hasta la última actividad y muestra los 60 s hasta captura por separado. En OpenCode real, OC-NATIVE-01 verificó el registro nativo y el retorno por GitHub. OC-CONTEXT-01 conserva los contadores de compactación como costo separado. Ninguno de esos recibos compara productividad del modelo entre las dos versiones del harness.
+
+El ensayo de frontend AUD-FRONT-01 midió 4,168 s para tres pruebas dirigidas y 36,637 s para la suite completa en la copia corregida, con 34 de 34 aprobadas. Estas fases tienen alcances distintos. El resultado respalda obtener señal dirigida temprano y reservar la suite completa para la entrega, manteniendo sus controles obligatorios.
+
+[Script](./comparar_reclamo.py) · [Mediciones por lote](./comparar_reclamo_resultados.json). Cada lote se reproduce ejecutando `python comparar_reclamo.py RUTA_COPIA_ANTES before` o `python comparar_reclamo.py RUTA_COPIA_DESPUES after` sobre los SHA indicados, utilizando los fixtures del directorio `tests/harness` de cada versión.
