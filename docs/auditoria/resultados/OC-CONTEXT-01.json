@@ -1,0 +1,209 @@
+{
+  "id": "OC-CONTEXT-01",
+  "lab_sha": "ab8519d3717001bb82f0b7be646f07996bc6b0c0",
+  "opencode_version": "2.5.1",
+  "status": "CAPTURED",
+  "model": "deepseek/deepseek-flash",
+  "fresh": {
+    "condition": "fresh",
+    "effective_model": "deepseek/deepseek-flash",
+    "wall_s": 1.875,
+    "window_start_ms": 1797305087425,
+    "window_end_ms": 1797305089300,
+    "completed_steps": 1,
+    "cache": {
+      "first_input_plus_cache_read": 5046,
+      "last_input_plus_cache_read": 5046,
+      "samples": 1,
+      "tools_total": 0,
+      "step_counters_available": true
+    },
+    "verdict": {
+      "json_match": true,
+      "exact_line": true,
+      "tools_used": false,
+      "compaction_markers": 0
+    },
+    "observation": {
+      "captured_ms": 1797305089300,
+      "last_completed_step_end_ms": 1797305088983,
+      "last_completed_activity_end_ms": 1797305088983,
+      "to_last_completed_activity_s": 1.558,
+      "after_last_completed_activity_to_capture_s": 0.317,
+      "observed_activity_union_s": 1.519,
+      "timed_activity_events": 1,
+      "in_window_activity_events": 1,
+      "activity_events_without_start": 0,
+      "models": {
+        "deepseek/deepseek-flash": {
+          "steps": 1,
+          "retries": 0,
+          "errors": 0,
+          "totals": {
+            "input": 182,
+            "cache_read": 4864,
+            "cache_write": 0,
+            "output": 25,
+            "reasoning": 156
+          },
+          "observed": {
+            "input": 1,
+            "cache_read": 1,
+            "cache_write": 1,
+            "output": 1,
+            "reasoning": 1
+          }
+        }
+      },
+      "tools": {},
+      "failed_tools": 0
+    }
+  },
+  "seed": {
+    "condition": "seed",
+    "effective_model": "deepseek/deepseek-flash",
+    "wall_s": 4.078,
+    "window_start_ms": 1797305127680,
+    "window_end_ms": 1797305131762,
+    "length_bytes": 5531,
+    "numbered_lines": 120,
+    "completed_steps": 1,
+    "verdict": {
+      "checkpoint_ready": false,
+      "tools_used": false,
+      "compaction_markers": 0
+    },
+    "observation": {
+      "captured_ms": 1797305131762,
+      "last_completed_step_end_ms": 1797305131717,
+      "last_completed_activity_end_ms": 1797305131717,
+      "to_last_completed_activity_s": 4.037,
+      "after_last_completed_activity_to_capture_s": 0.045,
+      "observed_activity_union_s": 3.734,
+      "timed_activity_events": 1,
+      "in_window_activity_events": 1,
+      "activity_events_without_start": 0,
+      "models": {
+        "deepseek/deepseek-flash": {
+          "steps": 1,
+          "retries": 0,
+          "errors": 0,
+          "totals": {
+            "input": 255,
+            "cache_read": 4736,
+            "cache_write": 0,
+            "output": 110,
+            "reasoning": 532
+          },
+          "observed": {
+            "input": 1,
+            "cache_read": 1,
+            "cache_write": 1,
+            "output": 1,
+            "reasoning": 1
+          }
+        }
+      },
+      "tools": {},
+      "failed_tools": 0
+    }
+  },
+  "compaction": {
+    "manual": true,
+    "observed": true,
+    "precondition_only_verified_model": true,
+    "marker_status": "completed",
+    "reason": "manual",
+    "effective_model": "deepseek/deepseek-flash",
+    "wall_s": 3.0,
+    "request_to_marker_s": 0.243,
+    "window_start_ms": 1797305156418,
+    "window_end_ms": 1797305159426,
+    "completed_steps": 0,
+    "counters_available": {
+      "input": true,
+      "output": true,
+      "reasoning": true,
+      "cache_read": true,
+      "cache_write": true
+    },
+    "counters": {
+      "input": 570,
+      "output": 362,
+      "reasoning": 0,
+      "cache_read": 5632,
+      "cache_write": 0
+    },
+    "observation": {
+      "captured_ms": 1797305159426,
+      "last_completed_step_end_ms": null,
+      "last_completed_activity_end_ms": null,
+      "to_last_completed_activity_s": null,
+      "after_last_completed_activity_to_capture_s": null,
+      "observed_activity_union_s": null,
+      "timed_activity_events": 0,
+      "in_window_activity_events": 0,
+      "activity_events_without_start": 0,
+      "models": {},
+      "tools": {},
+      "failed_tools": 0
+    }
+  },
+  "compact_continuation": {
+    "condition": "compacted",
+    "effective_model": "deepseek/deepseek-flash",
+    "wall_s": 1.719,
+    "window_start_ms": 1797305173082,
+    "window_end_ms": 1797305174801,
+    "completed_steps": 1,
+    "cache": {
+      "first_input_plus_cache_read": 5451,
+      "last_input_plus_cache_read": 5451,
+      "samples": 1,
+      "tools_total": 0,
+      "step_counters_available": true
+    },
+    "verdict": {
+      "json_match": true,
+      "exact_line": true,
+      "tools_used": false,
+      "compaction_markers_in_window": 0,
+      "compaction_markers_total": 1
+    },
+    "observation": {
+      "captured_ms": 1797305174801,
+      "last_completed_step_end_ms": 1797305174763,
+      "last_completed_activity_end_ms": 1797305174763,
+      "to_last_completed_activity_s": 1.681,
+      "after_last_completed_activity_to_capture_s": 0.038,
+      "observed_activity_union_s": 1.38,
+      "timed_activity_events": 1,
+      "in_window_activity_events": 1,
+      "activity_events_without_start": 0,
+      "models": {
+        "deepseek/deepseek-flash": {
+          "steps": 1,
+          "retries": 0,
+          "errors": 0,
+          "totals": {
+            "input": 587,
+            "cache_read": 4864,
+            "cache_write": 0,
+            "output": 25,
+            "reasoning": 91
+          },
+          "observed": {
+            "input": 1,
+            "cache_read": 1,
+            "cache_write": 1,
+            "output": 1,
+            "reasoning": 1
+          }
+        }
+      },
+      "tools": {},
+      "failed_tools": 0
+    }
+  },
+  "limitations": "Seed preparation returned text other than CHECKPOINT_READY; manual compaction and the compacted continuation still ran in that exact seeded session. The fresh phase local window was reconstructed from the measured 1.875 s monotonic wall time and native activity boundaries after a local measurement-script error; no continuation or compaction was retried."
+}
