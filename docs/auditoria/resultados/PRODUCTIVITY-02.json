@@ -1,0 +1,803 @@
+{
+  "id": "PRODUCTIVITY-02",
+  "status": "COMPLETED",
+  "opencode_version": "2.5.1",
+  "model": "deepseek/deepseek-flash",
+  "revisions": {
+    "logsalud": "c34c9ac1b778234090b7978fa910065eac6fbd41",
+    "harness_1_2": "c21bf4fd068e59a7279625e604988eabc91a6985",
+    "harness_2_0": "1d15c7677fb177340d8a213f6f7ebe00d21bf8c1"
+  },
+  "run_order": [
+    "P2-A",
+    "P2-B",
+    "P3-B",
+    "P3-A"
+  ],
+  "previous_batch_diagnostics": {
+    "available": true,
+    "P2-B_stop": {
+      "edit_observed": false,
+      "sync_failed_no_origin_remote": true,
+      "handoff_result": "NO_PENDING_HANDOFF",
+      "state_status": "READY",
+      "active_packet": null,
+      "next_actor": "ARCH",
+      "primary_control_passed": false
+    },
+    "P2-A_extras": {
+      "out_of_scope_categories": {
+        "application_code": 1,
+        "test": 1
+      },
+      "out_of_scope_artifacts": 0
+    }
+  },
+  "arms": {
+    "P2-A": {
+      "task": "P2",
+      "arm": "A",
+      "harness": "Harness 1.2",
+      "harness_revision": "c21bf4fd068e59a7279625e604988eabc91a6985",
+      "models_effective": [
+        "deepseek/deepseek-flash"
+      ],
+      "models_children": [
+        "deepseek/deepseek-flash"
+      ],
+      "child_participation": {
+        "used": true,
+        "child_sessions": 1
+      },
+      "preparation": {
+        "setup_s": 5.25,
+        "npm_ci_s": 20.329,
+        "baseline_build_s": 22.312,
+        "server_start_s": 0.375,
+        "total_s": 48.266,
+        "all_ok": true,
+        "baseline_build_sha256": "0cb804404b2c02f803a3e17516f1b6955b224f7723674ba1631287fb6a548d64"
+      },
+      "agent": {
+        "wall_s": 194.64,
+        "timing_recovered": false,
+        "first_edit_s": 112.457,
+        "after_first_edit_to_delivery_s": 82.177,
+        "first_edit_group": "child",
+        "root_sessions": 1,
+        "child_sessions": 1,
+        "root_input_plus_cache_read": {
+          "steps": 24,
+          "samples": 24,
+          "first": 5287,
+          "peak": 101285,
+          "last": 101285
+        },
+        "activity": {
+          "to_last_completed_activity_s": 194.564,
+          "after_last_completed_activity_to_capture_s": 0.07,
+          "observed_activity_union_s": 191.846,
+          "timed_activity_events": 103,
+          "in_window_activity_events": 103
+        },
+        "counters": {
+          "all": {
+            "steps": 31,
+            "retries": 0,
+            "provider_errors": 0,
+            "totals": {
+              "input": 107707,
+              "output": 6158,
+              "reasoning": 11637,
+              "cache_read": 1266560,
+              "cache_write": 0
+            },
+            "observed_counts": {
+              "input": 31,
+              "output": 31,
+              "reasoning": 31,
+              "cache_read": 31,
+              "cache_write": 31
+            }
+          },
+          "root": {
+            "steps": 24,
+            "retries": 0,
+            "provider_errors": 0,
+            "totals": {
+              "input": 87660,
+              "output": 4244,
+              "reasoning": 10778,
+              "cache_read": 1161984,
+              "cache_write": 0
+            },
+            "observed_counts": {
+              "input": 24,
+              "output": 24,
+              "reasoning": 24,
+              "cache_read": 24,
+              "cache_write": 24
+            }
+          },
+          "children": {
+            "steps": 7,
+            "retries": 0,
+            "provider_errors": 0,
+            "totals": {
+              "input": 20047,
+              "output": 1914,
+              "reasoning": 859,
+              "cache_read": 104576,
+              "cache_write": 0
+            },
+            "observed_counts": {
+              "input": 7,
+              "output": 7,
+              "reasoning": 7,
+              "cache_read": 7,
+              "cache_write": 7
+            }
+          }
+        },
+        "tools_by_category": {
+          "root": {
+            "grep": 2,
+            "other": 1,
+            "read": 21,
+            "shell": 32
+          },
+          "children": {
+            "edit": 5,
+            "grep": 2,
+            "read": 5,
+            "shell": 4
+          }
+        },
+        "shell_operations": {
+          "root": {
+            "file-read": 17,
+            "git": 10,
+            "harness:context": 1,
+            "harness:handoff": 1,
+            "harness:status": 1,
+            "harness:sync": 1,
+            "other-shell": 8,
+            "playwright": 1
+          },
+          "children": {
+            "git": 1,
+            "other-shell": 1,
+            "playwright": 3
+          }
+        },
+        "repeated_reads_visible": 2,
+        "builds_total": 0,
+        "builds_before_edit": 0,
+        "builds_after_edit": 0,
+        "checks_by_category": {
+          "playwright": 4
+        },
+        "checks_before_edit": 1,
+        "checks_after_edit": 3,
+        "post_edit_checks_before_any_post_edit_build": 3,
+        "post_edit_checks_used_prior_build": true,
+        "repeated_checks": 3,
+        "repeated_checks_same_code": 2,
+        "debugging_shell_commands": 9,
+        "inspection_shell_commands": 17,
+        "provider_retries": 0,
+        "provider_errors": 0,
+        "failed_tools": 2,
+        "compaction_markers": 0,
+        "user_messages_root": 1
+      },
+      "scope": {
+        "scope_verified": true,
+        "allowed_file_changed": true,
+        "unexpected_files_changed": 0,
+        "unexpected_categories": {},
+        "diff_actions": {
+          "added": 0,
+          "modified_or_deleted_tracked": 1
+        }
+      },
+      "independent_control": {
+        "build_s": 25.516,
+        "build_rc": 0,
+        "build_sha256": "2c55e4f295ad3814e84aaf96b6285672b9e6e124dd485446c05ef69162abc4b0",
+        "agent_build_changed_output": false,
+        "same_build_for_all_controls": true,
+        "total_s": 47.976,
+        "passed": true,
+        "tests": [
+          {
+            "kind": "primary",
+            "passed": true,
+            "wall_s": 7.141
+          },
+          {
+            "kind": "admin",
+            "passed": true,
+            "wall_s": 7.187
+          },
+          {
+            "kind": "isolation",
+            "passed": true,
+            "wall_s": 7.453
+          }
+        ]
+      },
+      "result_verified": true,
+      "owner_interactions": 1,
+      "coordinator_interactions": 1
+    },
+    "P2-B": {
+      "task": "P2",
+      "arm": "B",
+      "harness": "Harness 2.0",
+      "harness_revision": "1d15c7677fb177340d8a213f6f7ebe00d21bf8c1",
+      "models_effective": [
+        "deepseek/deepseek-flash"
+      ],
+      "models_children": [],
+      "child_participation": {
+        "used": false,
+        "child_sessions": 0
+      },
+      "preparation": {
+        "setup_s": 7.875,
+        "npm_ci_s": 25.797,
+        "baseline_build_s": 22.25,
+        "server_start_s": null,
+        "total_s": 55.922,
+        "all_ok": false,
+        "baseline_build_sha256": "0cb804404b2c02f803a3e17516f1b6955b224f7723674ba1631287fb6a548d64"
+      },
+      "agent": {
+        "wall_s": 282.209,
+        "timing_recovered": true,
+        "first_edit_s": 106.614,
+        "after_first_edit_to_delivery_s": 175.595,
+        "first_edit_group": "root",
+        "root_sessions": 1,
+        "child_sessions": 0,
+        "root_input_plus_cache_read": {
+          "steps": 34,
+          "samples": 34,
+          "first": 4923,
+          "peak": 88143,
+          "last": 88143
+        },
+        "activity": {
+          "to_last_completed_activity_s": 282.196,
+          "after_last_completed_activity_to_capture_s": 0.013,
+          "observed_activity_union_s": 278.779,
+          "timed_activity_events": 81,
+          "in_window_activity_events": 81
+        },
+        "counters": {
+          "all": {
+            "steps": 34,
+            "retries": 0,
+            "provider_errors": 0,
+            "totals": {
+              "input": 73518,
+              "output": 5778,
+              "reasoning": 11424,
+              "cache_read": 1957120,
+              "cache_write": 0
+            },
+            "observed_counts": {
+              "input": 34,
+              "output": 34,
+              "reasoning": 34,
+              "cache_read": 34,
+              "cache_write": 34
+            }
+          },
+          "root": {
+            "steps": 34,
+            "retries": 0,
+            "provider_errors": 0,
+            "totals": {
+              "input": 73518,
+              "output": 5778,
+              "reasoning": 11424,
+              "cache_read": 1957120,
+              "cache_write": 0
+            },
+            "observed_counts": {
+              "input": 34,
+              "output": 34,
+              "reasoning": 34,
+              "cache_read": 34,
+              "cache_write": 34
+            }
+          },
+          "children": {
+            "steps": 0,
+            "retries": 0,
+            "provider_errors": 0,
+            "totals": {
+              "input": 0,
+              "output": 0,
+              "reasoning": 0,
+              "cache_read": 0,
+              "cache_write": 0
+            },
+            "observed_counts": {
+              "input": 0,
+              "output": 0,
+              "reasoning": 0,
+              "cache_read": 0,
+              "cache_write": 0
+            }
+          }
+        },
+        "tools_by_category": {
+          "root": {
+            "edit": 12,
+            "read": 9,
+            "shell": 26
+          },
+          "children": {}
+        },
+        "shell_operations": {
+          "root": {
+            "file-read": 9,
+            "git": 4,
+            "harness:handoff": 1,
+            "harness:sync": 1,
+            "other-shell": 9,
+            "playwright": 7
+          },
+          "children": {}
+        },
+        "repeated_reads_visible": 3,
+        "builds_total": 0,
+        "builds_before_edit": 0,
+        "builds_after_edit": 0,
+        "checks_by_category": {
+          "playwright": 7
+        },
+        "checks_before_edit": 4,
+        "checks_after_edit": 3,
+        "post_edit_checks_before_any_post_edit_build": 3,
+        "post_edit_checks_used_prior_build": true,
+        "repeated_checks": 6,
+        "repeated_checks_same_code": 4,
+        "debugging_shell_commands": 9,
+        "inspection_shell_commands": 9,
+        "provider_retries": 0,
+        "provider_errors": 0,
+        "failed_tools": 0,
+        "compaction_markers": 0,
+        "user_messages_root": 1,
+        "timing_note": "opencode run stayed alive after native session idle because the agent left an auxiliary preview server on port 8126; wall window recovered from process start and native idle, processes terminated during cleanup"
+      },
+      "scope": {
+        "scope_verified": false,
+        "allowed_file_changed": true,
+        "unexpected_files_changed": 2,
+        "unexpected_categories": {
+          "application_code": 1,
+          "test": 1
+        },
+        "diff_actions": {
+          "added": 0,
+          "modified_or_deleted_tracked": 3
+        }
+      },
+      "independent_control": {
+        "build_s": 17.75,
+        "build_rc": 0,
+        "build_sha256": "c8e7d1bb1f3f2c2807ab042c89424eedff1ee2763cd65be6e22e12e7f13be54b",
+        "agent_build_changed_output": false,
+        "same_build_for_all_controls": true,
+        "total_s": 35.722,
+        "passed": true,
+        "tests": [
+          {
+            "kind": "primary",
+            "passed": true,
+            "wall_s": 5.906
+          },
+          {
+            "kind": "admin",
+            "passed": true,
+            "wall_s": 5.938
+          },
+          {
+            "kind": "isolation",
+            "passed": true,
+            "wall_s": 5.718
+          }
+        ]
+      },
+      "result_verified": false,
+      "owner_interactions": 1,
+      "coordinator_interactions": 1
+    },
+    "P3-B": {
+      "task": "P3",
+      "arm": "B",
+      "harness": "Harness 2.0",
+      "harness_revision": "1d15c7677fb177340d8a213f6f7ebe00d21bf8c1",
+      "models_effective": [
+        "deepseek/deepseek-flash"
+      ],
+      "models_children": [],
+      "child_participation": {
+        "used": false,
+        "child_sessions": 0
+      },
+      "preparation": {
+        "setup_s": 7.703,
+        "npm_ci_s": 27.89,
+        "baseline_build_s": 23.469,
+        "server_start_s": 0.016,
+        "total_s": 59.078,
+        "all_ok": true,
+        "baseline_build_sha256": "0cb804404b2c02f803a3e17516f1b6955b224f7723674ba1631287fb6a548d64"
+      },
+      "agent": {
+        "wall_s": 164.185,
+        "timing_recovered": false,
+        "first_edit_s": 53.087,
+        "after_first_edit_to_delivery_s": 111.098,
+        "first_edit_group": "root",
+        "root_sessions": 1,
+        "child_sessions": 0,
+        "root_input_plus_cache_read": {
+          "steps": 34,
+          "samples": 34,
+          "first": 4923,
+          "peak": 74153,
+          "last": 74153
+        },
+        "activity": {
+          "to_last_completed_activity_s": 164.174,
+          "after_last_completed_activity_to_capture_s": 0.011,
+          "observed_activity_union_s": 161.73,
+          "timed_activity_events": 82,
+          "in_window_activity_events": 82
+        },
+        "counters": {
+          "all": {
+            "steps": 34,
+            "retries": 0,
+            "provider_errors": 0,
+            "totals": {
+              "input": 61658,
+              "output": 5959,
+              "reasoning": 8609,
+              "cache_read": 1275136,
+              "cache_write": 0
+            },
+            "observed_counts": {
+              "input": 34,
+              "output": 34,
+              "reasoning": 34,
+              "cache_read": 34,
+              "cache_write": 34
+            }
+          },
+          "root": {
+            "steps": 34,
+            "retries": 0,
+            "provider_errors": 0,
+            "totals": {
+              "input": 61658,
+              "output": 5959,
+              "reasoning": 8609,
+              "cache_read": 1275136,
+              "cache_write": 0
+            },
+            "observed_counts": {
+              "input": 34,
+              "output": 34,
+              "reasoning": 34,
+              "cache_read": 34,
+              "cache_write": 34
+            }
+          },
+          "children": {
+            "steps": 0,
+            "retries": 0,
+            "provider_errors": 0,
+            "totals": {
+              "input": 0,
+              "output": 0,
+              "reasoning": 0,
+              "cache_read": 0,
+              "cache_write": 0
+            },
+            "observed_counts": {
+              "input": 0,
+              "output": 0,
+              "reasoning": 0,
+              "cache_read": 0,
+              "cache_write": 0
+            }
+          }
+        },
+        "tools_by_category": {
+          "root": {
+            "edit": 2,
+            "grep": 1,
+            "read": 17,
+            "shell": 27,
+            "write": 1
+          },
+          "children": {}
+        },
+        "shell_operations": {
+          "root": {
+            "file-read": 4,
+            "git": 7,
+            "harness:handoff": 1,
+            "other-shell": 13,
+            "playwright": 5
+          },
+          "children": {}
+        },
+        "repeated_reads_visible": 2,
+        "builds_total": 0,
+        "builds_before_edit": 0,
+        "builds_after_edit": 0,
+        "checks_by_category": {
+          "playwright": 5
+        },
+        "checks_before_edit": 0,
+        "checks_after_edit": 5,
+        "post_edit_checks_before_any_post_edit_build": 5,
+        "post_edit_checks_used_prior_build": true,
+        "repeated_checks": 4,
+        "repeated_checks_same_code": 3,
+        "debugging_shell_commands": 13,
+        "inspection_shell_commands": 4,
+        "provider_retries": 0,
+        "provider_errors": 0,
+        "failed_tools": 1,
+        "compaction_markers": 0,
+        "user_messages_root": 1
+      },
+      "scope": {
+        "scope_verified": true,
+        "allowed_file_changed": true,
+        "unexpected_files_changed": 0,
+        "unexpected_categories": {},
+        "diff_actions": {
+          "added": 0,
+          "modified_or_deleted_tracked": 1
+        }
+      },
+      "independent_control": {
+        "build_s": 20.531,
+        "build_rc": 0,
+        "build_sha256": "725b693f2b887841c5e8a9676f53912887e1251265efa9202514f56d00d29a61",
+        "agent_build_changed_output": false,
+        "same_build_for_all_controls": true,
+        "total_s": 32.539,
+        "passed": false,
+        "tests": [
+          {
+            "kind": "primary",
+            "passed": false,
+            "wall_s": 7.0
+          },
+          {
+            "kind": "regression",
+            "passed": true,
+            "wall_s": 4.578
+          }
+        ]
+      },
+      "result_verified": false,
+      "owner_interactions": 1,
+      "coordinator_interactions": 1
+    },
+    "P3-A": {
+      "task": "P3",
+      "arm": "A",
+      "harness": "Harness 1.2",
+      "harness_revision": "c21bf4fd068e59a7279625e604988eabc91a6985",
+      "models_effective": [
+        "deepseek/deepseek-flash"
+      ],
+      "models_children": [
+        "deepseek/deepseek-flash"
+      ],
+      "child_participation": {
+        "used": true,
+        "child_sessions": 1
+      },
+      "preparation": {
+        "setup_s": 5.828,
+        "npm_ci_s": 29.031,
+        "baseline_build_s": 28.703,
+        "server_start_s": 0.031,
+        "total_s": 63.593,
+        "all_ok": true,
+        "baseline_build_sha256": "0cb804404b2c02f803a3e17516f1b6955b224f7723674ba1631287fb6a548d64"
+      },
+      "agent": {
+        "wall_s": 66.056,
+        "timing_recovered": false,
+        "first_edit_s": 65.343,
+        "after_first_edit_to_delivery_s": 0.713,
+        "first_edit_group": "child",
+        "root_sessions": 1,
+        "child_sessions": 1,
+        "root_input_plus_cache_read": {
+          "steps": 18,
+          "samples": 18,
+          "first": 5287,
+          "peak": 81429,
+          "last": 81429
+        },
+        "activity": {
+          "to_last_completed_activity_s": 66.043,
+          "after_last_completed_activity_to_capture_s": 0.013,
+          "observed_activity_union_s": 64.596,
+          "timed_activity_events": 68,
+          "in_window_activity_events": 69
+        },
+        "counters": {
+          "all": {
+            "steps": 22,
+            "retries": 0,
+            "provider_errors": 0,
+            "totals": {
+              "input": 84114,
+              "output": 4122,
+              "reasoning": 5423,
+              "cache_read": 863744,
+              "cache_write": 0
+            },
+            "observed_counts": {
+              "input": 22,
+              "output": 22,
+              "reasoning": 22,
+              "cache_read": 22,
+              "cache_write": 22
+            }
+          },
+          "root": {
+            "steps": 18,
+            "retries": 0,
+            "provider_errors": 0,
+            "totals": {
+              "input": 73124,
+              "output": 3451,
+              "reasoning": 5103,
+              "cache_read": 834048,
+              "cache_write": 0
+            },
+            "observed_counts": {
+              "input": 18,
+              "output": 18,
+              "reasoning": 18,
+              "cache_read": 18,
+              "cache_write": 18
+            }
+          },
+          "children": {
+            "steps": 4,
+            "retries": 0,
+            "provider_errors": 0,
+            "totals": {
+              "input": 10990,
+              "output": 671,
+              "reasoning": 320,
+              "cache_read": 29696,
+              "cache_write": 0
+            },
+            "observed_counts": {
+              "input": 4,
+              "output": 4,
+              "reasoning": 4,
+              "cache_read": 4,
+              "cache_write": 4
+            }
+          }
+        },
+        "tools_by_category": {
+          "root": {
+            "edit": 1,
+            "grep": 4,
+            "other": 1,
+            "read": 7,
+            "shell": 28
+          },
+          "children": {
+            "edit": 2,
+            "grep": 1,
+            "read": 3,
+            "shell": 2
+          }
+        },
+        "shell_operations": {
+          "root": {
+            "file-read": 17,
+            "git": 3,
+            "harness:handoff": 1,
+            "harness:status": 1,
+            "harness:sync": 1,
+            "harness:validate": 1,
+            "other-shell": 5,
+            "playwright": 4
+          },
+          "children": {
+            "build": 1,
+            "file-read": 1,
+            "playwright": 1
+          }
+        },
+        "repeated_reads_visible": 0,
+        "builds_total": 1,
+        "builds_before_edit": 0,
+        "builds_after_edit": 1,
+        "checks_by_category": {
+          "harness:validate": 1,
+          "playwright": 5
+        },
+        "checks_before_edit": 5,
+        "checks_after_edit": 1,
+        "post_edit_checks_before_any_post_edit_build": 0,
+        "post_edit_checks_used_prior_build": false,
+        "repeated_checks": 4,
+        "repeated_checks_same_code": 4,
+        "debugging_shell_commands": 5,
+        "inspection_shell_commands": 18,
+        "provider_retries": 0,
+        "provider_errors": 0,
+        "failed_tools": 1,
+        "compaction_markers": 0,
+        "user_messages_root": 1
+      },
+      "scope": {
+        "scope_verified": true,
+        "allowed_file_changed": true,
+        "unexpected_files_changed": 0,
+        "unexpected_categories": {},
+        "diff_actions": {
+          "added": 0,
+          "modified_or_deleted_tracked": 1
+        }
+      },
+      "independent_control": {
+        "build_s": 30.188,
+        "build_rc": 0,
+        "build_sha256": "725b693f2b887841c5e8a9676f53912887e1251265efa9202514f56d00d29a61",
+        "agent_build_changed_output": true,
+        "same_build_for_all_controls": true,
+        "total_s": 46.226,
+        "passed": false,
+        "tests": [
+          {
+            "kind": "primary",
+            "passed": false,
+            "wall_s": 9.14
+          },
+          {
+            "kind": "regression",
+            "passed": true,
+            "wall_s": 6.156
+          }
+        ]
+      },
+      "result_verified": false,
+      "owner_interactions": 1,
+      "coordinator_interactions": 1
+    }
+  },
+  "limitations": [
+    "Calls nested inside shell/build tools are not individually observable; tool, build, check and operation counts reflect native tool invocations, and shell-based edits that cannot be located leave first-edit fields null.",
+    "Provider cache state is not controllable; observed cache read/write counters are reported without inferring cold or hot state.",
+    "P2-B opencode run stayed alive after native session idle because the agent left an auxiliary preview server on an alternate port; timing was recovered from invocation start to native idle, processes were terminated, and the independent control used a fresh preview server process.",
+    "Browser artifacts, build outputs and harness runtime files in ignored paths are excluded from the application diff as allowed by the dispatch.",
+    "P2-B passed all three independent controls but changed application and test files outside allowed scope; scope verification failed.",
+    "P3-B and P3-A passed the existing regression control but failed the new P3 primary control."
+  ]
+}
