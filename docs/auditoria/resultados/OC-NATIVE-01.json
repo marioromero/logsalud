@@ -1,0 +1,45 @@
+{
+  "id": "OC-NATIVE-01",
+  "lab_sha": "ab8519d3717001bb82f0b7be646f07996bc6b0c0",
+  "status": "CAPTURED",
+  "opencode_version": "2.5.1",
+  "to_last_completed_activity_s": 28.801,
+  "after_last_completed_activity_to_capture_s": 2.405,
+  "observed_activity_union_s": 28.44,
+  "timed_activity_events": 18,
+  "in_window_activity_events": 18,
+  "models": {
+    "deepseek/deepseek-flash": {
+      "steps": 9,
+      "retries": 0,
+      "errors": 0,
+      "totals": {
+        "input": 17868,
+        "cache_read": 75520,
+        "cache_write": 0,
+        "output": 1068,
+        "reasoning": 1188
+      },
+      "observed": {
+        "input": 9,
+        "cache_read": 9,
+        "cache_write": 9,
+        "output": 9,
+        "reasoning": 9
+      }
+    }
+  },
+  "tools": {
+    "shell": 9
+  },
+  "measured_steps": 9,
+  "root_input_plus_cache_read": {
+    "first": 4930,
+    "peak": 20452,
+    "last": 20452,
+    "largest_rise": 5706,
+    "rise_at_step": 7
+  },
+  "compaction_markers": 0,
+  "after_first_root_edit": null
+}
