@@ -1,10 +1,12 @@
 {
   "schema": 1,
   "id": "OC-NATIVE-01",
-  "status": "PENDING",
+  "status": "VERIFIED",
   "lab_branch": "audit/harness-observability",
   "lab_sha": "ab8519d3717001bb82f0b7be646f07996bc6b0c0",
   "result_path": "docs/auditoria/resultados/OC-NATIVE-01.json",
   "instruction_path": "docs/auditoria/OPEN-CODE.md",
-  "scope": "Native OpenCode snapshot and sanitized GitHub receipt only"
+  "scope": "Native OpenCode snapshot and sanitized GitHub receipt only",
+  "receipt_commit": "96c1a38caacba94cdbd721ce0463cc9b8e3e6035",
+  "receipt_blob": "a34ef5851bf85b838d1767ba7da55b374adc5226"
 }

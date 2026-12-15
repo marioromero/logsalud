@@ -42,3 +42,19 @@ Se tomó la previsualización compilada de LogSalud en `c34c9ac1b778234090b7978f
 Linux, Chromium 138.0.7204.0, un trabajador, datos ficticios del preview y servidor local estático. Un primer lanzamiento con Chromium en modo proceso único cerró el navegador entre dos casos. El resultado válido usa el modo multiproceso. Los tiempos son una observación por recorrido y excluyen la preparación del entorno. Los casos dirigidos aportan respuesta temprana, la suite conserva la cobertura y los tamaños en bytes solo describen el texto. Este ensayo no mide tokens, duración de sesión, efecto marginal del harness frente a otra estrategia, integración con Laravel ni paridad entre modelos.
 
 Se incorporó al maestro la pauta de reproducir una regresión cuando sea viable, verificar el caso afectado y el consumidor vecino de un componente compartido, y conservar las pruebas requeridas. Se validaron contratos y diff. Es un cambio de guía sobre el candidato previo con 106 pruebas de Python en verde. Ningún cambio del producto fue integrado y el despacho de OpenCode sigue separado. [Candidato maestro](https://github.com/marioromero/harness-h-brido-1/commit/65dc3f3743f407cc7067e52e804ec954a2d3dbd0)
+
+## 15 de diciembre de 2026 · OC-NATIVE-01 verificado por ARCH
+
+El recibo de OpenCode 2.5.1 coincide con el ID y el SHA del banco `ab8519d3717001bb82f0b7be646f07996bc6b0c0`. Su commit es hijo directo del despacho vigente y añade solo el recibo. Se completa la prueba nativa del adaptador y del relevo de GitHub. [Recibo inmutable](https://github.com/marioromero/logsalud/blob/96c1a38caacba94cdbd721ce0463cc9b8e3e6035/docs/auditoria/resultados/OC-NATIVE-01.json)
+
+| Medición observada | Valor |
+| --- | --- |
+| Desde el primer prompt al último fin de actividad | 28,801 s |
+| Unión de intervalos nativos | 28,440 s en 18 de 18 eventos observados |
+| Desde el último fin hasta la captura | 2,405 s |
+| Modelo y llamadas | `deepseek/deepseek-flash`, 9 pasos, 9 llamadas de herramienta etiquetadas como `shell`, sin reintentos ni errores observados |
+| Contadores acumulados, cobertura 9 de 9 | 17.868 entrada, 75.520 lectura de caché, 0 escritura de caché, 1.068 salida y 1.188 razonamiento |
+| Muestras de entrada más lectura de caché por paso raíz | 4.930 al inicio y 20.452 de pico y cierre. Mayor salto contiguo de 5.706 en el paso 7 |
+| Compactación y edición | 0 marcadores de compactación. Sin primera edición observada, como se esperaba del alcance |
+
+La captura fue provisional y corresponde a la verificación del mecanismo, no a un desarrollo de frontend. Las etiquetas de herramienta no identifican qué llamadas fueron lecturas repetidas o evitables. Los contadores del proveedor se conservan por separado, sin inferir facturación, capacidad restante o ahorro. Para medir compactación corresponde un despacho separado y una comparación desde el mismo checkpoint, con el mismo modelo y una continuación verificable. Medir el coste propio de compactar, el paso siguiente y el resultado, y registrar si difiere el estado de caché.
