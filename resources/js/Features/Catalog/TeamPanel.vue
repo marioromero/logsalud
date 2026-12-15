@@ -257,11 +257,7 @@ function confirm(): void {
         </AppButton>
       </div>
 
-      <FormSection
-        v-if="formOpen"
-        legend="Datos del profesional"
-        description="Datos de contacto para la gestión interna del equipo."
-      >
+      <FormSection v-if="formOpen" legend="Datos del profesional">
         <div class="grid gap-3 sm:grid-cols-2">
           <AppField id="team-name" v-model="form.name" label="Nombre" required />
           <AppField id="team-email" v-model="form.email" label="Correo" type="email" required />
@@ -283,7 +279,7 @@ function confirm(): void {
         {{ notice }}
       </p>
 
-      <AppCard title="Profesionales" caption="Equipo activo de la consulta.">
+      <AppCard title="Profesionales">
         <ul v-if="pagedProfessionals.length" class="divide-y divide-line" data-testid="team-list">
           <li
             v-for="professional in pagedProfessionals"

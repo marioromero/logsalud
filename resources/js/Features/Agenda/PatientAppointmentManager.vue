@@ -1,0 +1,529 @@
+<script setup lang="ts">
+import { computed, ref, watch } from "vue";
+import AppAlert from "../../Components/AppAlert.vue";
+import AppButton from "../../Components/AppButton.vue";
+import StatusBadge from "../../Components/StatusBadge.vue";
+import { formatClp } from "../../Composables/formatClp";
+import { dateKey } from "../../Data/agenda";
+import {
+  APPOINTMENT_STATUS_LABELS,
+  APPOINTMENT_STATUS_TONES,
+  type AppointmentHistoryEntry,
+  type PatientAppointmentView,
+} from "../Shared/agenda";
+import { createMockAgendaAdapter } from "./appointments";
+import { isQaMode } from "../Identity/qa";
+import { bookingHorizon } from "./availability";
+import ListPager from "./ListPager.vue";
+
+const props = defineProps<{ token: string }>();
+const adapter = createMockAgendaAdapter();
+const qaMode = isQaMode();
+const PAGE_SIZE = 5;
+
+const appointment = ref<PatientAppointmentView | null>(null);
+const loadError = ref("");
+const feedback = ref("");
+const actionError = ref("");
+const now = () => new Date();
+const today = dateKey(now());
+
+const cancelling = ref(false);
+const rescheduling = ref(false);
+const rescheduleDate = ref("");
+const rescheduleStart = ref("");
+const rescheduleQuery = ref("");
+const reschedulePage = ref(1);
+const rescheduleConflict = ref(false);
+const rescheduleError = ref("");
+const historyQuery = ref("");
+const historyPage = ref(1);
+
+function refresh(): void {
+  const result = adapter.patientView(props.token, now());
+  feedback.value = "";
+  actionError.value = "";
+  if (result.status === "valid") {
+    appointment.value = result.data;
+    loadError.value = "";
+  } else {
+    appointment.value = null;
+    loadError.value = result.message;
+  }
+}
+
+function defaultRescheduleDate(): string {
+  if (!appointment.value) {
+    return today;
+  }
+  const base = new Date(`${today}T12:00:00`);
+  base.setDate(base.getDate() + 1);
+  const candidate = dateKey(base);
+  const limit = bookingHorizon(appointment.value.practiceId, appointment.value.professionalId, today);
+  if (candidate >= today && (!limit || candidate <= limit)) {
+    return candidate;
+  }
+  return limit && limit >= today ? limit : today;
+}
+
+watch(
+  () => props.token,
+  () => {
+    cancelling.value = false;
+    rescheduling.value = false;
+    rescheduleStart.value = "";
+    rescheduleError.value = "";
+    historyQuery.value = "";
+    historyPage.value = 1;
+    refresh();
+  },
+  { immediate: true },
+);
+
+const rescheduleMax = computed(() =>
+  appointment.value
+    ? bookingHorizon(appointment.value.practiceId, appointment.value.professionalId, today) || today
+    : today,
+);
+
+const rescheduleSlotsResult = computed(() => {
+  if (!appointment.value || !rescheduleDate.value) {
+    return null;
+  }
+  return adapter.availableSlots(
+    appointment.value.practiceId,
+    {
+      date: rescheduleDate.value,
+      treatmentId: appointment.value.treatmentId,
+      variant: appointment.value.variant,
+      professionalId: appointment.value.professionalId,
+      durationMinutes: appointment.value.price.durationMinutes,
+      excludeAppointmentId: appointment.value.id,
+    },
+    now(),
+  );
+});
+
+const allSlots = computed(() =>
+  rescheduleSlotsResult.value?.status === "valid" ? rescheduleSlotsResult.value.data : [],
+);
+const slotsError = computed(() =>
+  rescheduleSlotsResult.value && rescheduleSlotsResult.value.status !== "valid"
+    ? rescheduleSlotsResult.value.message
+    : "",
+);
+const filteredSlots = computed(() => {
+  const term = rescheduleQuery.value.trim();
+  return term ? allSlots.value.filter((slot) => slot.start.includes(term)) : allSlots.value;
+});
+const slotPageCount = computed(() => Math.max(1, Math.ceil(filteredSlots.value.length / PAGE_SIZE)));
+const pagedSlots = computed(() =>
+  filteredSlots.value.slice((reschedulePage.value - 1) * PAGE_SIZE, reschedulePage.value * PAGE_SIZE),
+);
+
+watch([rescheduleDate, rescheduleQuery], () => {
+  reschedulePage.value = 1;
+  rescheduleStart.value = "";
+  rescheduleError.value = "";
+});
+watch(slotPageCount, (count) => {
+  if (reschedulePage.value > count) {
+    reschedulePage.value = count;
+  }
+});
+watch(filteredSlots, () => {
+  if (reschedulePage.value > slotPageCount.value) {
+    reschedulePage.value = slotPageCount.value;
+  }
+});
+
+function openReschedule(): void {
+  feedback.value = "";
+  actionError.value = "";
+  rescheduleError.value = "";
+  rescheduleStart.value = "";
+  rescheduleQuery.value = "";
+  reschedulePage.value = 1;
+  rescheduleDate.value = defaultRescheduleDate();
+  rescheduling.value = true;
+}
+
+function openCancel(): void {
+  feedback.value = "";
+  actionError.value = "";
+  cancelling.value = true;
+}
+
+function confirmCancel(): void {
+  const result = adapter.cancelAsPatient(props.token, now());
+  cancelling.value = false;
+  if (result.status !== "valid") {
+    actionError.value = result.message;
+    return;
+  }
+  appointment.value = result.data;
+  feedback.value = "La reserva fue cancelada. El historial se mantiene.";
+}
+
+function submitReschedule(): void {
+  rescheduleError.value = "";
+  if (!rescheduleDate.value || !rescheduleStart.value) {
+    rescheduleError.value = "Selecciona una fecha y un nuevo horario.";
+    return;
+  }
+  const result = adapter.rescheduleAsPatient(
+    props.token,
+    {
+      date: rescheduleDate.value,
+      start: rescheduleStart.value,
+      simulateConflict: qaMode && rescheduleConflict.value,
+    },
+    now(),
+  );
+  if (result.status !== "valid") {
+    rescheduleError.value = result.message;
+    if (result.field === "slot") {
+      rescheduleStart.value = "";
+    }
+    const current = adapter.patientView(props.token, now());
+    if (current.status === "valid") {
+      appointment.value = current.data;
+    }
+    return;
+  }
+  rescheduleConflict.value = false;
+  rescheduling.value = false;
+  rescheduleStart.value = "";
+  appointment.value = result.data;
+  feedback.value = "La reserva fue reprogramada y conserva su precio y duración.";
+}
+
+function formatWhen(date: string, start: string): string {
+  return `${date.split("-").reverse().join("/")} ${start}`;
+}
+
+function historyAction(entry: AppointmentHistoryEntry): string {
+  if (entry.action === "created") return "Reserva creada";
+  if (entry.action === "cancelled") return "Cancelada";
+  if (entry.action === "rescheduled") return "Reprogramada";
+  if (entry.action === "corrected") return "Corrección explícita";
+  return "Estado actualizado";
+}
+
+function historyActor(entry: AppointmentHistoryEntry): string {
+  if (entry.actor === "patient") return "Paciente";
+  if (entry.actor === "staff") return "Profesional";
+  return "Sistema";
+}
+
+const filteredHistory = computed(() => {
+  const list = appointment.value?.history ?? [];
+  const term = historyQuery.value.trim().toLowerCase();
+  if (!term) {
+    return list;
+  }
+  return list.filter((entry) => {
+    const text = [
+      historyAction(entry),
+      historyActor(entry),
+      entry.note ?? "",
+      entry.fromStatus ? APPOINTMENT_STATUS_LABELS[entry.fromStatus] : "",
+      entry.toStatus ? APPOINTMENT_STATUS_LABELS[entry.toStatus] : "",
+      entry.fromDate ?? "",
+      entry.toDate ?? "",
+    ]
+      .join(" ")
+      .toLowerCase();
+    return text.includes(term);
+  });
+});
+const historyPageCount = computed(() => Math.max(1, Math.ceil(filteredHistory.value.length / PAGE_SIZE)));
+const pagedHistory = computed(() =>
+  filteredHistory.value.slice((historyPage.value - 1) * PAGE_SIZE, historyPage.value * PAGE_SIZE),
+);
+watch(historyQuery, () => {
+  historyPage.value = 1;
+});
+watch(historyPageCount, (count) => {
+  if (historyPage.value > count) {
+    historyPage.value = count;
+  }
+});
+watch(filteredHistory, () => {
+  if (historyPage.value > historyPageCount.value) {
+    historyPage.value = historyPageCount.value;
+  }
+});
+</script>
+
+<template>
+  <div data-testid="patient-management" class="grid gap-3 text-sm">
+    <AppAlert
+      v-if="loadError"
+      data-testid="manage-not-found"
+      title="Reserva no encontrada"
+      tone="warning"
+      role="alert"
+    >
+      {{ loadError }}
+    </AppAlert>
+
+    <template v-else-if="appointment">
+      <div
+        data-testid="manage-summary"
+        class="rounded-lg border border-line bg-canvas p-3"
+      >
+        <div class="flex flex-wrap items-start justify-between gap-2">
+          <div class="min-w-0">
+            <p class="font-semibold text-ink">
+              {{ appointment.treatmentName }} · {{ appointment.variant === "home" ? "Domicilio" : "Consulta" }}
+            </p>
+            <p class="text-xs text-muted">
+              {{ formatWhen(appointment.date, appointment.start) }} · {{ appointment.price.durationMinutes }} min
+            </p>
+            <p class="text-xs text-muted">
+              {{ appointment.professionalName }} · {{ appointment.patient.givenName }}
+            </p>
+          </div>
+          <StatusBadge
+            data-testid="manage-status"
+            :label="APPOINTMENT_STATUS_LABELS[appointment.status]"
+            :tone="APPOINTMENT_STATUS_TONES[appointment.status]"
+          />
+        </div>
+        <dl class="mt-2 grid grid-cols-2 gap-x-4 gap-y-1 text-xs">
+          <dt class="text-muted">Precio base</dt>
+          <dd data-testid="manage-base" class="text-right text-ink">{{ formatClp(appointment.price.baseClp) }}</dd>
+          <template v-if="appointment.variant === 'home'">
+            <dt class="text-muted">
+              Recargo{{ appointment.price.sectorDescription ? ` (${appointment.price.sectorDescription})` : "" }}
+            </dt>
+            <dd data-testid="manage-surcharge" class="text-right text-ink">
+              {{ formatClp(appointment.price.surchargeClp) }}
+            </dd>
+            <dt class="text-muted">Dirección</dt>
+            <dd data-testid="manage-address" class="break-words text-right text-ink">
+              {{ appointment.price.address }}
+            </dd>
+          </template>
+          <dt class="font-semibold text-ink">Total fijado</dt>
+          <dd data-testid="manage-total" class="text-right font-semibold text-ink">
+            {{ formatClp(appointment.price.totalClp) }}
+          </dd>
+        </dl>
+        <p class="mt-2 text-xs text-muted">
+          Precio y duración quedaron fijados al confirmar la reserva. No se registran datos
+          clínicos ni se envían correos desde esta gestión.
+        </p>
+      </div>
+
+      <p v-if="feedback" data-testid="manage-feedback" role="status" class="text-xs text-primary">
+        {{ feedback }}
+      </p>
+      <AppAlert v-if="actionError" data-testid="manage-error" title="No se pudo completar la acción" tone="danger" role="alert">
+        {{ actionError }}
+      </AppAlert>
+
+      <div v-if="appointment.canModify" class="flex flex-wrap gap-2">
+        <AppButton size="sm" variant="secondary" data-testid="manage-reschedule-open" @click="openReschedule">
+          Reprogramar
+        </AppButton>
+        <AppButton size="sm" variant="danger" data-testid="manage-cancel" @click="openCancel">
+          Cancelar cita
+        </AppButton>
+      </div>
+      <AppAlert
+        v-else
+        data-testid="manage-cutoff"
+        title="Cambios en línea no disponibles"
+        tone="warning"
+        role="status"
+      >
+        {{ appointment.cutoffMessage }}
+        Antigüedad mínima configurada: {{ appointment.cutoffHours }} h.
+      </AppAlert>
+
+      <div
+        v-if="cancelling && appointment.canModify"
+        data-testid="manage-cancel-confirm"
+        role="alert"
+        class="rounded-lg border border-line bg-canvas p-3"
+      >
+        <p class="font-medium text-ink">¿Confirmas cancelar esta cita?</p>
+        <p class="mt-1 text-xs text-muted">
+          La reserva quedará cancelada y el historial conservará el cambio.
+        </p>
+        <div class="mt-2 flex flex-wrap gap-2">
+          <AppButton size="sm" variant="danger" data-testid="manage-cancel-confirm-yes" @click="confirmCancel">
+            Confirmar cancelación
+          </AppButton>
+          <AppButton size="sm" variant="ghost" data-testid="manage-cancel-confirm-no" @click="cancelling = false">
+            Volver
+          </AppButton>
+        </div>
+      </div>
+
+      <div
+        v-if="rescheduling && appointment.canModify"
+        data-testid="manage-reschedule-panel"
+        class="grid gap-3 rounded-lg border border-line bg-canvas p-3"
+      >
+        <p class="font-semibold text-ink">Reprogramar cita</p>
+        <p class="text-xs text-muted">
+          Conserva el profesional, tratamiento, precio y duración de la reserva original.
+        </p>
+        <label class="block text-sm font-medium text-ink">
+          Nueva fecha
+          <input
+            v-model="rescheduleDate"
+            data-testid="manage-date"
+            type="date"
+            :min="today"
+            :max="rescheduleMax"
+            class="field mt-1.5"
+          />
+        </label>
+        <div class="flex flex-wrap items-end justify-between gap-2">
+          <p class="text-sm font-semibold text-ink">Horarios disponibles</p>
+          <label class="text-xs text-muted">
+            Buscar hora
+            <input
+              v-model="rescheduleQuery"
+              data-testid="manage-slot-search"
+              type="search"
+              placeholder="Ej. 10:00"
+              class="field mt-1"
+            />
+          </label>
+        </div>
+        <AppAlert v-if="slotsError" data-testid="manage-slots-error" title="Horarios no disponibles" tone="danger" role="alert">
+          {{ slotsError }}
+        </AppAlert>
+        <p
+          v-else-if="rescheduleSlotsResult && rescheduleSlotsResult.status === 'valid' && filteredSlots.length === 0"
+          data-testid="manage-no-slots"
+          class="text-xs text-muted"
+        >
+          No hay horarios disponibles para esa fecha o búsqueda.
+        </p>
+        <div v-if="pagedSlots.length" class="grid grid-cols-3 gap-2 sm:grid-cols-5">
+          <button
+            v-for="slot in pagedSlots"
+            :key="slot.date + 'T' + slot.start"
+            type="button"
+            :data-testid="'manage-slot-' + slot.date + 'T' + slot.start"
+            :aria-pressed="rescheduleStart === slot.start"
+            class="rounded-lg border px-2 py-2 text-sm font-medium"
+            :class="
+              rescheduleStart === slot.start
+                ? 'border-transparent bg-brand text-[var(--ls-primary-ink)]'
+                : 'border-line bg-surface text-ink hover:tint-primary'
+            "
+            @click="rescheduleStart = slot.start"
+          >
+            {{ slot.start }}
+          </button>
+        </div>
+        <ListPager
+          v-if="filteredSlots.length > 0"
+          prefix="manage-slots"
+          :page="reschedulePage"
+          :page-count="slotPageCount"
+          :total="filteredSlots.length"
+          :page-size="PAGE_SIZE"
+          label="horarios"
+          @update:page="reschedulePage = $event"
+        />
+        <label v-if="qaMode" class="flex items-start gap-2 text-xs text-ink">
+          <input
+            v-model="rescheduleConflict"
+            data-testid="manage-simulate-conflict"
+            type="checkbox"
+            class="mt-0.5 size-4 accent-[var(--ls-brand-primary)]"
+          />
+          <span>Simular que el nuevo horario se ocupó justo antes de confirmar.</span>
+        </label>
+        <AppAlert
+          v-if="rescheduleError"
+          data-testid="manage-reschedule-error"
+          title="No se pudo reprogramar"
+          tone="danger"
+          role="alert"
+        >
+          {{ rescheduleError }}
+        </AppAlert>
+        <div class="flex flex-wrap gap-2">
+          <AppButton size="sm" data-testid="manage-reschedule-submit" @click="submitReschedule">
+            Confirmar reprogramación
+          </AppButton>
+          <AppButton size="sm" variant="ghost" data-testid="manage-reschedule-cancel" @click="rescheduling = false">
+            Volver
+          </AppButton>
+        </div>
+      </div>
+
+      <section data-testid="manage-history" class="grid gap-2">
+        <div class="flex flex-wrap items-end justify-between gap-2">
+          <p class="text-sm font-semibold text-ink">Historial de la reserva</p>
+          <label class="text-xs text-muted">
+            Buscar en historial
+            <input
+              v-model="historyQuery"
+              data-testid="manage-history-search"
+              type="search"
+              placeholder="Estado o motivo"
+              class="field mt-1"
+            />
+          </label>
+        </div>
+        <p v-if="filteredHistory.length === 0" class="text-xs text-muted">
+          No hay registros para esa búsqueda.
+        </p>
+        <ol class="grid gap-2">
+          <li
+            v-for="entry in pagedHistory"
+            :key="entry.id"
+            :data-testid="'manage-history-entry-' + entry.id"
+            class="rounded-lg border border-line bg-canvas p-2 text-xs"
+          >
+            <p class="font-medium text-ink">{{ historyAction(entry) }} · {{ historyActor(entry) }}</p>
+            <p class="text-muted">
+              {{ new Date(entry.at).toLocaleString("es-CL") }}
+              <template v-if="entry.fromStatus && entry.toStatus">
+                · {{ APPOINTMENT_STATUS_LABELS[entry.fromStatus] }} → {{ APPOINTMENT_STATUS_LABELS[entry.toStatus] }}
+              </template>
+              <template v-if="entry.fromDate && entry.toDate">
+                · {{ formatWhen(entry.fromDate, entry.fromStart ?? "") }} → {{ formatWhen(entry.toDate, entry.toStart ?? "") }}
+              </template>
+            </p>
+            <p v-if="entry.note" class="break-words text-muted">{{ entry.note }}</p>
+          </li>
+        </ol>
+        <ListPager
+          v-if="filteredHistory.length > 0"
+          prefix="manage-history"
+          :page="historyPage"
+          :page-count="historyPageCount"
+          :total="filteredHistory.length"
+          :page-size="PAGE_SIZE"
+          label="registros"
+          @update:page="historyPage = $event"
+        />
+      </section>
+    </template>
+  </div>
+</template>
+
+<style scoped>
+.field {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  border-radius: 0.5rem;
+  border: 1px solid var(--color-line);
+  background: var(--color-surface);
+  color: var(--color-ink);
+  padding: 0.5rem 0.65rem;
+  font-size: 0.875rem;
+}
+</style>
