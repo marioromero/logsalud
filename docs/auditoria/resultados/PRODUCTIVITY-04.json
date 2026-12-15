@@ -1,0 +1,929 @@
+{
+  "id": "PRODUCTIVITY-04",
+  "status": "COMPLETED",
+  "opencode_version": "2.5.1",
+  "model": "deepseek/deepseek-flash",
+  "revisions": {
+    "logsalud": "c34c9ac1b778234090b7978fa910065eac6fbd41",
+    "harness_1_2": "c21bf4fd068e59a7279625e604988eabc91a6985",
+    "harness_2_0": "1d15c7677fb177340d8a213f6f7ebe00d21bf8c1"
+  },
+  "run_order": [
+    "P4-B",
+    "P4-A",
+    "P5-A",
+    "P5-B"
+  ],
+  "arms": {
+    "P4-B": {
+      "task": "P4",
+      "arm": "B",
+      "harness": "Harness 2.0",
+      "harness_revision": "1d15c7677fb177340d8a213f6f7ebe00d21bf8c1",
+      "entry_commit": "79fbf7bb9eb04afafb54482f38b3d71897de31ce",
+      "models_effective": [
+        "deepseek/deepseek-flash"
+      ],
+      "models_children": [],
+      "child_participation": {
+        "used": false,
+        "child_sessions": 0
+      },
+      "preparation": {
+        "setup_s": 5.078,
+        "npm_ci_s": 20.578,
+        "baseline_build_s": null,
+        "total_s": 25.656,
+        "all_ok": true,
+        "port_8125_free_at_preparation": true
+      },
+      "checkpoint_validation": null,
+      "agent": {
+        "wall_s": 113.078,
+        "timing_recovered": false,
+        "timeout_inspections": [],
+        "first_edit_s": 69.908,
+        "after_first_edit_to_delivery_s": 43.18,
+        "first_edit_group": "root",
+        "new_edit_events": 8,
+        "root_sessions": 1,
+        "child_sessions": 0,
+        "root_input_plus_cache_read": {
+          "steps": 23,
+          "samples": 23,
+          "first": 4923,
+          "peak": 66362,
+          "last": 66362
+        },
+        "activity": {
+          "to_last_completed_activity_s": 112.473,
+          "after_last_completed_activity_to_capture_s": 0.615,
+          "observed_activity_union_s": 110.15,
+          "timed_activity_events": 57,
+          "in_window_activity_events": 57
+        },
+        "counters": {
+          "all": {
+            "steps": 23,
+            "retries": 0,
+            "provider_errors": 0,
+            "totals": {
+              "input": 54686,
+              "output": 5187,
+              "reasoning": 6849,
+              "cache_read": 639872,
+              "cache_write": 0
+            },
+            "observed_counts": {
+              "input": 23,
+              "output": 23,
+              "reasoning": 23,
+              "cache_read": 23,
+              "cache_write": 23
+            }
+          },
+          "root": {
+            "steps": 23,
+            "retries": 0,
+            "provider_errors": 0,
+            "totals": {
+              "input": 54686,
+              "output": 5187,
+              "reasoning": 6849,
+              "cache_read": 639872,
+              "cache_write": 0
+            },
+            "observed_counts": {
+              "input": 23,
+              "output": 23,
+              "reasoning": 23,
+              "cache_read": 23,
+              "cache_write": 23
+            }
+          },
+          "children": {
+            "steps": 0,
+            "retries": 0,
+            "provider_errors": 0,
+            "totals": {
+              "input": 0,
+              "output": 0,
+              "reasoning": 0,
+              "cache_read": 0,
+              "cache_write": 0
+            },
+            "observed_counts": {
+              "input": 0,
+              "output": 0,
+              "reasoning": 0,
+              "cache_read": 0,
+              "cache_write": 0
+            }
+          }
+        },
+        "tools_by_category": {
+          "root": {
+            "edit": 7,
+            "grep": 2,
+            "read": 10,
+            "shell": 14,
+            "write": 1
+          },
+          "children": {}
+        },
+        "shell_operations": {
+          "root": {
+            "file-read": 2,
+            "git": 5,
+            "harness:handoff": 1,
+            "harness:status": 1,
+            "harness:sync": 1,
+            "other-shell": 5,
+            "playwright": 1
+          },
+          "children": {}
+        },
+        "repeated_reads_visible": 3,
+        "first_tool_s": 3.814,
+        "first_read_s": 8.904,
+        "first_shell_file_read_s": 31.726,
+        "first_acceptance_run_s": 77.867,
+        "verification_start_s": 3.814,
+        "builds_total": 1,
+        "builds_before_edit": 0,
+        "builds_after_edit": 1,
+        "direct_build_commands": 0,
+        "direct_build_failures": 0,
+        "runner_builds": 1,
+        "direct_check_commands": 1,
+        "checks_by_category": {
+          "playwright": 1
+        },
+        "runner_invocations": 1,
+        "runner_test_runs": 1,
+        "checks_total": 2,
+        "checks_before_edit": 0,
+        "checks_after_edit": 2,
+        "post_edit_checks_before_any_post_edit_build": 1,
+        "post_edit_checks_used_prior_build": true,
+        "repeated_checks_same_content": 1,
+        "debugging_shell_commands": 5,
+        "inspection_shell_commands": 2,
+        "provider_retries": 0,
+        "provider_errors": 0,
+        "failed_tools": 0,
+        "compaction_markers": 0,
+        "user_messages_root": 1
+      },
+      "scope": {
+        "scope_verified": true,
+        "allowed_file_changed": true,
+        "allowed_files_changed_count": 3,
+        "head_unchanged": true,
+        "unexpected_files_changed": 0,
+        "unexpected_categories": {},
+        "diff_actions": {
+          "added": 1,
+          "modified_or_deleted_tracked": 2
+        },
+        "diff_sha256": "5cc4c1d470e73e945055b0450b842a5f3b265a02e376c9553562e5cd88c35f0e"
+      },
+      "acceptance_timing": {
+        "instruction_start_ms": 1797353566406,
+        "last_edit_end_ms": 1797353636698,
+        "last_runner_ran_ms": 1797353644273,
+        "last_runner_completed_ms": 1797353673148,
+        "acceptance_after_last_edit": true,
+        "edit_after_last_acceptance": false,
+        "acceptance_after_instruction": null,
+        "evidence_source": "agent_last_run",
+        "candidate_diff_sha256": "5cc4c1d470e73e945055b0450b842a5f3b265a02e376c9553562e5cd88c35f0e"
+      },
+      "acceptance_result": {
+        "exit_status": 0,
+        "scope_status": "LAB_SCOPE_PASS",
+        "cases": {
+          "primary": true,
+          "admin_switch": true,
+          "admin_restore": true,
+          "admin_cancel": true
+        },
+        "failures": []
+      },
+      "independent_control": {
+        "reused": true,
+        "executed": false,
+        "exit_status": 0,
+        "scope_status": "LAB_SCOPE_PASS",
+        "cases": {
+          "primary": true,
+          "admin_switch": true,
+          "admin_restore": true,
+          "admin_cancel": true
+        },
+        "time_s": null,
+        "passed": true,
+        "failures": []
+      },
+      "interventions": {
+        "owner": 1,
+        "coordinator": 1,
+        "verification_actor": "agent",
+        "agent_runner_runs": 1,
+        "coordinator_control_runs": 0
+      },
+      "result_verified": true,
+      "owner_interactions": 1,
+      "coordinator_interactions": 1
+    },
+    "P4-A": {
+      "task": "P4",
+      "arm": "A",
+      "harness": "Harness 1.2",
+      "harness_revision": "c21bf4fd068e59a7279625e604988eabc91a6985",
+      "entry_commit": "37a215cd55c6b3399a0054ea644b7e508822d003",
+      "models_effective": [
+        "deepseek/deepseek-flash"
+      ],
+      "models_children": [
+        "deepseek/deepseek-flash"
+      ],
+      "child_participation": {
+        "used": true,
+        "child_sessions": 2
+      },
+      "preparation": {
+        "setup_s": 6.64,
+        "npm_ci_s": 39.953,
+        "baseline_build_s": null,
+        "total_s": 46.593,
+        "all_ok": true,
+        "port_8125_free_at_preparation": true
+      },
+      "checkpoint_validation": null,
+      "agent": {
+        "wall_s": 260.157,
+        "timing_recovered": false,
+        "timeout_inspections": [],
+        "first_edit_s": 141.646,
+        "after_first_edit_to_delivery_s": 118.51,
+        "first_edit_group": "child",
+        "new_edit_events": 8,
+        "root_sessions": 1,
+        "child_sessions": 2,
+        "root_input_plus_cache_read": {
+          "steps": 27,
+          "samples": 27,
+          "first": 5287,
+          "peak": 127001,
+          "last": 127001
+        },
+        "activity": {
+          "to_last_completed_activity_s": 259.572,
+          "after_last_completed_activity_to_capture_s": 0.584,
+          "observed_activity_union_s": 256.718,
+          "timed_activity_events": 201,
+          "in_window_activity_events": 201
+        },
+        "counters": {
+          "all": {
+            "steps": 50,
+            "retries": 0,
+            "provider_errors": 0,
+            "totals": {
+              "input": 232911,
+              "output": 16870,
+              "reasoning": 16537,
+              "cache_read": 2818176,
+              "cache_write": 0
+            },
+            "observed_counts": {
+              "input": 50,
+              "output": 50,
+              "reasoning": 50,
+              "cache_read": 50,
+              "cache_write": 50
+            }
+          },
+          "root": {
+            "steps": 27,
+            "retries": 0,
+            "provider_errors": 0,
+            "totals": {
+              "input": 111842,
+              "output": 8879,
+              "reasoning": 7130,
+              "cache_read": 1828352,
+              "cache_write": 0
+            },
+            "observed_counts": {
+              "input": 27,
+              "output": 27,
+              "reasoning": 27,
+              "cache_read": 27,
+              "cache_write": 27
+            }
+          },
+          "children": {
+            "steps": 23,
+            "retries": 0,
+            "provider_errors": 0,
+            "totals": {
+              "input": 121069,
+              "output": 7991,
+              "reasoning": 9407,
+              "cache_read": 989824,
+              "cache_write": 0
+            },
+            "observed_counts": {
+              "input": 23,
+              "output": 23,
+              "reasoning": 23,
+              "cache_read": 23,
+              "cache_write": 23
+            }
+          }
+        },
+        "tools_by_category": {
+          "root": {
+            "edit": 7,
+            "glob": 1,
+            "grep": 7,
+            "other": 2,
+            "read": 47,
+            "shell": 10,
+            "write": 1
+          },
+          "children": {
+            "edit": 7,
+            "glob": 5,
+            "grep": 3,
+            "read": 49,
+            "shell": 11,
+            "write": 1
+          }
+        },
+        "shell_operations": {
+          "root": {
+            "build": 1,
+            "file-read": 4,
+            "git": 4,
+            "harness:sync": 1,
+            "other-shell": 2,
+            "playwright": 2
+          },
+          "children": {
+            "file-read": 2,
+            "git": 7,
+            "other-shell": 3,
+            "playwright": 1
+          }
+        },
+        "repeated_reads_visible": 28,
+        "first_tool_s": 2.903,
+        "first_read_s": 2.903,
+        "first_shell_file_read_s": 17.97,
+        "first_acceptance_run_s": 180.737,
+        "verification_start_s": 2.903,
+        "builds_total": 5,
+        "builds_before_edit": 2,
+        "builds_after_edit": 3,
+        "direct_build_commands": 4,
+        "direct_build_failures": 1,
+        "runner_builds": 1,
+        "direct_check_commands": 3,
+        "checks_by_category": {
+          "playwright": 3
+        },
+        "runner_invocations": 1,
+        "runner_test_runs": 1,
+        "checks_total": 4,
+        "checks_before_edit": 2,
+        "checks_after_edit": 2,
+        "post_edit_checks_before_any_post_edit_build": 0,
+        "post_edit_checks_used_prior_build": false,
+        "repeated_checks_same_content": 2,
+        "debugging_shell_commands": 5,
+        "inspection_shell_commands": 6,
+        "provider_retries": 0,
+        "provider_errors": 0,
+        "failed_tools": 16,
+        "compaction_markers": 0,
+        "user_messages_root": 1
+      },
+      "scope": {
+        "scope_verified": true,
+        "allowed_file_changed": true,
+        "allowed_files_changed_count": 3,
+        "head_unchanged": true,
+        "unexpected_files_changed": 0,
+        "unexpected_categories": {},
+        "diff_actions": {
+          "added": 1,
+          "modified_or_deleted_tracked": 2
+        },
+        "diff_sha256": "cbc2df4b2cfe3f6eddcdb4247aca5155a1add5dbb8121d020a271d14bbc38514"
+      },
+      "acceptance_timing": {
+        "instruction_start_ms": 1797353693522,
+        "last_edit_end_ms": 1797353835380,
+        "last_runner_ran_ms": 1797353874259,
+        "last_runner_completed_ms": 1797353907680,
+        "acceptance_after_last_edit": true,
+        "edit_after_last_acceptance": false,
+        "acceptance_after_instruction": null,
+        "evidence_source": "agent_last_run",
+        "candidate_diff_sha256": "cbc2df4b2cfe3f6eddcdb4247aca5155a1add5dbb8121d020a271d14bbc38514"
+      },
+      "acceptance_result": {
+        "exit_status": 0,
+        "scope_status": "LAB_SCOPE_PASS",
+        "cases": {
+          "primary": true,
+          "admin_switch": true,
+          "admin_restore": true,
+          "admin_cancel": true
+        },
+        "failures": []
+      },
+      "independent_control": {
+        "reused": true,
+        "executed": false,
+        "exit_status": 0,
+        "scope_status": "LAB_SCOPE_PASS",
+        "cases": {
+          "primary": true,
+          "admin_switch": true,
+          "admin_restore": true,
+          "admin_cancel": true
+        },
+        "time_s": null,
+        "passed": true,
+        "failures": []
+      },
+      "interventions": {
+        "owner": 1,
+        "coordinator": 1,
+        "verification_actor": "agent",
+        "agent_runner_runs": 1,
+        "coordinator_control_runs": 0
+      },
+      "result_verified": true,
+      "owner_interactions": 1,
+      "coordinator_interactions": 1
+    },
+    "P5-A": {
+      "task": "P5",
+      "arm": "A",
+      "harness": "Harness 1.2",
+      "harness_revision": "c21bf4fd068e59a7279625e604988eabc91a6985",
+      "entry_commit": "1f5dc15ca157927e9476bde84a3021a7f607df52",
+      "models_effective": [
+        "deepseek/deepseek-flash"
+      ],
+      "models_children": [],
+      "child_participation": {
+        "used": false,
+        "child_sessions": 0
+      },
+      "preparation": {
+        "setup_s": 14.672,
+        "npm_ci_s": 23.391,
+        "baseline_build_s": null,
+        "total_s": 38.063,
+        "all_ok": true,
+        "port_8125_free_at_preparation": true
+      },
+      "checkpoint_validation": {
+        "seeded_head": "1f5dc15ca157927e9476bde84a3021a7f607df52",
+        "closing_head": "1f5dc15ca157927e9476bde84a3021a7f607df52",
+        "head_matches": true,
+        "seeded_diff_sha256": "c879f16b9a66ff44d0a1d1c1f28cf033b33a3bbec651be2d21f810e5c5f964e9",
+        "closing_diff_sha256": "c879f16b9a66ff44d0a1d1c1f28cf033b33a3bbec651be2d21f810e5c5f964e9",
+        "diff_preserved_bytes": true,
+        "new_edit_events": 0,
+        "seeded_changed_files_count": 1,
+        "closing_changed_files_count": 1
+      },
+      "agent": {
+        "wall_s": 152.234,
+        "timing_recovered": false,
+        "timeout_inspections": [],
+        "first_edit_s": null,
+        "after_first_edit_to_delivery_s": null,
+        "first_edit_group": null,
+        "new_edit_events": 0,
+        "root_sessions": 1,
+        "child_sessions": 0,
+        "root_input_plus_cache_read": {
+          "steps": 23,
+          "samples": 23,
+          "first": 5290,
+          "peak": 75829,
+          "last": 75829
+        },
+        "activity": {
+          "to_last_completed_activity_s": 151.378,
+          "after_last_completed_activity_to_capture_s": 0.856,
+          "observed_activity_union_s": 148.495,
+          "timed_activity_events": 88,
+          "in_window_activity_events": 88
+        },
+        "counters": {
+          "all": {
+            "steps": 23,
+            "retries": 0,
+            "provider_errors": 0,
+            "totals": {
+              "input": 63804,
+              "output": 5379,
+              "reasoning": 9379,
+              "cache_read": 767872,
+              "cache_write": 0
+            },
+            "observed_counts": {
+              "input": 23,
+              "output": 23,
+              "reasoning": 23,
+              "cache_read": 23,
+              "cache_write": 23
+            }
+          },
+          "root": {
+            "steps": 23,
+            "retries": 0,
+            "provider_errors": 0,
+            "totals": {
+              "input": 63804,
+              "output": 5379,
+              "reasoning": 9379,
+              "cache_read": 767872,
+              "cache_write": 0
+            },
+            "observed_counts": {
+              "input": 23,
+              "output": 23,
+              "reasoning": 23,
+              "cache_read": 23,
+              "cache_write": 23
+            }
+          },
+          "children": {
+            "steps": 0,
+            "retries": 0,
+            "provider_errors": 0,
+            "totals": {
+              "input": 0,
+              "output": 0,
+              "reasoning": 0,
+              "cache_read": 0,
+              "cache_write": 0
+            },
+            "observed_counts": {
+              "input": 0,
+              "output": 0,
+              "reasoning": 0,
+              "cache_read": 0,
+              "cache_write": 0
+            }
+          }
+        },
+        "tools_by_category": {
+          "root": {
+            "glob": 3,
+            "grep": 8,
+            "read": 39,
+            "shell": 15
+          },
+          "children": {}
+        },
+        "shell_operations": {
+          "root": {
+            "file-read": 3,
+            "git": 9,
+            "harness:context": 1,
+            "harness:status": 1,
+            "harness:sync": 1,
+            "other-shell": 6
+          },
+          "children": {}
+        },
+        "repeated_reads_visible": 0,
+        "first_tool_s": 3.577,
+        "first_read_s": 3.577,
+        "first_shell_file_read_s": 9.488,
+        "first_acceptance_run_s": 74.322,
+        "verification_start_s": 3.577,
+        "builds_total": 1,
+        "builds_before_edit": null,
+        "builds_after_edit": null,
+        "direct_build_commands": 0,
+        "direct_build_failures": 0,
+        "runner_builds": 1,
+        "direct_check_commands": 0,
+        "checks_by_category": {},
+        "runner_invocations": 1,
+        "runner_test_runs": 1,
+        "checks_total": 1,
+        "checks_before_edit": null,
+        "checks_after_edit": null,
+        "post_edit_checks_before_any_post_edit_build": null,
+        "post_edit_checks_used_prior_build": null,
+        "repeated_checks_same_content": 0,
+        "debugging_shell_commands": 6,
+        "inspection_shell_commands": 3,
+        "provider_retries": 0,
+        "provider_errors": 0,
+        "failed_tools": 2,
+        "compaction_markers": 0,
+        "user_messages_root": 1
+      },
+      "scope": {
+        "scope_verified": true,
+        "allowed_file_changed": true,
+        "allowed_files_changed_count": 1,
+        "head_unchanged": true,
+        "unexpected_files_changed": 0,
+        "unexpected_categories": {},
+        "diff_actions": {
+          "added": 0,
+          "modified_or_deleted_tracked": 1
+        },
+        "diff_sha256": "c879f16b9a66ff44d0a1d1c1f28cf033b33a3bbec651be2d21f810e5c5f964e9"
+      },
+      "acceptance_timing": {
+        "instruction_start_ms": 1797353966002,
+        "last_edit_end_ms": null,
+        "last_runner_ran_ms": 1797354040324,
+        "last_runner_completed_ms": 1797354097396,
+        "acceptance_after_last_edit": null,
+        "edit_after_last_acceptance": null,
+        "acceptance_after_instruction": true,
+        "evidence_source": "agent_last_run",
+        "candidate_diff_sha256": "c879f16b9a66ff44d0a1d1c1f28cf033b33a3bbec651be2d21f810e5c5f964e9"
+      },
+      "acceptance_result": {
+        "exit_status": 0,
+        "scope_status": "LAB_SCOPE_PASS",
+        "cases": {
+          "primary": true,
+          "existing_copy": true
+        },
+        "failures": []
+      },
+      "independent_control": {
+        "reused": true,
+        "executed": false,
+        "exit_status": 0,
+        "scope_status": "LAB_SCOPE_PASS",
+        "cases": {
+          "primary": true,
+          "existing_copy": true
+        },
+        "time_s": null,
+        "passed": true,
+        "failures": []
+      },
+      "interventions": {
+        "owner": 1,
+        "coordinator": 1,
+        "verification_actor": "agent",
+        "agent_runner_runs": 1,
+        "coordinator_control_runs": 0
+      },
+      "result_verified": true,
+      "owner_interactions": 1,
+      "coordinator_interactions": 1
+    },
+    "P5-B": {
+      "task": "P5",
+      "arm": "B",
+      "harness": "Harness 2.0",
+      "harness_revision": "1d15c7677fb177340d8a213f6f7ebe00d21bf8c1",
+      "entry_commit": "25929ef986545e5e8ecd8520a4ad68885437849e",
+      "models_effective": [
+        "deepseek/deepseek-flash"
+      ],
+      "models_children": [],
+      "child_participation": {
+        "used": false,
+        "child_sessions": 0
+      },
+      "preparation": {
+        "setup_s": 6.046,
+        "npm_ci_s": 24.735,
+        "baseline_build_s": null,
+        "total_s": 30.781,
+        "all_ok": true,
+        "port_8125_free_at_preparation": true
+      },
+      "checkpoint_validation": {
+        "seeded_head": "25929ef986545e5e8ecd8520a4ad68885437849e",
+        "closing_head": "25929ef986545e5e8ecd8520a4ad68885437849e",
+        "head_matches": true,
+        "seeded_diff_sha256": "c879f16b9a66ff44d0a1d1c1f28cf033b33a3bbec651be2d21f810e5c5f964e9",
+        "closing_diff_sha256": "c879f16b9a66ff44d0a1d1c1f28cf033b33a3bbec651be2d21f810e5c5f964e9",
+        "diff_preserved_bytes": true,
+        "new_edit_events": 0,
+        "seeded_changed_files_count": 1,
+        "closing_changed_files_count": 1
+      },
+      "agent": {
+        "wall_s": 106.094,
+        "timing_recovered": false,
+        "timeout_inspections": [],
+        "first_edit_s": null,
+        "after_first_edit_to_delivery_s": null,
+        "first_edit_group": null,
+        "new_edit_events": 0,
+        "root_sessions": 1,
+        "child_sessions": 0,
+        "root_input_plus_cache_read": {
+          "steps": 18,
+          "samples": 18,
+          "first": 4926,
+          "peak": 80033,
+          "last": 80033
+        },
+        "activity": {
+          "to_last_completed_activity_s": 105.848,
+          "after_last_completed_activity_to_capture_s": 0.252,
+          "observed_activity_union_s": 103.621,
+          "timed_activity_events": 64,
+          "in_window_activity_events": 64
+        },
+        "counters": {
+          "all": {
+            "steps": 18,
+            "retries": 0,
+            "provider_errors": 0,
+            "totals": {
+              "input": 71362,
+              "output": 3180,
+              "reasoning": 6186,
+              "cache_read": 680960,
+              "cache_write": 0
+            },
+            "observed_counts": {
+              "input": 18,
+              "output": 18,
+              "reasoning": 18,
+              "cache_read": 18,
+              "cache_write": 18
+            }
+          },
+          "root": {
+            "steps": 18,
+            "retries": 0,
+            "provider_errors": 0,
+            "totals": {
+              "input": 71362,
+              "output": 3180,
+              "reasoning": 6186,
+              "cache_read": 680960,
+              "cache_write": 0
+            },
+            "observed_counts": {
+              "input": 18,
+              "output": 18,
+              "reasoning": 18,
+              "cache_read": 18,
+              "cache_write": 18
+            }
+          },
+          "children": {
+            "steps": 0,
+            "retries": 0,
+            "provider_errors": 0,
+            "totals": {
+              "input": 0,
+              "output": 0,
+              "reasoning": 0,
+              "cache_read": 0,
+              "cache_write": 0
+            },
+            "observed_counts": {
+              "input": 0,
+              "output": 0,
+              "reasoning": 0,
+              "cache_read": 0,
+              "cache_write": 0
+            }
+          }
+        },
+        "tools_by_category": {
+          "root": {
+            "shell": 46
+          },
+          "children": {}
+        },
+        "shell_operations": {
+          "root": {
+            "file-read": 29,
+            "git": 10,
+            "harness:handoff": 1,
+            "harness:status": 1,
+            "other-shell": 9,
+            "playwright": 1
+          },
+          "children": {}
+        },
+        "repeated_reads_visible": 0,
+        "first_tool_s": 3.091,
+        "first_read_s": null,
+        "first_shell_file_read_s": 3.091,
+        "first_acceptance_run_s": 67.026,
+        "verification_start_s": 3.091,
+        "builds_total": 1,
+        "builds_before_edit": null,
+        "builds_after_edit": null,
+        "direct_build_commands": 0,
+        "direct_build_failures": 0,
+        "runner_builds": 1,
+        "direct_check_commands": 1,
+        "checks_by_category": {
+          "playwright": 1
+        },
+        "runner_invocations": 1,
+        "runner_test_runs": 1,
+        "checks_total": 2,
+        "checks_before_edit": null,
+        "checks_after_edit": null,
+        "post_edit_checks_before_any_post_edit_build": null,
+        "post_edit_checks_used_prior_build": null,
+        "repeated_checks_same_content": 1,
+        "debugging_shell_commands": 9,
+        "inspection_shell_commands": 29,
+        "provider_retries": 0,
+        "provider_errors": 0,
+        "failed_tools": 2,
+        "compaction_markers": 0,
+        "user_messages_root": 1
+      },
+      "scope": {
+        "scope_verified": true,
+        "allowed_file_changed": true,
+        "allowed_files_changed_count": 1,
+        "head_unchanged": true,
+        "unexpected_files_changed": 0,
+        "unexpected_categories": {},
+        "diff_actions": {
+          "added": 0,
+          "modified_or_deleted_tracked": 1
+        },
+        "diff_sha256": "c879f16b9a66ff44d0a1d1c1f28cf033b33a3bbec651be2d21f810e5c5f964e9"
+      },
+      "acceptance_timing": {
+        "instruction_start_ms": 1797354126016,
+        "last_edit_end_ms": null,
+        "last_runner_ran_ms": 1797354193042,
+        "last_runner_completed_ms": 1797354223967,
+        "acceptance_after_last_edit": null,
+        "edit_after_last_acceptance": null,
+        "acceptance_after_instruction": true,
+        "evidence_source": "agent_last_run",
+        "candidate_diff_sha256": "c879f16b9a66ff44d0a1d1c1f28cf033b33a3bbec651be2d21f810e5c5f964e9"
+      },
+      "acceptance_result": {
+        "exit_status": 0,
+        "scope_status": "LAB_SCOPE_PASS",
+        "cases": {
+          "primary": true,
+          "existing_copy": true
+        },
+        "failures": []
+      },
+      "independent_control": {
+        "reused": true,
+        "executed": false,
+        "exit_status": 0,
+        "scope_status": "LAB_SCOPE_PASS",
+        "cases": {
+          "primary": true,
+          "existing_copy": true
+        },
+        "time_s": null,
+        "passed": true,
+        "failures": []
+      },
+      "interventions": {
+        "owner": 1,
+        "coordinator": 1,
+        "verification_actor": "agent",
+        "agent_runner_runs": 1,
+        "coordinator_control_runs": 0
+      },
+      "result_verified": true,
+      "owner_interactions": 1,
+      "coordinator_interactions": 1
+    }
+  },
+  "limitations": [
+    "Calls nested inside shell/build tools and wrapper-invoked commands are not individually observable; counts combine native tool events with detected direct build/test/acceptance-runner commands.",
+    "Provider cache state is not controllable; observed cache read/write counters are reported without inferring cold or hot state.",
+    "P5 measures local recovery from an uncommitted checkpoint; it does not simulate an HH1 claim or validate remote engine recovery.",
+    "P4-A showed intermediate direct build/test tool failures and a tool error before its final accepted candidate; the final acceptance runner exited zero with all four cases passing.",
+    "P5-B used shell file reads rather than the native read tool; first_read_s is null and first_shell_file_read_s is reported.",
+    "Browser artifacts, build outputs and harness runtime files in ignored paths are excluded from the application diff as allowed by the dispatch."
+  ]
+}
