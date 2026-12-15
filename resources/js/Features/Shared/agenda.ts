@@ -106,10 +106,21 @@ export interface AppointmentPriceSnapshot {
   quotedAt: string;
 }
 
+export interface BookingConsentInput {
+  care: boolean;
+  data: boolean;
+  marketing: boolean;
+  declarant: "patient" | "representative";
+  representativeName?: string;
+  representativeRelationship?: string;
+}
+
 export interface BookingInput extends BookingQuoteInput {
   date: string;
   start: string;
   patient: BookingPatientInput;
+  /** Public booking only: separate care/data/marketing choices; marketing optional. */
+  consent?: BookingConsentInput;
   /** QA-only stale slot simulation. Never creates two bookings for one slot. */
   simulateConflict?: boolean;
 }

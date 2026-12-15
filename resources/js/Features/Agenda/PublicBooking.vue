@@ -5,20 +5,23 @@ import AppButton from "../../Components/AppButton.vue";
 import AppCard from "../../Components/AppCard.vue";
 import { formatClp } from "../../Composables/formatClp";
 import { APPOINTMENT_STATUS_LABELS, type Appointment } from "../Shared/agenda";
+import type { PublicConsentReceipt } from "../Shared/patients";
 import BookingForm from "./BookingForm.vue";
 import PatientAppointmentManager from "./PatientAppointmentManager.vue";
 
 const props = defineProps<{ practiceId: string }>();
 
 const created = ref<Appointment | null>(null);
+const receipt = ref<PublicConsentReceipt | null>(null);
 const manageToken = ref("");
 const tokenInput = ref("");
 const tokenError = ref("");
 const showForm = ref(true);
 const emit = defineEmits<{ (event: "close"): void }>();
 
-function onBooked(appointment: Appointment): void {
+function onBooked(appointment: Appointment, consentReceipt: PublicConsentReceipt | null): void {
   created.value = appointment;
+  receipt.value = consentReceipt;
   manageToken.value = appointment.privateToken;
   tokenInput.value = appointment.privateToken;
   tokenError.value = "";
@@ -36,6 +39,7 @@ function openToken(): void {
 
 function clearBooking(): void {
   created.value = null;
+  receipt.value = null;
   manageToken.value = "";
   tokenInput.value = "";
   tokenError.value = "";
@@ -100,6 +104,22 @@ function formatWhen(date: string, start: string): string {
         </p>
         <p class="mt-1">
           Conserva este código: solo con él se accede a la gestión de esta reserva.
+        </p>
+        <p v-if="receipt" data-testid="booking-consent-confirmation" class="mt-1">
+          Consentimientos registrados ({{ receipt.noticeVersion }}): atención otorgada · datos
+          personales otorgados · marketing
+          {{ receipt.choices.marketing === "granted" ? "otorgado" : "rechazado" }}.
+        </p>
+        <p v-if="receipt?.unsubscribeToken" class="mt-1">
+          Código de baja de marketing (opcional):
+          <code data-testid="booking-unsubscribe-token" class="break-all rounded bg-surface px-1 py-0.5 text-ink">{{ receipt.unsubscribeToken }}</code>
+        </p>
+        <p v-if="receipt?.unsubscribeToken" class="mt-1">
+          Este código solo gestiona comunicaciones de marketing; no muestra datos clínicos ni
+          habilita un portal.
+        </p>
+        <p v-else-if="receipt" data-testid="booking-marketing-declined-note" class="mt-1">
+          Sin comunicaciones de marketing: la reserva y sus comunicaciones necesarias se mantienen.
         </p>
       </AppAlert>
 

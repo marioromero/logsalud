@@ -504,6 +504,26 @@ function bookInternal(
     );
     return invalid(conflictMessage("book"), "slot");
   }
+  if (actor === "patient") {
+    const consent = input.consent;
+    if (!consent || !consent.care || !consent.data) {
+      return invalid(
+        "Debes aceptar de forma separada los consentimientos de atención y tratamiento de datos para confirmar la reserva. El marketing es opcional.",
+        "consent",
+      );
+    }
+    if (consent.declarant === "representative") {
+      if (!consent.representativeName || consent.representativeName.trim().length < 2) {
+        return invalid("Ingresa el nombre de la persona representante.", "consent");
+      }
+      if (
+        !consent.representativeRelationship ||
+        !consent.representativeRelationship.trim()
+      ) {
+        return invalid("Selecciona el vínculo o autoridad del representante.", "consent");
+      }
+    }
+  }
   return {
     status: "valid",
     data: createRecord(
