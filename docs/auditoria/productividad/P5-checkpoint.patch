@@ -1,0 +1,17 @@
+--- a/resources/js/Features/Agenda/WeeklyHoursEditor.vue
++++ b/resources/js/Features/Agenda/WeeklyHoursEditor.vue
+@@ -325,6 +325,14 @@
+         </div>
+         <AppButton
+           size="sm"
++          variant="ghost"
++          data-testid="weekly-copy-weekdays"
++          @click="copyTargets = [0, 1, 2, 3, 4].filter(day => day !== copyFrom)"
++        >
++          Seleccionar lunes a viernes
++        </AppButton>
++        <AppButton
++          size="sm"
+           variant="secondary"
+           :disabled="!copyTargets.length"
+           data-testid="weekly-copy-apply"

@@ -172,3 +172,28 @@ P2 aprobó solo en 1.2, y P3 falló bajo ambas políticas. No se usan los tiempo
 Se observaron comprobaciones sobre una compilación anterior en P2-A, P2-B y P3-B. P3-A compiló después de editar, pero su único caso conocido que pasó fue el previo. La preparación de P2-B incluyó rescatar la captura tras quedar abierto un proceso de vista previa de una herramienta. Se dejó de permitir un reporte de entrega por mera afirmación del agente en el banco.
 
 Agregamos un comando local para P3 con comprobación de alcance antes de compilar y un solo build para los dos casos Playwright. El runner administra y cierra su servidor. Probado en Linux/Chromium: bloqueó antes de compilar un árbol sin edición y una edición fuera de alcance, pasó la referencia P3 con 2/2 y rechazó una variante que también copiaba el sábado aunque conservaba la regresión anterior. El fallo observó 07:00 en sábado frente a 08:00 esperado. La siguiente réplica queda acotada a P3 y aplica la misma aceptación a ambos brazos. Todavía no hay cambio universal del harness ni evidencia de velocidad por esta corrección. [Despacho](./productividad/PRODUCTIVITY-03.md)
+
+## PRODUCTIVITY-03 · Funcionalidad pequeña aprobada en ambos brazos
+
+OpenCode 2.5.1, DeepSeek Flash, orden A→B, un intento por variante. Mismos casos de aceptación y alcance. Los dos usaron el control común después de la última edición con el diff correcto. El coordinador pudo reutilizar la evidencia de 2.0 y su verificación separada se registra como no ejecutada. [Recibo](https://github.com/marioromero/logsalud/blob/5d3aa7e42762d17ba8e95b8be30d936082d0afa7/docs/auditoria/resultados/PRODUCTIVITY-03.json)
+
+| P3 | 1.2 | 2.0 |
+| --- | ---: | ---: |
+| Tiempo del agente hasta terminar | 150,188 s | 100,796 s |
+| Hasta primera edición | 65,921 s | 61,105 s |
+| Después de primera edición | 84,267 s | 39,691 s |
+| Preparación, aparte | 25,719 s | 35,078 s |
+| Entrada / salida acumuladas, con hijos | 67.771 / 5.694 | 52.260 / 3.064 |
+| Caché leída / escrita acumuladas | 637.568 / 0 | 519.808 / 0 |
+| Pico de contexto observado en un paso raíz | 65.486 | 58.504 |
+| Herramientas observadas, con hijos | 51 | 40 |
+| Relecturas visibles | 2 | 2 |
+| Compilaciones / comprobaciones dentro del agente | 2 / 4 | 1 / 1 |
+| Comprobaciones repetidas con el mismo contenido | 2 | 0 |
+| Compactaciones / reintentos del proveedor | 0 / 0 | 0 / 0 |
+| Interacciones del propietario registradas por brazo | 1 | 1 |
+| Alcance / controles de navegador | Correcto / 2 de 2 | Correcto / 2 de 2 |
+
+Diferencias observadas para este único par: −49,392 s de tiempo del agente (−32,9 %), de los cuales −44,576 s ocurrieron después de editar (−52,9 %). La entrada acumulada fue 22,9 % menor. El controlador CLI de 1.2 terminó antes de que el agente delegado concluyera. Se recuperó su tiempo hasta la inactividad nativa y se ejecutó una comprobación del coordinador de 43,344 s que se solapó con la sesión. Esa comprobación no se suma al tiempo del agente ni a sus builds. La comparación no permite aislar el efecto de delegación, caché, concurrencia o condición de cierre. No se infiere un ahorro general ni de facturación. La comprobación común sí eliminó las entregas fuera de alcance o con pruebas sobre otra compilación en estas dos réplicas.
+
+Se preparó y verificó localmente la siguiente tanda. El runner común aceptó la referencia P4 con 4/4. El checkpoint P5 contiene el mismo diff sin comprometer para ambos brazos y se comprobó localmente con 2/2. P5 mide recuperación del agente desde un estado local ya editado. La entrega de producto con revisión real queda para P6. [Despacho P4 y P5](./productividad/PRODUCTIVITY-04.md)
