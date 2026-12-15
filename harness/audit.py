@@ -13,6 +13,7 @@ import time
 from collections import Counter, defaultdict
 
 from .common import *
+from . import observations
 
 BASE=".harness/.run/audit/"
 FLAG=BASE+"enabled.json"
@@ -25,6 +26,8 @@ TOOL_NAMES={"read","write","edit","glob","grep","bash","shell","task","skill",
             "code","codemode","agents","agent","agent.spawn","agent.wait",
             "todo","todowrite","todoread","webfetch","websearch","list"}
 AGENTS={"hh-orchestrator","hh-implementer","hh-reviewer","hh-explorer","hh-setup","build","plan","general","explore"}
+EDIT_TOOLS={"write","edit","file.write","file.edit","fs.write","fs.edit","apply_patch"}
+CHECK_OPERATIONS={"playwright","php-test","build","harness:verify","harness:validate","harness:ci-check"}
 ACTIONS={"sync","handoff","preflight","plan-focus","review-brief","context","verify","proof",
          "bind-review","bind-pre-review","deliver","post","recover","plan",
          "publish","prepare-publication","stage-publication","publish-check",
@@ -211,7 +214,7 @@ def session_events(root,export,alias,parent,lo,hi,known):
                 ran=millis(pt.get("ran"))
                 status=fixed_label(state.get("status"),{"completed","error","running","streaming"})
                 rows.append(event("tool",alias,agent,ran,done,tool=tool,status=status,
-                                  queued_s=duration(created,ran),**operation(root,tool,state,known)))
+                                  parent_step_ms=start,queued_s=duration(created,ran),**operation(root,tool,state,known)))
         elif kind in ("user","idle","agent-switched","model-switched","compaction","skill","shell"):
             # Do not copy user text, prompts, error content, skill bodies or
             # compaction summaries. Their native marker is sufficient.
@@ -426,6 +429,7 @@ def collect(root,pid,comments,session=None,provisional=False):
     started=time.monotonic()
     sessions=native_sessions(root,lo,hi,session)
     summary=summarize(sessions,lo,hi)
+    summary["observation"]=observations.summarize((r for s in sessions for r in s["events"]),lo,hi)
     need(summary["events"]>0 and any(a["steps"] for a in summary["agents"].values()),
          "no native assistant steps observed in task window")
     report={"schema":1,"packet":pid,"source":"native-opencode-v2-session-export",
@@ -461,6 +465,12 @@ def public_report(report,path,*,include_timeline=True):
 
 
 def run(root,mode,pid=None,session=None,publish=False):
+    if mode=="snapshot":
+        need(not publish and not pid,"snapshot is local and session-only")
+        hi=now_ms()
+        lo=hi-24*3600*1000
+        sessions=native_sessions(root,lo,hi,session)
+        return snapshot(sessions,lo,hi)
     if mode=="on":
         return toggle(root,True)
     if mode=="off":
@@ -501,3 +511,53 @@ def auto_report(root,pid,comments):
         return "\n"+public_report(report,path,include_timeline=False)[:6500]
     except (Block,OSError,ValueError,TypeError,KeyError,AttributeError,subprocess.SubprocessError):
         return "\nDEEP-AUDIT: native capture incomplete/unavailable; run explicit audit collect after reply. Product evidence is unaffected."
+
+
+def snapshot(sessions,lo,hi):
+    """Small, provisional native-session sample. Never concatenate child contexts."""
+    rows=sessions[0]["events"]
+    start=min((r["start_ms"] for r in rows if r["kind"]=="user"),default=None)
+    need(start is not None,"no timestamped prompt in the diagnostic window")
+    steps=sorted((r for r in rows if r["kind"]=="model-step" and r["start_ms"]>=start),
+                 key=lambda r:r["start_ms"])
+    points=[]
+    for i,r in enumerate(steps,1):
+        t=r["tokens"]
+        if r["end_ms"] is not None and r["start_ms"]<=r["end_ms"]<=hi and "input" in t and "cache_read" in t:
+            points.append((i,t["input"]+t["cache_read"]))
+    series=[v for _,v in points]
+    # Adjacent samples only. Missing counters must not resemble a zero or a jump.
+    jumps=[(b-a,j) for (i,a),(j,b) in zip(points,points[1:]) if j==i+1 and b>a]
+    tools=[r for r in rows if r["kind"]=="tool" and r["start_ms"] is not None and r["start_ms"]>=start]
+    edit=min((r for r in tools if r["tool"] in EDIT_TOOLS
+              and r["status"]=="completed"),key=lambda r:r["start_ms"],default=None)
+    at=edit["start_ms"] if edit else None
+    indexes=[i for i,r in enumerate(steps,1) if edit and r["start_ms"]==edit.get("parent_step_ms")]
+    index=indexes[0] if len(indexes)==1 else None
+    summary=summarize(sessions,lo,hi)
+    all_rows=[r for session in sessions for r in session["events"]]
+    observed=observations.summarize(all_rows,start,hi)
+    after_edit=None
+    if at is not None:
+        post=[r for r in all_rows if r["start_ms"] is not None and at<=r["start_ms"]<=hi]
+        post_tools=[r for r in post if r["kind"] in ("tool","shell")]
+        operations=Counter(tag for r in post_tools for tag in r.get("operation",[]))
+        reads=Counter((r["path"],r.get("offset"),r.get("limit"),r.get("startLine"),r.get("endLine"))
+                      for r in post_tools if r.get("path") and r.get("tool") in ("read","file.read","fs.read"))
+        last_edit=max((r["start_ms"] for r in tools if r["tool"] in EDIT_TOOLS and r["status"]=="completed"),default=None)
+        first_check=min((r["start_ms"] for r in post_tools if CHECK_OPERATIONS.intersection(r.get("operation",[]))),default=None)
+        after_edit=dict(first_tagged_check_start_s=duration(start,first_check),
+                        last_root_edit_start_s=duration(start,last_edit),
+                        tool_records=len(post_tools),tagged_operations=dict(sorted(operations.items())),
+                        repeat_same_read_requests=sum(count-1 for count in reads.values()))
+    return dict(status="LOCAL_PROVISIONAL",elapsed_s=duration(start,hi),
+                observation=observed,after_first_root_edit=after_edit,
+                first_successful_edit_tool_start_s=duration(start,at),
+                edit_step=index,edit_input_plus_cache_read=dict(points).get(index),
+                root_tools_before_edit=sum(r["start_ms"]<at for r in tools) if edit else None,
+                root_steps=len(steps),measured_steps=len(series),
+                root_input_plus_cache_read=dict(first=series[0],peak=max(series),last=series[-1],
+                    largest_rise=max(jumps)[0] if jumps else None,
+                    rise_at_step=max(jumps)[1] if jumps else None) if series else None,
+                sessions=len(sessions),tools=sum(a["tools"] for a in summary["agents"].values()),
+                compaction_markers=summary["compactions"],missing_timestamps=summary["missing_timestamps"])

@@ -360,7 +360,7 @@ def packet(root, pid, *, execution=True, allow_inactive=False):
     state = state_check(root)
     path = ".harness/packets/"+pid+".json"
     q = read(root,path)
-    need(not q.get("trial_only"),"an isolated pilot cannot be dispatched as full product work")
+    need(not q.get("trial_only"),"isolated pilot: local trial cannot become active product work")
     design_paths=q.get("design_changes",[])
     need(isinstance(design_paths,list) and all(isinstance(n,str) and any(path_matches(n,a) for a in q.get("allowed_paths",[])) for n in design_paths),"invalid packet design change scope")
     p, req, groups, gates = readiness(root,design_paths)
@@ -421,6 +421,13 @@ def packet(root, pid, *, execution=True, allow_inactive=False):
     if p["schema"]==2:
         from .remote import floor
         level=floor(q)
+        starts=q.get("start_files",[])
+        need(isinstance(starts,list),"start_files must be a list")
+        for name in starts:
+            relative_path(name)
+            need(any(path_matches(name,a) for a in paths)
+                 and not any(path_matches(name,a) for a in (*PROTECTED,*p["phase_forbidden_paths"][q["stage"]])),
+                 "start file outside approved scope")
         need(not (level==3 or q["review_required"]) or p["reviewers"],"configure independent reviewer")
     if execution:
         git(root,"cat-file","-e","HEAD:"+path)
