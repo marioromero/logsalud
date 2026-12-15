@@ -15,7 +15,7 @@ const PRACTICES_KEY = "logsalud.identity.preview.v1.practices";
 const RATIOS = ["5x2", "square", "vertical"];
 
 async function signIn(page: Page, scenario: string): Promise<void> {
-  await page.goto("/preview?qa=1");
+  await page.goto("/preview?qa=tools");
   await page.locator("#preview-scenario").selectOption(scenario);
   await expect(page.locator("#signin-username")).not.toHaveValue("");
   await page.getByTestId("signin-submit").click();
@@ -140,6 +140,14 @@ function readStickyLayout(page: Page): Promise<StickyLayout> {
 
 function activeNavItems(page: Page) {
   return page.locator('[data-testid="identity-sidebar"] button[aria-current="page"]');
+}
+
+function sidebarNavOrder(page: Page): Promise<string[]> {
+  return page
+    .locator('[data-testid="identity-sidebar"] [data-testid^="nav-"]')
+    .evaluateAll((elements) =>
+      elements.map((element) => element.getAttribute("data-testid") ?? ""),
+    );
 }
 
 interface HeaderLayout {
@@ -556,7 +564,7 @@ test("uses an optional dark logo by theme with fallback, removal and legacy stor
 });
 
 test("shows the QA banner and rejects invalid credentials", async ({ page }) => {
-  await page.goto("/preview?qa=1");
+  await page.goto("/preview?qa=tools");
 
   await expect(page.getByTestId("preview-banner")).toContainText("sin autenticación real");
   await expect(page.getByTestId("preview-disclaimer")).toContainText("sin backend");
@@ -588,6 +596,8 @@ test("persists admin identity, logo, colors and theme across reload", async ({ p
   await completeAdminSetup(page, "Centro Kinésico Demo");
 
   await page.getByTestId("nav-practice_settings").click();
+  await expect(page.getByTestId("identity-metadata")).toContainText("centro-kinesico-central");
+  await expect(page.getByTestId("identity-metadata")).toContainText("Plan V1");
   await page.locator("#identity-description").fill("Práctica de la vista previa.");
   await page.locator("#identity-email").fill("equipo@demo.test");
   await page.locator("#identity-phone").fill("+56 2 2000 1000");
@@ -634,10 +644,14 @@ test("persists admin identity, logo, colors and theme across reload", async ({ p
   await expect(page.getByTestId("public-logo-image")).toBeVisible();
   await expect(page.getByTestId("public-email")).toHaveText("equipo@demo.test");
   await expect(page.getByTestId("public-wordmark")).toHaveText("logsalud");
-  await expect(page.getByTestId("booking-placeholder")).toContainText("próximamente");
+  await expect(page.getByTestId("booking-availability-note")).toContainText("reserva");
   await page.getByTestId("booking-button").click();
-  await expect(page.getByRole("dialog")).toContainText("aún no está disponible");
+  await expect(page.getByTestId("public-booking")).toBeVisible();
+  await expect(page.getByTestId("booking-form")).toBeVisible();
+  await expect(page.locator("#booking-treatment")).toBeVisible();
+  await expect(page.getByTestId("booking-privacy-note")).toContainText("No se solicita información clínica");
   await page.getByTestId("booking-close").click();
+  await expect(page.getByTestId("public-booking")).toHaveCount(0);
 
   await page.reload();
   await page.getByTestId("nav-practice_settings").click();
@@ -672,6 +686,14 @@ test("recovers from expired sessions and signs out cleanly", async ({ page }) =>
 test("applies role-specific navigation and denies unauthorized direct access", async ({ page }) => {
   await signIn(page, "professional");
   await expect(page.getByTestId("nav-agenda")).toBeVisible();
+  expect(await sidebarNavOrder(page)).toEqual([
+    "nav-overview",
+    "nav-agenda",
+    "nav-patients",
+    "nav-clinical",
+    "nav-reports",
+    "nav-messages",
+  ]);
   await expect(page.getByTestId("nav-patients")).toBeVisible();
   await expect(page.getByTestId("nav-practice_settings")).toHaveCount(0);
   await expect(page.getByTestId("nav-team")).toHaveCount(0);
@@ -687,7 +709,7 @@ test("applies role-specific navigation and denies unauthorized direct access", a
   // Upcoming modules are labeled as product "Próximamente", not V1/unavailable.
   const futureCard = page.getByTestId("future-modules-card");
   await expect(futureCard).toBeVisible();
-  await expect(futureCard).toContainText("Funciones previstas para próximas versiones");
+  await expect(futureCard).toContainText("Área clínica");
   await expect(futureCard).toContainText("Próximamente");
   await expect(futureCard).not.toContainText("No disponible en V1");
 
@@ -702,6 +724,17 @@ test("applies role-specific navigation and denies unauthorized direct access", a
   await expect(page.getByTestId("nav-practice_settings")).toBeVisible();
   await expect(page.getByTestId("nav-team")).toBeVisible();
   await expect(page.getByTestId("nav-agenda")).toBeVisible();
+  expect(await sidebarNavOrder(page)).toEqual([
+    "nav-overview",
+    "nav-agenda",
+    "nav-team",
+    "nav-services",
+    "nav-patients",
+    "nav-clinical",
+    "nav-reports",
+    "nav-messages",
+    "nav-practice_settings",
+  ]);
   await expect(page.getByTestId("nav-clinical")).toBeDisabled();
   await expect(page.getByTestId("nav-clinical")).toContainText("Próximamente");
   await page.getByTestId("nav-team").click();
@@ -713,7 +746,16 @@ test("applies role-specific navigation and denies unauthorized direct access", a
   await page.locator("#preview-scenario").selectOption("admin");
   await page.getByTestId("signin-submit").click();
   await expect(page.getByTestId("nav-clinical")).toHaveCount(0);
-  await expect(page.getByTestId("nav-agenda")).toHaveCount(0);
+  await expect(page.getByTestId("nav-agenda")).toHaveText("Agendas del equipo");
+  expect(await sidebarNavOrder(page)).toEqual([
+    "nav-overview",
+    "nav-agenda",
+    "nav-team",
+    "nav-services",
+    "nav-reports",
+    "nav-messages",
+    "nav-practice_settings",
+  ]);
   await page.getByTestId("nav-overview").click();
   await page.getByTestId("attempt-clinical").click();
   await expect(page.getByTestId("access-denied")).toContainText("área clínica");
@@ -850,14 +892,25 @@ test("derives a single active destination from setup through navigation and deni
   await expect(page.getByTestId("nav-practice_settings")).toHaveAttribute("data-active", "true");
   await expect(activeNavItems(page)).toHaveCount(1);
 
+  // Administrative tabs keep the approved order and Consulta is the default.
+  await expect(page.getByRole("tab")).toHaveText(["Consulta", "Agenda", "Papelera"]);
+  await expect(page.getByRole("tab", { name: "Consulta" })).toHaveAttribute("aria-selected", "true");
+  await expect(page.getByTestId("admin-consulta-tab")).toBeVisible();
+
+  // The Agenda tab is reachable before initial setup completes.
+  await page.getByRole("tab", { name: "Agenda" }).click();
+  await expect(page.getByTestId("admin-agenda-panel")).toBeVisible();
+  await expect(page.getByTestId("setup-title")).toBeHidden();
+  await expect(activeNavItems(page)).toHaveCount(1);
+
   // The Papelera tab is reachable before initial setup completes.
   await page.getByRole("tab", { name: "Papelera" }).click();
   await expect(page.getByTestId("admin-recycle-bin")).toBeVisible();
   await expect(page.getByTestId("setup-title")).toBeHidden();
   await expect(activeNavItems(page)).toHaveCount(1);
 
-  // Returning to Ajustes still shows the uncompleted setup wizard.
-  await page.getByRole("tab", { name: "Ajustes" }).click();
+  // Returning to Consulta still shows the uncompleted setup wizard.
+  await page.getByRole("tab", { name: "Consulta" }).click();
   await expect(page.getByTestId("setup-title")).toBeVisible();
   await expect(page.getByTestId("settings-title")).toHaveText("Administrador");
 
@@ -1289,7 +1342,7 @@ test("rejects an invalid logo replacement without saving over the valid one", as
 });
 
 test("restores a past-expiry session into the recovery state without renewal", async ({ page }) => {
-  await page.goto("/preview?qa=1");
+  await page.goto("/preview?qa=tools");
   await page.evaluate(
     ([key]) => {
       localStorage.setItem(

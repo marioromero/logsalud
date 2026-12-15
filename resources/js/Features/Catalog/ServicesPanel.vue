@@ -438,19 +438,13 @@ function variantSummary(treatment: Treatment, variant: TreatmentVariant): string
     </AppAlert>
 
     <template v-else>
-      <div class="flex flex-wrap items-center justify-between gap-2">
-        <p class="text-sm text-muted">Gestiona la ficha, variantes y profesionales de cada tratamiento.</p>
+      <div class="flex flex-wrap items-center justify-end gap-2">
         <AppButton data-testid="svc-create" size="sm" @click="startCreate">
           Nuevo tratamiento
         </AppButton>
       </div>
 
-      <AppDisclosure
-        v-if="editorOpen"
-        id="svc-editor"
-        title="Ficha de tratamiento"
-        description="Una ficha por tratamiento con variantes Consulta y Domicilio."
-      >
+      <AppDisclosure v-if="editorOpen" id="svc-editor" title="Ficha de tratamiento">
         <div class="grid gap-3 sm:grid-cols-2">
           <AppField id="svc-name" v-model="draft.name" label="Nombre" required />
           <AppChoice id="svc-active" v-model="draft.active" kind="switch" label="Tratamiento habilitado" />
@@ -458,7 +452,7 @@ function variantSummary(treatment: Treatment, variant: TreatmentVariant): string
         <AppField id="svc-description" v-model="draft.description" label="Descripción" multiline />
 
         <div class="grid gap-4 sm:grid-cols-2">
-          <AppDisclosure id="svc-clinic-section" title="Consulta" description="Atención presencial en la consulta.">
+          <AppDisclosure id="svc-clinic-section" title="Consulta">
             <div class="space-y-2">
               <AppChoice id="svc-clinic-enabled" v-model="draft.clinicEnabled" kind="switch" label="Habilitar Consulta" />
               <AppField id="svc-clinic-duration" v-model="draft.clinicDuration" label="Minutos reservados" type="number" />
@@ -470,7 +464,6 @@ function variantSummary(treatment: Treatment, variant: TreatmentVariant): string
                 :options="assignmentOptions"
                 :disabled="!draft.clinicEnabled"
                 placeholder="Buscar profesional"
-                help="Selecciona uno o varios profesionales."
               />
               <p v-if="!draft.clinicEnabled" class="text-xs text-muted">
                 Variante deshabilitada: las asignaciones guardadas se conservan y no son elegibles.
@@ -478,7 +471,7 @@ function variantSummary(treatment: Treatment, variant: TreatmentVariant): string
             </div>
           </AppDisclosure>
 
-          <AppDisclosure id="svc-home-section" title="Domicilio" description="Atención a domicilio; incluye traslado.">
+          <AppDisclosure id="svc-home-section" title="Domicilio">
             <div class="space-y-2">
               <AppChoice id="svc-home-enabled" v-model="draft.homeEnabled" kind="switch" label="Habilitar Domicilio" />
               <AppField id="svc-home-duration" v-model="draft.homeDuration" label="Minutos reservados (incluye traslado)" type="number" />
@@ -490,7 +483,6 @@ function variantSummary(treatment: Treatment, variant: TreatmentVariant): string
                 :options="assignmentOptions"
                 :disabled="!draft.homeEnabled"
                 placeholder="Buscar profesional"
-                help="Selecciona uno o varios profesionales."
               />
               <p v-if="!draft.homeEnabled" class="text-xs text-muted">
                 Variante deshabilitada: las asignaciones guardadas se conservan y no son elegibles.
@@ -512,7 +504,7 @@ function variantSummary(treatment: Treatment, variant: TreatmentVariant): string
         {{ notice }}
       </p>
 
-      <AppCard caption="Precios finales en CLP; sin reserva ni agenda.">
+      <AppCard caption="Precios finales en CLP.">
         <div class="grid gap-2 sm:grid-cols-[1fr_10rem_10rem]">
           <AppField
             id="svc-search"
@@ -624,7 +616,7 @@ function variantSummary(treatment: Treatment, variant: TreatmentVariant): string
       <AppDisclosure
         id="svc-coverage"
         title="Cobertura a domicilio"
-        description="Texto y sectores con recargo. Sin sectores, la cotización usa el precio base."
+        description="Sin sectores, la cotización usa el precio base."
       >
         <AppField id="svc-coverage-text" v-model="coverage.text" label="Texto de cobertura" multiline />
         <div class="space-y-2">

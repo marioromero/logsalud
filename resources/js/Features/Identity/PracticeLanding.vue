@@ -1,11 +1,11 @@
 <script setup lang="ts">
-import { ref } from "vue";
+import { nextTick, ref } from "vue";
 import { Clock, Mail, Phone } from "lucide-vue-next";
 import AppButton from "../../Components/AppButton.vue";
 import AppCard from "../../Components/AppCard.vue";
-import AppModal from "../../Components/AppModal.vue";
 import BrandMark from "../../Components/BrandMark.vue";
 import ThemeToggle from "../../Components/ThemeToggle.vue";
+import PublicBooking from "../Agenda/PublicBooking.vue";
 import LogoMark from "./LogoMark.vue";
 import { useIdentityPreview } from "./useIdentityPreview";
 
@@ -13,6 +13,20 @@ const preview = useIdentityPreview();
 const { activePractice, setMode } = preview;
 
 const bookingOpen = ref(false);
+
+function openBooking(): void {
+  bookingOpen.value = true;
+  void nextTick(() => {
+    const section = document.getElementById("public-booking-section");
+    section?.scrollIntoView({ block: "start" });
+    section?.focus();
+  });
+}
+
+function closeBooking(): void {
+  bookingOpen.value = false;
+  void nextTick(() => document.getElementById("public-booking-button")?.focus());
+}
 </script>
 
 <template>
@@ -58,14 +72,14 @@ const bookingOpen = ref(false);
           </h1>
           <p class="mt-2 max-w-prose text-sm text-ink">{{ activePractice.description }}</p>
           <div class="mt-4 flex flex-wrap items-center gap-2">
-            <AppButton data-testid="booking-button" @click="bookingOpen = true">
+            <AppButton id="public-booking-button" data-testid="booking-button" @click="openBooking">
               Reservar hora
             </AppButton>
-            <span class="text-xs text-muted">Reserva en línea: próximamente.</span>
+            <span class="text-xs text-muted">Reserva en línea con confirmación inmediata.</span>
           </div>
-          <p data-testid="booking-placeholder" class="mt-3 rounded-lg border border-line bg-canvas px-3 py-2 text-xs text-muted">
-            La reserva de horas estará disponible próximamente. No se envían solicitudes ni se
-            confirman citas.
+          <p data-testid="booking-availability-note" class="mt-3 rounded-lg border border-line bg-canvas px-3 py-2 text-xs text-muted">
+            Elige profesional, tratamiento, modalidad, fecha y horario. La reserva se confirma de
+            inmediato si el cupo sigue disponible; sin datos clínicos ni pagos en línea.
           </p>
         </div>
 
@@ -108,9 +122,19 @@ const bookingOpen = ref(false);
         </AppCard>
         <AppCard title="Reservas en línea" caption="Atención con reserva previa.">
           <p class="text-sm text-ink" data-testid="public-module-status">
-            Reservas y pagos en línea: próximamente.
+            Reservas en línea disponibles. Pagos en línea: próximamente.
           </p>
         </AppCard>
+      </section>
+
+      <section
+        v-if="bookingOpen"
+        id="public-booking-section"
+        tabindex="-1"
+        aria-label="Reserva de hora en línea"
+        class="outline-none"
+      >
+        <PublicBooking :practice-id="activePractice.id" @close="closeBooking" />
       </section>
     </main>
 
@@ -120,19 +144,5 @@ const bookingOpen = ref(false);
         <BrandMark class="text-sm" data-testid="public-wordmark" />
       </span>
     </footer>
-
-    <AppModal
-      :open="bookingOpen"
-      title="Reserva en línea"
-      description="Las reservas en línea estarán disponibles próximamente."
-      @close="bookingOpen = false"
-    >
-      <p class="text-sm text-ink">
-        La reserva en línea aún no está disponible. Esta acción no envía datos ni confirma citas.
-      </p>
-      <template #actions>
-        <AppButton data-testid="booking-close" @click="bookingOpen = false">Entendido</AppButton>
-      </template>
-    </AppModal>
   </div>
 </template>
