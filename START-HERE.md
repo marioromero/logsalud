@@ -1,17 +1,9 @@
-# Inicio del proyecto — OK
+# Retomar LogSalud
 
-## Si solo tienes el ZIP (o aún no tienes herramientas)
+El proyecto ya está inicializado con Harness 2.0. Al recibir OK, comprueba la rama, el estado y el relevo HH1 vigente. Conserva cualquier trabajo local pendiente. Si cambió el contexto, recupera el siguiente paso antes de editar.
 
-Puedes adjuntar este ZIP al chat IA y escribir **OK**, aunque no tengas repositorio, Git, GitHub CLI, Python ni OpenCode. El arquitecto debe inspeccionar este archivo dentro del ZIP, leer AGENTS.md y seguir docs/harness/BOOTSTRAP.md: averiguar qué falta y guiarte paso a paso desde cero. Si el chat no puede leer ZIP, descomprímelo y adjunta START-HERE.md y AGENTS.md. No necesitas instalar nada para empezar la conversación. No se ejecuta código de producto hasta READY.
+- Arquitectura sigue [ARCHITECT.md](docs/harness/ARCHITECT.md) y prepara la siguiente tarea cuando el estado sea READY y le corresponda actuar.
+- OpenCode sigue [EXECUTION.md](docs/harness/EXECUTION.md). Si no hay una tarea activa, informa quién debe continuar. Los paquetes de ensayo no autorizan trabajo de producto.
+- Para nuevas entregas rigen el perfil de [.harness/project.json](.harness/project.json) y [D-062](.harness/decisions/D-062.json). Las instrucciones de preparación y entrega de versiones anteriores solo documentan el historial. No repitas la instalación ni las verificaciones que conserven validez.
 
-## Entrada automática para el chat IA
-
-Si este archivo está en el repositorio/directorio que el usuario abrió y el mensaje es OK, eres el chat arquitecto. Lee AGENTS.md y docs/harness/ARCHITECT.md; identifica el repo real por herramientas, no por memoria. Si .harness/state.json no existe, empieza el onboarding en el primer paso. No pidas al usuario que complete plantillas ni elija tecnología a ciegas. Si el repositorio nuevo está vacío y el usuario seleccionó esta base, copia la base al proyecto sin tocar el repositorio maestro. Confirma lectura/escritura real. Si ya existe estado, retoma el punto incompleto.
-
-El propietario hace solamente: crear repo nuevo, extraer el ZIP en su proyecto (o usar la copia automática de GitHub), abrirlo desde el chat IA y escribir OK. El chat debe tener acceso al repo o carpeta; si no conoce su identidad, solicita únicamente el enlace y la conexión necesaria. El acceso a GitHub no equivale a acceso al disco local. Comprueba antes de afirmar que la base está disponible.
-
-## Rescate si el chat no carga las instrucciones automáticamente
-
-Pega solamente: "Usa AGENTS.md de este repositorio como arquitecto. OK. [enlace del proyecto]".
-
-No se requieren prompts largos adicionales. El arquitecto leerá ONBOARDING.md, guiará la recopilación de especificaciones, triage de estilo y tecnologías, Figma si aplica, herramientas y conexión GitHub/OpenCode. No autoriza desarrollo sin READY. OpenCode empieza implementación solo con un TASK aprobado; antes, el agente hh-setup recibe y ejecuta la instrucción de onboarding vigente mediante OK y GitHub (SETUP.md). Los comandos slash quedan como rescate; el propietario no copia informes ni prompts. En chats nuevos el mismo OK funciona con el proyecto correcto y acceso a su estado. Si no hay contexto del proyecto, utiliza la instrucción corta de rescate. Si aún no hay proyecto ni repositorio, vuelve a BOOTSTRAP.md, no solicites un enlace inexistente.
+El propietario evalúa los resultados funcionales y visuales. Los controles técnicos se acreditan mediante las pruebas y revisiones que correspondan al riesgo. La actualización del harness no autoriza despliegues.

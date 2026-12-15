@@ -1,0 +1,62 @@
+{
+  "plans": [
+    {
+      "version": 1,
+      "pmv": [
+        "F-001",
+        "F-002",
+        "F-003",
+        "F-004",
+        "F-005",
+        "F-006",
+        "F-007",
+        "F-008",
+        "B-001",
+        "B-002",
+        "B-003",
+        "B-004",
+        "B-005",
+        "B-006",
+        "B-007",
+        "B-008",
+        "I-001",
+        "I-002",
+        "I-003",
+        "I-004",
+        "I-005",
+        "I-006",
+        "I-007",
+        "I-008"
+      ],
+      "total": [
+        "F-001",
+        "F-002",
+        "F-003",
+        "F-004",
+        "F-005",
+        "F-006",
+        "F-007",
+        "F-008",
+        "B-001",
+        "B-002",
+        "B-003",
+        "B-004",
+        "B-005",
+        "B-006",
+        "B-007",
+        "B-008",
+        "I-001",
+        "I-002",
+        "I-003",
+        "I-004",
+        "I-005",
+        "I-006",
+        "I-007",
+        "I-008"
+      ],
+      "reason": "Current approved roadmap covers exactly V1. Deferred finance and phase 2 have no sized group plan. Do not extrapolate beyond V1.",
+      "owner_receipt": "D-028 and D-039, approved V1 scope",
+      "decision": "D-061"
+    }
+  ]
+}

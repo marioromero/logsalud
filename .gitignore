@@ -14,6 +14,8 @@ vendor/
 
 # Local connection configuration (never commit real values)
 /.scr
+scr.env*
+!scr.env.example
 
 # Project build/test outputs
 /public/build

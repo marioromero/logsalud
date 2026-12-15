@@ -7,14 +7,22 @@ import subprocess
 import sys
 
 from .common import *
+from urllib.parse import quote as quote_branch
 from .gates import valid_argv
 
 
 def probe(argv,pattern,root):
     valid_argv(argv)
     argv=list(argv)
-    argv[0]=shutil.which(argv[0]) or argv[0]
-    p=subprocess.run(argv,cwd=root,capture_output=True,timeout=20,check=False)
+    exe=shutil.which(argv[0])
+    if not exe and os.name=="nt":
+        exe=shutil.which(argv[0]+".cmd") or shutil.which(argv[0]+".bat")
+    argv[0]=exe or argv[0]
+    if argv[0].lower().endswith((".cmd",".bat")):
+        need(not re.search(r'[&|<>^%!"\r\n]',argv[0]) and
+             all(re.fullmatch(r"[-a-zA-Z0-9_./]+",x) for x in argv[1:]),"unsafe launcher")
+    from .gates import adapter_env
+    p=subprocess.run(argv,cwd=root,env=adapter_env({}),capture_output=True,timeout=20,check=False)
     output=(p.stdout+p.stderr).decode("utf-8","replace")
     match=re.search(pattern,output)
     return {"status":"PASS" if p.returncode==0 and match else "FAIL",
@@ -51,8 +59,18 @@ def doctor(root):
     except (OSError,Block,ValueError,subprocess.SubprocessError):
         results["python_command"]={"status":"FAIL","observed":"configured invocation unavailable"}
     results["python_command"]["invocation"]=invocation
+    if results["python_command"]["status"]!="PASS":
+        for alternative in (["py","-3"],["python3"],["python"]):
+            if alternative==invocation:
+                continue
+            try:
+                if probe([*alternative,"--version"],r"Python 3\.(?:1[1-9]|[2-9][0-9])\.[0-9]+",root)["status"]=="PASS":
+                    results["python_command"]["available_alternative"]=alternative
+                    break
+            except (OSError,Block,subprocess.SubprocessError):
+                continue
     oc=results["opencode"].get("observed")
-    if results["opencode"]["status"]=="PASS" and int(oc.split(".")[0])!=p["opencode_major"]:
+    if results["opencode"]["status"]=="PASS" and int(oc.lstrip("v").split(".")[0])!=p["opencode_major"]:
         results["opencode"]["status"]="FAIL"
         results["opencode"]["reason"]="configured major differs from installed"
     try:
@@ -70,6 +88,15 @@ def doctor(root):
                               and obj.get("has_issues") else "FAIL","observed":obj.get("full_name")}
     except (Block,OSError,ValueError,subprocess.SubprocessError):
         results["github_api"]={"status":"FAIL","observed":"GitHub CLI not connected"}
+    try:
+        info=gh_json("api","repos/"+p["repository"]+"/branches/"+quote_branch(p["branch"],safe=""))
+        plan=(obj.get("plan") or {}).get("name","UNKNOWN")
+        results["branch"]={"status":"PASS","observed":{"protected":info.get("protected"),
+            "permissions":obj.get("permissions"),"plan":plan,"quota":"UNKNOWN"}}
+    except (Block,OSError,ValueError,KeyError,UnboundLocalError,subprocess.SubprocessError):
+        results["branch"]={"status":"FAIL","observed":"verify permissions and rules separately"}
+    from .vault import prepare
+    prepare(root)
     for item in p.get("runtime_probes",[]):
         try:
             need(ID.fullmatch(item["id"]),"invalid runtime probe ID")

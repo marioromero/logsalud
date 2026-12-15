@@ -133,3 +133,71 @@ class DeepAudit(unittest.TestCase):
 
 if __name__=="__main__":
     unittest.main()
+
+
+class Snapshot(unittest.TestCase):
+    def test_capture_delay_and_post_edit_tags_are_separate(self):
+        def tool(start, end, name, **fields):
+            return audit.event("tool","S01","build",start,end,tool=name,status="completed",**fields)
+
+        rows=[audit.event("user","S01","build",1000,1000),
+              audit.event("model-step","S01","build",1100,3000,stream_s=None,
+                          model="dev/test",tokens={"input":70,"cache_read":30}),
+              tool(1300,1400,"edit"),tool(1500,1550,"read",path="app.py",offset=30),
+              tool(1560,1570,"read",path="app.py",offset=30),
+              tool(1580,1600,"read",path="app.py",offset=60),
+              tool(1700,1900,"shell",operation=["build"]),tool(2000,2100,"edit")]
+        sessions=[dict(events=rows,warnings={})]
+        immediate=audit.snapshot(sessions,0,3000)
+        delayed=audit.snapshot(sessions,0,63000)
+        self.assertEqual((immediate["elapsed_s"],delayed["elapsed_s"]),(2,62))
+        obs=delayed["observation"]
+        self.assertEqual(obs["to_last_completed_activity_s"],2)
+        self.assertEqual(obs["after_last_completed_activity_to_capture_s"],60)
+        self.assertEqual(obs["observed_activity_union_s"],1.9)
+        self.assertEqual(delayed["root_input_plus_cache_read"]["peak"],100)
+        self.assertEqual(delayed["after_first_root_edit"],dict(first_tagged_check_start_s=.7,
+                         last_root_edit_start_s=1,tool_records=6,tagged_operations={"build":1},
+                         repeat_same_read_requests=1))
+
+    def test_sample_is_per_step_and_root_only(self):
+        def step(t,n):
+            return audit.event("model-step","S01","build",t,t+1,stream_s=None,
+                               tokens={"input":n,"cache_read":200,"output":900})
+        rows=[audit.event("user","S01","build",100,100),step(125,40),step(105,10),step(160,5),
+              audit.event("tool","S01","build",110,119,tool="edit",status="error"),
+              audit.event("tool","S01","build",120,129,tool="apply_patch",status="completed"),
+              audit.event("compaction","S01","build",150,150)]
+        sessions=[dict(events=rows,warnings={}),dict(events=[step(135,8000)],warnings={})]
+        result=audit.snapshot(sessions,90,200)
+        self.assertEqual(result["root_input_plus_cache_read"],dict(first=210,last=205,peak=240,
+                         largest_rise=30,rise_at_step=2))
+        self.assertEqual(result["first_successful_edit_tool_start_s"],0.02)
+        self.assertEqual(result["compaction_markers"],1)
+        self.assertEqual(result["tools"],2)
+        self.assertEqual(result["elapsed_s"],0.1)
+
+    def test_snapshot_attributes_first_edit_to_native_parent_step(self):
+        raw={"info":{},"messages":[{"type":"user","time":{"created":100}},
+            {"type":"assistant","time":{"created":120,"completed":200},
+             "tokens":{"input":40,"cache":{"read":300}},
+             "content":[{"type":"tool","name":name,"time":{"ran":at,"completed":at+5},
+                         "state":{"status":status}} for name,at,status in
+                        [("read",130,"completed"),("edit",140,"error"),("edit",150,"completed")]]}]}
+        session=audit.session_events(Path.cwd(),raw,"S01",None,100,300,set())
+        result=audit.snapshot([session],100,300)
+        self.assertEqual((result["edit_step"],result["edit_input_plus_cache_read"],result["root_tools_before_edit"]),
+                         (1,340,2))
+
+    def test_unknown_is_not_zero_and_no_publication(self):
+        rows=[audit.event("user","S01","build",100,100),
+              audit.event("model-step","S01","build",110,120,stream_s=None,tokens={"input":3}),
+              audit.event("model-step","S01","build",130,None,stream_s=None,tokens={"input":1,"cache_read":0})]
+        with mock.patch.object(audit,"native_sessions",return_value=[dict(events=rows,warnings={})]) as capture:
+            with self.assertRaises(Block):
+                audit.run(Path.cwd(),"snapshot",publish=True)
+            capture.assert_not_called()
+            result=audit.run(Path.cwd(),"snapshot",session="ses_example")
+            self.assertIsNone(result["root_input_plus_cache_read"])
+            self.assertIsNone(result["first_successful_edit_tool_start_s"])
+            self.assertEqual(result["measured_steps"],0)
