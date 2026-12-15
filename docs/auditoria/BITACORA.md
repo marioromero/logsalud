@@ -234,3 +234,18 @@ Validado recibo de PRODUCTIVITY-05. El OpenCode local encontró solo la cuenta p
 El propietario dio curso a cerrar la evaluación con las mediciones válidas y diferir la aprobación independiente en GitHub. El candidato 2.0 `1d15c7677fb177340d8a213f6f7ebe00d21bf8c1` queda como referencia para un piloto hasta candidato local con controles funcionales sobre la compilación correspondiente al diff. P1, P3, P4 y P5 se conservaron como comparaciones con aceptación equivalente. P2 aporta una limitación de alcance y P6 queda como ensayo de entrega real pendiente. El PR #2 continúa abierto en el SHA validado por CI de Ubuntu y Windows. No se modificó ni fusionó el maestro, no se cambió el producto y no se inició CI de P6.
 
 La siguiente evaluación se abre con una tarea de piloto concreta. Si surge la necesidad de certificar el recorrido P6 completo, validar primero una identidad técnica revisora real. La condición solo aplica a ese recorrido. [Informe ejecutivo](./PRODUCTIVIDAD-RESUMEN.md)
+
+## 15 de diciembre de 2026 · Verificación independiente y alineación de candidatos
+
+El PR #2 del maestro se verificó en [1d15c76](https://github.com/marioromero/harness-h-brido-1/commit/1d15c7677fb177340d8a213f6f7ebe00d21bf8c1), con CI exitosa y 107/107 pruebas locales. LogSalud PR #9 en 826ceb1 tenía una versión anterior de 2.0. Quedan dos ramas alternativas preparadas sin modificar los PR ni main. Elegir según la base del producto, sin aplicar las dos una sobre otra.
+
+- Migración sin agregar agenda, [codex/logsalud-hh2-1d15c76](https://github.com/marioromero/logsalud/commit/133a1e6aa851f9c37877762a4d8964d62fbebbd9) sobre 826ceb1.
+- Para continuar el piloto de agenda, [codex/agenda-hh2-1d15c76](https://github.com/marioromero/logsalud/commit/8447b03dad9147de89bde5cfdfc3f2fc36efb93f) sobre d462a32, sin cambios a código de interfaz ni pruebas de la aplicación.
+
+Ambas copias de LogSalud validaron contratos y 130/130 pruebas del harness en Linux, conservando el adaptador de telemetría nativa, la política de proyecto, el estado y las evidencias históricas. Se comprobó el árbol remoto contra el probado y el SHA de cada rama. El núcleo instalado en ambas es idéntico entre ellas. No se ensayó en Windows la adaptación nueva ni se certificó la entrega P6. No hay tarea de producto activa en estos candidatos.
+
+Los cuatro pares aceptados P1, P3, P4 y P5 suman 669,735 → 427,906 s de agente, 442 809 → 198 095 de entrada sin caché, 33 070 → 14 474 de salida y 314 → 150 herramientas. Son observaciones de una ejecución emparejada por tarea, con P3 en el protocolo corregido. P2 conserva la infracción de alcance, P6 real sigue diferido. No proyectar un ahorro tarifario ni de ciclo completo.
+
+Verificación adicional del piloto de agenda con npm run build, Chromium y preview estático sin backend. El 15 de diciembre la suite sin modificar pasó 34/35. La prueba en agenda.spec.ts:347 cierra el martes y pulsa Guardar sin reconocer una cita afectada cuando hoy es martes. Se observó el botón deshabilitado. Dos controles temporales pasaron, uno en lunes simulado y otro el martes comprobando el bloqueo y aceptando conservar las citas antes de guardar. Queda pendiente estabilizar esa prueba de producto en su alcance propio.
+
+Para sesiones independientes, iniciar una nueva al cambiar de tarea con resultado ya guardado. En trabajo ligado conservar contexto y revisar el punto de recuperación antes de una operación grande. Las referencias de 70 % y 85 % de CONTEXT.md son de planificación, no límites observados. No compactar rutinariamente al finalizar.
