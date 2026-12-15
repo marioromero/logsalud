@@ -136,6 +136,30 @@ if __name__=="__main__":
 
 
 class Snapshot(unittest.TestCase):
+    def test_capture_delay_and_post_edit_tags_are_separate(self):
+        def tool(start, end, name, **fields):
+            return audit.event("tool","S01","build",start,end,tool=name,status="completed",**fields)
+
+        rows=[audit.event("user","S01","build",1000,1000),
+              audit.event("model-step","S01","build",1100,3000,stream_s=None,
+                          model="dev/test",tokens={"input":70,"cache_read":30}),
+              tool(1300,1400,"edit"),tool(1500,1550,"read",path="app.py",offset=30),
+              tool(1560,1570,"read",path="app.py",offset=30),
+              tool(1580,1600,"read",path="app.py",offset=60),
+              tool(1700,1900,"shell",operation=["build"]),tool(2000,2100,"edit")]
+        sessions=[dict(events=rows,warnings={})]
+        immediate=audit.snapshot(sessions,0,3000)
+        delayed=audit.snapshot(sessions,0,63000)
+        self.assertEqual((immediate["elapsed_s"],delayed["elapsed_s"]),(2,62))
+        obs=delayed["observation"]
+        self.assertEqual(obs["to_last_completed_activity_s"],2)
+        self.assertEqual(obs["after_last_completed_activity_to_capture_s"],60)
+        self.assertEqual(obs["observed_activity_union_s"],1.9)
+        self.assertEqual(delayed["root_input_plus_cache_read"]["peak"],100)
+        self.assertEqual(delayed["after_first_root_edit"],dict(first_tagged_check_start_s=.7,
+                         last_root_edit_start_s=1,tool_records=6,tagged_operations={"build":1},
+                         repeat_same_read_requests=1))
+
     def test_sample_is_per_step_and_root_only(self):
         def step(t,n):
             return audit.event("model-step","S01","build",t,t+1,stream_s=None,
