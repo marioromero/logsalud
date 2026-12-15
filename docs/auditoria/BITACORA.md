@@ -116,3 +116,40 @@ Comparación fijada a Harness 1.2 `c21bf4fd068e59a7279625e604988eabc91a6985` y 2
 Las métricas end-to-end de tokens, contexto, edición, relecturas, depuración, verificaciones y tiempo del agente quedan pendientes de OpenCode. El primer par P1 A→B y el segundo P2 B→A conservan el mismo modelo y los mismos criterios por tarea. El estado de caché del proveedor se observa cuando se expone. Se mantienen la prueba local de recuperación entre revisiones 2.0 y el ensayo nativo de compactación como antecedentes, fuera del resultado integral 1.2 vs. 2.0.
 
 Los casos de aceptación, el servidor y la configuración se guardaron separados de la implementación de referencia. Ninguna variante se integró al producto ni se cambió el PR maestro. No se añadió instrumentación. [Referencia experimental](./evidencia/PRODUCTIVITY-reference.patch)
+
+## PRODUCTIVITY-01 · Primera tanda de agentes reales
+
+OpenCode 2.5.1 y DeepSeek Flash en los cuatro brazos, incluidos los hijos de 1.2. Orden P1 A→B y P2 B→A, un intento por brazo. Se verificó el recibo público con revisiones exactas. El banco emuló el despacho local y no ejercitó entrega ni revisión del producto. [Recibo de origen](https://github.com/marioromero/logsalud/blob/cf2e816eeff395925c26abb35a74dbc99ed0e1f1/docs/auditoria/resultados/PRODUCTIVITY-01.json)
+
+| P1, edición de texto aceptada en ambos brazos | 1.2 | 2.0 |
+| --- | ---: | ---: |
+| Tiempo del agente | 107,156 s | 107,938 s |
+| Tiempo hasta primera edición | 57,036 s | 31,277 s |
+| Tiempo posterior a primera edición | 50,117 s | 76,655 s |
+| Suma de preparación, agente y control independiente | 196,410 s | 206,228 s |
+| Entrada acumulada, raíz e hijos | 78.323 | 19.787 |
+| Salida acumulada, raíz e hijos | 5.127 | 3.043 |
+| Caché leída / escrita acumulada | 693.760 / 0 | 365.568 / 0 |
+| Pico observado de entrada + caché leída por paso raíz | 75.681 | 24.109 |
+| Herramientas observadas | 47 | 30 |
+| Relecturas visibles | 1 | 0 |
+| Compilaciones del agente / validaciones Playwright | 0 / 1 | 0 / 3 |
+| Validaciones repetidas clasificadas por el recibo | 0 | 2 |
+| Compactaciones / reintentos del proveedor | 0 / 0 | 0 / 0 |
+| Interacciones del propietario registradas por brazo | 1 | 1 |
+| Alcance y control independiente | Aprobados | Aprobados |
+
+En P1 la primera edición llegó 25,759 s antes, pero el tramo posterior ocupó 26,538 s más. La entrada observada bajó 74,7 % en este único par aceptado. El agente no compiló durante ninguno de los brazos. Por ello, las llamadas Playwright del agente no acreditan por sí solas que el navegador usó el código recién editado. El evaluador independiente sí compiló y comprobó el resultado en ambas copias. La suma de fases excluye los espacios entre ellas y la coordinación global. El pico representa una muestra por paso raíz, y la caché del proveedor no estaba controlada.
+
+| P2, defecto localizado | 1.2 | 2.0 |
+| --- | ---: | ---: |
+| Tiempo del intento del agente | 368,938 s | 42,953 s |
+| Primera edición / tramo posterior | 146,026 / 222,901 s | Sin edición observada |
+| Entrada / salida | 136.827 / 12.520 | 13.424 / 1.276 |
+| Caché leída / escrita | 1.790.336 / 0 | 116.864 / 0 |
+| Pico raíz / herramientas observadas | 97.343 / 101 | 18.479 / 12 |
+| Relecturas visibles / compilaciones / llamadas Playwright | 15 / 1 / 6 | 0 / 0 / 0 |
+| Validaciones repetidas clasificadas | 5 | 0 |
+| Control independiente y alcance | 3/3 funcionales. Dos archivos fuera de alcance | 2/3 funcionales. Sin edición. Falló el caso principal |
+
+P2 tuvo cero entregas válidas. Los tiempos y contadores de los intentos no son una mejora de productividad sobre una solución equivalente. 2.0 llamó dos veces a sync y dos a handoff sin editar. El recibo no conserva los estados exactos devueltos. La siguiente tanda desambigua que el paquete local autoriza el ensayo y que el flujo productivo está inactivo. Se registra el motivo observable de un bloqueo, los cambios se distinguen de los artefactos de evaluación, y las validaciones se vinculan a una compilación del mismo contenido cuando corresponde. Se mantiene el mismo criterio funcional y la prohibición de cambios fuera de alcance. Repetir solo el par P2, que carece de una solución válida, y añadir P3. La guía medida en banco no se convierte aún en instrucciones universales. [Siguiente despacho](./productividad/PRODUCTIVITY-02.md)
