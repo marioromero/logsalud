@@ -7,7 +7,7 @@ El candidato 2.0 es apto para un piloto controlado hasta candidato local. Las cu
 La evidencia todavía es insuficiente para generalizar a otros modelos o certificar la entrega completa con CI y revisión independiente. Se conserva el maestro probado en el PR #2 y su alcance. No se promueve la instrumentación o el runner específico de LogSalud como una obligación universal.
 
 - Base de LogSalud `c34c9ac1b778234090b7978fa910065eac6fbd41`.
-- Harness 1.2 `c21bf4fd068e59a7279625e604988eabc91a6985`; Harness 2.0 `1d15c7677fb177340d8a213f6f7ebe00d21bf8c1`.
+- Harness 1.2 `c21bf4fd068e59a7279625e604988eabc91a6985` y Harness 2.0 `1d15c7677fb177340d8a213f6f7ebe00d21bf8c1`.
 - OpenCode 2.5.1, DeepSeek Flash, sesiones nuevas y copias aisladas. El orden se alternó entre tareas. Cada comparación aceptada tiene un solo par y los costes de caché del proveedor no estuvieron controlados.
 - Los tiempos siguientes miden la ventana del agente hasta candidato local. Separan preparación y verificación del coordinador, que pueden solaparse. No incluyen publicación productiva, CI o revisión real. En P3 se recuperó el fin nativo de 1.2 tras terminar antes el proceso coordinador.
 
@@ -44,7 +44,7 @@ Los acumulados incluyen sesiones hijas y la escritura de caché observada fue ce
 | P4 · Cambio transversal | 151 → 34 | 28 → 3 | 5 → 1 | 4 → 2 | 2 → 1 |
 | P5 · Recuperación local | 65 → 46 | 0 → 0 | 1 → 1 | 1 → 2 | 0 → 1 |
 
-P1 pasó un control independiente con compilación fresca en ambos brazos; el agente ejecutó sus comprobaciones sin compilar. Desde P3, ambos brazos usaron el mismo runner para exigir alcance, compilación actual y pruebas. La instrumentación nativa puede ocultar llamadas bajo una operación de shell; en P5-B hubo lecturas por shell, así que «relecturas visibles» no mide todas las lecturas. En P1 la repetición corresponde al contador del primer protocolo; los posteriores informan repeticiones sobre el mismo contenido cuando está disponible. Los recibos registraron una interacción del propietario por brazo y una del coordinador, sin diferencia entre versiones. En la práctica el propietario activó las tandas mediante OK y entregó el control a ARCH con otro OK; no se suman las filas para estimar clics humanos.
+P1 pasó un control independiente con compilación fresca en ambos brazos y el agente ejecutó sus comprobaciones sin compilar. Desde P3, ambos brazos usaron el mismo runner para exigir alcance, compilación actual y pruebas. La instrumentación nativa puede ocultar llamadas bajo una operación de shell y en P5-B hubo lecturas por shell, así que «relecturas visibles» no mide todas las lecturas. En P1 la repetición corresponde al contador del primer protocolo; los posteriores informan repeticiones sobre el mismo contenido cuando está disponible. Los recibos registraron una interacción del propietario por brazo y una del coordinador, sin diferencia entre versiones. En la práctica el propietario activó las tandas mediante OK y entregó el control a ARCH con otro OK. El informe no suma las filas para estimar clics humanos.
 
 ## Casos que no permiten comparar tiempos de entrega
 
