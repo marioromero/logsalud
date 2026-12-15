@@ -8,7 +8,8 @@
   "acceptance": [
     "Daily, weekly and monthly agenda, recurring multiple availability blocks, breaks, exceptions and conflict warning with explicit acknowledgement; existing bookings not moved or cancelled automatically.",
     "Public and staff book valid assigned slots with mandatory identity/contact and modality/address/price as appropriate; no manual approval; atomic conflict rejection; configurable 15-minute starts, 60-day horizon and 3-hour cancellation/reschedule cutoff.",
-    "Authorized cancellation/reschedule/status corrections retain history; failed reschedule preserves original booking; optional IN_PROGRESS, no-show and blocked availability."
+    "Authorized cancellation/reschedule/status corrections retain history; failed reschedule preserves original booking; optional IN_PROGRESS, no-show and blocked availability.",
+    "D-064: range blocking in hours, days and months; grouped periods, optional reason, consultation-level administrator policy and accessible alternatives. Enforce scope and reserved reasons again on server before integration."
   ],
   "spec_refs": [
     "docs/project/PRODUCT.md",
@@ -26,6 +27,7 @@
     "D-020",
     "D-021",
     "D-039",
-    "D-046"
+    "D-046",
+    "D-064"
   ]
 }

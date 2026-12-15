@@ -1,0 +1,87 @@
+{
+  "id": "F-003",
+  "group_id": "F-003",
+  "title": "Agenda, availability and appointment booking — recover accepted trial, complete mock workflow",
+  "status": "APPROVED",
+  "stage": "FRONTEND",
+  "approval_basis": "Approved R-003, D-039, D-054, D-064, D-065 and D-063 current integration policy. Owner accepted limited experimental visual scenarios, not full F-003. Recover product only from exact source 8447b03dad9147de89bde5cfdfc3f2fc36efb93f; no experimental harness, contract history, dependency or config import.",
+  "requirements": [
+    "R-003"
+  ],
+  "depends_on": [
+    "F-002"
+  ],
+  "allowed_paths": [
+    "resources/js/Features/Agenda/",
+    "resources/js/Features/Shared/agenda.ts",
+    "resources/js/Features/Identity/IdentitySettingsForm.vue",
+    "resources/js/Features/Identity/PracticeLanding.vue",
+    "resources/js/Features/Identity/PreviewToolbar.vue",
+    "resources/js/Features/Identity/adapters.ts",
+    "resources/js/Features/Identity/qa.ts",
+    "resources/js/Features/Catalog/AdminRecycleBin.vue",
+    "resources/js/Features/Catalog/QuotePreview.vue",
+    "resources/js/Features/Catalog/ServicesPanel.vue",
+    "resources/js/Features/Catalog/TeamPanel.vue",
+    "resources/js/Pages/Identity/Preview.vue",
+    "tests/ui/agenda.spec.ts",
+    "tests/ui/catalog.spec.ts",
+    "tests/ui/identity.spec.ts"
+  ],
+  "start_files": [
+    "resources/js/Pages/Identity/Preview.vue",
+    "resources/js/Features/Agenda/AgendaPanel.vue",
+    "tests/ui/agenda.spec.ts"
+  ],
+  "acceptance": [
+    "On the exact claimed main base, recover the product-only diff from pinned 8447b03dad9147de89bde5cfdfc3f2fc36efb93f (compare to experimental common ancestor 826ceb1d677f29545588f7f2ce5b08e7419e4b94). Preserve existing accepted F-001/F-002 identity/catalog behavior; reconcile overlaps explicitly, do not merge or cherry-pick the trial history, import obsolete harness, contracts or Playwright port changes. Inspect and reuse existing agenda tests; no wholesale rewrite or unnecessary reimplementation. Scope covers only necessary integration surfaces and test adjustments.",
+    "Preserve day/week/month navigation, range blocking, grouped release confirmation, accessible alternatives, consultation-level all/none/selected personal permission and administrator reserved reasons; separate schedule administration from clinical access; no reason leakage to public. Repeated restore, keep/discard unsaved edits, professional restore, save/reopen and inherited/custom weekly hours must retain accepted behavior. Multiple daily ranges, closed days, copy, recurring hours, exceptions, breaks, lead times, explicit conflict acknowledgement and preservation of appointments; validate nonoverlap and effective availability. Keep administrator settings consolidated; QA toolbar only ?qa=tools, not normal preview or ?qa=1.",
+    "Complete R-003 public and authorized staff booking mock workflows: enabled professional/treatment/modality assignment, effective availability with full duration/breaks/blocks, configurable 15-minute start interval and 60-day horizon, required given name, valid RUT, email and telephone, home-only address/coverage/sector and exact quoted CLP total, immutable price/duration snapshot. Follow D-039 coverage and identity rules; no patient existence disclosure or overwrite, no clinical intake or email send. Confirm eligible booking immediately; simulate stale-slot conflict at confirmation without double booking. Use typed synthetic in-memory adapters only.",
+    "Mock appointment-specific private management flow, configurable 3-hour patient cutoff, cancel/reschedule eligible future confirmed bookings; failed reschedule preserves original, history retained. Authorized professional status transitions and explicit corrections, configurable optional IN_PROGRESS, no-show, no clinical record deletion; no unsupported admin clinical rights. Scope public/role/consultation data appropriately; real token verification, transactional concurrency, email delivery and durable data deferred to B/I. If a material unresolved rule or outside-scope path is required, report to ARCH before changing it.",
+    "Use existing kit and es-CL consulta terminology, shared CLP formatting, accessible keyboard/mobile and both themes, searchable bounded growing lists (default five, D-054), no new dependencies, no server/API/DB/real data. Preserve previous tests and add meaningful Playwright assertions for all new paths, rejection cases and role/practice isolation; CI must execute required UI/PHP/build gates. No artificial test weakening. Keep the experimental preview/worktree intact; use the canonical task checkout."
+  ],
+  "gate_ids": [],
+  "file_checks": [
+    {
+      "id": "AGENDA-UI",
+      "path": "tests/ui/agenda.spec.ts",
+      "operation": "exists",
+      "mandatory": true
+    }
+  ],
+  "visual_scenarios": [
+    "Administrator and professional: daily, weekly and monthly navigation; drag/keyboard range blocks, permissions, reasons, release; inherited/custom hours, split shifts, restore twice, keep/discard, save/reopen, conflict acknowledgement preserving existing appointments. Confirm both roles and practice isolation.",
+    "Patient and authorized staff: select eligible professional/treatment/modality and time, contact fields, Consulta/Domicilio address and price, confirmation and conflict feedback; cancel/reschedule before cutoff, reject after cutoff, preserve original after failure; authorized status change/history.",
+    "Regression of Administrador/Ajustes/Papelera, professional and treatment lists, normal preview without QA toolbar, explicit QA opt-in, light/dark and responsive layouts."
+  ],
+  "publication": "PR",
+  "components": [
+    "calendar",
+    "button",
+    "field",
+    "select",
+    "choice",
+    "date_time",
+    "form_structure",
+    "card",
+    "status",
+    "tabs",
+    "overlay",
+    "feedback",
+    "autocomplete_multi",
+    "collapsible_section",
+    "money_field",
+    "table"
+  ],
+  "design_changes": [],
+  "new_components": [],
+  "architecture_refs": [
+    "docs/project/architecture/FRONTEND-CORE.md"
+  ],
+  "risk_floor": 3,
+  "risks": [
+    "Role and consultation boundaries; mock appointment integrity and conflict rejection; patient identity/contact and price disclosure; prior accepted workflow regression."
+  ],
+  "review_required": false,
+  "replacements": []
+}

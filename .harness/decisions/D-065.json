@@ -1,0 +1,23 @@
+{
+  "id": "D-065",
+  "actor": "ARCH",
+  "status": "APPROVED",
+  "observed_at": "2026-12-15",
+  "receipt": "Historical experimental D-064 records owner acceptance of range blocking at 8d7833dcc17c7afd784ffe53e0ff7db452ebba3a. In this conversation OWNER answered OK to the four-item visual inspection request for F-003-H preview at 8447b03dad9147de89bde5cfdfc3f2fc36efb93f, after successful HH-OPS #13. This records acceptance of repeated restore, keep/discard, professional restore and save/reopen scenarios only. No whole-group acceptance.",
+  "reason": "Preserve bounded prior feedback and recover experimental work under current main; no acceptance transfer to a different candidate without verification.",
+  "affected_requirements": [
+    "R-003"
+  ],
+  "affected_groups": [
+    "F-003"
+  ],
+  "changes": {},
+  "selection": "Reuse only scoped product code/tests from the pinned source; never merge experimental branch wholesale. Full R-003 mock workflow, exact candidate CI and visual acceptance still required. Preserve current canonical D-063 and all prior accepted workflows.",
+  "refs": [
+    "D-061",
+    "D-063",
+    "D-064",
+    "https://github.com/marioromero/logsalud/blob/8447b03dad9147de89bde5cfdfc3f2fc36efb93f/.harness/decisions/D-064.json",
+    "https://github.com/marioromero/logsalud/issues/13"
+  ]
+}

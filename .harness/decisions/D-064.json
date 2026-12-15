@@ -1,0 +1,22 @@
+{
+  "id": "D-064",
+  "actor": "OWNER",
+  "status": "APPROVED",
+  "observed_at": "2026-12-12",
+  "receipt": "Owner reviewed B and requested a revised interaction and consultation-level permissions. Requirements only. UI acceptance, integration and release are pending.",
+  "reason": "Avoid single-hour repetition and expanding lists. Separate administrative scheduling from access to clinical records. Reindexed from experimental D-063 to avoid collision with canonical D-063; original receipt and selection unchanged.",
+  "affected_groups": [
+    "F-003",
+    "B-003",
+    "I-003"
+  ],
+  "affected_requirements": [
+    "R-003"
+  ],
+  "changes": {},
+  "selection": "Drag hours, days or months. Collapsible periods. Admin can block for any professional of this practice and enable personal blocks for all, none or selected professionals. Admin autocomplete for Vacaciones, Licencia médica, Permiso especial and custom reasons. Personal reason is optional free text, reserved reasons are admin only. Hide QA tools from ordinary preview.",
+  "refs": [
+    "D-010",
+    "https://github.com/marioromero/logsalud/blob/8447b03dad9147de89bde5cfdfc3f2fc36efb93f/.harness/decisions/D-063.json"
+  ]
+}
