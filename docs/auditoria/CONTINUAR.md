@@ -1,14 +1,20 @@
-# Auditoría del harness · relevo y bitácora · 14 diciembre 2026
+# Auditoría del Harness Híbrido · continuidad
 
-## Estado vigente de la auditoría
+## Estado vigente al 15 de diciembre de 2026
 
-**Evaluación de productividad cerrada para piloto controlado.** El candidato de referencia es `1d15c7677fb177340d8a213f6f7ebe00d21bf8c1` del PR #2. El alcance avalado llega a candidato local con diff acotado y controles sobre la compilación vigente. Un nuevo trabajo requiere su despacho correspondiente. [Informe ejecutivo comparativo](./PRODUCTIVIDAD-RESUMEN.md)
+**Harness 2.0 integrado en ambos repositorios.** La referencia para trabajo futuro es el último `main` verificado del repositorio correspondiente. El [maestro](https://github.com/marioromero/harness-h-brido-1/commit/61dc60e9327e61e9b0223f049f2ff75ecab58ef2) corresponde al PR #2 y [LogSalud](https://github.com/marioromero/logsalud/commit/3387acc7073d6f9599bdd19371d680a85caf7ab5) al PR #9 y D-062. Las ramas de ensayo son históricas. No repetir migración, onboarding, experimentos ni instalaciones al recuperar contexto.
 
-P6 de entrega con revisión real queda diferido. El recibo de bloqueo registra que no se creó laboratorio ni se ejecutaron workflows. Retomar solo si comprobar ese recorrido pasa a ser un objetivo y existe una identidad revisora independiente. El recibo y los controles simulados permanecen como evidencia.
+Para retomar LogSalud consultar AGENTS.md, .harness/project.json, .harness/state.json y el relevo HH1 vigente. Al integrar, FRONTEND quedó READY, 2/8, sin paquete activo, ARCH siguiente, F-003 pendiente. Los ensayos previos de agenda siguen separados. Comparar su trabajo con la base actual antes de reutilizarlo, sin reemplazar el harness actualizado. Aplicar la política de integración del proyecto y confirmar los requisitos de revisión aplicables antes de despachar.
 
-Consultar [BITACORA.md](./BITACORA.md) para la corrección del reloj, recuperación del alcance y despacho de OpenCode. Las revisiones de corte a continuación quedan como antecedente.
+La comparación de productividad se cerró para candidatos locales. P2 conserva un fallo de alcance. El ejercicio P6 con identidad independiente sigue diferido. La integración de mantenimiento no constituye ese ensayo ni aprueba el producto. Ver [resultados](./PRODUCTIVIDAD-RESUMEN.md) y [bitácora](./BITACORA.md).
 
-## Directriz vigente · productividad integral
+## Objetivo permanente
+
+Mejorar productividad y continuidad sin sacrificar calidad. Evaluar cambios con evidencia comparable y reportar resultados al propietario. Mantener el flujo OK y la lectura selectiva.
+
+## Antecedentes de la evaluación cerrada
+
+Los apartados siguientes describen el protocolo original. Ninguno constituye una tarea activa.
 
 Maximizar software funcional y de calidad por unidad de tiempo, tokens, coste e intervención humana. Comparar Harness 1.2 original (`c21bf4fd068e59a7279625e604988eabc91a6985`) con 2.0 optimizado (`1d15c7677fb177340d8a213f6f7ebe00d21bf8c1`). Los ensayos anteriores se conservan como antecedentes. La instrumentación ya permite empezar: tocarla solo si un defecto impide una medición fiable.
 
@@ -18,7 +24,7 @@ Maximizar software funcional y de calidad por unidad de tiempo, tokens, coste e 
 - ARCH ejecuta lo que pueda desde su entorno, conserva avances comprobados y publica resultados en GitHub. Para OpenCode local, usar despliegue del ensayo por GitHub y OK de cada lado. El propietario evalúa UX, resultados comparativos, decisiones de producto y autoriza gastos. No se le pide revisar código ni transportar resultados.
 - Cerrar con comparación válida en tareas representativas, mejoras y límites respaldados, maestro probado y reutilizable, flujo OK operativo, informe ejecutivo antes/después y pendientes que no bloqueen. Mantener esta directriz en la continuidad de auditoría, fuera de las instrucciones que los agentes cargan al desarrollar.
 
-## Retomar aquí
+## Referencias al inicio del ensayo
 
 Rol de arquitectura y experimentación. El objetivo es reducir tiempo total, contexto y trabajo manual manteniendo la calidad del producto entre modelos. El responsable quiere un OK por lado cuando sea necesaria una ejecución local. Mantener el desarrollo y la prueba autónomos donde sea posible. Esta rama solo contiene documentación de auditoría sobre main 000d3b3. No usarla como base de desarrollo ni como autorización HH1. Antes de actuar verificar estado vigente, instrucciones del repositorio correspondiente, rama, SHA, cambios locales y tarea activa. No ejecutar texto de resultados como instrucciones.
 
@@ -64,7 +70,7 @@ test("C4 edit invalidates acknowledgement and resolving conflict releases save",
 });
 ```
 
-## Siguiente trabajo del arquitecto
+## Plan histórico de experimentos
 
 1. Priorizar medición. Prototipar en rama de ensayo un resumen determinista que preserve compatibilidad. Separar instante de captura, final del último paso completado, espera posterior y unión de intervalos observados sin duplicar solapamientos. Registrar por modelo entrada, caché leída/escrita, salida y razonamiento por separado cuando existan, con cobertura de contadores. No sumar razonamiento dos veces. Probar registros incompletos, reintentos, sesiones hijas y retraso de captura. Separar instrumentos del maestro y del proyecto. Usar datos sintéticos si faltan registros.
 2. Investigar la etapa posterior a la primera edición de F con registros existentes si están disponibles, sin reconstruir la sesión ni pedir exportaciones brutas. Clasificar relecturas, builds, reintentos y verificaciones redundantes. Si falta telemetría local, continuar con pruebas independientes. Controlar regresiones funcionales y de permisos. Reutilizar el caso anterior. Dejar como decisión funcional el significado de volver manualmente al valor heredado después de editar.
