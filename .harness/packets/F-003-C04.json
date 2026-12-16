@@ -1,0 +1,94 @@
+{
+  "id": "F-003-C04",
+  "group_id": "F-003",
+  "title": "Agenda — preserve partial-hour availability and chosen start",
+  "status": "APPROVED",
+  "stage": "FRONTEND",
+  "approval_basis": "D-068 A19 / ARCH review of RESULT 008, PR #27 exact head e5af8010a0fe5630a7cacaf39f08b59c7940d8c9 passed full CI (49877254609, 49877254560). Owner visual feedback remains partial; no visual acceptance. Preserve all C03 corrections; fix remaining minute-grid interaction and staff time draft only.",
+  "requirements": [
+    "R-003"
+  ],
+  "depends_on": [
+    "F-002"
+  ],
+  "allowed_paths": [
+    "resources/js/Features/Agenda/",
+    "resources/js/Features/Catalog/",
+    "resources/js/Features/Clinical/",
+    "resources/js/Features/Identity/",
+    "resources/js/Features/Patients/",
+    "resources/js/Features/Programs/",
+    "resources/js/Features/Shared/agenda.ts",
+    "resources/js/Pages/Identity/Preview.vue",
+    "tests/ui/agenda.spec.ts",
+    "tests/ui/catalog.spec.ts",
+    "tests/ui/identity.spec.ts",
+    "tests/ui/patients.spec.ts",
+    "tests/ui/clinical.spec.ts",
+    "tests/ui/programs.spec.ts"
+  ],
+  "start_files": [
+    "resources/js/Features/Agenda/RangeCalendar.vue",
+    "resources/js/Features/Agenda/BookingForm.vue",
+    "tests/ui/agenda.spec.ts"
+  ],
+  "acceptance": [
+    "Recover exact product-only changes of e5af8010a0fe5630a7cacaf39f08b59c7940d8c9 relative to 2e419288f52c250816bc122690210696e9b3b38b onto the newly directed base. Preserve all 45 C03 files and previously delivered functionality except the focused findings below; PR #27 retained as historical evidence, not merged. Do not replay older F-003 trials or import control/history files. Retain C03 public preview diagnosis: port 8126 served obsolete worktree 8447b03dad9147de89bde5cfdfc3f2fc36efb93f; do not use it for current visual acceptance or disturb old processes/worktrees.",
+    "D-068 A19: a partially occupied visual hour must not become wholly inaccessible. C03 RangeCalendar currently substitutes an aria-hidden empty hour cell whenever any event intersects it (lines 123, 364). Keep fixed hour grid and precise overlay geometry, but expose actual free fragments of an otherwise available hour as usable contextual booking actions; e.g. after 15:20–16:10, clicking the available 16:10–17:00 fragment opens Agendar/Bloquear with suitable free start, rather than requiring navigation elsewhere. Use existing availability/presentation data and minimal derived display segments, not a separate authoritative availability/permission engine. Preserve fully occupied/break/blocked/closed/horizon behavior, existing day/week/month/year, drag/touch/keyboard and access restrictions. Do not suggest blocking an occupied fragment or imply a blocked/closed minute is free. Actual duration/availability/conflict remains adapter/server response. No expansion of patient visibility or booking policy.",
+    "Appointment rendering must not enlarge short events into neighboring free minutes: C03 eventStyle clamps height to 24px and the event CSS min-height 2.65rem overrides proportional geometry. Use exact minute-proportional occupied shape with compact or accessible detail affordance for short events, preserving fixed row dimensions; avoid visual overlap of consecutive appointments and retain meaningful accessible names and modal detail. Verify one short treatment (e.g. 10 minutes) adjacent to another, and one 50-minute appointment spanning 15:20–16:10; use actual rendered bounding rectangles rather than merely inline style values. Maintain approved kit, readable details via overlay, no arbitrary change to calendar scale.",
+    "In staff booking, preserve manually entered or prefilled start when treatment, modality or date is adjusted where practical, and recompute displayed end for the selected duration; do not unnecessarily blank the field on treatment/variant/professional watchers. Keep entered time as draft even if new choice causes a representative conflict/invalid outcome, clearly return actionable feedback without losing other inputs. Public slot selection/interval behavior unchanged. Use existing typed mock, no new authoritative scheduling rules.",
+    "Focused UI regression for available partial-hour contextual action, accurate short adjacent appointment rendering and staff start preservation on treatment change. Adapt old full-hour test expectations only where contradicted by new owner-approved minute UX; do not delete previous behavioral coverage. Keep all C03 overlay/day-local config/global concise copy/QA separation/public booking/patient prefill and previous six-module regressions. Exact full CI. D-066: authoritative enforcement belongs to B-003/I-003. Do not implement F-007; after delivery report actual local preview options and exact revision, no invented URL."
+  ],
+  "gate_ids": [],
+  "file_checks": [
+    {
+      "id": "AGENDA-UI",
+      "path": "tests/ui/agenda.spec.ts",
+      "operation": "exists",
+      "mandatory": true
+    }
+  ],
+  "visual_scenarios": [
+    "A01–A20 owner correction: professional/admin verify day/week/month stable layout; appointment/blocked detail overlay, compact free-hour actions, grouped lock/eye and release, drag/keyboard/touch, day-local save/cancel/replicate, split shifts, permissions and conflict/unsaved overlay. Restore UI consumes mock outcome; no frontend authoritative logic.",
+    "Authorized professional opens Agenda and Pacientes, books 50-minute appointment at 15:20 ending 16:10, verifies proportional rendering, editable time and ten-minute suggestions/manual minute, rejected outcome preserving prior state. Public booking A21–A35 accessible on current exact preview; verify consultation/home, price, privacy, reschedule/cancel, staff states and conflict handling. No broadened clinical access.",
+    "All delivered F-001–F-006: concise interface, labels/titles instead of redundant microcopy, existing kit and overlays, save/cancel in config, real feedback/legal notices preserved, light/dark/mobile and ordinary QA separation. Recheck affected prior accepted and pending scenarios without treating partial feedback as acceptance."
+  ],
+  "publication": "PR",
+  "components": [
+    "calendar",
+    "button",
+    "field",
+    "select",
+    "choice",
+    "date_time",
+    "form_structure",
+    "card",
+    "status",
+    "tabs",
+    "overlay",
+    "feedback",
+    "autocomplete_multi",
+    "collapsible_section",
+    "money_field",
+    "table",
+    "timeline",
+    "media",
+    "plan_cards",
+    "link_code",
+    "upload",
+    "layout",
+    "brand",
+    "color_picker"
+  ],
+  "design_changes": [],
+  "new_components": [],
+  "architecture_refs": [
+    "docs/project/architecture/FRONTEND-CORE.md"
+  ],
+  "risk_floor": 3,
+  "risks": [
+    "Owner visual changes across delivered product surfaces; arbitrary-minute booking and care-scope boundaries. Keep existing synthetic adapter contract, no authority shift to frontend, exact full CI."
+  ],
+  "review_required": false,
+  "replacements": []
+}
