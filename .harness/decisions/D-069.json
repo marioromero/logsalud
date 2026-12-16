@@ -1,0 +1,41 @@
+{
+  "id": "D-069",
+  "actor": "OWNER",
+  "status": "APPROVED",
+  "observed_at": "2026-12-16",
+  "receipt": "Owner A15 expressly delegates selection of a professional standardized frontend/backend response contract, requiring user-level vs system-level error distinction and system logs.",
+  "reason": "One predictable boundary contract without breaking native Inertia or exposing sensitive technical details.",
+  "affected_requirements": [],
+  "affected_groups": [
+    "F-001",
+    "F-002",
+    "F-003",
+    "F-004",
+    "F-005",
+    "F-006",
+    "F-007",
+    "F-008",
+    "B-001",
+    "B-002",
+    "B-003",
+    "B-004",
+    "B-005",
+    "B-006",
+    "B-007",
+    "B-008",
+    "I-001",
+    "I-002",
+    "I-003",
+    "I-004",
+    "I-005",
+    "I-006",
+    "I-007",
+    "I-008"
+  ],
+  "changes": {},
+  "selection": "D-069 — standard transport all modules: prefer native Inertia props/actions/useForm, validation error bag, redirects and standardized flash (code, message, severity, requestId as applicable); do not wrap Inertia protocol. Only necessary JSON endpoints use typed discriminated envelope success {ok:true,code,message,data,meta?,requestId} and failure {ok:false,code,message,data:null,errors?,requestId}; stable machine codes, nullable success message, field error map, pagination metadata, correlation ID; HTTP status semantics 2xx, 401/403, scoped 404, 409 conflict, 422 invalid, 429 throttling, 5xx unexpected. Classify expected domain/user errors vs technical/system failures: safe es-CL action-oriented message for user, field feedback inline when useful, popup for operation/conflict/unsaved confirmation; no raw exception/SQL/stack, secrets, identity/clinical payload or sensitive details. Technical failures centrally logged server-side with correlation ID, severity, safe contextual metadata, access-controlled/redacted; generic user message plus reference when appropriate. Security/audit events separate, meaningful expected failures not automatically server errors. Shared typed adapters normalize native Inertia/JSON/network responses at boundary to one UI outcome model (loading/empty/success/invalid/forbidden/conflict/error/retry); keep old AdapterResult compatible during FRONTEND, no duplicate transport layer or backend implementation now. B/I packets must implement actual central handling and verify HTTP semantics, safe error/log behavior and unchanged prior state on rejection; no blanket rewrite of already functioning mocks.",
+  "refs": [
+    "D-066",
+    "docs/project/ARCHITECTURE.md"
+  ]
+}

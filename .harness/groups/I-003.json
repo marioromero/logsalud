@@ -14,5 +14,12 @@
     "epoch": 0,
     "failures": []
   },
-  "status": "PLANNED"
+  "status": "PLANNED",
+  "planning_decision_refs": [
+    "D-068",
+    "D-069"
+  ],
+  "planning_notes": [
+    "Verify real server-returned minute-accurate appointment 15:20–16:10 from Agenda and scoped patient, public interval unaffected, partial overlap rejection, day-local save/cancel/replicate and conflict acknowledgement, consistent D-069 safe messages/log correlation. No real clinical access expansion inferred."
+  ]
 }

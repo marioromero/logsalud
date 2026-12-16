@@ -13,20 +13,23 @@
     "epoch": 0,
     "failures": []
   },
-  "status": "VISUAL_PENDING",
+  "status": "APPROVED",
   "planning_decision_refs": [
     "D-054",
     "D-064",
     "D-065",
     "D-066",
-    "D-067"
+    "D-067",
+    "D-068",
+    "D-069"
   ],
   "planning_notes": [
     "R-003: paginate growing list/agenda-list views of appointments, availability rules and exceptions when needed; keep day/week/month calendar navigation and slot selection intact. Apply D-054 general rule; carry approved list contracts into corresponding B/I.",
     "ARCH finding on RESULT 002: candidate 34f803687dc950379bc9f688ea0ded4b77884778 passes full CI but explicit reactivation can overlap a newly booked appointment. Do not integrate PR #15; preserve evidence and recover candidate in F-003-C01.",
     "D-066 supersedes the depth of the earlier C01 integrity finding, not its user-visible conflict outcome: preserve PR #15 product code, demonstrate a deterministic simulated reactivation conflict and unchanged UI state; defer comprehensive overlap enforcement to B-003/I-003. Earlier rejection reason retained as historical evidence.",
     "RESULT 004: exact C01 passes required CI, mock correction response accepted for technical scope; four QA-only conflict controls visible in ordinary product preview. C02 only hides controls using established opt-in. Retain PR #17; no extra backend enforcement under D-066.",
-    "D-067: RESULT 006 accepted technically; PR #18 exact head eb0fdae6ce8e6f4ba93e5f4d77b0709362d873ce integrated as 66e0e80dfa485aaaf2e82c8964835e3aefc2178c with identical tree and both full CI proofs. Owner visual acceptance explicitly deferred, issue #14 retained; see visual_pending_ref. Do not mark VERIFIED or count progress until actual acceptance."
+    "D-067: RESULT 006 accepted technically; PR #18 exact head eb0fdae6ce8e6f4ba93e5f4d77b0709362d873ce integrated as 66e0e80dfa485aaaf2e82c8964835e3aefc2178c with identical tree and both full CI proofs. Owner visual acceptance explicitly deferred, issue #14 retained; see visual_pending_ref. Do not mark VERIFIED or count progress until actual acceptance.",
+    "OWNER visual feedback A01–A20, 2026-12-16, recorded in docs/work/evidence/F-003/OWNER-FEEDBACK-2026-12-16.json. F-003-C03 applies to current merged six-module base, no replay of old F-003 diff; preserve F-004/F-005/F-006 and their historical evidence. Cross-cutting UI consistency cleanup explicitly requested; no unrelated functional redesign. Pause F-007. A20 legal access expansion not approved; retain D-009 and existing clinical restriction."
   ],
   "visual_pending_ref": "docs/work/evidence/F-003/VISUAL-PENDING.json"
 }

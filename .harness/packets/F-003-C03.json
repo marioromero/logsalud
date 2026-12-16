@@ -1,0 +1,96 @@
+{
+  "id": "F-003-C03",
+  "group_id": "F-003",
+  "title": "Owner visual review — agenda and consistent minimal UI",
+  "status": "APPROVED",
+  "stage": "FRONTEND",
+  "approval_basis": "OWNER A01–A20 feedback 2026-12-16 (D-068/D-069); exact integrated F-006 base bf529a78baecb4f38004329b9a62835c269da8c6 full CI success, preserve all existing six modules. No F-007 or new backend. A20 legal access question not authorization.",
+  "requirements": [
+    "R-003"
+  ],
+  "depends_on": [
+    "F-002"
+  ],
+  "allowed_paths": [
+    "resources/js/Features/Agenda/",
+    "resources/js/Features/Catalog/",
+    "resources/js/Features/Clinical/",
+    "resources/js/Features/Identity/",
+    "resources/js/Features/Patients/",
+    "resources/js/Features/Programs/",
+    "resources/js/Features/Shared/agenda.ts",
+    "resources/js/Pages/Identity/Preview.vue",
+    "tests/ui/agenda.spec.ts",
+    "tests/ui/catalog.spec.ts",
+    "tests/ui/identity.spec.ts",
+    "tests/ui/patients.spec.ts",
+    "tests/ui/clinical.spec.ts",
+    "tests/ui/programs.spec.ts"
+  ],
+  "start_files": [
+    "resources/js/Features/Agenda/AgendaPanel.vue",
+    "resources/js/Features/Agenda/BookingForm.vue",
+    "resources/js/Features/Agenda/AdminAgendaPanel.vue",
+    "resources/js/Features/Patients/PatientDetail.vue"
+  ],
+  "acceptance": [
+    "Use CURRENT claimed main, already contains F-001–F-006. Do not replay/recover older F-003 changes. Before editing inspect canonical preview checkout, origin, HEAD, served asset/process identity; owner reported old placeholder 'Reserva en línea: próximamente' while current PracticeLanding.vue enables booking. Diagnose stale preview/asset/incorrect checkout without touching unrelated worktrees/processes or installing dependencies. Record exact evidence; if local preview unavailable report blocker, do not invent URL. Ensure current ordinary and explicit QA preview actually exposes public booking; no release, real booking or real data. After delivery provide actual exact candidate local preview URL/served SHA if safely available via existing approved preview procedure; otherwise report how to obtain after integration. Preserve old evidence.",
+    "A02/A03/A06/A07: appointment detail modal with scoped data already available (sample occupied event show available time/duration/service/status and permitted patient identifier, never invent unavailable clinical facts). Free-hour click anchored compact Agendar/Bloquear popover, no upper expanding selection div. Clicking blocked period shows only its detail and permitted release, separate eye icon opens grouped block list/detail/release modal; lock+eye visually grouped under Bloqueos, accessible labels, preserve range drag hours/days/months, keyboard, touch, reasons/permissions, no unauthorized disclosure. No layout reflow on interactions. Reuse approved overlay/components, no changes to gallery or master source.",
+    "A09/A11/A13/A14/A15/A17: weekly editor has per-day Guardar/Cancelar/Replicar, replication selects destination days and explicit application; replace bottom copy section/global save of unrelated day drafts. Preserve split shifts/closed days, independent general/custom profiles, restore control and representative inherited response without new inheritance engine; maintain current useful mocks only as needed for UX. Unsaved changes and conflict warnings in modal without shifting layout; preserve draft or discard local changes per choice, preserve existing appointments. Correct misplaced divider in permissions. No duplicated authoritative scheduling rules.",
+    "D-068 A19: hour-based visual grid is NOT start-time granularity. Authorized staff can book any valid local HH:mm minute via Agenda free-hour action or scoped Pacientes record action, with date/selected patient/professional prefilled as applicable and default start prefilled from selected hour, editable manual time and 10-minute predictive suggestions (keyboard Up/Down/Enter and click). Example 15:20 + 50 min = 16:10, render proportional offset/height across hour boundaries without expanding rows. Duration is positive integer minutes, not forced hour/multiple of 10 or 15. Preserve configurable public slot start interval (default 15 min), current horizon/cutoff; 10-minute suggestions are convenience, not a new constraint or public schedule policy. Staff manual time uses representative accepted/conflict/invalid response; authoritative interval/availability/overlap including exact minute duration, patient scope and server recomputation belongs to B-003/I-003. No new rule engine in frontend. Reuse current mock booking/appointment shape and minimal typed outcome, provide accessible time entry in modal launched from Agenda and authorized Pacientes detail. Link selected patient identity/contact without requiring duplicate re-entry or overwriting verified identity; preserve current public booking. Demonstrate 50-minute service can be configured in catalog (existing positive integer validation), start 15:20, end 16:10, partial-hour event accurate in day/week; display 10-minute suggestions and accept manual e.g. 15:23 when valid. One representative rejection preserves original state. Do not add financial, identity, security or scheduling engine, no actual API.",
+    "D-068 — universal owner UX standard (all modules, preview and production): use titles/subtitles, concise labels, accessible icon titles/aria-labels and existing kit. Remove redundant explanatory microcopy, repetitive helper text, synthetic filler/captions and statements of the obvious in ordinary UI AND QA. Keep only indispensable actionable validation/error/empty feedback, necessary consent/legal/privacy/safety notices, genuine status/price/date facts and minimal QA controls/labels; do not remove legally required information or accessible names. Put contextual actions in compact anchored popovers, details/lists/confirmations/unsaved-change warnings in accessible overlays instead of expanding/reflowing calendar or surrounding layout. Configuration edit sections have explicit local Save and Cancel, preserve draft on errors, Cancel discards only that section's unsaved edits; never commit unrelated drafts. Use separators only between true sections; group related actions; reuse kit, stable focus, Escape and keyboard alternatives, responsive light/dark consistency. Apply to all delivered product surfaces F-001 through F-006 now, and every later F/I; no speculative redesign, brand/gallery/control source change, new dependency, or removal of real user information. Keep QA-only switches isolated and compact. Prior accepted evidence retained; re-inspect affected controls on exact consolidated preview. No generator changes until owner requests them after review. For the current correction, audit and remove redundant copy in all six delivered feature directories and Preview shell; replace intrusive configuration/unsaved confirmation layout with existing overlays where needed; keep actionable field errors, consent/essential notice, genuine facts, empty/error feedback and accessible names. No changes to business semantics outside agenda/patient booking. No hidden technical labels in ordinary or QA beyond compact necessary QA controls. Do not delete mandatory tests; adapt assertions to retained meaningful UX, not old redundant text. Verify current approved identity/catalog/clinical/program/patient flows still work.",
+    "Follow D-069 for existing compatible mock outcomes and display safe user feedback; do not implement actual backend transport/logging in frontend. A20: keep D-009 clinical permission boundary; do not open clinical records to administrator or add blanket consent. Record legal/policy question for owner before any access expansion. Full exact candidate CI, targeted UI tests for no calendar reflow, modal detail/actions/blocks, per-day commit/cancel/replicate, manual minute/duration/patient action, ordinary public booking, representative conflicts and all prior regressions. Report any unrelated issue instead of silently expanding."
+  ],
+  "gate_ids": [],
+  "file_checks": [
+    {
+      "id": "AGENDA-UI",
+      "path": "tests/ui/agenda.spec.ts",
+      "operation": "exists",
+      "mandatory": true
+    }
+  ],
+  "visual_scenarios": [
+    "A01–A20 owner correction: professional/admin verify day/week/month stable layout; appointment/blocked detail overlay, compact free-hour actions, grouped lock/eye and release, drag/keyboard/touch, day-local save/cancel/replicate, split shifts, permissions and conflict/unsaved overlay. Restore UI consumes mock outcome; no frontend authoritative logic.",
+    "Authorized professional opens Agenda and Pacientes, books 50-minute appointment at 15:20 ending 16:10, verifies proportional rendering, editable time and ten-minute suggestions/manual minute, rejected outcome preserving prior state. Public booking A21–A35 accessible on current exact preview; verify consultation/home, price, privacy, reschedule/cancel, staff states and conflict handling. No broadened clinical access.",
+    "All delivered F-001–F-006: concise interface, labels/titles instead of redundant microcopy, existing kit and overlays, save/cancel in config, real feedback/legal notices preserved, light/dark/mobile and ordinary QA separation. Recheck affected prior accepted and pending scenarios without treating partial feedback as acceptance."
+  ],
+  "publication": "PR",
+  "components": [
+    "calendar",
+    "button",
+    "field",
+    "select",
+    "choice",
+    "date_time",
+    "form_structure",
+    "card",
+    "status",
+    "tabs",
+    "overlay",
+    "feedback",
+    "autocomplete_multi",
+    "collapsible_section",
+    "money_field",
+    "table",
+    "timeline",
+    "media",
+    "plan_cards",
+    "link_code",
+    "upload",
+    "layout",
+    "brand",
+    "color_picker"
+  ],
+  "design_changes": [],
+  "new_components": [],
+  "architecture_refs": [
+    "docs/project/architecture/FRONTEND-CORE.md"
+  ],
+  "risk_floor": 3,
+  "risks": [
+    "Owner visual changes across delivered product surfaces; arbitrary-minute booking and care-scope boundaries. Keep existing synthetic adapter contract, no authority shift to frontend, exact full CI."
+  ],
+  "review_required": false,
+  "replacements": []
+}

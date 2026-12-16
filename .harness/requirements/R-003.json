@@ -9,7 +9,9 @@
     "Daily, weekly and monthly agenda, recurring multiple availability blocks, breaks, exceptions and conflict warning with explicit acknowledgement; existing bookings not moved or cancelled automatically.",
     "Public and staff book valid assigned slots with mandatory identity/contact and modality/address/price as appropriate; no manual approval; atomic conflict rejection; configurable 15-minute starts, 60-day horizon and 3-hour cancellation/reschedule cutoff.",
     "Authorized cancellation/reschedule/status corrections retain history; failed reschedule preserves original booking; optional IN_PROGRESS, no-show and blocked availability.",
-    "D-064: range blocking in hours, days and months; grouped periods, optional reason, consultation-level administrator policy and accessible alternatives. Enforce scope and reserved reasons again on server before integration."
+    "D-064: range blocking in hours, days and months; grouped periods, optional reason, consultation-level administrator policy and accessible alternatives. Enforce scope and reserved reasons again on server before integration.",
+    "D-068 A19: hour-based visual grid is NOT start-time granularity. Authorized staff can book any valid local HH:mm minute via Agenda free-hour action or scoped Pacientes record action, with date/selected patient/professional prefilled as applicable and default start prefilled from selected hour, editable manual time and 10-minute predictive suggestions (keyboard Up/Down/Enter and click). Example 15:20 + 50 min = 16:10, render proportional offset/height across hour boundaries without expanding rows. Duration is positive integer minutes, not forced hour/multiple of 10 or 15. Preserve configurable public slot start interval (default 15 min), current horizon/cutoff; 10-minute suggestions are convenience, not a new constraint or public schedule policy. Staff manual time uses representative accepted/conflict/invalid response; authoritative interval/availability/overlap including exact minute duration, patient scope and server recomputation belongs to B-003/I-003. No new rule engine in frontend.",
+    "D-068: modal detail and free-hour contextual actions without calendar reflow; grouped blocks view/release; day-local schedule save/cancel/replicate and overlay unsaved/conflict confirmations, minimal copy. D-069 standardized server response boundary."
   ],
   "spec_refs": [
     "docs/project/PRODUCT.md",
@@ -28,6 +30,8 @@
     "D-021",
     "D-039",
     "D-046",
-    "D-064"
+    "D-064",
+    "D-068",
+    "D-069"
   ]
 }

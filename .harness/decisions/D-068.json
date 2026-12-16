@@ -1,0 +1,32 @@
+{
+  "id": "D-068",
+  "actor": "OWNER",
+  "status": "APPROVED",
+  "observed_at": "2026-12-16",
+  "receipt": "Owner review A01–A20 explicitly requests agenda corrections, modal-first stable layouts, per-section Save/Cancel, daily Save/Replicate, compact grouped blocking controls, arbitrary-minute staff booking and removal of redundant microcopy throughout preview/production. A01/A04/A05/A08/A10/A11/A12/A16/A18 approved; A06/A07/A14 functional with UX changes. A13/A15 authoritative behavior deferred to backend. Public reservation not testable on owner-reported served view; remaining A21–A35 pending. A20 legal question separately unresolved, not blanket clinical permission approval.",
+  "reason": "Consolidate owner feedback and prevent repeated inconsistent interface design.",
+  "affected_requirements": [
+    "R-003"
+  ],
+  "affected_groups": [
+    "F-001",
+    "F-002",
+    "F-003",
+    "F-004",
+    "F-005",
+    "F-006",
+    "F-007",
+    "F-008",
+    "B-003",
+    "I-003"
+  ],
+  "changes": {},
+  "selection": "D-068 — universal owner UX standard (all modules, preview and production): use titles/subtitles, concise labels, accessible icon titles/aria-labels and existing kit. Remove redundant explanatory microcopy, repetitive helper text, synthetic filler/captions and statements of the obvious in ordinary UI AND QA. Keep only indispensable actionable validation/error/empty feedback, necessary consent/legal/privacy/safety notices, genuine status/price/date facts and minimal QA controls/labels; do not remove legally required information or accessible names. Put contextual actions in compact anchored popovers, details/lists/confirmations/unsaved-change warnings in accessible overlays instead of expanding/reflowing calendar or surrounding layout. Configuration edit sections have explicit local Save and Cancel, preserve draft on errors, Cancel discards only that section's unsaved edits; never commit unrelated drafts. Use separators only between true sections; group related actions; reuse kit, stable focus, Escape and keyboard alternatives, responsive light/dark consistency. Apply to all delivered product surfaces F-001 through F-006 now, and every later F/I; no speculative redesign, brand/gallery/control source change, new dependency, or removal of real user information. Keep QA-only switches isolated and compact. Prior accepted evidence retained; re-inspect affected controls on exact consolidated preview. No generator changes until owner requests them after review.\nD-068 A19: hour-based visual grid is NOT start-time granularity. Authorized staff can book any valid local HH:mm minute via Agenda free-hour action or scoped Pacientes record action, with date/selected patient/professional prefilled as applicable and default start prefilled from selected hour, editable manual time and 10-minute predictive suggestions (keyboard Up/Down/Enter and click). Example 15:20 + 50 min = 16:10, render proportional offset/height across hour boundaries without expanding rows. Duration is positive integer minutes, not forced hour/multiple of 10 or 15. Preserve configurable public slot start interval (default 15 min), current horizon/cutoff; 10-minute suggestions are convenience, not a new constraint or public schedule policy. Staff manual time uses representative accepted/conflict/invalid response; authoritative interval/availability/overlap including exact minute duration, patient scope and server recomputation belongs to B-003/I-003. No new rule engine in frontend.",
+  "refs": [
+    "D-052",
+    "D-064",
+    "D-066",
+    "D-067",
+    "https://github.com/marioromero/logsalud/issues/14"
+  ]
+}

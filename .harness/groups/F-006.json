@@ -13,7 +13,7 @@
     "epoch": 0,
     "failures": []
   },
-  "status": "APPROVED",
+  "status": "VISUAL_PENDING",
   "planning_decision_refs": [
     "D-054",
     "D-066",
@@ -21,7 +21,8 @@
   ],
   "planning_notes": [
     "R-006: paginate program card collections and independent chronological session/history lists. Do not paginate drag/drop boards or split individual treatment compositions/active session editing in ways that break membership or selection; use bounded groups/disclosure and explicit navigation. Apply D-054 general rule; carry approved list contracts into corresponding B/I.",
-    "D-067: F-003/F-004/F-005 integrated and full CI verified, owner visual reviews deferred. F-002 remains hard verified predecessor; preserve explicit technical dependency receipts. No phase barrier relaxation."
+    "D-067: F-003/F-004/F-005 integrated and full CI verified, owner visual reviews deferred. F-002 remains hard verified predecessor; preserve explicit technical dependency receipts. No phase barrier relaxation.",
+    "RESULT 002 PR #26 exact full merge CI successful. Owner now reviewing; no F-007 dispatch. Revalidate affected scenarios following F-003 visual correction."
   ],
   "technical_depends_on": [
     {
@@ -42,5 +43,6 @@
       "receipt": "docs/work/evidence/F-005/VISUAL-PENDING.json",
       "decision_ref": "D-067"
     }
-  ]
+  ],
+  "visual_pending_ref": "docs/work/evidence/F-006/VISUAL-PENDING.json"
 }

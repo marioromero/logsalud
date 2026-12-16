@@ -1,0 +1,43 @@
+{
+  "group_id": "F-003",
+  "observed_at": "2026-12-16",
+  "source": "OWNER visual inspection in project chat; served SHA unknown, stale public placeholder reported. Partial feedback, no group acceptance.",
+  "approved": [
+    "A01",
+    "A04",
+    "A05",
+    "A08",
+    "A10",
+    "A11",
+    "A12",
+    "A16",
+    "A18"
+  ],
+  "functional_with_changes": [
+    "A06",
+    "A07",
+    "A14"
+  ],
+  "changes": {
+    "A02": "Appointment detail modal, no calendar reflow; Camila R., Wed 16 Dec, 10:00, 45 min sample.",
+    "A03": "Free-slot popover Agendar/Bloquear, no layout displacement.",
+    "A06": "Lock and eye grouped under Bloqueos, list modal, block-specific detail.",
+    "A07": "Release from modal or block detail.",
+    "A09": "Per-day save/replicate, replace bottom copy section.",
+    "A13": "Backend resolves inheritance, avoid additional frontend logic.",
+    "A14": "Unsaved confirmations popup; local save/cancel universal.",
+    "A15": "Backend supplies conflict warnings; professional response/error/log contract.",
+    "A17": "Remove inappropriate divider in permissions.",
+    "A19": "Hour grid with arbitrary minute staff booking via Agenda and Pacientes; 10 minute suggestions and manual input; 15:20 + 50 = 16:10.",
+    "A20": "Owner asks legal basis to broaden admin access; not approval of blanket clinical access. Law 20.584 art 13 directly linked care, third-party formal authorization; retain D-009 pending specific scope/legal review."
+  },
+  "pending": [
+    "A20 policy",
+    "A21–A35",
+    "P01–P20",
+    "C01–C26",
+    "T01–T25",
+    "G01–G15"
+  ],
+  "global": "D-068 and D-069; remove redundant microcopy in all delivered and future UI, no removal of essential disclosures/errors; consistent overlays, local save/cancel, no harness generator changes yet."
+}

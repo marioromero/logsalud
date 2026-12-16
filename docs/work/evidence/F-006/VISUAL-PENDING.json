@@ -1,0 +1,68 @@
+{
+  "group_id": "F-006",
+  "status": "VISUAL_PENDING",
+  "packet_id": "F-006",
+  "packet_blob": "6b414d386d994efed0b755ee9be94423415a9db8",
+  "published_sha": "7237618ccd00790f353cc5000c7dd5af483eeac6",
+  "base": "fbc1ecdd6654c89b1840e6f8f6391f3fe785c3d8",
+  "tree": "e78416a124c450e584c683925214fafb2f8c753a",
+  "integrated_sha": "bf529a78baecb4f38004329b9a62835c269da8c6",
+  "pr": 26,
+  "risk": 3,
+  "gates": "REMOTE",
+  "ci": "SUCCESS",
+  "qa": "NOT_REQUIRED",
+  "review_ref": null,
+  "verify_ref": "https://github.com/marioromero/logsalud/issues/25#issuecomment-7755733232",
+  "ci_runs": {
+    "harness.yml": {
+      "sha": "7237618ccd00790f353cc5000c7dd5af483eeac6",
+      "run_id": 49692014495,
+      "attempt": 1,
+      "status": "SUCCESS",
+      "basis": "EXECUTED"
+    },
+    "project-ci.yml": {
+      "sha": "7237618ccd00790f353cc5000c7dd5af483eeac6",
+      "run_id": 49692014337,
+      "attempt": 1,
+      "status": "SUCCESS",
+      "basis": "EXECUTED"
+    }
+  },
+  "integration_receipt": {
+    "sha": "bf529a78baecb4f38004329b9a62835c269da8c6",
+    "branch": "main",
+    "event": "push",
+    "status": "SUCCESS",
+    "workflows": [
+      {
+        "workflow": "harness.yml",
+        "run_id": 49695254664,
+        "attempt": 1,
+        "status": "SUCCESS",
+        "basis": "EXECUTED"
+      },
+      {
+        "workflow": "project-ci.yml",
+        "run_id": 49695254739,
+        "attempt": 1,
+        "status": "SUCCESS",
+        "basis": "EXECUTED"
+      }
+    ]
+  },
+  "owner_acceptance": null,
+  "visual_deferral": {
+    "decision_ref": "D-067",
+    "observed_at": "2026-12-16",
+    "reason": "Owner paused future development for consolidated review; F-006 not yet inspected.",
+    "issue": 25,
+    "scenarios": [
+      "Authorized professional opens a patient's Programas, creates multiple simultaneous programs, edits name/objective/planned count and planned session composition with multiple Tratamientos and explicit agreed CLP amounts; inspect planned vs completed distinction, independent progress, responsive and both themes.",
+      "Assign/move/remove existing completed attendances using drag and accessible alternative; verify original clinical record and price snapshots, ungrouped area and independent counts, failure feedback retaining prior membership; inspect capacity expansion and refusal below completed.",
+      "Pause/resume/complete/reopen and cancelled historical program views, representative unauthorized access and rejected actions, prior clinical and patient/agenda/catalog workflows, ordinary preview without QA controls."
+    ],
+    "preview_required": true
+  }
+}
