@@ -17,9 +17,11 @@
   "status": "PLANNED",
   "planning_decision_refs": [
     "D-068",
-    "D-069"
+    "D-069",
+    "D-071"
   ],
   "planning_notes": [
-    "Verify real server-returned minute-accurate appointment 15:20–16:10 from Agenda and scoped patient, public interval unaffected, partial overlap rejection, day-local save/cancel/replicate and conflict acknowledgement, consistent D-069 safe messages/log correlation. No real clinical access expansion inferred."
+    "Verify real server-returned minute-accurate appointment 15:20–16:10 from Agenda and scoped patient, public interval unaffected, partial overlap rejection, day-local save/cancel/replicate and conflict acknowledgement, consistent D-069 safe messages/log correlation. No real clinical access expansion inferred.",
+    "D-071 authoritative scoped administrative booking capability, selected professional eligibility/modality and duration, minimal patient/program reference, separate acting user and treating professional, atomic booking conflict and relationship validation. No clinical permission expansion. I-003 verifies actual lookup/booking and denied outcomes, no stale references or lost draft."
   ]
 }

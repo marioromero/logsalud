@@ -13,7 +13,7 @@
     "epoch": 0,
     "failures": []
   },
-  "status": "VISUAL_PENDING",
+  "status": "APPROVED",
   "planning_decision_refs": [
     "D-054",
     "D-064",
@@ -21,7 +21,8 @@
     "D-066",
     "D-067",
     "D-068",
-    "D-069"
+    "D-069",
+    "D-071"
   ],
   "planning_notes": [
     "R-003: paginate growing list/agenda-list views of appointments, availability rules and exceptions when needed; keep day/week/month calendar navigation and slot selection intact. Apply D-054 general rule; carry approved list contracts into corresponding B/I.",
@@ -31,7 +32,8 @@
     "D-067: RESULT 006 accepted technically; PR #18 exact head eb0fdae6ce8e6f4ba93e5f4d77b0709362d873ce integrated as 66e0e80dfa485aaaf2e82c8964835e3aefc2178c with identical tree and both full CI proofs. Owner visual acceptance explicitly deferred, issue #14 retained; see visual_pending_ref. Do not mark VERIFIED or count progress until actual acceptance.",
     "OWNER visual feedback A01–A20, 2026-12-16, recorded in docs/work/evidence/F-003/OWNER-FEEDBACK-2026-12-16.json. F-003-C03 applies to current merged six-module base, no replay of old F-003 diff; preserve F-004/F-005/F-006 and their historical evidence. Cross-cutting UI consistency cleanup explicitly requested; no unrelated functional redesign. Pause F-007. A20 legal access expansion not approved; retain D-009 and existing clinical restriction.",
     "RESULT 008 PR #27 exact candidate full CI success; ARCH found partial-hour free space lost in grid, short-event min-height exceeds exact duration, and staff start erased by treatment changes. C04 focused presentation correction preserving C03 45-file candidate and owner feedback. No visual acceptance or additional domain engine. Old 8126 preview confirmed stale by OC.",
-    "RESULT 010: exact C04 candidate and main merge full CI success, latest receipt docs/work/evidence/F-003/VISUAL-PENDING-C04.json. Preserve old C02 receipt for historical technical prerequisites. Await A21–A35 and affected reinspection; no group acceptance."
+    "RESULT 010: exact C04 candidate and main merge full CI success, latest receipt docs/work/evidence/F-003/VISUAL-PENDING-C04.json. Preserve old C02 receipt for historical technical prerequisites. Await A21–A35 and affected reinspection; no group acceptance.",
+    "D-071 owner requests focused patient-first internal booking redesign, admin booking-only capability, optional active program relationship and strict copy. C04 evidence remains VISUAL_PENDING; no new group acceptance. F-007 paused."
   ],
   "visual_pending_ref": "docs/work/evidence/F-003/VISUAL-PENDING-C04.json"
 }

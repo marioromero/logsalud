@@ -1,0 +1,9 @@
+{
+  "group_id": "F-003",
+  "date": "2026-12-16",
+  "packet_id": "F-003-C04",
+  "owner_report": "A02–A03 further corrections per D-071. No exact served SHA observed or owner acceptance. Remaining A04–A35 and consolidated review pending.",
+  "decision_ref": "D-071",
+  "status": "CORRECTION_REQUESTED",
+  "preview_operation": 29
+}

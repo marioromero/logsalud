@@ -14,5 +14,11 @@
     "epoch": 0,
     "failures": []
   },
-  "status": "PLANNED"
+  "status": "PLANNED",
+  "planning_decision_refs": [
+    "D-071"
+  ],
+  "planning_notes": [
+    "D-071 eligible active program reference for internal booking; enforce same patient/practice and authorized minimal booking projection, no completed attendance/progress change on booking, coordinate B-003/I-003 and existing clinical completion workflow. No automatic repricing or membership creation from booking."
+  ]
 }

@@ -14,5 +14,11 @@
     "epoch": 0,
     "failures": []
   },
-  "status": "PLANNED"
+  "status": "PLANNED",
+  "planning_decision_refs": [
+    "D-071"
+  ],
+  "planning_notes": [
+    "D-071 booking-only identity/contact lookup distinct from clinical access; enforce same consultation, stable patient ID, duplicate prevention, no silent registration/verification or overwriting; public has no enumeration."
+  ]
 }

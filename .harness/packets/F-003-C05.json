@@ -1,0 +1,81 @@
+{
+  "id": "F-003-C05",
+  "group_id": "F-003",
+  "title": "Patient-first internal reservation, administrative booking and strict copy",
+  "status": "APPROVED",
+  "stage": "FRONTEND",
+  "approval_basis": "OWNER A02–A03 feedback D-071 on C04 consolidated review. C04 exact integrated main 80cd155b36889fa561d08806771034fd4eae0fa4 verified. Existing source is baseline; no old trial replay. F-007 paused.",
+  "requirements": [
+    "R-003"
+  ],
+  "depends_on": [
+    "F-002"
+  ],
+  "allowed_paths": [
+    "resources/js/Features/Agenda/",
+    "resources/js/Features/Patients/PatientDetail.vue",
+    "resources/js/Features/Shared/agenda.ts",
+    "resources/js/Components/AppModal.vue",
+    "tests/ui/agenda.spec.ts",
+    "tests/ui/patients.spec.ts"
+  ],
+  "start_files": [
+    "resources/js/Features/Agenda/BookingForm.vue",
+    "resources/js/Features/Agenda/AgendaPanel.vue",
+    "resources/js/Features/Agenda/appointments.ts",
+    "resources/js/Features/Shared/agenda.ts",
+    "resources/js/Features/Patients/PatientDetail.vue",
+    "resources/js/Components/AppModal.vue",
+    "tests/ui/agenda.spec.ts"
+  ],
+  "acceptance": [
+    "D-071 internal booking only: patient first, predictive single-result selection by name and normalized Chilean RUT using existing accessible kit patterns (type, keyboard Up/Down/Enter/Escape, click, bounded results, full scoped search, identity disambiguation); selecting either fills same patient stable ID/contact without editing stored record or duplicating it, clear/change resets stale program. Permit explicit new patient entry using existing booking identity/contact requirements, no implicit registration/verification or consent declaration; existing patient entry from Pacientes remains preselected/locked. After existing patient selected, show only eligible active programs as optional single-choice radios, Sin programa default, no inactive/paused/completed/cancelled or cross-patient/practice options. Store optional patientId/programId relationship in synthetic appointment (compatible old records), display linked program in scoped booking confirmation/detail; reservation is not completed attendance, does not increment program progress, consume sessions, create clinical records or silently alter pricing. Leave actual assignment/capacity/concurrency, pricing and later clinical completion integration to B/I; do not invent program price automation. Admin booking permission is separate from clinical access: admin/dual with practice administration may create appointment for any active nondeleted professional eligible for selected treatment/modality in own practice. Professional retains existing own agenda and authorized patient scope; no blanket new clinical/administrative access for professional. Implement minimal booking-only typed lookup/projection of administrative patient identity/contact and eligible active program references; do not widen existing clinical/patients/programs module access, return objectives, clinical notes, attachments, treatment history or other unnecessary clinical information; admin program selector limited to booking-authorized reference/display label, no links to clinical detail, retain D-009. Public form must not expose lookup or programs. Scope both UI and representative adapter accepted/denied outcomes. Preserve separate acting user and treating professional, record actual actor role/id in history; no admin authority to change clinical status or view clinical details granted. Calendar entry preselects professional/date/time from selected professional agenda. Patient → optional program → professional/treatment/modality → conditional Información domiciliaria (only if home) → date/time → confirmation. Derive eligible modalities from actual active treatment/assignment catalog per selected professional (not hard-coded or own user filter for admin). Show both if both eligible, only applicable if one; handle none as actionable empty. Dynamic duration from selected modality/treatment, quote preserved; no false fixed duration. Use wider responsive booking modal, compatible opt-in size extension to existing AppModal (default unchanged) allowed, existing tokens and focus/trap/Escape; display navigable actual selected professional calendar with free/occupied/blocked/closed states and precise partial hours, no names/details of unrelated patients. Click free interval to set date/start, editable arbitrary minute and keyboard 10-minute suggestions retained, recompute end and show selected duration, preserve prefilled and edited time when compatible, reject conflicts via existing adapter mock and preserve draft. No second rules engine; reuse existing calendar/availability display and scope. No public booking redesign, F-007 remains paused.",
+    "D-071 mandatory text-minimal UI gate (all LogSalud screens, normal and QA): default to NO explanatory text. Every visible string must be a concise functional label/title, a nonduplicated decision-relevant value/status, indispensable actionable error/empty/confirmation feedback, or required consent/privacy/legal/safety wording. Do not render implementation details, obvious instructions, tutorial paragraphs, generic slogans, technical limits, repeated selected values, synthetic/demo disclaimers in product forms, suggestions frequency, decorative filler, or explanatory subtitles that merely repeat the title/control. Use actual control behavior, labels, icons with accessible names, and compact values instead of prose. Explain only on demand or when indispensable to the decision; preserve legally necessary notices and consent/coverage requirements, never hide essential price/status/errors or accessibility. Configure limits in settings; enforce applicable mock outcomes, not boilerplate in booking. In booking explicitly remove Inicio cada 15 min, Reservas hasta ... inclusive, No se solicita información clínica; sin correos ni pagos en línea, El RUT solo valida ..., Solo dirección; sin antecedentes clínicos, Sugerencias cada 10 min and generic Cobertura en sectores urbanos cercanos a la consulta. If a genuine configured coverage restriction is indispensable, show the concise actual restriction/action, not a fabricated generic paragraph. Use Información domiciliaria heading only with home selected. Show duration as compact dynamic value (e.g. 50 min) and start/end, no redundant sentence. ARCH must review actual rendered normal/QA states and changed visible strings against this rule, not just test pass; any unnecessary text is a correction finding. Add explicit copy absence regression for quoted examples in booking, preserve meaningful consent/validation/price/coverage and accessible labels; do not undertake another broad unrelated UI redesign in this packet. Applies to every later F/I and corrections.",
+    "Retain all C04 and previously delivered workflows. Add targeted tests for admin creating bookings for two eligible professionals in same practice, cross-practice/inactive/deleted denial, professional own-only, no clinical access expansion, predictive name and RUT same selected patient, existing patient data not overwritten, active optional program selection and no completed-count change, no program on new patient, clear stale association, public lookup/program absence. Verify modality combinations including both/single, exact dynamic 50-minute duration, home-only fields, wide responsive modal with normal default modal unchanged, calendar navigation/blocked/busy/partial fragments/15:20–16:10, conflict preserves input, quoted copy absent and required consent/price/actionable feedback preserved. Full CI. Do not weaken prior test assertions except legitimate D-071 changes; no real backend, dependency or generator changes. Fixed owner preview later via ARCH D-070, never claim stale 8126."
+  ],
+  "gate_ids": [],
+  "file_checks": [
+    {
+      "id": "AGENDA-UI",
+      "path": "tests/ui/agenda.spec.ts",
+      "operation": "exists",
+      "mandatory": true
+    }
+  ],
+  "visual_scenarios": [
+    "A01–A20 owner correction: professional/admin verify day/week/month stable layout; appointment/blocked detail overlay, compact free-hour actions, grouped lock/eye and release, drag/keyboard/touch, day-local save/cancel/replicate, split shifts, permissions and conflict/unsaved overlay. Restore UI consumes mock outcome; no frontend authoritative logic.",
+    "Authorized professional opens Agenda and Pacientes, books 50-minute appointment at 15:20 ending 16:10, verifies proportional rendering, editable time and ten-minute suggestions/manual minute, rejected outcome preserving prior state. Public booking A21–A35 accessible on current exact preview; verify consultation/home, price, privacy, reschedule/cancel, staff states and conflict handling. No broadened clinical access.",
+    "All delivered F-001–F-006: concise interface, labels/titles instead of redundant microcopy, existing kit and overlays, save/cancel in config, real feedback/legal notices preserved, light/dark/mobile and ordinary QA separation. Recheck affected prior accepted and pending scenarios without treating partial feedback as acceptance.",
+    "D-071: administrator books for two eligible professionals without clinical access; professional own-only. Patient-first name/RUT lookup, optional active program radio, no duplicate/overwrite, dynamic modality/duration, conditional home section, wide responsive calendar with actual availability and manual minute, clear compact copy and meaningful feedback. Check Pacientes prefill, public confidentiality and program completed progress unchanged."
+  ],
+  "publication": "PR",
+  "components": [
+    "calendar",
+    "button",
+    "field",
+    "select",
+    "choice",
+    "date_time",
+    "form_structure",
+    "card",
+    "status",
+    "overlay",
+    "feedback",
+    "autocomplete_multi",
+    "money_field",
+    "layout"
+  ],
+  "design_changes": [
+    "resources/js/Components/AppModal.vue"
+  ],
+  "new_components": [],
+  "architecture_refs": [
+    "docs/project/architecture/FRONTEND-CORE.md"
+  ],
+  "risk_floor": 3,
+  "risks": [
+    "Practice-scoped administrative booking and minimal patient/program projection, private records, identity and appointment/program association, dynamic availability and shared modal compatibility. D-009/D-066 preserve care scope and backend boundary; exact full CI."
+  ],
+  "review_required": false,
+  "replacements": []
+}
