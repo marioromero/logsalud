@@ -19,6 +19,7 @@ import { createMockAgendaAdapter } from "./appointments";
 import { isQaMode } from "../Identity/qa";
 import { bookingHorizon } from "./availability";
 import { agendaSettingsFor } from "./blocks";
+import { requestClinicalOpen } from "../Clinical/navigation";
 import ListPager from "./ListPager.vue";
 
 const props = defineProps<{ practiceId: string; session: MockSession }>();
@@ -335,6 +336,13 @@ const correctionOptions = computed(() =>
 function selectAppointment(appointment: Appointment): void {
   selectedId.value = selectedId.value === appointment.id ? "" : appointment.id;
 }
+
+function openClinicalForAppointment(appointment: Appointment): void {
+  requestClinicalOpen({
+    appointmentId: appointment.id,
+    patientRut: appointment.patient.rut,
+  });
+}
 </script>
 
 <template>
@@ -497,6 +505,15 @@ function selectAppointment(appointment: Appointment): void {
                 @click="openCorrection"
               >
                 Corregir estado
+              </AppButton>
+              <AppButton
+                v-if="appointment.status === 'COMPLETED'"
+                size="sm"
+                variant="secondary"
+                :data-testid="'staff-open-clinical-' + appointment.id"
+                @click="openClinicalForAppointment(appointment)"
+              >
+                Registrar atención clínica
               </AppButton>
             </div>
 

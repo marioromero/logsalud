@@ -12,6 +12,12 @@ import AdminRecycleBin from "../../Features/Catalog/AdminRecycleBin.vue";
 import TeamPanel from "../../Features/Catalog/TeamPanel.vue";
 import ServicesPanel from "../../Features/Catalog/ServicesPanel.vue";
 import PatientsPanel from "../../Features/Patients/PatientsPanel.vue";
+import ClinicalPanel from "../../Features/Clinical/ClinicalPanel.vue";
+import {
+  consumeClinicalOpen,
+  pendingClinicalOpen,
+  type ClinicalOpenRequest,
+} from "../../Features/Clinical/navigation";
 import { deriveBrand } from "../../Composables/useBrand";
 import { useTheme } from "../../Composables/useTheme";
 import IdentityShell from "../../Features/Identity/IdentityShell.vue";
@@ -60,6 +66,7 @@ const adminTabs: TabItem[] = [
 const deniedMessage = ref("");
 const simulationNotice = ref("");
 const brandOverride = ref<{ primary: string; secondary: string } | null>(null);
+const clinicalContext = ref<ClinicalOpenRequest | null>(null);
 
 const brandTokens = computed(() =>
   deriveBrand(
@@ -87,7 +94,11 @@ const adapterMessage = computed(() => {
 });
 
 const catalogView = computed(
-  () => view.value === "team" || view.value === "services" || view.value === "patients",
+  () =>
+    view.value === "team" ||
+    view.value === "services" ||
+    view.value === "patients" ||
+    view.value === "clinical",
 );
 const catalogForcedState = computed<ForcedState>(() => forcedState.value as ForcedState);
 
@@ -102,7 +113,36 @@ watch(session, () => {
   deniedMessage.value = "";
   simulationNotice.value = "";
   brandOverride.value = null;
+  clinicalContext.value = null;
 });
+
+function openClinicalRequest(request: ClinicalOpenRequest): void {
+  const result = attemptModule("clinical");
+  if (result.status === "valid") {
+    view.value = "clinical";
+    setupFlow.value = false;
+    clinicalContext.value = request;
+    deniedMessage.value = "";
+    simulationNotice.value = "";
+    brandOverride.value = null;
+  } else {
+    deniedMessage.value = result.message;
+  }
+}
+
+watch(
+  pendingClinicalOpen,
+  (request) => {
+    if (!request) {
+      return;
+    }
+    const consumed = consumeClinicalOpen();
+    if (consumed) {
+      openClinicalRequest(consumed);
+    }
+  },
+  { immediate: true },
+);
 
 function navigate(moduleId: string): void {
   const target = moduleId as ModuleId;
@@ -115,6 +155,7 @@ function navigate(moduleId: string): void {
     }
     deniedMessage.value = "";
     simulationNotice.value = "";
+    clinicalContext.value = null;
     if (target !== "practice_settings") {
       brandOverride.value = null;
     }
@@ -385,15 +426,14 @@ function focusContent(): void {
 
         <section v-else-if="view === 'clinical'" data-testid="clinical-panel" class="space-y-4">
           <header>
-            <h1 class="text-2xl font-bold tracking-tight text-ink">Área clínica</h1>
+            <h1 class="text-2xl font-bold tracking-tight text-ink">Atenciones clínicas</h1>
           </header>
-          <AppAlert
-            data-testid="clinical-placeholder"
-            title="Próximamente"
-            tone="warning"
-          >
-            El área clínica estará disponible próximamente; no se registran atenciones ni datos de salud.
-          </AppAlert>
+          <ClinicalPanel
+            :practice-id="activePractice.id"
+            :forced-state="catalogForcedState"
+            :initial-context="clinicalContext"
+            @retry="resetForced"
+          />
         </section>
 
         <section v-else data-testid="unavailable-panel" class="space-y-4">

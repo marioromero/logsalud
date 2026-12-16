@@ -709,8 +709,9 @@ test("applies role-specific navigation and denies unauthorized direct access", a
   // Upcoming modules are labeled as product "Próximamente", not V1/unavailable.
   const futureCard = page.getByTestId("future-modules-card");
   await expect(futureCard).toBeVisible();
-  await expect(futureCard).toContainText("Área clínica");
+  await expect(futureCard).toContainText("Reportes");
   await expect(futureCard).toContainText("Próximamente");
+  await expect(futureCard).not.toContainText("Área clínica");
   await expect(futureCard).not.toContainText("No disponible en V1");
 
   await page.getByTestId("attempt-settings").click();
@@ -735,8 +736,9 @@ test("applies role-specific navigation and denies unauthorized direct access", a
     "nav-messages",
     "nav-practice_settings",
   ]);
-  await expect(page.getByTestId("nav-clinical")).toBeDisabled();
-  await expect(page.getByTestId("nav-clinical")).toContainText("Próximamente");
+  await expect(page.getByTestId("nav-clinical")).toBeEnabled();
+  await expect(page.getByTestId("nav-clinical")).toContainText("Atenciones");
+  await expect(page.getByTestId("nav-clinical")).not.toContainText("Próximamente");
   await page.getByTestId("nav-team").click();
   await expect(page.getByTestId("team-panel")).toBeVisible();
   await expect(page.getByTestId("nav-team")).toHaveAttribute("aria-current", "page");
