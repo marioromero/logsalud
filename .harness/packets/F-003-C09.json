@@ -1,0 +1,105 @@
+{
+  "id": "F-003-C09",
+  "group_id": "F-003",
+  "title": "Consolidated booking edits and collapsible price breakdown",
+  "status": "APPROVED",
+  "stage": "FRONTEND",
+  "approval_basis": "Owner D-075 adds narrow presentation requirement to outstanding C08 dispatch 013; no remote C08 candidate/RESULT observed. Preserve unpublished packet and any local work; consolidate without competing dispatch. All C08/C07 objectives and exact C06 recovery remain.",
+  "requirements": [
+    "R-003"
+  ],
+  "depends_on": [
+    "F-002"
+  ],
+  "allowed_paths": [
+    "resources/js/Features/Agenda/",
+    "resources/js/Features/Patients/PatientDetail.vue",
+    "resources/js/Features/Shared/agenda.ts",
+    "resources/js/Components/AppModal.vue",
+    "tests/ui/agenda.spec.ts",
+    "tests/ui/patients.spec.ts",
+    "resources/js/Features/Identity/",
+    "resources/js/Features/Patients/",
+    "resources/js/Features/Clinical/",
+    "resources/js/Features/Programs/",
+    "resources/js/Features/Shared/identity.ts",
+    "resources/js/Features/Shared/patients.ts",
+    "resources/js/Features/Shared/clinical.ts",
+    "resources/js/Features/Shared/programs.ts",
+    "resources/js/Pages/Identity/Preview.vue",
+    "tests/ui/identity.spec.ts",
+    "tests/ui/clinical.spec.ts",
+    "tests/ui/programs.spec.ts"
+  ],
+  "start_files": [
+    "resources/js/Features/Agenda/StaffBookingForm.vue",
+    "resources/js/Features/Agenda/BookingForm.vue",
+    "resources/js/Features/Shared/agenda.ts",
+    "resources/js/Features/Agenda/availability.ts",
+    "resources/js/Features/Agenda/appointments.ts",
+    "resources/js/Features/Agenda/PublicBooking.vue",
+    "resources/js/Features/Agenda/PatientAppointmentManager.vue",
+    "resources/js/Features/Agenda/StaffAppointments.vue",
+    "tests/ui/agenda.spec.ts"
+  ],
+  "acceptance": [
+    "Recover exact C06 product-only changes candidate 0608141e8ddf1936dacc179d80e7e72d5ce4c9f8 relative to 8e0b5669d1e125661c702c58182d66f0334a25bb onto new directed base (18 files including approved AppModal extension; PR #30 exact full executed CI 49913467780/49913467936 SUCCESS, unmerged; preserve evidence). Do not replay C05 or trial. Preserve all C06/C04 prior behavior, permission tests and six-module workflows. New scope D-073 and D-074 only. Test both staff and public two compatible items, remove, duplicates, empty/incompatible combinations, modality-specific durations/prices, one home fee incl zero/no rows, overlap of aggregate interval incl second item, staff arbitrary minute and public configured interval, real rendered calendar length, itemized quotes/confirmations/details, old single-item compatibility, snapshot after catalog changes and reschedule success/failure preserving original, program link/no count, public no enumeration, C06 clinical admin authorized/unrelated/cross-practice denied and strict copy. Full exact candidate CI. No real AJAX/DB/backend/dependencies/generator/F-007. Fixed preview later via D-070.",
+    "D-073 explicitly extends both internal staff and public patient booking to multiple distinct treatments per appointment, superseding earlier single-treatment booking limitation in D-052/D-071/D-072 only. One patient, one eligible active nondeleted professional, one common modality (Consulta/Domicilio), one date/start, one continuous reserved interval, optional one eligible active program for internal booking. No mixed professionals/locations or implicit splitting. All selected active treatments must be assigned to that professional and modality in same practice; options use common eligibility intersection; preserve chosen items if incompatible after changes and give concise actionable remove/change feedback, no silently discarded items or fabricated eligibility. At least one distinct item; prevent duplicate IDs (no quantities). Public cannot enumerate patients or programs.",
+    "Use approved accumulating inline predictive autocomplete (D-052) in Tratamientos field in both flows: type, arrows/Enter/Escape, click, bounded eligible search, stable IDs, removable chips, no duplicates, accessible names, loading/empty/invalid. Each name with actual modality-specific duration, concise both durations when no common modality chosen. Preserve C06 patient-first four fields, patient lookup, active program radios, professional autocomplete, wide calendar, home-only address, D-072 legitimate care scope, public consent/private token. Before confirm both staff and patient see compact Desglose: each item name, minutes and configured CLP price, distinct applicable sector surcharge, total duration and total payable CLP. Recompute on item/modality/sector changes; no stale quote when incomplete. Show saved itemization in confirmation, private management, authorized staff detail and linked appointment presentation. D-071 minimal copy, no filler or extra finance/payment UI.",
+    "ARCH compatible defaults (disclose to owner): single common modality; duration = sum of configured positive integer variant durations, including any travel allowance already in those configured durations; no extra travel or rounding, no new shared-travel calculation. Subtotal = sum configured final CLP variant prices; Domicilio one address/sector visit applies sector surcharge once per appointment (including zero or no rows), not per item; Consulta no home fee/address. Example illustrative 60 min $30.000 + 30 min $20.000 = 90 min $50.000; if same home rates and $5.000 sector fee then $55.000. Use actual catalog data not fixed examples. No general discount/tax/FINANCE engine, payment collection or automatic program repricing; explicit administrator agreed-price override per D-074. Snapshot every item ID/name/modality/minutes/CLP and aggregate subtotal, single surcharge, total, duration, quote timestamp, professional/address/sector. Normalize old single-item records without repricing or duration change. Preserve snapshots through ordinary reschedule under existing eligibility/cutoff; explicit authorized edits per D-074 version snapshots without erasing old values, history and rejection behavior. Whole sum interval fits availability/breaks/blocks/nonoverlap; public configured start interval and staff arbitrary minute retained. Changing selection recomputes calendar/end; invalid chosen start rejects preserving draft, not multiple appointments. D-066 thin typed synthetic mock outcomes, B-003 authoritative eligibility and server recomputation/atomic snapshot/whole-interval conflict, I-003 actual transport and UI. B/I-005 linked appointment item snapshot is reference, not automatically performed care or overwrite of clinician-recorded items/prices; no auto attendance. B/I-006 program link no completed-count or price change on booking; completed attendance counts once regardless of items.",
+    "D-074 agenda management: administrator/dual with practice administration can view every professional's agenda and open/create/edit any booking within own practice, including another professional's existing booking. Professional collaborator can view and create/edit/cancel/reschedule own bookings only, subject to patient care scope. No cross-practice, no reassignment by collaborator, no clinical-record access inferred from agenda management (D-072 actual care scope remains). Admin may explicitly reassign to another active nondeleted professional eligible for every selected treatment and common modality, edit treatments, date/start, modality/address/sector and eligible active program; preserve patient stable identity, no silent reassignment of appointment to another patient or modification of stored patient contact/clinical records. If wrong patient use explicit cancellation and new booking (ARCH safe default). Editable confirmed future reservations via same wide patient-first staff form prefilled with current item snapshots, selected program, professional and time, explicit Guardar/Cancelar, no deletion/recreation, same ID/private token and prior history. All changed fields committed together or rejected, preserve original reservation and draft on conflict, recheck combined interval excluding only self, validate target eligibility/scope and address, no automatic splitting. Cancellation and existing status/correction controls remain; completed/cancelled/no-show historical appointments not freely rewritten, existing authorized correction with reason and actual actor/history retained; completed clinical record not modified from booking. Admin agenda may show minimum booking identity and operational quote fields necessary to manage reservations, never unrelated clinical content. Staff who is acting admin vs treating professional separately attributed. Public token remains limited to current booking, existing cutoff/reschedule/cancel, no access to edit staff fields or prices. D-066 minimal synthetic adapter outcomes only; authoritative transactional update and old/new-professional deterministic lock ordering, permission and history enforcement in B-003/I-003.",
+    "D-074 negotiated reservation price: ONLY administrator/dual with administrative capability can explicitly set agreed final per-treatment CLP price when creating or editing a reservation, including a negotiated discount for intended prepayment; collaborator sees itemized catalog/agreed price read-only, no arbitrary override (including crafted mock request), public always gets configured quote, no override. Collaborator may change own selected services and modality; new/changed item uses actual configured price, existing unchanged item preserves agreed snapshot; do not silently reprice or remove admin-approved adjustment, if incompatible change would alter a negotiated item require admin decision/requote, preserve draft. Admin edit shows original catalog snapshot per item and editable agreed amount using shared CLP money controls; nonnegative integer, explicit reason on override, derive visible difference (discount or adjustment), subtotal and final total; unchanged items retain original price, configured home sector surcharge once as separate line (no manual surcharge override in this set, ARCH default). Do not modify catalog, program agreed terms, completed attendance prices, old historical snapshots, or recorded payments. Preserve prior/new item snapshots, original and agreed amount, authorizer/time/reason, quote version and history, actual appointment ID. If change of item/modality/sector legitimately changes total, preview old/new total before save, patient confirmation/private detail shows current agreed amount, no internal reason or sensitive history. Public cannot supply agreed prices or discount. No approval request workflow or general discount/tax/FINANCE engine now. Prior D-025 approval reserved to administrator, D-074 supersedes D-073 no price change only for explicit authorized edit, not automatic repricing. D-022/D-023/D-028 real manual payment recording, advances, payer/method, receipt, allocation, balances/refunds, reconciliation and finance permissions remain deferred FINANCE; no paid checkbox, pretend receipt, actual charge or online payment during booking now. Negotiated price is independent of payment status; intended prepayment does not establish received money. Preserve future linkage for payment evidence; before real change of paid booking require reconciliation with actual payments, no erasure, automatic refund or duplicated credit. In B/I enforce role, original/current price snapshot, exact arithmetic and atomic edit, safe conflict/error/history; later FINANCE uses recorded agreed prices and reconciles payments. No price edit of historical completed clinical records outside existing correction/financial rules.",
+    "Retain entire D-073/C06/C04 scope (recover exact PR30 C06 as already directed; C07 unpublished, do not assume local work absent). Test admin opens/edits colleague's booking incl reassignment, treatments, home/clinic, program, start and per-item agreed CLP, history and same token/ID; ordinary professional own edit allowed and another's denied, cross-practice denied, crafted price override denied for professional/public, admin explicit reason and original/final values; catalog unchanged, snapshot persists on ordinary reschedule, incompatible edited item and aggregate conflict preserve original and draft, historical records not rewritten, public itemization reflects current agreed total without internal reason; no fabricated paid status. Keep all D-073 multi-item and prior authorization/clinical/program regressions, exact full CI, D-071 strict minimal text, no payment module or real backend. Use existing modal, no extra generator changes. F-007 paused, fixed 8127 preview after integration.",
+    "D-075 booking price presentation: specific exception to D-052 default-expanded subsections. In both internal and public booking forms and their confirmation/management/detail views, show the current total payable CLP prominently at all times and a compact accessible toggle labeled Ver desglose / Ocultar desglose with chevron, collapsed by default on opening a new form/detail. No duplicate total or filler text; duration and essential decision/status/validation remain visible independently. Expanded content shows per-treatment names, durations, original/applicable prices, agreed prices/discount or adjustment when authorized, applicable home surcharge once and final total; patient sees applicable price and charges but not internal adjustment reason, actor or private history. Admin-only agreed-price controls and required reason inside expanded breakdown; collaborator and patient read-only. Expansion/collapse preserves selections, edits, reason and current totals; recompute even while collapsed; if a hidden price field has validation error expand and focus it, do not hide required charges or legal information before confirmation. No extra modal. Reuse approved collapsible pattern with keyboard, aria-expanded, light/dark and responsive support. No changes to D-073/D-074 pricing, permission, snapshot or payment scope. Test default collapsed, toggle, live total update while collapsed, preservation of admin draft and accessible error reveal, read-only roles and confirmation/private view. Keep all C08 objectives and previous regressions; exact full CI."
+  ],
+  "gate_ids": [],
+  "file_checks": [
+    {
+      "id": "AGENDA-UI",
+      "path": "tests/ui/agenda.spec.ts",
+      "operation": "exists",
+      "mandatory": true
+    }
+  ],
+  "visual_scenarios": [
+    "A01–A20 owner correction: professional/admin verify day/week/month stable layout; appointment/blocked detail overlay, compact free-hour actions, grouped lock/eye and release, drag/keyboard/touch, day-local save/cancel/replicate, split shifts, permissions and conflict/unsaved overlay. Restore UI consumes mock outcome; no frontend authoritative logic.",
+    "Authorized professional opens Agenda and Pacientes, books 50-minute appointment at 15:20 ending 16:10, verifies proportional rendering, editable time and ten-minute suggestions/manual minute, rejected outcome preserving prior state. Public booking A21–A35 accessible on current exact preview; verify consultation/home, price, privacy, reschedule/cancel, staff states and conflict handling. D-072 care-authorized clinical administrator and unrelated patient denial.",
+    "All delivered F-001–F-006: concise interface, labels/titles instead of redundant microcopy, existing kit and overlays, save/cancel in config, real feedback/legal notices preserved, light/dark/mobile and ordinary QA separation. Recheck affected prior accepted and pending scenarios without treating partial feedback as acceptance.",
+    "D-071: administrator books for two eligible professionals; clinical access follows D-072; professional own-only. Patient-first name/RUT lookup, optional active program radio, no duplicate/overwrite, dynamic modality/duration, conditional home section, wide responsive calendar with actual availability and manual minute, clear compact copy and meaningful feedback. Check Pacientes prefill, public confidentiality and program completed progress unchanged.",
+    "D-072: administrator works clinically without role switch for care-authorized patient attended by collaborator; unrelated/cross-practice denied. Four visible patient contact fields, existing name/RUT autocomplete fills all four, new patient manual entry, professional/treatment inline predictive fields and selected modality duration in label.",
+    "D-073: staff and public select multiple compatible treatments via autocomplete, remove item, verify modality-specific durations and prices, itemized quote, one home fee and total; reserve one continuous interval, conflict preserves draft, inspect saved breakdown on confirmation/staff detail/private patient view and reschedule without repricing. Clinical admin scope, patient autofill and program preserved; booking does not count completed attendance.",
+    "D-074: clinical administrator opens any own-practice colleague's reservation and edits allowed operational fields, reassigns eligible professional, adjusts agreed item prices with reason, saves same appointment with updated itemization/history. Collaborator edits own booking but cannot override prices or access another professional's booking; public current total and ordinary reschedule remain scoped. Conflict/denial preserves old booking and draft; no paid state or receipt fabricated.",
+    "D-075: staff and public see total with breakdown collapsed; Ver desglose/Ocultar desglose exposes item prices and applicable surcharge, admin-only price editing, read-only collaborator/patient, preserves draft and updates total even when closed. Verify hidden-field error expands and focuses, no private adjustment reasons exposed to patient."
+  ],
+  "publication": "PR",
+  "components": [
+    "calendar",
+    "button",
+    "field",
+    "select",
+    "choice",
+    "date_time",
+    "form_structure",
+    "card",
+    "status",
+    "overlay",
+    "feedback",
+    "autocomplete_multi",
+    "money_field",
+    "layout",
+    "collapsible_section"
+  ],
+  "design_changes": [
+    "resources/js/Components/AppModal.vue"
+  ],
+  "new_components": [],
+  "architecture_refs": [
+    "docs/project/architecture/FRONTEND-CORE.md"
+  ],
+  "risk_floor": 3,
+  "risks": [
+    "D-073/D-074 authorization, whole-interval atomic edit and reassignment, price snapshot and history, scope of public token, clinical confidentiality. D-066 minimal synthetic outcomes and exact full candidate CI."
+  ],
+  "review_required": false,
+  "replacements": []
+}

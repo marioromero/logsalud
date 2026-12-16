@@ -1,0 +1,23 @@
+{
+  "id": "D-075",
+  "status": "APPROVED",
+  "actor": "OWNER",
+  "observed_at": "2026-12-16",
+  "receipt": "Owner requests collapsed price breakdown with only total shown until Ver desglose selected.",
+  "reason": "Simplify booking presentation without hiding payable total or losing itemization.",
+  "affected_requirements": [
+    "R-003"
+  ],
+  "affected_groups": [
+    "F-003",
+    "I-003"
+  ],
+  "changes": {},
+  "selection": "D-075 booking price presentation: specific exception to D-052 default-expanded subsections. In both internal and public booking forms and their confirmation/management/detail views, show the current total payable CLP prominently at all times and a compact accessible toggle labeled Ver desglose / Ocultar desglose with chevron, collapsed by default on opening a new form/detail. No duplicate total or filler text; duration and essential decision/status/validation remain visible independently. Expanded content shows per-treatment names, durations, original/applicable prices, agreed prices/discount or adjustment when authorized, applicable home surcharge once and final total; patient sees applicable price and charges but not internal adjustment reason, actor or private history. Admin-only agreed-price controls and required reason inside expanded breakdown; collaborator and patient read-only. Expansion/collapse preserves selections, edits, reason and current totals; recompute even while collapsed; if a hidden price field has validation error expand and focus it, do not hide required charges or legal information before confirmation. No extra modal. Reuse approved collapsible pattern with keyboard, aria-expanded, light/dark and responsive support. No changes to D-073/D-074 pricing, permission, snapshot or payment scope. Test default collapsed, toggle, live total update while collapsed, preservation of admin draft and accessible error reveal, read-only roles and confirmation/private view. Keep all C08 objectives and previous regressions; exact full CI.",
+  "refs": [
+    "D-052",
+    "D-071",
+    "D-073",
+    "D-074"
+  ]
+}
