@@ -691,6 +691,7 @@ test("applies role-specific navigation and denies unauthorized direct access", a
     "nav-agenda",
     "nav-patients",
     "nav-clinical",
+    "nav-programs",
     "nav-reports",
     "nav-messages",
   ]);
@@ -732,6 +733,7 @@ test("applies role-specific navigation and denies unauthorized direct access", a
     "nav-services",
     "nav-patients",
     "nav-clinical",
+    "nav-programs",
     "nav-reports",
     "nav-messages",
     "nav-practice_settings",

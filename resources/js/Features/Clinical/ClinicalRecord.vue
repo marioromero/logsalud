@@ -31,6 +31,7 @@ import {
 } from "../Shared/clinical";
 import { createMockClinicalAdapter } from "./adapters";
 import AttendanceForm from "./AttendanceForm.vue";
+import { requestProgramOpen } from "../Programs/navigation";
 
 const props = defineProps<{
   practiceId: string;
@@ -296,6 +297,10 @@ function saveIntake(): void {
   }
   Object.assign(intakeForm, result.data.intake);
   intakeNotice.value = `Ficha de ingreso guardada · Identificador ${result.data.id}.`;
+}
+
+function openPrograms(): void {
+  requestProgramOpen({ patientId: props.patientId });
 }
 
 function previewBelongs(attendance: Attendance): boolean {
@@ -564,9 +569,19 @@ function previewSavedMedia(attendance: Attendance, media: AttendanceMedia): void
                 placeholder="Descripción, profesional, Tratamiento, fecha o nota"
               />
             </div>
-            <AppButton size="sm" data-testid="clinical-attendance-new" @click="openCreate">
-              Registrar atención
-            </AppButton>
+            <div class="flex flex-wrap gap-2">
+              <AppButton size="sm" data-testid="clinical-attendance-new" @click="openCreate">
+                Registrar atención
+              </AppButton>
+              <AppButton
+                size="sm"
+                variant="secondary"
+                data-testid="clinical-open-programs"
+                @click="openPrograms"
+              >
+                Abrir Programas
+              </AppButton>
+            </div>
           </div>
 
           <div class="rounded-lg border border-line bg-canvas px-3 py-2 text-xs text-muted">

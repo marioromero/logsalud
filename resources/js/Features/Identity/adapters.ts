@@ -72,7 +72,7 @@ export function defaultPracticeMap(): Record<string, PracticeIdentity> {
   };
 }
 
-const MODULE_DEFINITIONS: Record<ModuleId, ModuleDefinition> = {
+const MODULE_DEFINITIONS: Record<string, ModuleDefinition> = {
   overview: {
     id: "overview",
     label: "Resumen",
@@ -129,6 +129,14 @@ const MODULE_DEFINITIONS: Record<ModuleId, ModuleDefinition> = {
     visibility: "visible",
     roles: ["professional", "dual"],
   },
+  programs: {
+    id: "programs" as ModuleId,
+    label: "Programas",
+    group: "clinical",
+    availability: "available",
+    visibility: "visible",
+    roles: ["professional", "dual"],
+  },
   reports: {
     id: "reports",
     label: "Reportes",
@@ -170,6 +178,7 @@ const NAVIGATION_ORDER: ModuleId[] = [
   "services",
   "patients",
   "clinical",
+  "programs" as ModuleId,
   "reports",
   "messages",
   "practice_settings",
@@ -269,8 +278,8 @@ function forbidden(message: string): AccessDecision {
   return { allowed: false, message };
 }
 
-function roleDeniedMessage(module: ModuleId): string {
-  if (module === "clinical") {
+function roleDeniedMessage(module: string): string {
+  if (module === "clinical" || module === "programs") {
     return "El rol administrativo no puede acceder al área clínica. Se requiere rol profesional.";
   }
   if (module === "practice_settings" || module === "team" || module === "services") {
