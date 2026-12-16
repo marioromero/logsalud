@@ -1,0 +1,68 @@
+{
+  "group_id": "F-005",
+  "status": "VISUAL_PENDING",
+  "packet_id": "F-005-C01",
+  "packet_blob": "6348fe26090bd694d6a1c39946352eb914fa3d67",
+  "published_sha": "39fc3de62da78bdf7f51962727e22fc06119859c",
+  "base": "7a12f22f330bb27ad16f19a703446830440cb77e",
+  "tree": "03d66d23575525710d5d47a295d12644f06faf46",
+  "integrated_sha": "eede1e71d9e2e4d62a02f548df821226b88345a6",
+  "pr": 24,
+  "risk": 3,
+  "gates": "REMOTE",
+  "ci": "SUCCESS",
+  "qa": "NOT_REQUIRED",
+  "review_ref": null,
+  "verify_ref": "https://github.com/marioromero/logsalud/issues/22#issuecomment-7754892755",
+  "ci_runs": {
+    "harness.yml": {
+      "sha": "39fc3de62da78bdf7f51962727e22fc06119859c",
+      "run_id": 49685519730,
+      "attempt": 1,
+      "status": "SUCCESS",
+      "basis": "EXECUTED"
+    },
+    "project-ci.yml": {
+      "sha": "39fc3de62da78bdf7f51962727e22fc06119859c",
+      "run_id": 49685519574,
+      "attempt": 1,
+      "status": "SUCCESS",
+      "basis": "EXECUTED"
+    }
+  },
+  "integration_receipt": {
+    "sha": "eede1e71d9e2e4d62a02f548df821226b88345a6",
+    "branch": "main",
+    "event": "push",
+    "status": "SUCCESS",
+    "workflows": [
+      {
+        "workflow": "harness.yml",
+        "run_id": 49688574284,
+        "attempt": 1,
+        "status": "SUCCESS",
+        "basis": "EXECUTED"
+      },
+      {
+        "workflow": "project-ci.yml",
+        "run_id": 49688574517,
+        "attempt": 1,
+        "status": "SUCCESS",
+        "basis": "EXECUTED"
+      }
+    ]
+  },
+  "owner_acceptance": null,
+  "visual_deferral": {
+    "decision_ref": "D-067",
+    "observed_at": "2026-12-15",
+    "reason": "Owner requested consolidated later visual inspection, not acceptance.",
+    "issue": 22,
+    "scenarios": [
+      "Authorized professional opens scoped patient clinical record, reviews or completes identity and intake assessment, saves and reviews chronological history; administrator without care and unauthorized professional see representative denial without data. Inspect desktop/mobile and both themes.",
+      "Record completed attendance with actual Consulta/Domicilio, separate internal and patient-visible observations/instructions, private synthetic media and explicit sharing; review a correction with retained original and attribution, failure feedback preserves prior state.",
+      "Select multiple individual Tratamientos, review catalog and agreed CLP price snapshots, total, historical preservation and a denied edit response; a completed attendance counts once, no financial or program engine. Recheck enrollment, agenda, identity/catalog and normal preview without QA controls."
+    ],
+    "preview_required": true
+  }
+}

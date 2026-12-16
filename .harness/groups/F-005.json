@@ -13,7 +13,7 @@
     "epoch": 0,
     "failures": []
   },
-  "status": "APPROVED",
+  "status": "VISUAL_PENDING",
   "planning_decision_refs": [
     "D-054",
     "D-066",
@@ -22,7 +22,8 @@
   "planning_notes": [
     "R-005: paginate clinical history/session lists, assessment records if listed, and attachment/photo galleries, newest-first where appropriate; retain permission and historical ordering; do not paginate individual form fields. Apply D-054 general rule; carry approved list contracts into corresponding B/I.",
     "D-067: F-003 and F-004 integrated and full CI verified, owner visual reviews deferred. F-002 remains hard verified predecessor; preserve explicit technical dependency receipts. No phase barrier relaxation.",
-    "RESULT 002 PR #23 exact full CI successful; C01 addresses UI historical snapshot/professional substitution and empty item selection. No new domain validation engine. Preserve candidate and visual checklist; no owner acceptance inferred."
+    "RESULT 002 PR #23 exact full CI successful; C01 addresses UI historical snapshot/professional substitution and empty item selection. No new domain validation engine. Preserve candidate and visual checklist; no owner acceptance inferred.",
+    "RESULT 004 technical verification complete: PR #24 merged eede1e71d9e2e4d62a02f548df821226b88345a6; exact full post-merge CI successful. D-067 visual acceptance pending; issue #22 stays open. Recheck affected F-003/F-004 and F-005 scenarios in consolidated review."
   ],
   "technical_depends_on": [
     {
@@ -37,5 +38,6 @@
       "receipt": "docs/work/evidence/F-004/VISUAL-PENDING.json",
       "decision_ref": "D-067"
     }
-  ]
+  ],
+  "visual_pending_ref": "docs/work/evidence/F-005/VISUAL-PENDING.json"
 }

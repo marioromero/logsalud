@@ -6,18 +6,41 @@
     "R-006"
   ],
   "depends_on": [
-    "F-005"
+    "F-002"
   ],
   "visual_required": true,
   "correction_budget": {
     "epoch": 0,
     "failures": []
   },
-  "status": "PLANNED",
+  "status": "APPROVED",
   "planning_decision_refs": [
-    "D-054"
+    "D-054",
+    "D-066",
+    "D-067"
   ],
   "planning_notes": [
-    "R-006: paginate program card collections and independent chronological session/history lists. Do not paginate drag/drop boards or split individual treatment compositions/active session editing in ways that break membership or selection; use bounded groups/disclosure and explicit navigation. Apply D-054 general rule; carry approved list contracts into corresponding B/I."
+    "R-006: paginate program card collections and independent chronological session/history lists. Do not paginate drag/drop boards or split individual treatment compositions/active session editing in ways that break membership or selection; use bounded groups/disclosure and explicit navigation. Apply D-054 general rule; carry approved list contracts into corresponding B/I.",
+    "D-067: F-003/F-004/F-005 integrated and full CI verified, owner visual reviews deferred. F-002 remains hard verified predecessor; preserve explicit technical dependency receipts. No phase barrier relaxation."
+  ],
+  "technical_depends_on": [
+    {
+      "group": "F-003",
+      "integrated_sha": "66e0e80dfa485aaaf2e82c8964835e3aefc2178c",
+      "receipt": "docs/work/evidence/F-003/VISUAL-PENDING.json",
+      "decision_ref": "D-067"
+    },
+    {
+      "group": "F-004",
+      "integrated_sha": "453be4bfe2693db589ec0b940370a0e7d19191e8",
+      "receipt": "docs/work/evidence/F-004/VISUAL-PENDING.json",
+      "decision_ref": "D-067"
+    },
+    {
+      "group": "F-005",
+      "integrated_sha": "eede1e71d9e2e4d62a02f548df821226b88345a6",
+      "receipt": "docs/work/evidence/F-005/VISUAL-PENDING.json",
+      "decision_ref": "D-067"
+    }
   ]
 }

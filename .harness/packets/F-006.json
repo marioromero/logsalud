@@ -1,0 +1,85 @@
+{
+  "id": "F-006",
+  "group_id": "F-006",
+  "title": "Programs and session grouping — authorized synthetic UI",
+  "status": "APPROVED",
+  "stage": "FRONTEND",
+  "approval_basis": "Approved R-006, D-006/D-007/D-017/D-039/D-046/D-052, D-054, D-066 and D-067. F-003/F-004/F-005 technically integrated; F-005 exact main eede1e71d9e2e4d62a02f548df821226b88345a6 full CI successful, see docs/work/evidence/F-005/VISUAL-PENDING.json. Visual acceptance outstanding. F-002 hard verified.",
+  "requirements": [
+    "R-006"
+  ],
+  "depends_on": [
+    "F-002"
+  ],
+  "allowed_paths": [
+    "resources/js/Features/Programs/",
+    "resources/js/Features/Shared/programs.ts",
+    "resources/js/Features/Clinical/",
+    "resources/js/Features/Shared/clinical.ts",
+    "resources/js/Features/Patients/PatientDetail.vue",
+    "resources/js/Features/Patients/PatientsPanel.vue",
+    "resources/js/Features/Identity/adapters.ts",
+    "resources/js/Pages/Identity/Preview.vue",
+    "tests/ui/programs.spec.ts",
+    "tests/ui/clinical.spec.ts",
+    "tests/ui/patients.spec.ts",
+    "tests/ui/identity.spec.ts"
+  ],
+  "start_files": [
+    "resources/js/Features/Clinical/ClinicalRecord.vue",
+    "resources/js/Features/Shared/clinical.ts"
+  ],
+  "acceptance": [
+    "Provide a coherent Programas workflow within authorized professional patient/clinical context. Multiple simultaneous programs per patient, name/objective/planned count, independent completed/remaining progress, status and history. Reuse scoped F-004/F-005 patient and clinical interfaces; no new self-grant or administrator clinical permissions. Use representative typed authorized/denied/error outcomes, no real authorization engine. Searchable program cards and independent chronological lists default five; do not paginate drag board or split treatment composition in a way that breaks interaction.",
+    "Create and edit planned session composition with one or more individual Tratamientos, recurring treatments across sessions, eligible catalog examples and accessible predictive selection; show recorded catalog/default and explicitly agreed item amounts separately in integer CLP and simple totals. Distinguish planned sessions from real completed attendances; no creation of fictitious clinical records. Preserve historical names, amounts and treating professional; actual attendance remains F-005 record, no retroactive catalog changes. Represent allowed/denied amount edits without new pricing/discount permissions or finance engine.",
+    "Assign/move/remove existing completed attendances among programs and ungrouped area using drag and keyboard/select alternative, clear destination feedback and confirmation where meaningful. Each attendance contributes once independent of treatment count; show coherent updated progress from thin typed mock responses, preserve clinical entries and prior associations/history. Same patient/practice only; representative rejected assignment retains original membership and counts. Use existing actual F-005 attendance records rather than a disconnected duplicate list; connect subsequent mock attendance creation to the grouping workflow without duplicating clinical records. No real atomicity, uniqueness or cross-scope enforcement engine.",
+    "Demonstrate active/paused/completed/cancelled statuses, pause/resume, complete with remaining sessions, reopen completed; cancelled remains historical without inventing reopening policy. Explicit capacity expansion with feedback, representative refusal to reduce planned count below completed or assign beyond capacity; independent attendance remains possible. Preserve state and history on rejected actions, no silent deletion or automatic count changes unrelated to requested action. Keep calculations/transition examples minimal; B-006/I-006 own authoritative lifecycle, association and transactional counts.",
+    "Use D-066 minimal typed in-memory mocks and existing kit, es-CL Programas/Tratamientos/Consulta/Domicilio terminology, mobile/desktop, keyboard and both themes; QA-only controls explicit opt-in. No persistent clinical/program browser storage, real data, backend/API/DB, new dependencies, payments, discounts, taxes, invoice, portal or booking contract changes. Focused tests covering program composition, simultaneous progress, drag and accessible assignment/movement/removal, capacity/state outcomes and clinical snapshot preservation; retain prior tests and exact full CI. Report unresolved material policy rather than invent it."
+  ],
+  "gate_ids": [],
+  "file_checks": [
+    {
+      "id": "PROGRAMS-UI",
+      "path": "tests/ui/programs.spec.ts",
+      "operation": "exists",
+      "mandatory": true
+    }
+  ],
+  "visual_scenarios": [
+    "Authorized professional opens a patient's Programas, creates multiple simultaneous programs, edits name/objective/planned count and planned session composition with multiple Tratamientos and explicit agreed CLP amounts; inspect planned vs completed distinction, independent progress, responsive and both themes.",
+    "Assign/move/remove existing completed attendances using drag and accessible alternative; verify original clinical record and price snapshots, ungrouped area and independent counts, failure feedback retaining prior membership; inspect capacity expansion and refusal below completed.",
+    "Pause/resume/complete/reopen and cancelled historical program views, representative unauthorized access and rejected actions, prior clinical and patient/agenda/catalog workflows, ordinary preview without QA controls."
+  ],
+  "publication": "PR",
+  "components": [
+    "layout",
+    "button",
+    "field",
+    "select",
+    "choice",
+    "date_time",
+    "form_structure",
+    "table",
+    "card",
+    "status",
+    "tabs",
+    "overlay",
+    "feedback",
+    "timeline",
+    "plan_cards",
+    "autocomplete_multi",
+    "collapsible_section",
+    "money_field"
+  ],
+  "design_changes": [],
+  "new_components": [],
+  "architecture_refs": [
+    "docs/project/architecture/FRONTEND-CORE.md"
+  ],
+  "risk_floor": 3,
+  "risks": [
+    "Clinical association/history, scoped patient access and recorded item prices; actual integrity and transactional counts deferred to B-006/I-006."
+  ],
+  "review_required": false,
+  "replacements": []
+}
