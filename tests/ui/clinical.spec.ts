@@ -237,7 +237,7 @@ test("records completed attendance with multiple Tratamientos, explicit sharing,
   await page.locator("#clinical-attendance-media-visibility").selectOption("shared");
   await page.getByTestId("clinical-attendance-media-doc").click();
   await expect(page.getByTestId("clinical-attendance-media-feedback")).toContainText(
-    "Documento sintético agregado",
+    "Documento agregado como privado",
   );
   await expect(page.getByTestId("clinical-attendance-media-list")).toContainText(
     "Compartido (ilustrativo)",
@@ -259,7 +259,7 @@ test("records completed attendance with multiple Tratamientos, explicit sharing,
   // Representative failed save preserves draft and history without creating a record.
   await page.getByTestId("clinical-attendance-simulate-failure").check();
   await page.getByTestId("clinical-attendance-save").click();
-  await expect(page.getByTestId("clinical-attendance-error")).toContainText("fallo simulado");
+  await expect(page.getByTestId("clinical-attendance-error")).toContainText("No se pudo guardar la atención");
   await expect(page.getByTestId("clinical-attendance-error")).toContainText(
     "El borrador y el historial previo se conservan",
   );
@@ -395,7 +395,7 @@ test("notes-only correction preserves treating professional, linked appointment 
   await expect(historicalLumbar).toContainText("Rehabilitación lumbar");
   await expect(historicalLumbar).toContainText("Catálogo registrado");
   await expect(historicalLumbar).toContainText("$41.000");
-  await expect(historicalLumbar).toContainText("Ítem histórico del snapshot");
+  await expect(historicalLumbar).toContainText("Ítem histórico");
   const historicalEvaluation = page.getByTestId("clinical-correction-item-tr-evaluacion");
   await expect(historicalEvaluation).toContainText("Evaluación inicial");
   await expect(historicalEvaluation).toContainText("$18.000");
@@ -464,13 +464,11 @@ test("role, practice and care-scope boundaries deny clinical details; verificati
   await page.locator("#clinical-patient-search").fill("");
   await expect(page.getByTestId("clinical-qa-probe")).toBeVisible();
   await page.getByTestId("clinical-access-probe").click();
-  await expect(page.getByTestId("clinical-access-probe-result")).toContainText("denied:forbidden");
   await expect(page.getByTestId("clinical-access-probe-result")).toContainText(
     "No tiene acceso a la ficha",
   );
   await expect(page.getByTestId("clinical-access-probe-result")).not.toContainText("Camila");
   await page.getByTestId("clinical-media-probe").click();
-  await expect(page.getByTestId("clinical-media-probe-result")).toContainText("denied:forbidden");
   await expect(page.getByTestId("clinical-media-probe-result")).toContainText(
     "No tiene acceso al adjunto clínico",
   );
@@ -536,10 +534,9 @@ test("completed appointment opens linked clinical context; forced states, respon
   await page.getByTestId("nav-agenda").click();
   await expect(page.getByTestId("staff-clinical-card")).toBeVisible();
   await page.getByTestId("staff-booking-open").click();
-  await expect(page.getByTestId("staff-booking-panel")).toBeVisible();
+  await expect(page.getByRole("dialog", { name: "Nueva reserva" })).toBeVisible();
   await page.locator("#booking-date").fill("2036-02-01");
-  await page.getByTestId("booking-slot-search").fill("09:00");
-  await page.getByTestId("booking-slot-2036-02-01T09:00").click();
+  await page.getByTestId("staff-booking-time").fill("09:00");
   await page.locator("#booking-given-name").fill("Camila");
   await page.locator("#booking-rut").fill("13.579.246-2");
   await page.locator("#booking-email").fill("camila.munoz@demo.test");

@@ -102,11 +102,7 @@ function preferenceTone(decision: MarketingPreferenceView["marketing"]): "succes
 </script>
 
 <template>
-  <AppCard
-    title="Preferencias de marketing y baja"
-    caption="Gestión acotada por código. No muestra datos del paciente ni abre un portal clínico."
-    data-testid="marketing-preferences"
-  >
+  <AppCard title="Preferencias de marketing y baja" data-testid="marketing-preferences">
     <div class="grid gap-4">
       <form class="flex flex-wrap items-end gap-2" @submit.prevent="review">
         <label class="min-w-0 flex-1 text-sm font-medium text-ink">
@@ -157,16 +153,13 @@ function preferenceTone(decision: MarketingPreferenceView["marketing"]): "succes
           </div>
         </dl>
         <p v-if="preference.canWithdraw" data-testid="marketing-withdraw-note" class="text-xs text-muted">
-          Hay comunicaciones de marketing activas. La baja requiere confirmación explícita y no
-          modifica las comunicaciones necesarias de la reserva ni la atención.
+          La baja no modifica las comunicaciones necesarias de la reserva ni la atención.
         </p>
         <p v-else-if="preference.alreadyWithdrawn" data-testid="marketing-withdraw-note" class="text-xs text-muted">
-          Este código ya fue dado de baja. Repetir la baja entrega la misma respuesta sin duplicar
-          registros.
+          Este código ya fue dado de baja.
         </p>
         <p v-else data-testid="marketing-withdraw-note" class="text-xs text-muted">
-          No hay comunicaciones de marketing activas para este código. Las comunicaciones
-          necesarias se mantienen.
+          No hay comunicaciones de marketing activas para este código.
         </p>
         <div class="flex flex-wrap gap-2">
           <AppButton
@@ -193,9 +186,7 @@ function preferenceTone(decision: MarketingPreferenceView["marketing"]): "succes
         @close="cancelConfirm"
       >
         <p class="text-sm text-ink">
-          Confirma que deseas dar de baja las comunicaciones de marketing asociadas a este código.
-          Las comunicaciones necesarias de la reserva y la atención no se modifican y este código no
-          habilita acceso a un portal ni a datos clínicos.
+          Las comunicaciones necesarias de la reserva y la atención se mantienen.
         </p>
         <template #actions>
           <AppButton data-testid="marketing-withdraw-cancel" variant="ghost" size="sm" @click="cancelConfirm">
@@ -207,12 +198,6 @@ function preferenceTone(decision: MarketingPreferenceView["marketing"]): "succes
         </template>
       </AppModal>
 
-      <p class="text-xs text-muted" data-testid="marketing-no-campaigns">
-        Sin campañas reales, correos reales ni URLs externas en este entorno de evaluación. La
-        preferencia queda registrada como evidencia local solo en memoria mientras esta vista siga
-        abierta y se reinicia al recargar; los códigos fijos de la consulta permiten repetir el
-        flujo.
-      </p>
     </div>
   </AppCard>
 </template>

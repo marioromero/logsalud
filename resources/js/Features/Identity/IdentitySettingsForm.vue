@@ -110,6 +110,13 @@ function clearDarkLogo(): void {
   darkLogoError.value = null;
 }
 
+function cancelEdit(): void {
+  syncFromPractice(props.practice);
+  errors.value = {};
+  status.value = "";
+  saveError.value = "";
+}
+
 function submit(): void {
   status.value = "";
   saveError.value = "";
@@ -160,13 +167,8 @@ function submit(): void {
   <div class="space-y-4">
     <AppCard
       data-testid="identity-metadata"
-      :title="mode === 'setup' ? 'Consulta ya aprovisionada' : 'Datos de la consulta'"
+      :title="mode === 'setup' ? 'Consulta aprovisionada' : 'Datos de la consulta'"
       :accent="mode === 'setup' ? 'primary' : 'none'"
-      :caption="
-        mode === 'setup'
-          ? 'La consulta ya está creada; no se crea una nueva desde esta pantalla.'
-          : 'Identificador, plan y aprovisionamiento son de solo lectura.'
-      "
     >
       <dl class="grid gap-2 text-sm sm:grid-cols-2">
         <div>
@@ -186,9 +188,6 @@ function submit(): void {
           <dd class="text-ink">{{ practice.provisionedOn }}</dd>
         </div>
       </dl>
-      <p v-if="mode === 'setup'" class="mt-3 text-xs text-muted" data-testid="setup-provisioned-note">
-        No existe autoservicio de creación de consultas ni cambio de titularidad en esta vista.
-      </p>
     </AppCard>
 
     <form class="space-y-4" @submit.prevent="submit">
@@ -208,7 +207,6 @@ function submit(): void {
           v-model="draft.description"
           label="Descripción"
           multiline
-          help="Se muestra en la portada pública de la consulta."
         />
         <div class="grid gap-3 sm:grid-cols-2">
           <AppField
@@ -243,11 +241,7 @@ function submit(): void {
         />
         <div class="flex flex-wrap items-center gap-2">
           <p class="text-xs text-muted">
-            {{
-              draft.logo
-                ? "Logo guardado en este navegador."
-                : "Sin logo: se muestra un monograma neutro con la inicial de la consulta."
-            }}
+            {{ draft.logo ? "Logo guardado." : "Sin logo: monograma neutro." }}
           </p>
           <AppButton
             v-if="draft.logo"
@@ -283,9 +277,6 @@ function submit(): void {
 
         <div class="space-y-2 rounded-lg border border-line p-3">
           <p class="text-sm font-medium text-ink">Logo para tema oscuro (opcional)</p>
-          <p class="text-xs text-muted">
-            Si no se carga, el tema oscuro usa el logo normal. Mismos formatos y validación.
-          </p>
           <FileField
             id="identity-dark-logo"
             v-model="draft.darkLogo"
@@ -296,11 +287,7 @@ function submit(): void {
           />
           <div class="flex flex-wrap items-center gap-2">
             <p class="text-xs text-muted">
-              {{
-                draft.darkLogo
-                  ? "Logo oscuro guardado en este navegador."
-                  : "Sin logo oscuro: se usará el logo normal en ambos temas."
-              }}
+              {{ draft.darkLogo ? "Logo oscuro guardado." : "Sin logo oscuro: se usa el logo normal." }}
             </p>
             <AppButton
               v-if="draft.darkLogo"
@@ -321,14 +308,12 @@ function submit(): void {
             id="identity-primary"
             v-model="draft.primaryColor"
             label="Color primario"
-            help="Predeterminado #396c91."
             :error="errors.primaryColor"
           />
           <ColorField
             id="identity-secondary"
             v-model="draft.secondaryColor"
             label="Color secundario"
-            help="Predeterminado #a94f39."
             :error="errors.secondaryColor"
           />
         </div>
@@ -342,6 +327,14 @@ function submit(): void {
       <div class="flex flex-wrap items-center gap-2">
         <AppButton type="submit" data-testid="settings-save">
           {{ mode === "setup" ? "Guardar configuración inicial" : "Guardar cambios" }}
+        </AppButton>
+        <AppButton
+          v-if="mode === 'settings'"
+          variant="ghost"
+          data-testid="settings-cancel"
+          @click="cancelEdit"
+        >
+          Cancelar
         </AppButton>
         <span v-if="status" data-testid="settings-status" class="text-xs text-[var(--color-success)]" role="status">
           {{ status }}

@@ -1,12 +1,13 @@
 <script setup lang="ts">
 import { computed, ref, watch } from "vue";
-import { CalendarClock, ChevronDown, LockKeyhole } from "lucide-vue-next";
+import { CalendarClock } from "lucide-vue-next";
 import AppAutocomplete from "../../Components/AppAutocomplete.vue";
 import AppButton from "../../Components/AppButton.vue";
 import AppCard from "../../Components/AppCard.vue";
 import AppModal from "../../Components/AppModal.vue";
 import type { MockSession } from "../Shared/identity";
 import { dateKey } from "../../Data/agenda";
+import type { AgendaEvent } from "../../Types";
 import { scheduleFor } from "./schedule";
 import { bookingLimit } from "./booking";
 import RangeCalendar from "./RangeCalendar.vue";
@@ -45,23 +46,34 @@ const events = computed(() => {
   if (!redact) return list;
   return list.map(e => e.state === "busy" ? { ...e, patient: "Cita", service: "Atención" } : e);
 });
+const canBook = computed(() => canManageClinical.value);
 const bookingOpen = ref(false);
+const bookingDate = ref("");
+const bookingStart = ref("");
 const bookingFeedback = ref("");
+function openBooking(prefill?: { date?: string; start?: string }) {
+  bookingDate.value = prefill?.date ?? "";
+  bookingStart.value = prefill?.start ?? "";
+  bookingOpen.value = true;
+}
+function onBookSlot(period: Period) {
+  openBooking({ date: period.from, start: time(period.start) });
+}
 function onBookingCreated(appointment: Appointment) {
   bookingOpen.value = false;
   bookingFeedback.value =
-    `Reserva confirmada para ${appointment.patient.givenName} el ` +
-    `${appointment.date.split("-").reverse().join("/")} a las ${appointment.start}. ` +
-    `Código de gestión: ${appointment.privateToken}.`;
+    `Reserva confirmada: ${appointment.patient.givenName}, ` +
+    `${appointment.date.split("-").reverse().join("/")} ${appointment.start}.`;
 }
 const blocks = computed(() => access.blocks(target.value).sort((a,b) => a.from.localeCompare(b.from) || a.start-b.start));
 const count = computed(() => blocks.value.filter(b => contains(b,today)).length +
   events.value.filter(e => e.date === today && e.state === "blocked").length);
 const blocking = ref(false);
-const selected = ref<Period | null>(null);
 const draft = ref<Period | null>(null);
 const releasing = ref<Block | null>(null);
-const detail = ref<HTMLDetailsElement>();
+const blockDetail = ref<Block | null>(null);
+const blocksOpen = ref(false);
+const activeEvent = ref<AgendaEvent | null>(null);
 const reason = ref("");
 const agreed = ref(false);
 const feedback = ref("");
@@ -78,19 +90,21 @@ const hoursRestore = ref(false);
 const hoursRestoreAttempt = ref(0);
 const hoursPending = ref<null | (() => void)>(null);
 const hoursSummary = computed(() => weekSummary(week.value));
+const activeEventEnd = computed(() =>
+  activeEvent.value ? time(minutes(activeEvent.value.start) + activeEvent.value.duration) : "",
+);
 
 watch(blocking, () => {
-  selected.value = null;
   if (blocking.value) feedback.value = "";
 });
 watch([target, canBlock], () => {
   blocking.value = false;
-  selected.value = draft.value = releasing.value = null;
+  draft.value = releasing.value = blockDetail.value = activeEvent.value = null;
+  blocksOpen.value = false;
   closeHours();
   feedback.value = "";
   bookingOpen.value = false;
   bookingFeedback.value = "";
-  if (detail.value) detail.value.open = false;
 });
 watch(hoursDirty, (dirty) => {
   if (!dirty) hoursPending.value = null;
@@ -98,12 +112,20 @@ watch(hoursDirty, (dirty) => {
 watch(draft, () => { agreed.value = false; error.value = ""; }, { deep: true });
 
 function create(period: Period) {
-  if (!canBlock.value || !blocking.value || draft.value) return;
-  selected.value = null;
+  if (!canBlock.value || draft.value) return;
   agreed.value = false;
   error.value = "";
   reason.value = feedback.value = "";
   draft.value = { ...period };
+}
+function openBlock(id: number) {
+  const block = blocks.value.find((item) => item.id === id);
+  if (block) blockDetail.value = block;
+}
+function startRelease(block: Block) {
+  blockDetail.value = null;
+  blocksOpen.value = false;
+  releasing.value = block;
 }
 function changeHours(all: boolean) {
   if (draft.value) Object.assign(draft.value, all ? { start: 0, end: 1440 } : { start: 9*60, end: 10*60 });
@@ -113,20 +135,15 @@ function confirm() {
   error.value = access.add(target.value,draft.value,reason.value,events.value,agreed.value);
   if (!error.value) {
     feedback.value = "Bloqueo creado · " + describe(draft.value);
-    draft.value = selected.value = null;
+    draft.value = null;
     blocking.value = false;
   }
-}
-function inspect(id: number) {
-  if (!detail.value) return;
-  detail.value.open = true;
-  document.getElementById("period-" + id)?.focus();
 }
 function release() {
   if (!releasing.value || !access.removable(releasing.value)) return;
   access.remove(releasing.value.id);
   releasing.value = null;
-  feedback.value = "Bloqueo eliminado. Las citas y las pausas se mantienen.";
+  feedback.value = "Bloqueo eliminado.";
 }
 function openHours() {
   if (!canEditHours.value) return;
@@ -163,8 +180,8 @@ function restoreHours() {
   });
 }
 function onHoursSaved(message: string) {
+  hoursRestore.value = false;
   feedback.value = message;
-  closeHours();
 }
 </script>
 
@@ -198,34 +215,12 @@ function onHoursSaved(message: string) {
     </div>
     <p v-if="!person" class="text-sm text-muted">Elige un profesional para ver su agenda.</p>
     <template v-else>
-    <details ref="detail" class="group mb-3 rounded-lg border border-line" data-testid="block-list">
-      <summary class="flex cursor-pointer list-none items-center gap-2 px-3 py-2 text-sm font-medium">
-        <LockKeyhole class="size-4 text-primary" /> Períodos bloqueados
-        <span class="rounded-full bg-canvas px-2 text-xs">{{ blocks.length }}</span>
-        <ChevronDown class="ml-auto size-4 group-open:rotate-180" />
-      </summary>
-      <div class="max-h-56 overflow-y-auto border-t border-line px-3 text-sm">
-        <p v-if="!blocks.length" class="py-3 text-muted">No hay bloqueos adicionales.</p>
-        <div v-for="item in blocks" :id="'period-' + item.id" :key="item.id" tabindex="-1"
-          class="flex flex-wrap items-center justify-between gap-2 border-b border-line py-2 last:border-0 focus:bg-canvas">
-          <div class="min-w-0">
-            <p class="font-semibold">{{ describe(item) }}</p>
-            <p class="break-words text-xs text-muted">{{ item.administrative ? "Administración" : "Personal" }}{{ item.reason ? " · " + item.reason : "" }}</p>
-          </div>
-          <AppButton v-if="access.removable(item)" size="sm" variant="secondary" @click="releasing = item">Liberar</AppButton>
-        </div>
-      </div>
-    </details>
-    <p v-if="!canBlock" class="mb-3 text-sm text-muted">Los bloqueos de tu agenda los gestiona la administración de la consulta.</p>
-    <p v-if="feedback && !selected" role="status" class="mb-3 text-xs text-primary">{{ feedback }}</p>
-    <div v-if="selected" class="tint-primary mb-3 flex flex-wrap items-center justify-between gap-2 rounded-lg p-3">
-      <p data-testid="agenda-selection" class="text-sm font-semibold">{{ describe(selected) }}</p>
-      <div class="flex flex-wrap gap-1">
-        <AppButton size="sm" variant="ghost" @click="selected = null">Limpiar selección</AppButton>
-      </div>
-    </div>
-    <RangeCalendar :key="target" v-model="selected" v-model:blocking="blocking" :events="events" :blocks="blocks" :can-block="canBlock"
-      :today="today" :latest="latest" :week="week" @create="create" @inspect="inspect" />
+    <p v-if="!canBlock" class="mb-3 text-sm text-muted">La administración gestiona los bloqueos de tu agenda.</p>
+    <p v-if="feedback" role="status" class="mb-3 text-xs text-primary">{{ feedback }}</p>
+    <RangeCalendar :key="target" v-model:blocking="blocking" :events="events" :blocks="blocks" :can-block="canBlock"
+      :can-book="canBook" :block-count="blocks.length" :today="today" :latest="latest" :week="week"
+      @create="create" @open-event="activeEvent = $event" @open-block="openBlock"
+      @open-blocks="blocksOpen = true" @book="onBookSlot" />
     </template>
   </AppCard>
   <p v-else>Sin profesionales disponibles en esta consulta.</p>
@@ -234,38 +229,26 @@ function onHoursSaved(message: string) {
     v-if="roster.length && canManageClinical"
     data-testid="staff-clinical-card"
     title="Reservas y citas de mi agenda"
-    caption="Reservas y gestión clínica de la propia agenda. Los datos viven solo en esta sesión."
   >
     <div class="grid gap-4">
       <div class="flex flex-wrap items-center justify-between gap-2">
-        <p class="text-xs text-muted">
-          La reserva y la gestión de estados solo están disponibles para el profesional titular de
-          esta agenda.
+        <p
+          v-if="bookingFeedback"
+          data-testid="staff-booking-feedback"
+          role="status"
+          class="text-xs text-primary"
+        >
+          {{ bookingFeedback }}
         </p>
         <AppButton
           size="sm"
           variant="secondary"
           data-testid="staff-booking-open"
-          @click="bookingOpen = !bookingOpen"
+          class="ml-auto"
+          @click="openBooking()"
         >
-          {{ bookingOpen ? "Cerrar nueva reserva" : "Nueva reserva" }}
+          Nueva reserva
         </AppButton>
-      </div>
-      <p
-        v-if="bookingFeedback"
-        data-testid="staff-booking-feedback"
-        role="status"
-        class="text-xs text-primary"
-      >
-        {{ bookingFeedback }}
-      </p>
-      <div v-if="bookingOpen" data-testid="staff-booking-panel" class="rounded-lg border border-line bg-canvas p-3">
-        <BookingForm
-          :practice-id="practiceId"
-          mode="staff"
-          :session="session"
-          @booked="onBookingCreated"
-        />
       </div>
       <StaffAppointments :practice-id="practiceId" :session="session" />
     </div>
@@ -307,24 +290,74 @@ function onHoursSaved(message: string) {
       <AppButton @click="release">Confirmar liberación</AppButton>
     </template>
   </AppModal>
-  <AppModal :open="editingHours" title="Horario semanal" :description="person?.name" @close="closeHours">
-    <div v-if="editingHours && person" class="dialog-body">
-      <div
-        v-if="hoursPending"
-        data-testid="weekly-unsaved-confirm"
-        role="alert"
-        class="rounded-lg border border-line bg-canvas p-3 text-xs"
-      >
-        <p>Hay cambios sin guardar. Si continúas, se descartan.</p>
+
+  <AppModal :open="!!activeEvent" :title="activeEvent?.state === 'blocked' ? 'Detalle del bloqueo' : 'Detalle de la cita'" @close="activeEvent = null">
+    <dl v-if="activeEvent" data-testid="agenda-event-modal" class="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-sm">
+      <dt class="text-muted">Paciente</dt>
+      <dd data-testid="event-modal-patient" class="text-ink">{{ activeEvent.patient }}</dd>
+      <dt class="text-muted">Fecha</dt>
+      <dd data-testid="event-modal-date" class="text-ink">{{ activeEvent.date.split("-").reverse().join("/") }}</dd>
+      <dt class="text-muted">Horario</dt>
+      <dd data-testid="event-modal-time" class="text-ink">{{ activeEvent.start }}–{{ activeEventEnd }}</dd>
+      <dt class="text-muted">Duración</dt>
+      <dd data-testid="event-modal-duration" class="text-ink">{{ activeEvent.duration }} min</dd>
+      <dt class="text-muted">Servicio</dt>
+      <dd data-testid="event-modal-service" class="text-ink">{{ activeEvent.service }}</dd>
+      <dt class="text-muted">Estado</dt>
+      <dd data-testid="event-modal-status" class="text-ink">{{ activeEvent.status }}</dd>
+    </dl>
+    <template #actions>
+      <AppButton variant="ghost" @click="activeEvent = null">Cerrar</AppButton>
+    </template>
+  </AppModal>
+
+  <AppModal :open="!!blockDetail" title="Detalle del bloqueo" :description="blockDetail ? describe(blockDetail) : ''" @close="blockDetail = null">
+    <div v-if="blockDetail" data-testid="block-detail-modal" class="grid gap-2 text-sm">
+      <p class="text-ink">
+        {{ blockDetail.administrative ? "Administración" : "Personal" }}{{ blockDetail.reason ? " · " + blockDetail.reason : "" }}
+      </p>
+    </div>
+    <template #actions>
+      <AppButton variant="ghost" @click="blockDetail = null">Cerrar</AppButton>
+      <AppButton v-if="blockDetail && access.removable(blockDetail)" data-testid="block-detail-release" @click="startRelease(blockDetail)">Liberar</AppButton>
+    </template>
+  </AppModal>
+
+  <AppModal :open="blocksOpen" title="Bloqueos" @close="blocksOpen = false">
+    <div data-testid="block-list" class="grid max-h-[55dvh] gap-2 overflow-y-auto text-sm">
+      <p v-if="!blocks.length" class="text-muted">Sin bloqueos registrados.</p>
+      <div v-for="item in blocks" :key="item.id" :data-testid="'blocks-item-' + item.id" class="rounded-lg border border-line p-2">
+        <p class="font-semibold">{{ describe(item) }}</p>
+        <p class="break-words text-xs text-muted">{{ item.administrative ? "Administración" : "Personal" }}{{ item.reason ? " · " + item.reason : "" }}</p>
         <div class="mt-2 flex flex-wrap gap-2">
-          <AppButton size="sm" variant="ghost" data-testid="weekly-unsaved-keep" @click="keepEditingHours">
-            Seguir editando
-          </AppButton>
-          <AppButton size="sm" data-testid="weekly-unsaved-discard" @click="discardHoursPending">
-            Descartar y continuar
-          </AppButton>
+          <AppButton size="sm" variant="ghost" @click="blockDetail = item; blocksOpen = false">Detalle</AppButton>
+          <AppButton v-if="access.removable(item)" size="sm" variant="secondary" @click="startRelease(item)">Liberar</AppButton>
         </div>
       </div>
+    </div>
+    <template #actions>
+      <AppButton variant="ghost" @click="blocksOpen = false">Cerrar</AppButton>
+    </template>
+  </AppModal>
+
+  <AppModal :open="bookingOpen" title="Nueva reserva" :description="person?.name" @close="bookingOpen = false">
+    <div v-if="bookingOpen" class="max-h-[70dvh] overflow-y-auto pr-1">
+      <BookingForm
+        :practice-id="practiceId"
+        mode="staff"
+        :session="session"
+        :initial-date="bookingDate"
+        :initial-start="bookingStart"
+        @booked="onBookingCreated"
+      />
+    </div>
+    <template #actions>
+      <AppButton variant="ghost" data-testid="staff-booking-cancel" @click="bookingOpen = false">Cancelar</AppButton>
+    </template>
+  </AppModal>
+
+  <AppModal :open="editingHours" title="Horario semanal" :description="person?.name" @close="guardHours(closeHours)">
+    <div v-if="editingHours && person" class="dialog-body">
       <WeeklyHoursEditor
         :key="person.id + (hoursRestore ? '-hours-restore-' + hoursRestoreAttempt : '-hours-edit')"
         :practice-id="practiceId"
@@ -338,7 +371,21 @@ function onHoursSaved(message: string) {
       />
     </div>
     <template #actions>
-      <AppButton variant="ghost" data-testid="weekly-cancel" @click="closeHours">Cancelar</AppButton>
+      <AppButton variant="ghost" data-testid="weekly-cancel" @click="guardHours(closeHours)">Cancelar</AppButton>
+    </template>
+  </AppModal>
+
+  <AppModal :open="!!hoursPending" title="Cambios sin guardar" @close="keepEditingHours">
+    <div data-testid="weekly-unsaved-confirm" role="alert" class="text-sm text-ink">
+      Hay cambios sin guardar. Si continúas, se descartan.
+    </div>
+    <template #actions>
+      <AppButton size="sm" variant="ghost" data-testid="weekly-unsaved-keep" @click="keepEditingHours">
+        Seguir editando
+      </AppButton>
+      <AppButton size="sm" data-testid="weekly-unsaved-discard" @click="discardHoursPending">
+        Descartar y continuar
+      </AppButton>
     </template>
   </AppModal>
 </template>

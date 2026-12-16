@@ -181,7 +181,6 @@ function generate(): void {
       v-model="coverageConfirmed"
       kind="checkbox"
       label="Confirmo que la dirección está dentro de la cobertura a domicilio"
-      help="Sin confirmación no se genera una cotización válida."
     />
 
     <p v-if="isHome && !sectors.length" data-testid="quote-flat-note" class="text-xs text-muted">
@@ -232,10 +231,8 @@ function generate(): void {
       </p>
     </div>
     <p v-else class="mt-3 text-xs text-muted" data-testid="quote-empty">
-      Genere una cotización para ver el desglose.
+      Genera una cotización para ver el desglose.
     </p>
-    <p data-testid="quote-no-booking" class="mt-2 text-xs text-muted">
-      Sin reserva, pago ni agenda real en esta vista.
-    </p>
+    <p data-testid="quote-no-booking" class="mt-2 text-xs text-muted">Sin reserva ni pago.</p>
   </AppCard>
 </template>

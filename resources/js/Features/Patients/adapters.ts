@@ -513,7 +513,7 @@ export function createMockPatientsAdapter(): PatientsAdapter {
         return {
           status: "error",
           message:
-            "No se pudo enviar la invitación (fallo simulado). El enrolamiento se conserva; puedes reintentar.",
+            "No se pudo enviar la invitación. El enrolamiento se conserva; puedes reintentar.",
         };
       }
       const at = new Date().toISOString();

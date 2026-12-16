@@ -9,7 +9,7 @@ import { formatClp } from "../../Composables/formatClp";
 import { dateKey } from "../../Data/agenda";
 import { readCatalogState } from "../Catalog/storage";
 import { assignedProfessionals, VARIANT_LABELS, type CatalogState, type TreatmentVariant } from "../Shared/catalog";
-import type { Appointment, BookingInput } from "../Shared/agenda";
+import { isValidTime, type Appointment, type BookingInput, type BookingPatientInput } from "../Shared/agenda";
 import type { MockSession } from "../Shared/identity";
 import {
   REPRESENTATIVE_RELATIONSHIPS,
@@ -21,8 +21,9 @@ import { createMockPatientsAdapter } from "../Patients/adapters";
 import ConsentNotice from "../Patients/ConsentNotice.vue";
 import { createMockAgendaAdapter } from "./appointments";
 import { isQaMode } from "../Identity/qa";
-import { agendaSettingsFor, ownProfile } from "./blocks";
+import { agendaSettingsFor, minutes, ownProfile, time } from "./blocks";
 import { bookingHorizon } from "./availability";
+import { rangesFor, readWeek } from "./weekly";
 import ListPager from "./ListPager.vue";
 
 const props = withDefaults(
@@ -30,8 +31,19 @@ const props = withDefaults(
     practiceId: string;
     mode?: "public" | "staff";
     session?: MockSession;
+    initialDate?: string;
+    initialStart?: string;
+    initialPatient?: BookingPatientInput;
+    patientLocked?: boolean;
   }>(),
-  { mode: "public", session: undefined },
+  {
+    mode: "public",
+    session: undefined,
+    initialDate: "",
+    initialStart: "",
+    initialPatient: undefined,
+    patientLocked: false,
+  },
 );
 
 const emit = defineEmits<{
@@ -78,6 +90,8 @@ const slotPage = ref(1);
 const submitError = ref("");
 const submitted = ref(false);
 const patient = reactive({ givenName: "", rut: "", email: "", phone: "" });
+const suggestionsOpen = ref(false);
+const activeSuggestion = ref(-1);
 
 const variantModel = computed({
   get: () => variant.value,
@@ -147,6 +161,106 @@ const horizon = computed(() =>
 );
 const maxDate = computed(() => horizon.value || today);
 const startInterval = computed(() => agendaSettingsFor(props.practiceId).startIntervalMinutes);
+
+function tenMinuteCandidates(): string[] {
+  if (props.mode !== "staff" || !date.value || !professionalId.value) {
+    return [];
+  }
+  const ranges = rangesFor(readWeek(props.practiceId, professionalId.value), date.value);
+  const result: string[] = [];
+  for (const range of ranges) {
+    for (let minute = Math.ceil(range.start / 10) * 10; minute <= range.end; minute += 10) {
+      if (minute + durationMinutes.value <= range.end || durationMinutes.value === 0) {
+        result.push(time(minute));
+      }
+    }
+  }
+  return [...new Set(result)];
+}
+
+const staffSuggestions = computed(() => {
+  if (props.mode !== "staff") {
+    return [];
+  }
+  const candidates = tenMinuteCandidates();
+  const raw = selectedStart.value.trim();
+  if (raw && !isValidTime(raw) && /^\d{1,2}:?\d{0,2}$/.test(raw)) {
+    const compact = raw.replace(":", "");
+    return candidates
+      .filter((item) => item.startsWith(raw) || item.replace(":", "").startsWith(compact))
+      .slice(0, 12);
+  }
+  const anchor = isValidTime(raw)
+    ? minutes(raw)
+    : isValidTime(props.initialStart)
+      ? minutes(props.initialStart)
+      : candidates.length
+        ? minutes(candidates[0])
+        : 0;
+  return candidates
+    .filter((item) => {
+      const value = minutes(item);
+      return value >= anchor - 20 && value <= anchor + 90;
+    })
+    .slice(0, 12);
+});
+
+const staffEndTime = computed(() => {
+  if (props.mode !== "staff" || !isValidTime(selectedStart.value) || durationMinutes.value <= 0) {
+    return "";
+  }
+  const end = minutes(selectedStart.value) + durationMinutes.value;
+  return end <= 1440 ? time(end) : "";
+});
+
+const activeSuggestionId = computed(() =>
+  activeSuggestion.value >= 0 ? `staff-time-option-${activeSuggestion.value}` : undefined,
+);
+
+function onTimeInput(): void {
+  suggestionsOpen.value = true;
+  activeSuggestion.value = -1;
+  submitError.value = "";
+}
+
+function chooseSuggestion(value: string): void {
+  selectedStart.value = value;
+  suggestionsOpen.value = false;
+  activeSuggestion.value = -1;
+  submitError.value = "";
+}
+
+function onTimeKeydown(event: KeyboardEvent): void {
+  if (!staffSuggestions.value.length) {
+    return;
+  }
+  if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+    event.preventDefault();
+    suggestionsOpen.value = true;
+    if (event.key === "ArrowDown") {
+      activeSuggestion.value =
+        activeSuggestion.value < staffSuggestions.value.length - 1
+          ? activeSuggestion.value + 1
+          : 0;
+    } else {
+      activeSuggestion.value =
+        activeSuggestion.value > 0
+          ? activeSuggestion.value - 1
+          : staffSuggestions.value.length - 1;
+    }
+    return;
+  }
+  if (event.key === "Enter" && suggestionsOpen.value && activeSuggestion.value >= 0) {
+    event.preventDefault();
+    chooseSuggestion(staffSuggestions.value[activeSuggestion.value]!);
+    return;
+  }
+  if (event.key === "Escape") {
+    event.preventDefault();
+    suggestionsOpen.value = false;
+    activeSuggestion.value = -1;
+  }
+}
 
 const quoteResult = computed(() => {
   if (!treatmentId.value || !variant.value || !professionalId.value) {
@@ -239,15 +353,25 @@ function resetVariantAndProfessional(): void {
 
 function initialize(): void {
   catalog.value = readCatalogState(props.practiceId);
+  if (props.initialPatient) {
+    patient.givenName = props.initialPatient.givenName;
+    patient.rut = props.initialPatient.rut;
+    patient.email = props.initialPatient.email;
+    patient.phone = props.initialPatient.phone;
+  }
   if (!treatmentOptions.value.some((option) => option.value === treatmentId.value)) {
     treatmentId.value = treatmentOptions.value[0]?.value ?? "";
   }
   resetVariantAndProfessional();
   if (!date.value) {
-    const initial = tomorrowKey();
+    const requested = props.initialDate && props.initialDate >= today ? props.initialDate : "";
+    const initial = requested || tomorrowKey();
     date.value = initial >= today && (!maxDate.value || initial <= maxDate.value) ? initial : today;
   }
   clampDate();
+  if (props.mode === "staff" && props.initialStart && isValidTime(props.initialStart)) {
+    selectedStart.value = props.initialStart;
+  }
 }
 
 initialize();
@@ -266,7 +390,9 @@ watch(
 watch(treatmentId, () => {
   variant.value = "";
   professionalId.value = "";
-  selectedStart.value = "";
+  if (props.mode !== "staff") {
+    selectedStart.value = "";
+  }
   slotQuery.value = "";
   slotPage.value = 1;
   submitError.value = "";
@@ -275,7 +401,9 @@ watch(treatmentId, () => {
 });
 
 watch(variant, () => {
-  selectedStart.value = "";
+  if (props.mode !== "staff") {
+    selectedStart.value = "";
+  }
   sectorId.value = "";
   coverageConfirmed.value = false;
   submitError.value = "";
@@ -290,13 +418,17 @@ watch(variant, () => {
 });
 
 watch(professionalId, () => {
-  selectedStart.value = "";
+  if (props.mode !== "staff") {
+    selectedStart.value = "";
+  }
   slotPage.value = 1;
   clampDate();
 });
 
 watch(date, () => {
-  selectedStart.value = "";
+  if (props.mode !== "staff") {
+    selectedStart.value = "";
+  }
   slotPage.value = 1;
 });
 
@@ -358,7 +490,7 @@ function submit(): void {
       : adapter.book(props.practiceId, input, new Date());
   if (result.status !== "valid") {
     submitError.value = result.message;
-    if (result.field === "slot") {
+    if (result.field === "slot" && props.mode !== "staff") {
       selectedStart.value = "";
     }
     return;
@@ -461,7 +593,7 @@ function submit(): void {
         id="booking-address"
         v-model="address"
         label="Dirección para atención a domicilio"
-        help="Solo necesitamos la dirección; no se solicitan antecedentes clínicos."
+        help="Solo dirección; sin antecedentes clínicos."
         required
       />
       <AppSelect
@@ -473,9 +605,7 @@ function submit(): void {
         placeholder="Seleccionar sector"
         required
       />
-      <p v-else data-testid="booking-flat-note" class="text-xs text-muted">
-        Sin recargos por sector: se aplica el precio domiciliario base.
-      </p>
+      <p v-else data-testid="booking-flat-note" class="text-xs text-muted">Sin recargos por sector.</p>
       <label class="flex items-start gap-2 text-sm text-ink">
         <input
           id="booking-coverage-confirm"
@@ -522,77 +652,139 @@ function submit(): void {
           {{ formatClp(quote.totalClp) }}
         </dd>
       </dl>
-      <p class="mt-2 text-xs text-muted">
-        Total final en pesos chilenos. El precio y la duración quedarán fijos en la reserva.
-      </p>
+      <p class="mt-2 text-xs text-muted">Precio y duración quedan fijos en la reserva.</p>
     </div>
 
     <div class="grid gap-2">
-      <div class="flex flex-wrap items-end justify-between gap-2">
-        <p class="text-sm font-semibold text-ink">Horarios disponibles</p>
-        <label class="text-xs text-muted">
-          Buscar hora
-          <input
-            v-model="slotQuery"
-            data-testid="booking-slot-search"
-            type="search"
-            inputmode="search"
-            placeholder="Ej. 09:00"
-            class="field mt-1"
-          />
-        </label>
-      </div>
-      <AppAlert
-        v-if="slotsError"
-        data-testid="booking-slots-error"
-        title="No se pudieron cargar horarios"
-        tone="danger"
-        role="alert"
-      >
-        {{ slotsError }}
-      </AppAlert>
-      <p
-        v-else-if="slotsResult && slotsResult.status === 'valid' && filteredSlots.length === 0"
-        data-testid="booking-no-slots"
-        class="rounded-lg border border-line bg-canvas p-3 text-xs text-muted"
-      >
-        No hay horarios disponibles para la búsqueda o fecha seleccionada. Prueba otro día o
-        profesional.
-      </p>
-      <div v-if="pagedSlots.length" class="grid grid-cols-3 gap-2 sm:grid-cols-5">
-        <button
-          v-for="slot in pagedSlots"
-          :key="slot.date + 'T' + slot.start"
-          type="button"
-          :data-testid="'booking-slot-' + slot.date + 'T' + slot.start"
-          :aria-pressed="selectedStart === slot.start"
-          class="rounded-lg border px-2 py-2 text-sm font-medium transition"
-          :class="
-            selectedStart === slot.start
-              ? 'border-transparent bg-brand text-[var(--ls-primary-ink)]'
-              : 'border-line bg-surface text-ink hover:tint-primary'
-          "
-          @click="selectedStart = slot.start"
+      <template v-if="mode === 'staff'">
+        <div class="grid gap-2">
+          <label for="booking-staff-start" class="block text-sm font-medium text-ink">Hora de inicio</label>
+          <div class="relative">
+            <input
+              id="booking-staff-start"
+              v-model="selectedStart"
+              data-testid="staff-booking-time"
+              type="text"
+              inputmode="numeric"
+              autocomplete="off"
+              placeholder="HH:mm"
+              role="combobox"
+              aria-autocomplete="list"
+              aria-controls="staff-time-suggestions"
+              :aria-expanded="suggestionsOpen && !!staffSuggestions.length"
+              :aria-activedescendant="activeSuggestionId"
+              class="field"
+              @focus="suggestionsOpen = true"
+              @click="suggestionsOpen = true"
+              @input="onTimeInput"
+              @keydown="onTimeKeydown"
+              @blur="suggestionsOpen = false"
+            />
+            <ul
+              v-if="suggestionsOpen && staffSuggestions.length"
+              id="staff-time-suggestions"
+              data-testid="staff-time-suggestions"
+              role="listbox"
+              class="absolute z-20 mt-1 max-h-48 w-full overflow-y-auto rounded-lg border border-line bg-surface p-1 text-sm shadow-lg"
+            >
+              <li
+                v-for="(suggestion, index) in staffSuggestions"
+                :id="'staff-time-option-' + index"
+                :key="suggestion"
+                role="option"
+                :aria-selected="activeSuggestion === index"
+                :data-testid="'staff-time-suggestion-' + suggestion"
+                class="cursor-pointer rounded px-2 py-1.5"
+                :class="activeSuggestion === index ? 'bg-brand text-[var(--ls-primary-ink)]' : 'text-ink hover:tint-primary'"
+                @mousedown.prevent="chooseSuggestion(suggestion)"
+                @click="chooseSuggestion(suggestion)"
+              >
+                {{ suggestion }}
+              </li>
+            </ul>
+          </div>
+          <p v-if="staffEndTime" data-testid="staff-booking-span" class="text-xs text-muted">
+            Inicio {{ selectedStart }} · Término {{ staffEndTime }} · {{ durationMinutes }} min
+          </p>
+          <p class="text-xs text-muted">Sugerencias cada 10 min</p>
+        </div>
+      </template>
+      <template v-else>
+        <div class="flex flex-wrap items-end justify-between gap-2">
+          <p class="text-sm font-semibold text-ink">Horarios disponibles</p>
+          <label class="text-xs text-muted">
+            Buscar hora
+            <input
+              v-model="slotQuery"
+              data-testid="booking-slot-search"
+              type="search"
+              inputmode="search"
+              placeholder="Ej. 09:00"
+              class="field mt-1"
+            />
+          </label>
+        </div>
+        <AppAlert
+          v-if="slotsError"
+          data-testid="booking-slots-error"
+          title="No se pudieron cargar horarios"
+          tone="danger"
+          role="alert"
         >
-          {{ slot.start }}
-        </button>
-      </div>
-      <ListPager
-        v-if="filteredSlots.length > 0"
-        prefix="booking-slots"
-        :page="slotPage"
-        :page-count="slotPageCount"
-        :total="filteredSlots.length"
-        :page-size="PAGE_SIZE"
-        label="horarios"
-        @update:page="slotPage = $event"
-      />
-      <p v-if="selectedStart" data-testid="booking-selected-slot" class="text-xs font-medium text-primary">
-        Horario seleccionado: {{ date.split("-").reverse().join("/") }} a las {{ selectedStart }}
-      </p>
+          {{ slotsError }}
+        </AppAlert>
+        <p
+          v-else-if="slotsResult && slotsResult.status === 'valid' && filteredSlots.length === 0"
+          data-testid="booking-no-slots"
+          class="rounded-lg border border-line bg-canvas p-3 text-xs text-muted"
+        >
+          No hay horarios disponibles.
+        </p>
+        <div v-if="pagedSlots.length" class="grid grid-cols-3 gap-2 sm:grid-cols-5">
+          <button
+            v-for="slot in pagedSlots"
+            :key="slot.date + 'T' + slot.start"
+            type="button"
+            :data-testid="'booking-slot-' + slot.date + 'T' + slot.start"
+            :aria-pressed="selectedStart === slot.start"
+            class="rounded-lg border px-2 py-2 text-sm font-medium transition"
+            :class="
+              selectedStart === slot.start
+                ? 'border-transparent bg-brand text-[var(--ls-primary-ink)]'
+                : 'border-line bg-surface text-ink hover:tint-primary'
+            "
+            @click="selectedStart = slot.start"
+          >
+            {{ slot.start }}
+          </button>
+        </div>
+        <ListPager
+          v-if="filteredSlots.length > 0"
+          prefix="booking-slots"
+          :page="slotPage"
+          :page-count="slotPageCount"
+          :total="filteredSlots.length"
+          :page-size="PAGE_SIZE"
+          label="horarios"
+          @update:page="slotPage = $event"
+        />
+        <p v-if="selectedStart" data-testid="booking-selected-slot" class="text-xs font-medium text-primary">
+          Horario seleccionado: {{ date.split("-").reverse().join("/") }} a las {{ selectedStart }}
+        </p>
+      </template>
     </div>
 
-    <div class="grid gap-3 sm:grid-cols-2">
+    <div
+      v-if="mode === 'staff' && patientLocked && initialPatient"
+      data-testid="staff-booking-patient-locked"
+      class="rounded-lg border border-line bg-canvas p-3 text-sm"
+    >
+      <p class="font-medium text-ink">{{ initialPatient.givenName }}</p>
+      <p class="mt-1 text-xs text-muted">
+        {{ initialPatient.rut }} · {{ initialPatient.email }} · {{ initialPatient.phone }}
+      </p>
+    </div>
+    <div v-else class="grid gap-3 sm:grid-cols-2">
       <AppField
         id="booking-given-name"
         v-model="patient.givenName"
@@ -604,7 +796,7 @@ function submit(): void {
         id="booking-rut"
         v-model="patient.rut"
         label="RUT"
-        help="Formato chileno con dígito verificador, por ejemplo 12.345.678-5."
+        help="Ej. 12.345.678-5"
         required
       />
       <AppField
@@ -640,25 +832,25 @@ function submit(): void {
           id="booking-consent-care"
           v-model="consent.care"
           label="Consentimiento para la atención (necesario)"
-          help="Declaro que acepto la atención y sus condiciones. No viene marcado por defecto."
+          help="Acepto la atención y sus condiciones."
         />
         <AppChoice
           id="booking-consent-data"
           v-model="consent.data"
           label="Tratamiento de datos personales (necesario)"
-          help="Declaro que acepto el tratamiento de mis datos para gestionar la reserva y la atención. No viene marcado por defecto."
+          help="Acepto el tratamiento de mis datos para gestionar la reserva y la atención."
         />
         <AppChoice
           id="booking-consent-marketing"
           v-model="consent.marketing"
           label="Comunicaciones de marketing (opcional)"
-          help="Opcional y desactivado por defecto. Rechazarlo no impide reservar ni recibir atención."
+          help="Opcional; rechazarlo no impide reservar ni recibir atención."
         />
         <AppChoice
           id="booking-consent-representative"
           v-model="consent.representative"
           label="Declaro en calidad de representante autorizado/a"
-          help="Marca solo si declaras por otra persona; la verificación de autoridad se resolverá en una etapa posterior."
+          help="Marca solo si declaras por otra persona."
         />
       </div>
       <div v-if="consent.representative" class="grid gap-3 sm:grid-cols-2">
@@ -678,18 +870,14 @@ function submit(): void {
         />
       </div>
       <p data-testid="booking-consent-note" class="text-xs text-muted">
-        Cada decisión se registra por separado con la versión del aviso. No se solicitan datos
-        clínicos ni se consultan registros previos por RUT.
+        Cada decisión se registra por separado con la versión del aviso.
       </p>
     </section>
 
     <div class="grid gap-2 rounded-lg border border-line bg-canvas p-3 text-xs text-muted">
-      <p data-testid="booking-privacy-note">
-        No se solicita información clínica, no se envían correos y no se realizan pagos en línea.
-      </p>
+      <p data-testid="booking-privacy-note">No se solicita información clínica; sin correos ni pagos en línea.</p>
       <p data-testid="booking-identity-note">
-        El RUT solo valida los datos ingresados: no consultamos ni revelamos reservas o registros
-        previos, ni sobrescribimos datos de pacientes.
+        El RUT solo valida los datos ingresados; no consultamos reservas ni registros previos.
       </p>
     </div>
 
@@ -703,9 +891,7 @@ function submit(): void {
         type="checkbox"
         class="mt-0.5 size-4 accent-[var(--ls-brand-primary)]"
       />
-      <span>
-        Simular que el horario se ocupó justo antes de confirmar (la reserva no se duplica).
-      </span>
+      <span>Simular conflicto de horario (QA)</span>
     </label>
 
     <AppAlert v-if="submitError" data-testid="booking-error" title="No se pudo confirmar la reserva" tone="danger" role="alert">
@@ -719,7 +905,6 @@ function submit(): void {
       <AppButton data-testid="booking-submit" type="submit" :loading="false">
         Confirmar reserva
       </AppButton>
-      <span class="text-xs text-muted">La confirmación es inmediata si el horario sigue disponible.</span>
     </div>
   </form>
   <AppAlert
@@ -729,7 +914,7 @@ function submit(): void {
     tone="warning"
     role="alert"
   >
-    La agenda clínica solo puede gestionarse desde el perfil profesional titular de la consulta.
+    Solo disponible para el profesional titular.
   </AppAlert>
 </template>
 

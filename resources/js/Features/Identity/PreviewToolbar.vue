@@ -50,9 +50,10 @@ function probeCatalogAccess(): void {
     otherPracticeId,
     "pro-authorization-probe",
   );
+  const accessLabel = (status: string) => (status === "valid" ? "permitido" : "denegado");
   let result =
-    `delete:${ownDelete.status} restore:${ownRestore.status} ` +
-    `crossDelete:${crossDelete.status} crossRestore:${crossRestore.status}`;
+    `Eliminar: ${accessLabel(ownDelete.status)} · Restaurar: ${accessLabel(ownRestore.status)} · ` +
+    `Otra consulta eliminar: ${accessLabel(crossDelete.status)} · Otra consulta restaurar: ${accessLabel(crossRestore.status)}`;
 
   if (session.value.role === "administrator" || session.value.role === "dual") {
     const loaded = catalogAdapter.load(session.value, practiceId, "services");
@@ -116,12 +117,14 @@ function probeCatalogAccess(): void {
           JSON.stringify(
             after.data.assignments.filter((item) => item.treatmentId === treatment.id),
           ) === JSON.stringify(existing);
-        result += ` assignment:${saveResult.status} preserved:${preserved}`;
+        result +=
+          ` · Asignación: ${saveResult.status === "valid" ? "permitida" : "rechazada"}` +
+          ` · Histórica conservada: ${preserved ? "sí" : "no"}`;
         if (saveResult.status !== "valid") {
-          result += ` message:${saveResult.message}`;
+          result += ` (${saveResult.message})`;
         }
       } else {
-        result += " assignment:no-case";
+        result += " · Sin caso de asignación";
       }
     }
   }
@@ -161,8 +164,7 @@ const sessionLabel = computed(() => {
           Entorno de prueba · sin autenticación real
         </p>
         <p class="mt-0.5 text-xs" data-testid="preview-disclaimer">
-          Demostración local: sin backend, base de datos, correo ni APIs reales. Los datos viven
-          solo en este navegador y no representan seguridad real.
+          Datos locales; sin backend ni servicios reales.
         </p>
         <p class="mt-0.5 text-xs" data-testid="preview-session">{{ sessionLabel }}</p>
       </div>
@@ -188,17 +190,15 @@ const sessionLabel = computed(() => {
             Consulta pública
           </AppButton>
         </div>
-        <div v-if="session" class="flex flex-col items-start gap-1">
-          <AppButton
-            variant="ghost"
-            size="sm"
-            data-testid="session-expire"
-            @click="expireSession"
-          >
-            Simular expiración
-          </AppButton>
-          <span class="text-[10px] uppercase tracking-wide">Acción de demostración</span>
-        </div>
+        <AppButton
+          v-if="session"
+          variant="ghost"
+          size="sm"
+          data-testid="session-expire"
+          @click="expireSession"
+        >
+          Simular expiración
+        </AppButton>
         <div class="flex flex-col items-start gap-1">
           <AppButton variant="ghost" size="sm" data-testid="qa-catalog-probe" @click="probeCatalogAccess">
             Probar permiso de eliminación
@@ -217,24 +217,18 @@ const sessionLabel = computed(() => {
         label="Escenario de prueba"
         :options="scenarioOptions"
         placeholder="Elegir escenario"
-        help="Precarga credenciales de demostración; no autentica solo."
       />
       <AppSelect
         id="preview-forced-state"
         v-model="forcedState"
-        label="Estado del adaptador"
+        label="Respuesta"
         :options="forcedOptions"
-        help="Fuerza respuestas deterministas de carga, error o permiso."
       />
       <div class="rounded-lg border border-line bg-surface px-3 py-2 text-xs text-muted">
         <p class="font-medium text-ink">Credenciales de prueba</p>
         <p data-testid="credentials-hint">
           admin/demo-admin · pro/demo-pro · dual/demo-dual · norte/demo-norte
         </p>
-      </div>
-      <div class="rounded-lg border border-line bg-surface px-3 py-2 text-xs text-muted">
-        <p class="font-medium text-ink">Alcance</p>
-        <p>Sin creación de consultas, sin datos reales y sin operaciones de producción.</p>
       </div>
     </div>
 

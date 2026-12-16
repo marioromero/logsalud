@@ -349,8 +349,7 @@ function confirm(): void {
           </AppButton>
         </div>
         <p class="mt-3 text-xs text-muted" data-testid="team-no-delete">
-          La eliminación es reversible: no se borran físicamente los registros ni sus asignaciones.
-          Puede restaurarlo en Administrador > Papelera.
+          La eliminación es reversible desde Papelera.
         </p>
       </AppCard>
     </template>
@@ -364,8 +363,8 @@ function confirm(): void {
       <p class="text-sm text-ink">
         {{
           confirmAction === "delete"
-            ? "El profesional saldrá de las listas, búsquedas y nuevas asignaciones. Sus vínculos históricos se conservan y puede restaurarse desde Administrador > Papelera."
-            : "Esta acción conserva los registros y asignaciones existentes."
+            ? "Saldrá de las listas y nuevas asignaciones. Sus vínculos históricos se conservan y puede restaurarse en Papelera."
+            : "Conserva los registros y asignaciones existentes."
         }}
       </p>
       <template #actions>

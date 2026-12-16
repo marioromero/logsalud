@@ -5,6 +5,7 @@ import AppButton from "../../Components/AppButton.vue";
 import AppCard from "../../Components/AppCard.vue";
 import AppChoice from "../../Components/AppChoice.vue";
 import AppField from "../../Components/AppField.vue";
+import AppModal from "../../Components/AppModal.vue";
 import AppSelect from "../../Components/AppSelect.vue";
 import CopyCode from "../../Components/CopyCode.vue";
 import FormSection from "../../Components/FormSection.vue";
@@ -42,6 +43,9 @@ import { createMockPatientsAdapter } from "./adapters";
 import ConsentNotice from "./ConsentNotice.vue";
 import { requestClinicalOpen } from "../Clinical/navigation";
 import { requestProgramOpen } from "../Programs/navigation";
+import BookingForm from "../Agenda/BookingForm.vue";
+import { ownProfile } from "../Agenda/blocks";
+import type { Appointment } from "../Shared/agenda";
 
 const props = defineProps<{
   practiceId: string;
@@ -61,6 +65,33 @@ const relationshipOptions = REPRESENTATIVE_RELATIONSHIPS.map((option) => ({
   value: option.value,
   label: option.label,
 }));
+
+const canBook = computed(
+  () =>
+    (props.session.role === "professional" || props.session.role === "dual") &&
+    props.session.practiceId === props.practiceId &&
+    !!ownProfile(props.session),
+);
+const bookingOpen = ref(false);
+const bookingNotice = ref("");
+const bookingPatient = computed(() => ({
+  givenName: props.patient.fullName,
+  rut: props.patient.rut,
+  email: props.patient.email,
+  phone: props.patient.phone,
+}));
+
+function openBooking(): void {
+  bookingNotice.value = "";
+  bookingOpen.value = true;
+}
+
+function onBooked(appointment: Appointment): void {
+  bookingOpen.value = false;
+  bookingNotice.value =
+    `Reserva confirmada: ${appointment.date.split("-").reverse().join("/")} ` +
+    `${appointment.start} · ${appointment.price.durationMinutes} min.`;
+}
 
 const contactOpen = ref(false);
 const contactForm = reactive({ email: "", phone: "" });
@@ -209,10 +240,9 @@ function saveContact(): void {
   let text = "Datos de contacto actualizados.";
   if (wasVerified) {
     text =
-      "Contacto actualizado. Se revocaron los códigos anteriores y se reemitió la verificación del nuevo contacto. El historial clínico queda oculto hasta verificar nuevamente.";
+      "Contacto actualizado. Se revocaron los códigos anteriores y el historial clínico queda oculto hasta verificar nuevamente.";
   } else if (revoked.length > 0) {
-    text =
-      "Contacto actualizado. Se revocaron los enlaces anteriores y se emitieron nuevos códigos.";
+    text = "Contacto actualizado. Se revocaron los enlaces anteriores y se emitieron nuevos códigos.";
   }
   revokedCodes.value = revoked;
   contactNotice.value = text;
@@ -232,9 +262,7 @@ function sendInvitation(): void {
     return;
   }
   simulateFailure.value = false;
-  const text = hadInvitation
-    ? "Invitación reenviada. El enlace y el estado quedan disponibles para copiar."
-    : "Invitación enviada. El enlace queda pendiente hasta que el paciente verifique su identidad o contacto.";
+  const text = hadInvitation ? "Invitación reenviada." : "Invitación enviada.";
   invitationNotice.value = text;
   emit("changed", result.data, text);
 }
@@ -270,8 +298,8 @@ function verify(): void {
   repDeclaration.value = false;
   const text =
     verifyMethod.value === "email_code"
-      ? "Identidad y contacto verificados con el código sintético. La atención clínica del personal está disponible en Atenciones; el portal del paciente corresponde a una fase posterior."
-      : "Autoridad del representante verificada mediante declaración sintética. Paciente verificado.";
+      ? "Identidad y contacto verificados."
+      : "Autoridad del representante verificada. Paciente verificado.";
   verifyNotice.value = text;
   emit("changed", result.data, text);
 }
@@ -328,9 +356,7 @@ function openPrograms(): void {
         <h2 data-testid="patient-detail-name" class="mt-2 text-xl font-bold tracking-tight text-ink">
           {{ patient.fullName }}
         </h2>
-        <p class="mt-1 text-sm text-muted">
-          RUT {{ patient.rut }} · Registro de prueba, sin datos reales.
-        </p>
+        <p class="mt-1 text-sm text-muted">RUT {{ patient.rut }}</p>
       </div>
       <div class="flex flex-wrap items-center gap-2">
         <StatusBadge
@@ -362,27 +388,34 @@ function openPrograms(): void {
         >
           Abrir Programas
         </AppButton>
+        <AppButton
+          v-if="canBook"
+          data-testid="patient-book-appointment"
+          variant="secondary"
+          size="sm"
+          @click="openBooking"
+        >
+          Agendar hora
+        </AppButton>
       </div>
     </div>
+
+    <p v-if="bookingNotice" data-testid="patient-booking-notice" role="status" class="text-xs text-primary">
+      {{ bookingNotice }}
+    </p>
 
     <AppAlert
       data-testid="patient-clinical-status"
       :title="
         patient.status === 'verified'
-          ? 'Verificación completada; historial clínico en F-007'
+          ? 'Verificación completada'
           : 'Historial clínico bloqueado hasta verificar'
       "
       :tone="patient.status === 'verified' ? 'success' : 'warning'"
       role="status"
     >
-      <template v-if="patient.status === 'verified'">
-        La identidad/contacto está verificada. Esta sección de inscripción no muestra ni registra
-        antecedentes clínicos; el portal de historial clínico corresponde a una fase posterior.
-      </template>
-      <template v-else>
-        No hay acceso a historial clínico antes de verificar la identidad/contacto o la autoridad
-        de un representante. Tampoco se solicitan datos clínicos en esta sección.
-      </template>
+      <template v-if="patient.status === 'verified'">Identidad y contacto verificados.</template>
+      <template v-else>No hay acceso a historial clínico hasta verificar.</template>
     </AppAlert>
 
     <AppCard title="Datos de contacto" data-testid="patient-contact-card">
@@ -406,9 +439,8 @@ function openPrograms(): void {
 
         <form v-else class="grid gap-3 rounded-lg border border-line bg-canvas p-3" @submit.prevent="saveContact">
           <p v-if="patient.status === 'verified'" data-testid="patient-contact-verified-warning" class="text-xs text-muted">
-            Al cambiar el contacto de un paciente verificado se revocarán los códigos anteriores
-            (invitación y baja) y se reemitirá la verificación. El historial clínico quedará oculto
-            hasta verificar el nuevo contacto.
+            Al cambiar el contacto se revocarán los códigos anteriores y se reemitirá la
+            verificación; el historial clínico quedará oculto hasta verificar.
           </p>
           <div class="grid gap-3 sm:grid-cols-2">
             <AppField
@@ -464,22 +496,15 @@ function openPrograms(): void {
             {{ representativeRelationshipLabel(patient.representative.relationship) }} · verificado
             el {{ formatTimestamp(patient.representative.verifiedAt) }}.
           </p>
-          <p v-else class="text-xs text-muted">
-            Verificación directa del paciente, sin representante registrado.
-          </p>
+
         </template>
         <template v-else>
-          <p class="text-xs text-muted">
-            Estado provisional: no se asume consentimiento ni se muestra historial clínico. La
-            verificación de autoridad se resolverá en una etapa posterior; aquí se usan resultados
-            de prueba tipados.
-          </p>
           <AppSelect
             id="patient-verify-method"
             v-model="verifyMethodModel"
             label="Método de verificación"
             :options="[
-              { value: 'email_code', label: 'Código enviado al correo (simulado)' },
+              { value: 'email_code', label: 'Código al correo' },
               { value: 'representative', label: 'Declaración de representante autorizado' },
             ]"
             @update:model-value="onVerifyMethod"
@@ -489,10 +514,10 @@ function openPrograms(): void {
               id="patient-verify-code"
               v-model="verifyCode"
               label="Código de verificación"
-              help="Código sintético de 6 dígitos recibido por correo (simulación local)."
+              help="Código de 6 dígitos recibido por correo."
             />
             <p v-if="qaMode" data-testid="patient-verify-code-hint" class="text-xs text-muted">
-              Entorno QA: código sintético de prueba {{ VERIFICATION_CODE }}.
+              Código QA: {{ VERIFICATION_CODE }}.
             </p>
           </template>
           <template v-else>
@@ -516,7 +541,6 @@ function openPrograms(): void {
               id="patient-rep-declaration"
               v-model="repDeclaration"
               label="Declaro que cuento con autoridad verificable para representar al paciente."
-              help="La verificación legal de autoridad se resolverá en una etapa posterior; no se asumen umbrales de edad ni reglas legales nuevas."
             />
           </template>
           <p v-if="verifyError" data-testid="patient-verify-error" class="text-xs text-[var(--color-danger)]" role="alert">
@@ -569,8 +593,7 @@ function openPrograms(): void {
         </p>
 
         <p v-if="patient.status === 'verified'" class="text-xs text-muted">
-          El paciente está verificado; no necesita invitación de enrolamiento. Un cambio de
-          contacto revoca los códigos anteriores y reemite la verificación.
+          Paciente verificado; no requiere invitación.
         </p>
 
         <template v-if="patient.status === 'provisional'">
@@ -579,7 +602,6 @@ function openPrograms(): void {
             id="patient-invite-simulate-failure"
             v-model="simulateFailure"
             label="Simular fallo de envío (solo QA)"
-            help="El enrolamiento y los códigos existentes se conservan para reintentar."
           />
           <div>
             <AppButton data-testid="patient-invite-send" size="sm" variant="secondary" @click="sendInvitation">
@@ -604,9 +626,8 @@ function openPrograms(): void {
           {{ invitationNotice }}
         </p>
         <p class="text-xs text-muted" data-testid="patient-invitation-no-mail">
-          Entorno local en memoria: los códigos nuevos solo funcionan mientras esta vista siga
-          abierta y se reinician al recargar. No se envían correos reales ni se usan URLs externas;
-          los códigos fijos de la consulta permiten repetir el flujo.
+          Los códigos nuevos funcionan solo mientras esta vista siga abierta y se reinician al
+          recargar. No se envían correos reales.
         </p>
       </div>
     </AppCard>
@@ -629,21 +650,19 @@ function openPrograms(): void {
             </li>
           </ul>
           <p class="text-xs text-muted">
-            El consentimiento de atención y el tratamiento de datos son decisiones separadas del
-            marketing opcional. El marketing comienza sin marcar y rechazarlo no impide la reserva
-            ni la atención.
+            Atención y datos son decisiones separadas; marketing es opcional.
           </p>
           <div v-if="patient.unsubscribeToken" data-testid="patient-unsubscribe-code">
             <CopyCode
               :value="patient.unsubscribeToken"
-              label="Código de baja de marketing vigente (alcance acotado)"
+              label="Código de baja de marketing"
             />
           </div>
         </div>
 
         <FormSection
           legend="Registrar declaración (personal asistencial)"
-          description="El personal registra lo declarado por el paciente o por un representante verificado. No se asume consentimiento al inscribir al paciente."
+          description="Registra lo declarado por el paciente o un representante verificado."
         >
           <div class="grid gap-3 sm:grid-cols-3">
             <AppSelect
@@ -680,8 +699,7 @@ function openPrograms(): void {
             </template>
           </p>
           <p data-testid="patient-consent-recorder-note" class="text-xs text-muted">
-            Registrado por: {{ session.displayName }} (personal que registra, distinto de quien
-            declara) · canal presencial · versión del aviso vigente.
+            Registrado por: {{ session.displayName }} · presencial · aviso vigente.
           </p>
           <p v-if="consentError" data-testid="patient-consent-error" class="text-xs text-[var(--color-danger)]" role="alert">
             {{ consentError }}
@@ -707,5 +725,23 @@ function openPrograms(): void {
         </div>
       </div>
     </AppCard>
+
+    <AppModal :open="bookingOpen" title="Agendar hora" :description="patient.fullName" @close="bookingOpen = false">
+      <div v-if="bookingOpen" class="max-h-[70dvh] overflow-y-auto pr-1">
+        <BookingForm
+          :practice-id="practiceId"
+          mode="staff"
+          :session="session"
+          :initial-patient="bookingPatient"
+          patient-locked
+          @booked="onBooked"
+        />
+      </div>
+      <template #actions>
+        <AppButton variant="ghost" data-testid="patient-booking-cancel" @click="bookingOpen = false">
+          Cancelar
+        </AppButton>
+      </template>
+    </AppModal>
   </div>
 </template>

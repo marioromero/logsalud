@@ -178,6 +178,44 @@ function mergeRanges(ranges: { start: number; end: number }[]): { start: number;
   return merged;
 }
 
+function occupiedRanges(
+  practiceId: string,
+  request: AvailabilityRequest,
+  appointments: readonly Appointment[],
+  now: Date,
+): { start: number; end: number }[] {
+  const occupied: { start: number; end: number }[] = [];
+  for (const block of unavailablePeriodsFor(practiceId, request.professionalId)) {
+    if (block.from <= request.date && request.date <= block.to) {
+      occupied.push({ start: block.start, end: block.end });
+    }
+  }
+  for (const event of scheduleFor(practiceId, request.professionalId, now)) {
+    if (
+      event.date === request.date &&
+      (event.state === "busy" || event.state === "blocked")
+    ) {
+      const start = minutes(event.start);
+      occupied.push({ start, end: start + event.duration });
+    }
+  }
+  for (const appointment of appointments) {
+    if (
+      appointment.practiceId !== practiceId ||
+      appointment.professionalId !== request.professionalId ||
+      appointment.id === request.excludeAppointmentId ||
+      appointment.status === "CANCELLED" ||
+      appointment.status === "NO_SHOW" ||
+      appointment.date !== request.date
+    ) {
+      continue;
+    }
+    const start = minutes(appointment.start);
+    occupied.push({ start, end: start + appointment.price.durationMinutes });
+  }
+  return occupied;
+}
+
 /**
  * Compute bookable starts for one date using effective weekly hours, full
  * reserved duration, breaks, blocks and existing appointments. Reasons from
@@ -219,35 +257,7 @@ export function computeSlots(
   const interval =
     Number.isInteger(intervalSetting) && intervalSetting > 0 ? intervalSetting : 15;
 
-  const occupied: { start: number; end: number }[] = [];
-  for (const block of unavailablePeriodsFor(practiceId, request.professionalId)) {
-    if (block.from <= request.date && request.date <= block.to) {
-      occupied.push({ start: block.start, end: block.end });
-    }
-  }
-  for (const event of scheduleFor(practiceId, request.professionalId, now)) {
-    if (
-      event.date === request.date &&
-      (event.state === "busy" || event.state === "blocked")
-    ) {
-      const start = minutes(event.start);
-      occupied.push({ start, end: start + event.duration });
-    }
-  }
-  for (const appointment of appointments) {
-    if (
-      appointment.practiceId !== practiceId ||
-      appointment.professionalId !== request.professionalId ||
-      appointment.id === request.excludeAppointmentId ||
-      appointment.status === "CANCELLED" ||
-      appointment.status === "NO_SHOW" ||
-      appointment.date !== request.date
-    ) {
-      continue;
-    }
-    const start = minutes(appointment.start);
-    occupied.push({ start, end: start + appointment.price.durationMinutes });
-  }
+  const occupied = occupiedRanges(practiceId, request, appointments, now);
 
   const nowMinutes = now.getHours() * 60 + now.getMinutes();
   const slots: AvailableSlot[] = [];
@@ -264,6 +274,49 @@ export function computeSlots(
     }
   }
   return { status: "valid", data: slots };
+}
+
+/**
+ * Exact-minute check for authorized staff booking. Public/patient slots keep
+ * their configured start interval; staff may enter any valid local HH:mm.
+ * Authoritative scheduling rules remain backend work (B-003/I-003).
+ */
+export function minuteSlotIsAvailable(
+  practiceId: string,
+  request: AvailabilityRequest,
+  start: string,
+  appointments: readonly Appointment[],
+  now: Date,
+): boolean {
+  if (!isValidDateKey(request.date) || !isValidTime(start)) {
+    return false;
+  }
+  const selected = eligibleSelection(
+    practiceId,
+    request.treatmentId,
+    request.variant,
+    request.professionalId,
+    request.durationMinutes,
+  );
+  if (selected.status !== "valid") {
+    return false;
+  }
+  const duration = selected.data.durationMinutes;
+  const limit = bookingHorizon(practiceId, request.professionalId, dateKey(now));
+  if (!limit || request.date < dateKey(now) || request.date > limit) {
+    return false;
+  }
+  const ranges = mergeRanges(rangesFor(readWeek(practiceId, request.professionalId), request.date));
+  const from = minutes(start);
+  const to = from + duration;
+  if (to > 1440 || !ranges.some((range) => range.start <= from && to <= range.end)) {
+    return false;
+  }
+  if (request.date === dateKey(now) && from <= now.getHours() * 60 + now.getMinutes()) {
+    return false;
+  }
+  const occupied = occupiedRanges(practiceId, request, appointments, now);
+  return !occupied.some((item) => item.start < to && item.end > from);
 }
 
 export function slotIsAvailable(

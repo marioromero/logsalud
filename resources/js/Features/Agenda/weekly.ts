@@ -110,27 +110,32 @@ export function intersects(ranges: TimeRange[], start: number, end: number): boo
   return ranges.some((range) => range.start < end && range.end > start);
 }
 
+export function validateDay(day: number, ranges: TimeRange[]): string {
+  for (let index = 0; index < ranges.length; index += 1) {
+    const range = ranges[index];
+    if (
+      !Number.isInteger(range.start) ||
+      !Number.isInteger(range.end) ||
+      range.start < 0 ||
+      range.end > 1440 ||
+      range.start >= range.end
+    ) {
+      return `Revisa el ${WEEKDAY_NAMES[day]}: cada tramo debe tener inicio menor que fin, entre 00:00 y 24:00.`;
+    }
+    if (range.start % 15 !== 0 || range.end % 15 !== 0) {
+      return `Revisa el ${WEEKDAY_NAMES[day]}: usa pasos de 15 minutos.`;
+    }
+    if (index > 0 && range.start < ranges[index - 1].end) {
+      return `Revisa el ${WEEKDAY_NAMES[day]}: los tramos deben ir en orden y no superponerse.`;
+    }
+  }
+  return "";
+}
+
 export function validateWeek(week: WeekSchedule): string {
   for (let day = 0; day < week.length; day += 1) {
-    const ranges = week[day];
-    for (let index = 0; index < ranges.length; index += 1) {
-      const range = ranges[index];
-      if (
-        !Number.isInteger(range.start) ||
-        !Number.isInteger(range.end) ||
-        range.start < 0 ||
-        range.end > 1440 ||
-        range.start >= range.end
-      ) {
-        return `Revisa el ${WEEKDAY_NAMES[day]}: cada tramo debe tener inicio menor que fin, entre 00:00 y 24:00.`;
-      }
-      if (range.start % 15 !== 0 || range.end % 15 !== 0) {
-        return `Revisa el ${WEEKDAY_NAMES[day]}: usa pasos de 15 minutos.`;
-      }
-      if (index > 0 && range.start < ranges[index - 1].end) {
-        return `Revisa el ${WEEKDAY_NAMES[day]}: los tramos deben ir en orden y no superponerse.`;
-      }
-    }
+    const error = validateDay(day, week[day]);
+    if (error) return error;
   }
   return "";
 }

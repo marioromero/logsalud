@@ -33,6 +33,7 @@ import {
   computeSlots,
   dateWithinHorizon,
   eligibleSelection,
+  minuteSlotIsAvailable,
   slotIsAvailable,
 } from "./availability";
 
@@ -478,18 +479,16 @@ function bookInternal(
   if (quote.status !== "valid") {
     return quote;
   }
-  const available = slotIsAvailable(
-    practiceId,
-    {
-      date: input.date,
-      treatmentId: input.treatmentId,
-      variant: input.variant,
-      professionalId: input.professionalId,
-    },
-    input.start,
-    records,
-    now,
-  );
+  const slotRequest = {
+    date: input.date,
+    treatmentId: input.treatmentId,
+    variant: input.variant,
+    professionalId: input.professionalId,
+  };
+  const available =
+    actor === "staff"
+      ? minuteSlotIsAvailable(practiceId, slotRequest, input.start, records, now)
+      : slotIsAvailable(practiceId, slotRequest, input.start, records, now);
   if (!available) {
     return invalid(conflictMessage("book"), "slot");
   }

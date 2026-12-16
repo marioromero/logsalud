@@ -422,7 +422,7 @@ export function createMockClinicalAdapter(): ClinicalAdapter {
       }
       if (input.simulateDenied) {
         return forbidden(
-          "Cambio de monto denegado por el servidor simulado; se conserva el monto acordado anterior.",
+          "Cambio de monto denegado; se conserva el monto acordado anterior.",
         );
       }
       const data: AgreedAmountResult = {
@@ -455,7 +455,7 @@ export function createMockClinicalAdapter(): ClinicalAdapter {
         return {
           status: "error",
           message:
-            "No se pudo guardar la atención (fallo simulado). El borrador y el historial se conservan.",
+            "No se pudo guardar la atención. El borrador y el historial se conservan.",
         };
       }
       const state = readClinicalState(practiceId);
@@ -504,7 +504,7 @@ export function createMockClinicalAdapter(): ClinicalAdapter {
         return {
           status: "error",
           message:
-            "No se pudo guardar la corrección (fallo simulado). El borrador y el historial se conservan.",
+            "No se pudo guardar la corrección. El borrador y el historial se conservan.",
         };
       }
       const at = new Date().toISOString();
@@ -539,7 +539,7 @@ export function createMockClinicalAdapter(): ClinicalAdapter {
           input.sizeBytes > FILE_MAX_BYTES
         ) {
           return invalid(
-            "Adjunto rechazado: use PNG, JPEG o WebP de hasta 2 MB en el entorno sintético.",
+            "Adjunto rechazado: use PNG, JPEG o WebP de hasta 2 MB.",
           );
         }
         if (!input.dataUrl || !input.dataUrl.startsWith("data:image/")) {
@@ -548,7 +548,7 @@ export function createMockClinicalAdapter(): ClinicalAdapter {
       } else if (input.kind === "document") {
         if (input.mime !== "application/pdf" || input.sizeBytes > FILE_MAX_BYTES) {
           return invalid(
-            "Documento rechazado: use el documento PDF sintético de hasta 2 MB.",
+            "Documento rechazado: use un PDF de hasta 2 MB.",
           );
         }
       } else {
@@ -580,7 +580,7 @@ export function createMockClinicalAdapter(): ClinicalAdapter {
         url: media.kind === "image" ? media.dataUrl : null,
         message:
           media.kind === "image"
-            ? "Vista previa autorizada (sintética)."
+            ? "Vista previa autorizada."
             : "Metadatos del documento autorizado (sin archivo real).",
       };
       return { status: "valid", data: preview };

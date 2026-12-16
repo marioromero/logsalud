@@ -1254,7 +1254,7 @@ test("surfaces deterministic adapter loading, error and forbidden states", async
   await expect(page.getByTestId("overview-panel")).toBeVisible();
 
   await forced.selectOption("forbidden");
-  await expect(page.getByTestId("adapter-forbidden")).toContainText("denegó la lectura");
+  await expect(page.getByTestId("adapter-forbidden")).toContainText("No tiene permiso");
   await page.getByTestId("adapter-retry").click();
   await expect(page.getByTestId("overview-panel")).toBeVisible();
   await expect(page.getByTestId("attempt-cross-practice")).toBeVisible();
