@@ -16,9 +16,11 @@
   },
   "status": "PLANNED",
   "planning_decision_refs": [
-    "D-066"
+    "D-066",
+    "D-072"
   ],
   "planning_notes": [
-    "D-066 / F-005 RESULT 002: B-005 owns authoritative care/record/media scope, clinical assessment history/versioning and attributable corrections, preserved original treating professional and recorded treatment names/default/agreed CLP snapshots (no current-catalog retroactive changes), separately attributed correction actor, at least one item per completed attendance, linked appointment consistency and prevention of duplicate attendance/count, private media and transaction/validation rules. I-005 verifies real server outcomes and history. Clarify any material correction authority/requiredness with OWNER before implementation; no frontend rule engine or new financial policy."
+    "D-066 / F-005 RESULT 002: B-005 owns authoritative care/record/media scope, clinical assessment history/versioning and attributable corrections, preserved original treating professional and recorded treatment names/default/agreed CLP snapshots (no current-catalog retroactive changes), separately attributed correction actor, at least one item per completed attendance, linked appointment consistency and prevention of duplicate attendance/count, private media and transaction/validation rules. I-005 verifies real server outcomes and history. Clarify any material correction authority/requiredness with OWNER before implementation; no frontend rule engine or new financial policy.",
+    "D-072 supersedes D-071 administrative-only clinical denial. Enforce actual legitimate care scope for qualified clinical administrator and collaborating professionals without role switch, no role-only universal access or cross-practice access. Use actual linked professional and separate actor attribution, preserve verified patient/media safeguards. Matching I group verifies real authorization and denial, not mere UI hiding; read D-072 and revised requirement."
   ]
 }

@@ -13,5 +13,11 @@
     "epoch": 0,
     "failures": []
   },
-  "status": "PLANNED"
+  "status": "PLANNED",
+  "planning_decision_refs": [
+    "D-072"
+  ],
+  "planning_notes": [
+    "D-072 supersedes D-071 administrative-only clinical denial. Enforce actual legitimate care scope for qualified clinical administrator and collaborating professionals without role switch, no role-only universal access or cross-practice access. Use actual linked professional and separate actor attribution, preserve verified patient/media safeguards. Matching I group verifies real authorization and denial, not mere UI hiding; read D-072 and revised requirement."
+  ]
 }

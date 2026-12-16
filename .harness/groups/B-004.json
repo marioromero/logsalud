@@ -17,10 +17,12 @@
   "status": "PLANNED",
   "planning_decision_refs": [
     "D-066",
-    "D-071"
+    "D-071",
+    "D-072"
   ],
   "planning_notes": [
     "D-066 / F-004 RESULT 002: B-004 authoritative care-scoped patient query/access, identity/contact and representative verification, uniqueness, real revocable enrollment links and verification, explicit purpose/version/declarant evidence, contact-change revocation, scoped withdrawal, persistence and transaction/mail outcome separation. Confirm applicable consent requirements/notice with OWNER before real production enforcement; frontend demo text is not a legal policy. B-005/B-007 and matching integration groups enforce relevant care/portal/mail boundaries. No real clinical or identity data in frontend fixtures.",
-    "D-071 booking-only identity/contact lookup distinct from clinical access; enforce same consultation, stable patient ID, duplicate prevention, no silent registration/verification or overwriting; public has no enumeration."
+    "D-071 booking-only identity/contact lookup distinct from clinical access; enforce same consultation, stable patient ID, duplicate prevention, no silent registration/verification or overwriting; public has no enumeration.",
+    "D-072 supersedes D-071 administrative-only clinical denial. Enforce actual legitimate care scope for qualified clinical administrator and collaborating professionals without role switch, no role-only universal access or cross-practice access. Use actual linked professional and separate actor attribution, preserve verified patient/media safeguards. Real bounded authenticated AJAX lookups by name/RUT for four-field booking, patient identity and contact integrity, selected professional/treatment/modality eligibility/duration, optional active program relation. Preserve no public enumeration and no implicit verification/consent. Matching I group verifies real authorization and denial, not mere UI hiding; read D-072 and revised requirement."
   ]
 }
