@@ -40,6 +40,7 @@ import {
 import { isQaMode } from "../Identity/qa";
 import { createMockPatientsAdapter } from "./adapters";
 import ConsentNotice from "./ConsentNotice.vue";
+import { requestClinicalOpen } from "../Clinical/navigation";
 
 const props = defineProps<{
   practiceId: string;
@@ -268,7 +269,7 @@ function verify(): void {
   repDeclaration.value = false;
   const text =
     verifyMethod.value === "email_code"
-      ? "Identidad y contacto verificados con el código sintético. El historial clínico sigue en una fase posterior."
+      ? "Identidad y contacto verificados con el código sintético. La atención clínica del personal está disponible en Atenciones; el portal del paciente corresponde a una fase posterior."
       : "Autoridad del representante verificada mediante declaración sintética. Paciente verificado.";
   verifyNotice.value = text;
   emit("changed", result.data, text);
@@ -306,6 +307,10 @@ function onVerifyMethod(): void {
   verifyError.value = "";
   verifyNotice.value = "";
 }
+
+function openClinical(): void {
+  requestClinicalOpen({ patientId: props.patient.id });
+}
 </script>
 
 <template>
@@ -334,6 +339,15 @@ function onVerifyMethod(): void {
           :label="INVITATION_STATUS_LABELS[patient.invitation.status]"
           :tone="INVITATION_STATUS_TONES[patient.invitation.status]"
         />
+        <AppButton
+          v-if="patient.status === 'verified'"
+          data-testid="patient-open-clinical"
+          variant="secondary"
+          size="sm"
+          @click="openClinical"
+        >
+          Abrir atención clínica
+        </AppButton>
       </div>
     </div>
 

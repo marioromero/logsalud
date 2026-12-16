@@ -123,9 +123,9 @@ const MODULE_DEFINITIONS: Record<ModuleId, ModuleDefinition> = {
   },
   clinical: {
     id: "clinical",
-    label: "Área clínica",
+    label: "Atenciones",
     group: "clinical",
-    availability: "unavailable",
+    availability: "available",
     visibility: "visible",
     roles: ["professional", "dual"],
   },

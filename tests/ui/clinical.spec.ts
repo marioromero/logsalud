@@ -1,0 +1,516 @@
+import { expect, test, type Page } from "@playwright/test";
+
+const PNG_BASE64 =
+  "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M/wHwAF/gL+X1vRAAAAAElFTkSuQmCC";
+
+async function signIn(page: Page, scenario: string): Promise<void> {
+  await page.goto("/preview?qa=tools");
+  await page.locator("#preview-scenario").selectOption(scenario);
+  await expect(page.locator("#signin-username")).not.toHaveValue("");
+  await page.getByTestId("signin-submit").click();
+}
+
+async function switchProfile(page: Page, profile: string): Promise<void> {
+  await page.getByTestId("user-menu-trigger").click();
+  await page.getByTestId("session-signout").click();
+  await page.locator("#preview-scenario").selectOption(profile);
+  await page.getByTestId("signin-submit").click();
+}
+
+async function openPatients(page: Page): Promise<void> {
+  await page.getByTestId("nav-patients").click();
+  await expect(page.getByTestId("patients-panel")).toBeVisible();
+  await expect(page.getByTestId("patients-content")).toBeVisible();
+}
+
+async function openPatientByName(page: Page, name: string): Promise<void> {
+  await page.locator("#patients-search").fill(name);
+  const row = page.getByTestId("patients-row").filter({ hasText: name });
+  await expect(row).toHaveCount(1);
+  await row.getByTestId("patients-open").click();
+  await expect(page.getByTestId("patient-detail")).toBeVisible();
+  await expect(page.getByTestId("patient-detail-name")).toHaveText(name);
+}
+
+async function openClinicalNav(page: Page): Promise<void> {
+  await page.getByTestId("nav-clinical").click();
+  await expect(page.getByTestId("clinical-panel")).toBeVisible();
+  await expect(page.getByTestId("clinical-content")).toBeVisible();
+}
+
+async function openClinicalPatientFromList(page: Page, name: string): Promise<void> {
+  await page.locator("#clinical-patient-search").fill(name);
+  const row = page.getByTestId("clinical-patient-row").filter({ hasText: name });
+  await expect(row).toHaveCount(1);
+  await row.getByTestId("clinical-patient-open").click();
+  await expect(page.getByTestId("clinical-record")).toBeVisible();
+  await expect(page.getByTestId("clinical-record-patient-name")).toHaveText(name);
+}
+
+test("authorized professional opens clinical record from scoped patient directory, completes intake and reviews bounded corrected history", async ({
+  page,
+}) => {
+  test.setTimeout(60_000);
+  await page.clock.setFixedTime(new Date("2026-12-15T10:00:00"));
+  await signIn(page, "professional");
+  await openPatients(page);
+  await openPatientByName(page, "Camila Muñoz");
+  await page.getByTestId("patient-open-clinical").click();
+  await expect(page.getByTestId("clinical-panel")).toBeVisible();
+  await expect(page.getByTestId("clinical-record")).toBeVisible();
+  await expect(page.getByTestId("clinical-record-patient-name")).toHaveText("Camila Muñoz");
+  await expect(page.getByTestId("clinical-record-id")).toHaveText("HC-CENTRAL-0002");
+  await expect(page.getByTestId("clinical-identity-email")).toHaveText("camila.munoz@demo.test");
+  await expect(page.getByTestId("clinical-record-attribution")).toContainText("Tomás Pérez");
+
+  // Representative care participation and revocation fixture outcomes.
+  const care = page.getByTestId("clinical-care-panel");
+  await expect(care).toContainText("Tomás Pérez");
+  await expect(care).toContainText("Activa");
+  await expect(care).toContainText("Valentina Soto");
+  await expect(care).toContainText("Revocada");
+  await expect(care).toContainText("revocación sintética");
+  await expect(care).not.toContainText("Autoasignar");
+
+  // Intake reuses verified patient identity and allows editing admission date/evaluation.
+  await expect(page.locator("#clinical-document-type")).toHaveValue("RUT");
+  await expect(page.locator("#clinical-document-number")).toHaveValue("13579246-2");
+  await expect(page.locator("#clinical-admission-date")).toHaveValue("2026-12-02");
+  await expect(page.locator("#clinical-diagnosis")).toHaveValue("Lumbalgia mecánica");
+  await page.locator("#clinical-admission-date").fill("2026-12-03");
+  await page.locator("#clinical-diagnosis").fill("Lumbalgia mecánica en seguimiento");
+  await page.getByTestId("clinical-intake-save").click();
+  await expect(page.getByTestId("clinical-intake-notice")).toContainText("Ficha de ingreso guardada");
+  await expect(page.getByTestId("clinical-intake-notice")).toContainText("HC-CENTRAL-0002");
+  await expect(page.getByTestId("clinical-intake-meta")).toContainText("HC-CENTRAL-0002");
+  await expect(page.getByTestId("clinical-intake-meta")).toContainText("Tomás Pérez");
+
+  // Chronological history is bounded to five by default and searchable.
+  await expect(page.getByTestId("clinical-attendance-row")).toHaveCount(5);
+  await expect(page.getByTestId("clinical-attendances-status")).toContainText(
+    "Mostrando 1–5 de 6 atenciones · Página 1 de 2",
+  );
+  await expect(page.getByTestId("clinical-attendance-count")).toContainText(
+    "Atenciones completadas: 6",
+  );
+  await page.locator("#clinical-attendance-search").fill("Sesión respiratoria 1");
+  await expect(page.getByTestId("clinical-attendance-row")).toHaveCount(1);
+  await expect(page.getByTestId("clinical-attendances-status")).toContainText(
+    "Mostrando 1–1 de 1 atenciones · Página 1 de 1",
+  );
+  await page.locator("#clinical-attendance-search").fill("");
+  await expect(page.getByTestId("clinical-attendance-row")).toHaveCount(5);
+  await page.getByTestId("clinical-attendances-next").click();
+  await expect(page.getByTestId("clinical-attendance-row")).toHaveCount(1);
+
+  // Corrected attendance keeps the current snapshot and the attributable original.
+  const correctedRow = page.getByTestId("clinical-attendance-row").filter({ hasText: "10/11/2026" });
+  await expect(correctedRow).toContainText("Corregida");
+  await correctedRow.locator('[data-testid^="clinical-attendance-toggle-"]').click();
+  const detail = correctedRow.locator('[data-testid^="clinical-attendance-detail-att-"]');
+  await expect(detail).toContainText("Sesión lumbar 1 (corregida)");
+  await expect(detail).toContainText("Total registrado: $48.000");
+  await expect(detail).toContainText("Catálogo: $30.000");
+  await expect(detail).toContainText("Acordado: $28.000");
+  const corrections = correctedRow.locator('[data-testid^="clinical-attendance-corrections-"]');
+  await expect(corrections).toContainText(
+    "Corrección de descripción y monto acordado de la sesión.",
+  );
+  await expect(corrections).toContainText("Sesión lumbar 1");
+  await expect(corrections).toContainText("Catálogo: $30.000 · Acordado: $30.000");
+  await expect(corrections).toContainText("Total $30.000");
+
+  // A patient without an intake gets an editable admission date prefilled at intake time.
+  await page.getByTestId("clinical-back-to-list").click();
+  await expect(page.getByTestId("clinical-patient-list")).toBeVisible();
+  await openClinicalPatientFromList(page, "Diego Salazar");
+  await expect(page.getByTestId("clinical-record-id")).toContainText(
+    "Identificador pendiente de guardar",
+  );
+  const today = await page.evaluate(() => new Date().toISOString().slice(0, 10));
+  await expect(page.locator("#clinical-admission-date")).toHaveValue(today);
+  await page.locator("#clinical-address").fill("Calle Prueba 123");
+  await page.locator("#clinical-diagnosis").fill("Evaluación inicial sintética");
+  await page.getByTestId("clinical-intake-save").click();
+  await expect(page.getByTestId("clinical-intake-notice")).toContainText("Ficha de ingreso guardada");
+  const newRecordId = (await page.getByTestId("clinical-record-id").textContent())?.trim() ?? "";
+  expect(newRecordId).toMatch(/^HC-CENTRAL-\d{4}$/);
+  await expect(page.getByTestId("clinical-record-attribution")).toContainText("Tomás Pérez");
+});
+
+test("records completed attendance with multiple Tratamientos, explicit sharing, failed save and historical correction", async ({
+  page,
+}) => {
+  test.setTimeout(75_000);
+  await page.clock.setFixedTime(new Date("2026-12-15T10:00:00"));
+  await signIn(page, "professional");
+  await openClinicalNav(page);
+  await openClinicalPatientFromList(page, "Camila Muñoz");
+
+  await page.getByTestId("clinical-attendance-new").click();
+  const form = page.getByTestId("clinical-attendance-form");
+  await expect(form).toBeVisible();
+  await page.locator("#clinical-attendance-location").selectOption("clinic");
+  await page.locator("#clinical-attendance-description").fill("Sesión múltiple de prueba");
+  await page.locator("#clinical-attendance-internal").fill("Nota interna privada prueba");
+  await page.locator("#clinical-attendance-visible").fill("Nota visible prueba");
+  await page.locator("#clinical-attendance-instructions").fill("Indicaciones prueba");
+  await page.locator("#clinical-attendance-program").fill("Programa Rehabilitación lumbar");
+
+  // Accessible predictive selection supports keyboard Enter and multiple items.
+  const treatmentInput = page.locator("#clinical-attendance-treatments-input");
+  await treatmentInput.fill("lumbar");
+  await expect(page.getByTestId("clinical-attendance-treatments-listbox")).toBeVisible();
+  await treatmentInput.press("Enter");
+  await expect(page.getByTestId("clinical-attendance-treatments-chip-tr-lumbar")).toBeVisible();
+  await treatmentInput.fill("eval");
+  await expect(page.getByTestId("clinical-attendance-treatments-option-tr-evaluacion")).toBeVisible();
+  await page.getByTestId("clinical-attendance-treatments-option-tr-evaluacion").click();
+  await expect(page.getByTestId("clinical-attendance-treatments-chip-tr-evaluacion")).toBeVisible();
+  await expect(page.getByTestId("clinical-attendance-item-tr-lumbar")).toContainText("$30.000");
+  await expect(page.getByTestId("clinical-attendance-item-tr-evaluacion")).toContainText("$20.000");
+  await expect(page.getByTestId("clinical-attendance-total")).toContainText("$50.000");
+
+  // Permitted agreed amount differs from catalog and updates the displayed total.
+  const lumbarAmount = page.locator("#clinical-attendance-item-agreed-tr-lumbar");
+  await lumbarAmount.fill("28000");
+  await page.getByTestId("clinical-attendance-item-apply-tr-lumbar").click();
+  await expect(page.getByTestId("clinical-attendance-item-response-tr-lumbar")).toContainText(
+    "Monto acordado permitido: $28.000",
+  );
+  await expect(page.getByTestId("clinical-attendance-total")).toContainText("$48.000");
+
+  // Denied amount response keeps the previous agreed amount and total unchanged.
+  await page.getByTestId("clinical-attendance-simulate-denied-amount").check();
+  await lumbarAmount.fill("15000");
+  await page.getByTestId("clinical-attendance-item-apply-tr-lumbar").click();
+  await expect(page.getByTestId("clinical-attendance-item-response-tr-lumbar")).toContainText(
+    "Cambio de monto denegado",
+  );
+  await expect(page.getByTestId("clinical-attendance-item-response-tr-lumbar")).toContainText(
+    "Se conserva el monto acordado $28.000",
+  );
+  await expect(lumbarAmount).toHaveValue("$28.000");
+  await expect(page.getByTestId("clinical-attendance-total")).toContainText("$48.000");
+  await page.getByTestId("clinical-attendance-simulate-denied-amount").uncheck();
+
+  // Local attachment rejection and accepted private/shared synthetic media.
+  await page.locator("#clinical-attendance-media").setInputFiles({
+    name: "notas.txt",
+    mimeType: "text/plain",
+    buffer: Buffer.from("no permitido"),
+  });
+  await expect(page.getByTestId("clinical-attendance-media-error")).toContainText(
+    "Formato no permitido",
+  );
+  await page.locator("#clinical-attendance-media").setInputFiles({
+    name: "foto-prueba.png",
+    mimeType: "image/png",
+    buffer: Buffer.from(PNG_BASE64, "base64"),
+  });
+  await expect(page.getByTestId("clinical-attendance-media-preview")).toBeVisible();
+  await expect(page.locator("#clinical-attendance-media-visibility")).toHaveValue("private");
+  await page.getByTestId("clinical-attendance-media-add").click();
+  await expect(page.getByTestId("clinical-attendance-media-feedback")).toContainText(
+    "Adjunto agregado como privado",
+  );
+  await expect(page.getByTestId("clinical-attendance-media-list")).toContainText(
+    "Privado (ilustrativo)",
+  );
+  await page.locator("#clinical-attendance-media-visibility").selectOption("shared");
+  await page.getByTestId("clinical-attendance-media-doc").click();
+  await expect(page.getByTestId("clinical-attendance-media-feedback")).toContainText(
+    "Documento sintético agregado",
+  );
+  await expect(page.getByTestId("clinical-attendance-media-list")).toContainText(
+    "Compartido (ilustrativo)",
+  );
+  await expect(page.getByTestId("clinical-attendance-media-list")).toContainText(
+    "documento-sintetico-1.pdf",
+  );
+  const photoItem = page
+    .locator('[data-testid^="clinical-attendance-media-item-"]')
+    .filter({ hasText: "foto-prueba.png" });
+  await photoItem.locator('[data-testid^="clinical-attendance-media-preview-"]').click();
+  await expect(page.getByTestId("clinical-attendance-media-preview-result")).toContainText(
+    "Vista previa autorizada",
+  );
+  await expect(
+    page.getByTestId("clinical-attendance-media-preview-result").locator("img"),
+  ).toBeVisible();
+
+  // Representative failed save preserves draft and history without creating a record.
+  await page.getByTestId("clinical-attendance-simulate-failure").check();
+  await page.getByTestId("clinical-attendance-save").click();
+  await expect(page.getByTestId("clinical-attendance-error")).toContainText("fallo simulado");
+  await expect(page.getByTestId("clinical-attendance-error")).toContainText(
+    "El borrador y el historial previo se conservan",
+  );
+  await expect(form).toBeVisible();
+  await expect(page.locator("#clinical-attendance-description")).toHaveValue(
+    "Sesión múltiple de prueba",
+  );
+  await expect(page.getByTestId("clinical-attendance-total")).toContainText("$48.000");
+  await expect(page.locator('[data-testid^="clinical-attendance-media-item-"]')).toHaveCount(2);
+  await expect(page.getByTestId("clinical-attendance-count")).toContainText(
+    "Atenciones completadas: 6",
+  );
+  await page.getByTestId("clinical-attendance-simulate-failure").uncheck();
+  await page.getByTestId("clinical-attendance-save").click();
+  await expect(page.getByTestId("clinical-attendance-notice")).toContainText(
+    "Atención completada registrada",
+  );
+  await expect(page.getByTestId("clinical-attendance-form")).toHaveCount(0);
+  await expect(page.getByTestId("clinical-attendance-count")).toContainText(
+    "Atenciones completadas: 7",
+  );
+
+  const newRow = page
+    .getByTestId("clinical-attendance-row")
+    .filter({ hasText: "Sesión múltiple de prueba" });
+  await expect(newRow).toHaveCount(1);
+  await newRow.locator('[data-testid^="clinical-attendance-toggle-"]').click();
+  const newDetail = newRow.locator('[data-testid^="clinical-attendance-detail-att-"]');
+  await expect(newDetail).toContainText("Nota interna privada prueba");
+  await expect(newDetail).toContainText("Nota visible prueba");
+  await expect(newDetail).toContainText("Programa Rehabilitación lumbar");
+  await expect(newDetail).toContainText("Catálogo: $30.000");
+  await expect(newDetail).toContainText("Acordado: $28.000");
+  await expect(newDetail).toContainText("Total registrado: $48.000");
+  const savedDoc = newDetail
+    .locator('[data-testid^="clinical-saved-media-"]')
+    .filter({ hasText: "documento-sintetico-1.pdf" });
+  await savedDoc.locator('[data-testid^="clinical-saved-media-preview-"]').click();
+  await expect(newDetail).toContainText("Metadatos del documento autorizado");
+
+  // Correction requires a reason and preserves the previous entry and item snapshot.
+  await newRow.locator('[data-testid^="clinical-attendance-correct-"]').click();
+  await expect(page.getByTestId("clinical-correction-form")).toBeVisible();
+  await page.getByTestId("clinical-correction-save").click();
+  await expect(page.getByTestId("clinical-correction-error")).toContainText(
+    "motivo de la corrección",
+  );
+  await expect(page.getByTestId("clinical-correction-form")).toBeVisible();
+  await page.locator("#clinical-correction-reason").fill("Ajuste de observación clínica");
+  await page.locator("#clinical-correction-description").fill("Sesión múltiple de prueba corregida");
+  const correctionAmount = page.locator("#clinical-correction-item-agreed-tr-lumbar");
+  await correctionAmount.fill("32000");
+  await page.getByTestId("clinical-correction-item-apply-tr-lumbar").click();
+  await expect(page.getByTestId("clinical-correction-item-response-tr-lumbar")).toContainText(
+    "Monto acordado permitido: $32.000",
+  );
+  await expect(page.getByTestId("clinical-correction-total")).toContainText("$52.000");
+  await page.getByTestId("clinical-correction-save").click();
+  await expect(page.getByTestId("clinical-attendance-notice")).toContainText(
+    "Corrección registrada",
+  );
+  await expect(newRow).toContainText("Corregida");
+  await expect(page.getByTestId("clinical-attendance-count")).toContainText(
+    "Atenciones completadas: 7",
+  );
+  await newRow.locator('[data-testid^="clinical-attendance-toggle-"]').click();
+  await newRow.locator('[data-testid^="clinical-attendance-toggle-"]').click();
+  const correctedDetail = newRow.locator('[data-testid^="clinical-attendance-detail-att-"]');
+  await expect(correctedDetail).toContainText("Sesión múltiple de prueba corregida");
+  await expect(correctedDetail).toContainText("Total registrado: $52.000");
+  const history = newRow.locator('[data-testid^="clinical-attendance-corrections-"]');
+  await expect(history).toContainText("Ajuste de observación clínica");
+  await expect(history).toContainText("Sesión múltiple de prueba");
+  await expect(history).toContainText("Catálogo: $30.000 · Acordado: $28.000");
+  await expect(history).toContainText("Total $48.000");
+  await expect(correctedDetail).not.toContainText("Eliminar atención");
+
+  // Clinical records, media and corrections stay in memory without browser persistence.
+  const storage = await page.evaluate(() => {
+    const entries: Record<string, string> = {};
+    for (let index = 0; index < localStorage.length; index += 1) {
+      const key = localStorage.key(index);
+      if (key) {
+        entries[key] = localStorage.getItem(key) ?? "";
+      }
+    }
+    return {
+      keys: Object.keys(entries),
+      values: Object.values(entries).join("|"),
+    };
+  });
+  expect(storage.keys.some((key) => key.toLowerCase().includes("clinical"))).toBe(false);
+  expect(storage.values).not.toContain("Sesión múltiple de prueba corregida");
+  expect(storage.values).not.toContain("Nota interna privada prueba");
+  expect(storage.values).not.toContain("foto-prueba.png");
+});
+
+test("role, practice and care-scope boundaries deny clinical details; verification gates stay preserved", async ({
+  page,
+}) => {
+  test.setTimeout(75_000);
+  await page.clock.setFixedTime(new Date("2026-12-15T10:00:00Z"));
+
+  // Administrator has no clinical navigation or capability.
+  await signIn(page, "admin");
+  await expect(page.getByTestId("nav-clinical")).toHaveCount(0);
+  await page.getByTestId("nav-overview").click();
+  await page.getByTestId("attempt-clinical").click();
+  await expect(page.getByTestId("access-denied")).toContainText("área clínica");
+
+  // Dual role sees only scoped verified patients; out-of-scope record/media requests are denied without details.
+  await switchProfile(page, "dual");
+  await openClinicalNav(page);
+  await expect(page.getByTestId("clinical-patient-row")).toHaveCount(2);
+  await expect(page.getByTestId("clinical-patient-list")).toContainText("Sofía Araya");
+  await expect(page.getByTestId("clinical-patient-list")).toContainText("Valentina Cruz");
+  await expect(page.getByTestId("clinical-patient-list")).not.toContainText("Camila Muñoz");
+  await page.locator("#clinical-patient-search").fill("Camila");
+  await expect(page.getByTestId("clinical-patient-empty")).toContainText("Sin resultados");
+  await page.locator("#clinical-patient-search").fill("");
+  await expect(page.getByTestId("clinical-qa-probe")).toBeVisible();
+  await page.getByTestId("clinical-access-probe").click();
+  await expect(page.getByTestId("clinical-access-probe-result")).toContainText("denied:forbidden");
+  await expect(page.getByTestId("clinical-access-probe-result")).toContainText(
+    "No tiene acceso a la ficha",
+  );
+  await expect(page.getByTestId("clinical-access-probe-result")).not.toContainText("Camila");
+  await page.getByTestId("clinical-media-probe").click();
+  await expect(page.getByTestId("clinical-media-probe-result")).toContainText("denied:forbidden");
+  await expect(page.getByTestId("clinical-media-probe-result")).toContainText(
+    "No tiene acceso al adjunto clínico",
+  );
+  await expect(page.getByTestId("clinical-media-probe-result")).not.toContainText(
+    "foto-ejercicio-sintetica",
+  );
+  await expect(page.getByTestId("clinical-content")).not.toContainText("13579246-2");
+
+  // Verified representative and revoked participation events are visible for the scoped patient.
+  await openClinicalPatientFromList(page, "Sofía Araya");
+  await expect(page.locator("#clinical-rep-name")).toHaveValue("Paula Araya");
+  await expect(page.locator("#clinical-rep-relationship")).toHaveValue("Madre, padre o tutor/a");
+  const dualCare = page.getByTestId("clinical-care-panel");
+  await expect(dualCare).toContainText("Valentina Soto");
+  await expect(dualCare).toContainText("Activa");
+  await expect(dualCare).toContainText("Tomás Pérez");
+  await expect(dualCare).toContainText("Revocada");
+
+  // Another practice only sees its own verified fixture record.
+  await switchProfile(page, "second_practice");
+  await openClinicalNav(page);
+  await expect(page.getByTestId("clinical-patient-row")).toHaveCount(1);
+  await expect(page.getByTestId("clinical-patient-list")).toContainText("Fernanda Lagos");
+  await expect(page.getByTestId("clinical-patient-list")).not.toContainText("Camila Muñoz");
+  await openClinicalPatientFromList(page, "Fernanda Lagos");
+  await expect(page.getByTestId("clinical-record-id")).toHaveText("HC-NORTE-0001");
+  await expect(page.getByTestId("clinical-content")).not.toContainText("Camila Muñoz");
+
+  // Provisional patients stay blocked; verified contact change hides history until re-verification.
+  await switchProfile(page, "professional");
+  await openPatients(page);
+  await openPatientByName(page, "Josefa Herrera");
+  await expect(page.getByTestId("patient-open-clinical")).toHaveCount(0);
+  await page.getByTestId("patient-back").click();
+  await openPatientByName(page, "Camila Muñoz");
+  await expect(page.getByTestId("patient-open-clinical")).toBeVisible();
+  await page.getByTestId("patient-contact-edit").click();
+  await page.locator("#patient-contact-email").fill("camila.clinica@demo.test");
+  await page.getByTestId("patient-contact-save").click();
+  await expect(page.getByTestId("patient-detail-status")).toHaveText("Provisional");
+  await expect(page.getByTestId("patient-open-clinical")).toHaveCount(0);
+  await openClinicalNav(page);
+  await page.locator("#clinical-patient-search").fill("Camila");
+  await expect(page.getByTestId("clinical-patient-empty")).toContainText("Sin resultados");
+  await page.getByTestId("nav-patients").click();
+  await expect(page.getByTestId("patients-content")).toBeVisible();
+  await openPatientByName(page, "Camila Muñoz");
+  await page.locator("#patient-verify-code").fill("482913");
+  await page.getByTestId("patient-verify-submit").click();
+  await expect(page.getByTestId("patient-detail-status")).toHaveText("Verificado");
+  await page.getByTestId("patient-open-clinical").click();
+  await expect(page.getByTestId("clinical-record")).toBeVisible();
+  await expect(page.getByTestId("clinical-identity-email")).toHaveText("camila.clinica@demo.test");
+  await expect(page.locator("#clinical-document-number")).toHaveValue("13579246-2");
+});
+
+test("completed appointment opens linked clinical context; forced states, responsive theme and normal preview stay clean", async ({
+  page,
+}) => {
+  test.setTimeout(75_000);
+  await page.clock.setFixedTime(new Date("2036-01-31T08:00:00"));
+  await signIn(page, "professional");
+  await page.getByTestId("nav-agenda").click();
+  await expect(page.getByTestId("staff-clinical-card")).toBeVisible();
+  await page.getByTestId("staff-booking-open").click();
+  await expect(page.getByTestId("staff-booking-panel")).toBeVisible();
+  await page.locator("#booking-date").fill("2036-02-01");
+  await page.getByTestId("booking-slot-search").fill("09:00");
+  await page.getByTestId("booking-slot-2036-02-01T09:00").click();
+  await page.locator("#booking-given-name").fill("Camila");
+  await page.locator("#booking-rut").fill("13.579.246-2");
+  await page.locator("#booking-email").fill("camila.munoz@demo.test");
+  await page.locator("#booking-phone").fill("+56 9 1111 0002");
+  await page.getByTestId("booking-submit").click();
+  await expect(page.getByTestId("staff-booking-feedback")).toContainText("Camila");
+  const appointment = page.getByTestId("staff-appointment-cita-1");
+  await appointment.getByTestId("staff-appointment-open-cita-1").click();
+  await page.getByTestId("staff-action-complete-cita-1").click();
+  await expect(appointment).toContainText("Completada");
+  await page.getByTestId("staff-open-clinical-cita-1").click();
+  await expect(page.getByTestId("clinical-panel")).toBeVisible();
+  await expect(page.getByTestId("clinical-record-patient-name")).toHaveText("Camila Muñoz");
+  await expect(page.getByTestId("clinical-attendance-form")).toBeVisible();
+  await expect(page.locator("#clinical-attendance-appointment")).toHaveValue("cita-1");
+  await expect(page.locator("#clinical-attendance-date")).toHaveValue("2036-02-01");
+  await expect(page.locator("#clinical-attendance-time")).toHaveValue("09:00");
+  await expect(page.locator("#clinical-attendance-location")).toHaveValue("clinic");
+  await expect(page.locator("#clinical-attendance-description")).toHaveValue("Rehabilitación lumbar");
+  await page.getByTestId("clinical-attendance-cancel").click();
+
+  // Forced deterministic adapter states and retry.
+  const forced = page.locator("#preview-forced-state");
+  await forced.selectOption("loading");
+  await expect(page.getByTestId("clinical-loading")).toBeVisible();
+  await forced.selectOption("error");
+  await expect(page.getByTestId("clinical-error")).toContainText("No fue posible cargar");
+  await page.getByTestId("clinical-retry").click();
+  await expect(page.getByTestId("clinical-record")).toBeVisible();
+  const retryCancel = page.getByTestId("clinical-attendance-cancel");
+  if (await retryCancel.count()) {
+    await retryCancel.click();
+  }
+  await forced.selectOption("forbidden");
+  await expect(page.getByTestId("clinical-forbidden")).toContainText("Permiso denegado");
+  await page.getByTestId("clinical-retry").click();
+  await expect(page.getByTestId("clinical-record")).toBeVisible();
+  const forbiddenCancel = page.getByTestId("clinical-attendance-cancel");
+  if (await forbiddenCancel.count()) {
+    await forbiddenCancel.click();
+  }
+
+  // Responsive mobile layout and dark theme.
+  await page.setViewportSize({ width: 390, height: 844 });
+  await expect(page.getByTestId("clinical-record")).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
+  await page.getByTestId("theme-toggle").click();
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
+  await expect(page.getByTestId("clinical-record")).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
+  await page.setViewportSize({ width: 1280, height: 900 });
+
+  // Normal preview and ?qa=1 never expose QA-only clinical controls.
+  await page.addInitScript(() => {
+    window.localStorage.clear();
+    window.sessionStorage.clear();
+  });
+  for (const url of ["/preview", "/preview?qa=1"]) {
+    await page.goto(url);
+    await page.locator("#signin-username").fill("pro");
+    await page.locator("#signin-password").fill("demo-pro");
+    await page.getByTestId("signin-submit").click();
+    await page.getByTestId("nav-clinical").click();
+    await expect(page.getByTestId("clinical-panel")).toBeVisible();
+    await expect(page.getByTestId("clinical-qa-probe")).toHaveCount(0);
+    await openClinicalPatientFromList(page, "Camila Muñoz");
+    await page.getByTestId("clinical-attendance-new").click();
+    await expect(page.getByTestId("clinical-attendance-form")).toBeVisible();
+    await expect(page.getByTestId("clinical-attendance-simulate-failure")).toHaveCount(0);
+    await expect(page.getByTestId("clinical-attendance-simulate-denied-amount")).toHaveCount(0);
+    await expect(page.getByTestId("clinical-access-probe")).toHaveCount(0);
+  }
+});
