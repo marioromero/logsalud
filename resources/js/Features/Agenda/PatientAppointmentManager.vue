@@ -8,12 +8,15 @@ import { dateKey } from "../../Data/agenda";
 import {
   APPOINTMENT_STATUS_LABELS,
   APPOINTMENT_STATUS_TONES,
+  type Appointment,
   type AppointmentHistoryEntry,
+  type AppointmentPriceItem,
   type PatientAppointmentView,
 } from "../Shared/agenda";
 import { createMockAgendaAdapter } from "./appointments";
 import { isQaMode } from "../Identity/qa";
 import { bookingHorizon } from "./availability";
+import BookingPriceBreakdown from "./BookingPriceBreakdown.vue";
 import ListPager from "./ListPager.vue";
 
 const props = defineProps<{ token: string }>();
@@ -38,6 +41,25 @@ const rescheduleConflict = ref(false);
 const rescheduleError = ref("");
 const historyQuery = ref("");
 const historyPage = ref(1);
+const breakdownOpen = ref(false);
+
+function appointmentItems(appointment: Appointment): AppointmentPriceItem[] {
+  const price = appointment.price;
+  if (Array.isArray(price.items) && price.items.length) {
+    return price.items;
+  }
+  return [
+    {
+      treatmentId: price.treatmentId,
+      treatmentName: price.treatmentName,
+      variant: price.variant,
+      durationMinutes: price.durationMinutes,
+      catalogPriceClp: price.baseClp,
+      agreedPriceClp: price.baseClp,
+      adjustmentClp: 0,
+    },
+  ];
+}
 
 function refresh(): void {
   const result = adapter.patientView(props.token, now());
@@ -75,6 +97,7 @@ watch(
     rescheduleError.value = "";
     historyQuery.value = "";
     historyPage.value = 1;
+    breakdownOpen.value = false;
     refresh();
   },
   { immediate: true },
@@ -90,11 +113,15 @@ const rescheduleSlotsResult = computed(() => {
   if (!appointment.value || !rescheduleDate.value) {
     return null;
   }
+  const items = appointmentItems(appointment.value).map((item) => ({
+    treatmentId: item.treatmentId,
+  }));
   return adapter.availableSlots(
     appointment.value.practiceId,
     {
       date: rescheduleDate.value,
-      treatmentId: appointment.value.treatmentId,
+      treatmentId: items[0]?.treatmentId ?? appointment.value.treatmentId,
+      items,
       variant: appointment.value.variant,
       professionalId: appointment.value.professionalId,
       durationMinutes: appointment.value.price.durationMinutes,
@@ -276,13 +303,17 @@ watch(filteredHistory, () => {
         <div class="flex flex-wrap items-start justify-between gap-2">
           <div class="min-w-0">
             <p class="font-semibold text-ink">
-              {{ appointment.treatmentName }} · {{ appointment.variant === "home" ? "Domicilio" : "Consulta" }}
+              {{ appointmentItems(appointment).map((item) => item.treatmentName).join(" + ") }} ·
+              {{ appointment.variant === "home" ? "Domicilio" : "Consulta" }}
             </p>
             <p class="text-xs text-muted">
               {{ formatWhen(appointment.date, appointment.start) }} · {{ appointment.price.durationMinutes }} min
             </p>
             <p class="text-xs text-muted">
               {{ appointment.professionalName }} · {{ appointment.patient.givenName }}
+            </p>
+            <p v-if="appointment.programName" data-testid="manage-program" class="text-xs text-muted">
+              {{ appointment.programName }}
             </p>
           </div>
           <StatusBadge
@@ -291,27 +322,25 @@ watch(filteredHistory, () => {
             :tone="APPOINTMENT_STATUS_TONES[appointment.status]"
           />
         </div>
-        <dl class="mt-2 grid grid-cols-2 gap-x-4 gap-y-1 text-xs">
-          <dt class="text-muted">Precio base</dt>
-          <dd data-testid="manage-base" class="text-right text-ink">{{ formatClp(appointment.price.baseClp) }}</dd>
-          <template v-if="appointment.variant === 'home'">
-            <dt class="text-muted">
-              Recargo{{ appointment.price.sectorDescription ? ` (${appointment.price.sectorDescription})` : "" }}
-            </dt>
-            <dd data-testid="manage-surcharge" class="text-right text-ink">
-              {{ formatClp(appointment.price.surchargeClp) }}
-            </dd>
-            <dt class="text-muted">Dirección</dt>
-            <dd data-testid="manage-address" class="break-words text-right text-ink">
-              {{ appointment.price.address }}
-            </dd>
-          </template>
-          <dt class="font-semibold text-ink">Total fijado</dt>
-          <dd data-testid="manage-total" class="text-right font-semibold text-ink">
-            {{ formatClp(appointment.price.totalClp) }}
-          </dd>
-        </dl>
-        <p class="mt-2 text-xs text-muted">Precio y duración fijados al confirmar.</p>
+        <p v-if="appointment.variant === 'home'" data-testid="manage-address" class="mt-2 break-words text-xs text-muted">
+          {{ appointment.price.address }}
+        </p>
+        <div class="mt-3">
+          <BookingPriceBreakdown
+            v-model:open="breakdownOpen"
+            prefix="manage"
+            audience="patient"
+            :items="appointmentItems(appointment)"
+            :total-clp="appointment.price.totalClp"
+            :subtotal-clp="appointment.price.subtotalClp ?? appointment.price.baseClp"
+            :surcharge-clp="appointment.price.surchargeClp"
+            :sector-description="appointment.price.sectorDescription"
+            :show-surcharge="appointment.variant === 'home'"
+            total-test-id="manage-total"
+            base-test-id="manage-base"
+            surcharge-test-id="manage-surcharge"
+          />
+        </div>
       </div>
 
       <p v-if="feedback" data-testid="manage-feedback" role="status" class="text-xs text-primary">

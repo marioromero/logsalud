@@ -648,8 +648,9 @@ test("persists admin identity, logo, colors and theme across reload", async ({ p
   await page.getByTestId("booking-button").click();
   await expect(page.getByTestId("public-booking")).toBeVisible();
   await expect(page.getByTestId("booking-form")).toBeVisible();
-  await expect(page.locator("#booking-treatment")).toBeVisible();
-  await expect(page.getByTestId("booking-privacy-note")).toContainText("No se solicita información clínica");
+  await expect(page.locator("#booking-treatment-input")).toBeVisible();
+  await expect(page.getByTestId("booking-privacy-note")).toHaveCount(0);
+  await expect(page.getByTestId("booking-consent")).toBeVisible();
   await page.getByTestId("booking-close").click();
   await expect(page.getByTestId("public-booking")).toHaveCount(0);
 
@@ -749,20 +750,25 @@ test("applies role-specific navigation and denies unauthorized direct access", a
   await signOutViaMenu(page);
   await page.locator("#preview-scenario").selectOption("admin");
   await page.getByTestId("signin-submit").click();
-  await expect(page.getByTestId("nav-clinical")).toHaveCount(0);
+  await expect(page.getByTestId("nav-clinical")).toBeVisible();
+  await expect(page.getByTestId("nav-patients")).toBeVisible();
+  await expect(page.getByTestId("nav-programs")).toBeVisible();
   await expect(page.getByTestId("nav-agenda")).toHaveText("Agendas del equipo");
   expect(await sidebarNavOrder(page)).toEqual([
     "nav-overview",
     "nav-agenda",
     "nav-team",
     "nav-services",
+    "nav-patients",
+    "nav-clinical",
+    "nav-programs",
     "nav-reports",
     "nav-messages",
     "nav-practice_settings",
   ]);
   await page.getByTestId("nav-overview").click();
   await page.getByTestId("attempt-clinical").click();
-  await expect(page.getByTestId("access-denied")).toContainText("área clínica");
+  await expect(page.getByTestId("access-allowed")).toContainText("Atenciones");
 });
 
 test("limits the second-practice fixture to its own practice", async ({ page }) => {

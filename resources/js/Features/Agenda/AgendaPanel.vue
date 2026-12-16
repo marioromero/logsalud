@@ -14,10 +14,11 @@ import RangeCalendar from "./RangeCalendar.vue";
 import WeeklyHoursEditor from "./WeeklyHoursEditor.vue";
 import { agendaAccess, conflicts, contains, describe, minutes, team, time, type Block, type Period } from "./blocks";
 import { inheritsWeek, readWeek, weekSummary } from "./weekly";
-import { appointmentEventsFor } from "./appointments";
-import BookingForm from "./BookingForm.vue";
+import { appointmentEventsFor, createMockAgendaAdapter } from "./appointments";
+import BookingPriceBreakdown from "./BookingPriceBreakdown.vue";
+import StaffBookingForm from "./StaffBookingForm.vue";
 import StaffAppointments from "./StaffAppointments.vue";
-import type { Appointment } from "../Shared/agenda";
+import type { Appointment, AppointmentPriceItem } from "../Shared/agenda";
 
 const props = defineProps<{ practiceId: string; session: MockSession }>();
 const access = agendaAccess(props.session, props.practiceId);
@@ -46,24 +47,64 @@ const events = computed(() => {
   if (!redact) return list;
   return list.map(e => e.state === "busy" ? { ...e, patient: "Cita", service: "Atención" } : e);
 });
-const canBook = computed(() => canManageClinical.value);
+const canBook = computed(() =>
+  !!person.value &&
+  person.value.active &&
+  !person.value.deleted &&
+  (access.admin || canManageClinical.value),
+);
+const agendaAdapter = createMockAgendaAdapter();
 const bookingOpen = ref(false);
 const bookingDate = ref("");
 const bookingStart = ref("");
+const bookingProfessional = ref("");
 const bookingFeedback = ref("");
+const editingAppointment = ref<Appointment | null>(null);
+const canEditActiveEvent = computed(
+  () =>
+    !!activeEvent.value &&
+    activeEvent.value.id.startsWith("cita-") &&
+    (access.admin || canManageClinical.value),
+);
 function openBooking(prefill?: { date?: string; start?: string }) {
+  editingAppointment.value = null;
   bookingDate.value = prefill?.date ?? "";
   bookingStart.value = prefill?.start ?? "";
+  bookingProfessional.value = target.value;
   bookingOpen.value = true;
+}
+function openEditBooking(appointment: Appointment) {
+  editingAppointment.value = appointment;
+  bookingDate.value = "";
+  bookingStart.value = "";
+  bookingProfessional.value = appointment.professionalId;
+  activeEvent.value = null;
+  bookingOpen.value = true;
+}
+function closeBooking() {
+  bookingOpen.value = false;
+  editingAppointment.value = null;
+}
+function editActiveEvent() {
+  if (!activeEvent.value) {
+    return;
+  }
+  const result = agendaAdapter.getForStaff(props.session, props.practiceId, activeEvent.value.id);
+  if (result.status === "valid") {
+    openEditBooking(result.data);
+    return;
+  }
+  feedback.value = result.message;
 }
 function onBookSlot(period: Period) {
   openBooking({ date: period.from, start: time(period.start) });
 }
-function onBookingCreated(appointment: Appointment) {
-  bookingOpen.value = false;
+function onBookingCreated(appointment: Appointment, updated = false) {
+  closeBooking();
   bookingFeedback.value =
-    `Reserva confirmada: ${appointment.patient.givenName}, ` +
-    `${appointment.date.split("-").reverse().join("/")} ${appointment.start}.`;
+    `${updated ? "Reserva actualizada" : "Reserva confirmada"}: ${appointment.patient.givenName}, ` +
+    `${appointment.date.split("-").reverse().join("/")} ${appointment.start}` +
+    `${appointment.programName ? " · " + appointment.programName : ""}.`;
 }
 const blocks = computed(() => access.blocks(target.value).sort((a,b) => a.from.localeCompare(b.from) || a.start-b.start));
 const count = computed(() => blocks.value.filter(b => contains(b,today)).length +
@@ -74,6 +115,8 @@ const releasing = ref<Block | null>(null);
 const blockDetail = ref<Block | null>(null);
 const blocksOpen = ref(false);
 const activeEvent = ref<AgendaEvent | null>(null);
+const activeEventAppointment = ref<Appointment | null>(null);
+const eventBreakdownOpen = ref(false);
 const reason = ref("");
 const agreed = ref(false);
 const feedback = ref("");
@@ -93,6 +136,37 @@ const hoursSummary = computed(() => weekSummary(week.value));
 const activeEventEnd = computed(() =>
   activeEvent.value ? time(minutes(activeEvent.value.start) + activeEvent.value.duration) : "",
 );
+const activeEventItems = computed<AppointmentPriceItem[]>(() => {
+  const appointment = activeEventAppointment.value;
+  if (!appointment) {
+    return [];
+  }
+  const price = appointment.price;
+  if (Array.isArray(price.items) && price.items.length) {
+    return price.items;
+  }
+  return [
+    {
+      treatmentId: price.treatmentId,
+      treatmentName: price.treatmentName,
+      variant: price.variant,
+      durationMinutes: price.durationMinutes,
+      catalogPriceClp: price.baseClp,
+      agreedPriceClp: price.baseClp,
+      adjustmentClp: 0,
+    },
+  ];
+});
+
+watch(activeEvent, (event) => {
+  eventBreakdownOpen.value = false;
+  if (!event || !event.id.startsWith("cita-")) {
+    activeEventAppointment.value = null;
+    return;
+  }
+  const result = agendaAdapter.getForStaff(props.session, props.practiceId, event.id);
+  activeEventAppointment.value = result.status === "valid" ? result.data : null;
+});
 
 watch(blocking, () => {
   if (blocking.value) feedback.value = "";
@@ -100,10 +174,12 @@ watch(blocking, () => {
 watch([target, canBlock], () => {
   blocking.value = false;
   draft.value = releasing.value = blockDetail.value = activeEvent.value = null;
+  activeEventAppointment.value = null;
   blocksOpen.value = false;
   closeHours();
   feedback.value = "";
   bookingOpen.value = false;
+  editingAppointment.value = null;
   bookingFeedback.value = "";
 });
 watch(hoursDirty, (dirty) => {
@@ -217,6 +293,14 @@ function onHoursSaved(message: string) {
     <template v-else>
     <p v-if="!canBlock" class="mb-3 text-sm text-muted">La administración gestiona los bloqueos de tu agenda.</p>
     <p v-if="feedback" role="status" class="mb-3 text-xs text-primary">{{ feedback }}</p>
+    <p
+      v-if="bookingFeedback"
+      data-testid="staff-booking-feedback"
+      role="status"
+      class="mb-3 text-xs text-primary"
+    >
+      {{ bookingFeedback }}
+    </p>
     <RangeCalendar :key="target" v-model:blocking="blocking" :events="events" :blocks="blocks" :can-block="canBlock"
       :can-book="canBook" :block-count="blocks.length" :today="today" :latest="latest" :week="week"
       @create="create" @open-event="activeEvent = $event" @open-block="openBlock"
@@ -232,14 +316,6 @@ function onHoursSaved(message: string) {
   >
     <div class="grid gap-4">
       <div class="flex flex-wrap items-center justify-between gap-2">
-        <p
-          v-if="bookingFeedback"
-          data-testid="staff-booking-feedback"
-          role="status"
-          class="text-xs text-primary"
-        >
-          {{ bookingFeedback }}
-        </p>
         <AppButton
           size="sm"
           variant="secondary"
@@ -306,7 +382,28 @@ function onHoursSaved(message: string) {
       <dt class="text-muted">Estado</dt>
       <dd data-testid="event-modal-status" class="text-ink">{{ activeEvent.status }}</dd>
     </dl>
+    <div v-if="activeEventAppointment" class="mt-3">
+      <BookingPriceBreakdown
+        v-model:open="eventBreakdownOpen"
+        :prefix="'event-' + activeEventAppointment.id"
+        :audience="access.admin ? 'admin' : 'collaborator'"
+        :items="activeEventItems"
+        :total-clp="activeEventAppointment.price.totalClp"
+        :subtotal-clp="activeEventAppointment.price.subtotalClp ?? activeEventAppointment.price.baseClp"
+        :surcharge-clp="activeEventAppointment.price.surchargeClp"
+        :sector-description="activeEventAppointment.price.sectorDescription"
+        :show-surcharge="activeEventAppointment.variant === 'home'"
+      />
+    </div>
     <template #actions>
+      <AppButton
+        v-if="canEditActiveEvent"
+        data-testid="event-edit-appointment"
+        variant="secondary"
+        @click="editActiveEvent"
+      >
+        Editar reserva
+      </AppButton>
       <AppButton variant="ghost" @click="activeEvent = null">Cerrar</AppButton>
     </template>
   </AppModal>
@@ -340,19 +437,20 @@ function onHoursSaved(message: string) {
     </template>
   </AppModal>
 
-  <AppModal :open="bookingOpen" title="Nueva reserva" :description="person?.name" @close="bookingOpen = false">
-    <div v-if="bookingOpen" class="max-h-[70dvh] overflow-y-auto pr-1">
-      <BookingForm
+  <AppModal :open="bookingOpen" :title="editingAppointment ? 'Editar reserva' : 'Nueva reserva'" :description="person?.name" size="wide" @close="closeBooking">
+    <div v-if="bookingOpen" class="max-h-[78dvh] overflow-y-auto pr-1">
+      <StaffBookingForm
         :practice-id="practiceId"
-        mode="staff"
         :session="session"
         :initial-date="bookingDate"
         :initial-start="bookingStart"
+        :initial-professional-id="bookingProfessional"
+        :editing-appointment="editingAppointment"
         @booked="onBookingCreated"
       />
     </div>
     <template #actions>
-      <AppButton variant="ghost" data-testid="staff-booking-cancel" @click="bookingOpen = false">Cancelar</AppButton>
+      <AppButton variant="ghost" data-testid="staff-booking-cancel" @click="closeBooking">Cancelar</AppButton>
     </template>
   </AppModal>
 

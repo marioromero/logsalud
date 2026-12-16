@@ -15,10 +15,10 @@ export const PATIENT_SCOPE_FIXTURES: Record<
 > = {
   "pac-central-001": { practiceId: "central", professionalIds: ["u-pro", "u-dual"] },
   "pac-central-002": { practiceId: "central", professionalIds: ["u-pro"] },
-  "pac-central-003": { practiceId: "central", professionalIds: ["u-dual"] },
+  "pac-central-003": { practiceId: "central", professionalIds: ["u-admin", "u-dual"] },
   "pac-central-004": { practiceId: "central", professionalIds: ["u-pro", "u-dual"] },
   "pac-central-005": { practiceId: "central", professionalIds: ["u-pro"] },
-  "pac-central-006": { practiceId: "central", professionalIds: ["u-pro", "u-dual"] },
+  "pac-central-006": { practiceId: "central", professionalIds: ["u-admin", "u-pro", "u-dual"] },
   "pac-central-007": { practiceId: "central", professionalIds: ["u-pro"] },
   "pac-central-008": { practiceId: "central", professionalIds: ["u-pro"] },
   "pac-norte-001": { practiceId: "norte", professionalIds: ["u-norte"] },

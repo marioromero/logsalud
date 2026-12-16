@@ -4,7 +4,13 @@ import AppButton from "../../Components/AppButton.vue";
 import AppSelect from "../../Components/AppSelect.vue";
 import { SESSION_FIXTURES } from "./adapters";
 import { createMockCatalogAdapter } from "../Catalog/adapters";
-import type { TreatmentInput, TreatmentVariant } from "../Shared/catalog";
+import { readCatalogState } from "../Catalog/storage";
+import { createMockAgendaAdapter } from "../Agenda/appointments";
+import { ownProfile } from "../Agenda/blocks";
+import { isEligible, TREATMENT_VARIANTS, type TreatmentVariant } from "../Shared/catalog";
+import type { TreatmentInput } from "../Shared/catalog";
+import type { BookingInput } from "../Shared/agenda";
+import { dateKey } from "../../Data/agenda";
 import { useIdentityPreview } from "./useIdentityPreview";
 
 const preview = useIdentityPreview();
@@ -21,7 +27,105 @@ const {
 } = preview;
 
 const qaProbe = ref("");
+const bookingProbe = ref("");
 const catalogAdapter = createMockCatalogAdapter();
+const agendaAdapter = createMockAgendaAdapter();
+
+function bookingProbeInput(
+  practiceId: string,
+  professionalId: string,
+  treatmentId: string,
+  variant: TreatmentVariant,
+  date: string,
+): BookingInput {
+  const catalog = readCatalogState(practiceId);
+  return {
+    treatmentId,
+    items: [{ treatmentId, agreedPriceClp: 1 }],
+    variant,
+    professionalId,
+    date,
+    start: "09:00",
+    sectorId: variant === "home" ? catalog.homeCoverage.sectors[0]?.id ?? "" : "",
+    address: variant === "home" ? "Av. Prueba 123" : "",
+    coverageConfirmed: true,
+    patient: {
+      givenName: "Prueba",
+      rut: "12.345.678-5",
+      email: "prueba@demo.test",
+      phone: "+56 9 4444 0000",
+    },
+  };
+}
+
+function probeBookingPriceOverride(): void {
+  if (!session.value) {
+    bookingProbe.value = "Sin sesión";
+    return;
+  }
+  const practiceId = activePractice.value.id;
+  const catalog = readCatalogState(practiceId);
+  const now = new Date();
+  const tomorrow = new Date(`${dateKey(now)}T12:00:00`);
+  tomorrow.setDate(tomorrow.getDate() + 1);
+  const date = dateKey(tomorrow);
+  const activeProfessionals = catalog.professionals.filter((person) => person.active && !person.deleted);
+  let publicChoice: { treatmentId: string; professionalId: string; variant: TreatmentVariant } | null = null;
+  for (const treatment of catalog.treatments) {
+    for (const variant of TREATMENT_VARIANTS) {
+      const person = activeProfessionals.find((candidate) =>
+        isEligible(catalog, treatment.id, candidate.id, variant),
+      );
+      if (person) {
+        publicChoice = { treatmentId: treatment.id, professionalId: person.id, variant };
+        break;
+      }
+    }
+    if (publicChoice) {
+      break;
+    }
+  }
+  const publicStatus = publicChoice
+    ? (() => {
+        const result = agendaAdapter.book(
+          practiceId,
+          bookingProbeInput(practiceId, publicChoice.professionalId, publicChoice.treatmentId, publicChoice.variant, date),
+          now,
+        );
+        return result.status === "valid" ? "permitido" : "denegado";
+      })()
+    : "sin caso";
+  let staffStatus = "no aplica";
+  if (session.value.role === "professional") {
+    const own = ownProfile(session.value);
+    let staffChoice: { treatmentId: string; variant: TreatmentVariant } | null = null;
+    if (own) {
+      for (const treatment of catalog.treatments) {
+        for (const variant of TREATMENT_VARIANTS) {
+          if (isEligible(catalog, treatment.id, own, variant)) {
+            staffChoice = { treatmentId: treatment.id, variant };
+            break;
+          }
+        }
+        if (staffChoice) {
+          break;
+        }
+      }
+    }
+    staffStatus = staffChoice
+      ? (() => {
+          const result = agendaAdapter.bookAsStaff(
+            session.value!,
+            practiceId,
+            bookingProbeInput(practiceId, own!, staffChoice.treatmentId, staffChoice.variant, date),
+            now,
+          );
+          return result.status === "valid" ? "permitido" : "denegado";
+        })()
+      : "sin caso";
+  }
+  bookingProbe.value = `Público: ${publicStatus} · Profesional: ${staffStatus}`;
+}
 
 function probeCatalogAccess(): void {
   if (!session.value) {
@@ -205,6 +309,14 @@ const sessionLabel = computed(() => {
           </AppButton>
           <span data-testid="qa-catalog-probe-result" class="text-[10px] uppercase tracking-wide">
             {{ qaProbe || "Sin probar" }}
+          </span>
+        </div>
+        <div class="flex flex-col items-start gap-1">
+          <AppButton variant="ghost" size="sm" data-testid="qa-booking-price-probe" @click="probeBookingPriceOverride">
+            Probar precio acordado (QA)
+          </AppButton>
+          <span data-testid="qa-booking-price-probe-result" class="text-[10px] uppercase tracking-wide">
+            {{ bookingProbe || "Sin probar" }}
           </span>
         </div>
       </div>

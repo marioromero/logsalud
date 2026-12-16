@@ -512,6 +512,32 @@ function centralCareEvents(): CareParticipationEvent[] {
       revokedByName: null,
       reason: "Participación vigente en la atención.",
     },
+    {
+      id: "care-central-003-camila",
+      practiceId: "central",
+      patientId: "pac-central-003",
+      professionalId: "pro-camila",
+      professionalName: "Camila Rojas",
+      status: "active",
+      assignedAt: "2026-12-03T14:35:00.000Z",
+      assignedByName: "Camila Rojas",
+      revokedAt: null,
+      revokedByName: null,
+      reason: "Atención colaborativa vigente.",
+    },
+    {
+      id: "care-central-006-camila",
+      practiceId: "central",
+      patientId: "pac-central-006",
+      professionalId: "pro-camila",
+      professionalName: "Camila Rojas",
+      status: "active",
+      assignedAt: "2026-12-01T09:05:00.000Z",
+      assignedByName: "Camila Rojas",
+      revokedAt: null,
+      revokedByName: null,
+      reason: "Atención colaborativa vigente.",
+    },
   ];
 }
 
