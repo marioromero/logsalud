@@ -1,0 +1,39 @@
+{
+  "id": "D-073",
+  "status": "APPROVED",
+  "actor": "OWNER",
+  "observed_at": "2026-12-16",
+  "receipt": "Owner requests multiple treatments in booking, combined time and price, itemized price for both staff and patient. ARCH defaults one common professional/modality, one continuous appointment, distinct items, sum configured variant minutes/prices and one sector surcharge per home visit; disclose defaults to owner.",
+  "reason": "Transparent multi-treatment booking without changing clinical or financial boundaries.",
+  "affected_requirements": [
+    "R-003",
+    "R-005",
+    "R-006"
+  ],
+  "affected_groups": [
+    "F-003",
+    "B-003",
+    "I-003",
+    "B-005",
+    "I-005",
+    "B-006",
+    "I-006"
+  ],
+  "changes": {},
+  "selection": [
+    "D-073 explicitly extends both internal staff and public patient booking to multiple distinct treatments per appointment, superseding earlier single-treatment booking limitation in D-052/D-071/D-072 only. One patient, one eligible active nondeleted professional, one common modality (Consulta/Domicilio), one date/start, one continuous reserved interval, optional one eligible active program for internal booking. No mixed professionals/locations or implicit splitting. All selected active treatments must be assigned to that professional and modality in same practice; options use common eligibility intersection; preserve chosen items if incompatible after changes and give concise actionable remove/change feedback, no silently discarded items or fabricated eligibility. At least one distinct item; prevent duplicate IDs (no quantities). Public cannot enumerate patients or programs.",
+    "Use approved accumulating inline predictive autocomplete (D-052) in Tratamientos field in both flows: type, arrows/Enter/Escape, click, bounded eligible search, stable IDs, removable chips, no duplicates, accessible names, loading/empty/invalid. Each name with actual modality-specific duration, concise both durations when no common modality chosen. Preserve C06 patient-first four fields, patient lookup, active program radios, professional autocomplete, wide calendar, home-only address, D-072 legitimate care scope, public consent/private token. Before confirm both staff and patient see compact Desglose: each item name, minutes and configured CLP price, distinct applicable sector surcharge, total duration and total payable CLP. Recompute on item/modality/sector changes; no stale quote when incomplete. Show saved itemization in confirmation, private management, authorized staff detail and linked appointment presentation. D-071 minimal copy, no filler or extra finance/payment UI.",
+    "ARCH compatible defaults (disclose to owner): single common modality; duration = sum of configured positive integer variant durations, including any travel allowance already in those configured durations; no extra travel or rounding, no new shared-travel calculation. Subtotal = sum configured final CLP variant prices; Domicilio one address/sector visit applies sector surcharge once per appointment (including zero or no rows), not per item; Consulta no home fee/address. Example illustrative 60 min $30.000 + 30 min $20.000 = 90 min $50.000; if same home rates and $5.000 sector fee then $55.000. Use actual catalog data not fixed examples. No discount/tax/FINANCE engine, payment collection or automatic program repricing. Snapshot every item ID/name/modality/minutes/CLP and aggregate subtotal, single surcharge, total, duration, quote timestamp, professional/address/sector. Normalize old single-item records without repricing or duration change. Preserve snapshots through reschedule under existing eligibility/cutoff, history and rejection behavior. Whole sum interval fits availability/breaks/blocks/nonoverlap; public configured start interval and staff arbitrary minute retained. Changing selection recomputes calendar/end; invalid chosen start rejects preserving draft, not multiple appointments. D-066 thin typed synthetic mock outcomes, B-003 authoritative eligibility and server recomputation/atomic snapshot/whole-interval conflict, I-003 actual transport and UI. B/I-005 linked appointment item snapshot is reference, not automatically performed care or overwrite of clinician-recorded items/prices; no auto attendance. B/I-006 program link no completed-count or price change on booking; completed attendance counts once regardless of items."
+  ],
+  "refs": [
+    "D-019",
+    "D-020",
+    "D-021",
+    "D-052",
+    "D-066",
+    "D-068",
+    "D-071",
+    "D-072",
+    "https://github.com/marioromero/logsalud/pull/30"
+  ]
+}
