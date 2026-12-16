@@ -179,10 +179,7 @@ function runAccessProbe(): void {
     return;
   }
   const result = adapter.loadRecord(session.value, props.practiceId, accessProbeTargetId.value);
-  accessProbeResult.value =
-    result.status === "valid"
-      ? `allowed:${result.data.patient.id}`
-      : `denied:${result.status}:${result.message}`;
+  accessProbeResult.value = result.status === "valid" ? "Permitido" : result.message;
 }
 
 function runMediaProbe(): void {
@@ -196,10 +193,7 @@ function runMediaProbe(): void {
     accessProbeTargetId.value,
     SYNTHETIC_PNG_MEDIA,
   );
-  mediaProbeResult.value =
-    result.status === "valid"
-      ? `allowed:${result.data.name}`
-      : `denied:${result.status}:${result.message}`;
+  mediaProbeResult.value = result.status === "valid" ? "Permitido" : result.message;
 }
 </script>
 
@@ -251,18 +245,12 @@ function runMediaProbe(): void {
     </AppAlert>
 
     <template v-else>
-      <p data-testid="clinical-synthetic-note" class="rounded-lg border border-line bg-surface px-3 py-2 text-xs text-muted">
-        Atenciones clínicas de evaluación local en memoria: fichas, atenciones, adjuntos y acuerdos
-        de monto se reinician al recargar y no se guardan en el navegador. Datos sintéticos sin
-        datos reales; sin backend, portal del paciente ni URLs privadas reales.
-      </p>
-
       <div
         v-if="qaMode && accessProbeTargetId"
         data-testid="clinical-qa-probe"
         class="grid gap-2 rounded-lg border border-line bg-surface px-3 py-2 text-xs"
       >
-        <p class="font-medium text-ink">Sondeos de acceso sintético (QA)</p>
+        <p class="font-medium text-ink">Acceso (QA)</p>
         <div class="flex flex-wrap gap-2">
           <AppButton
             data-testid="clinical-access-probe"
@@ -304,9 +292,6 @@ function runMediaProbe(): void {
           <AppButton data-testid="clinical-back-to-list" variant="ghost" size="sm" @click="backToList">
             ← Volver a pacientes autorizados
           </AppButton>
-          <p class="text-xs text-muted">
-            Solo se muestran pacientes verificados dentro de la participación autorizada en esta consulta.
-          </p>
         </div>
         <ClinicalRecord
           :key="selectedPatientId + '/' + contextNonce"
@@ -318,7 +303,7 @@ function runMediaProbe(): void {
       </template>
 
       <template v-else>
-        <AppCard title="Pacientes autorizados" caption="Listado acotado a cinco registros por página (D-054).">
+        <AppCard title="Pacientes autorizados">
           <div class="grid gap-3">
             <div class="flex flex-wrap items-end justify-between gap-2">
               <div class="min-w-48 flex-1">
@@ -367,10 +352,7 @@ function runMediaProbe(): void {
               label="pacientes"
               @update:page="page = $event"
             />
-            <p class="text-xs text-muted">
-              Los pacientes provisionales permanecen bloqueados para el historial clínico hasta
-              completar la verificación de identidad/contacto.
-            </p>
+            <p class="text-xs text-muted">Los pacientes provisionales no tienen ficha clínica.</p>
           </div>
         </AppCard>
       </template>

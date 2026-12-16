@@ -49,13 +49,7 @@ const {
       <header>
         <p class="text-xs font-semibold uppercase tracking-wide text-primary">Acceso del personal</p>
         <h1 class="mt-1 text-2xl font-bold tracking-tight text-ink">Ingreso a la intranet</h1>
-        <p class="mt-1 text-sm text-muted">
-          {{
-            qaMode
-              ? "Consulta aprovisionada de demostración. No existe autenticación real, correo ni recuperación de contraseña."
-              : "Acceso del personal de la consulta."
-          }}
-        </p>
+        <p class="mt-1 text-sm text-muted">Acceso del personal de la consulta.</p>
       </header>
 
       <AppAlert v-if="logoutNotice" data-testid="signin-signed-out" title="Sesión cerrada" tone="success">
@@ -68,16 +62,13 @@ const {
         {{ signInError }}
       </AppAlert>
 
-      <AppCard v-if="qaMode" title="Credenciales de demostración" accent="primary">
+      <AppCard v-if="qaMode" title="Credenciales de prueba" accent="primary">
         <div class="grid gap-2 text-sm sm:grid-cols-2">
           <p><span class="font-medium text-ink">Administrador:</span> admin / demo-admin</p>
           <p><span class="font-medium text-ink">Profesional:</span> pro / demo-pro</p>
           <p><span class="font-medium text-ink">Doble rol:</span> dual / demo-dual</p>
           <p><span class="font-medium text-ink">Segunda consulta:</span> norte / demo-norte</p>
         </div>
-        <p class="mt-2 text-xs text-muted">
-          Cuentas ficticias de vista previa; no corresponden a personas ni consultas reales.
-        </p>
       </AppCard>
 
       <form class="space-y-4 rounded-xl border border-line bg-surface p-4 shadow-sm" @submit.prevent="signIn">

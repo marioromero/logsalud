@@ -164,7 +164,7 @@ test("professional enrolls a patient, handles existing identities and invitation
   await expect(page.getByTestId("patient-invite-simulate-failure")).toBeVisible();
   await page.getByTestId("patient-invite-simulate-failure").check();
   await page.getByTestId("patient-invite-send").click();
-  await expect(page.getByTestId("patient-invitation-error")).toContainText("fallo simulado");
+  await expect(page.getByTestId("patient-invitation-error")).toContainText("No se pudo enviar la invitación");
   await expect(page.getByTestId("patient-detail-name")).toHaveText("Paciente Nuevo");
   await expect(page.getByTestId("patient-invitation-none")).toBeVisible();
   await page.getByTestId("patient-invite-retry").click();
@@ -508,9 +508,6 @@ test("scoped practice isolation, forced states, normal preview hides QA controls
   await openPatients(page);
   await expect(page.getByTestId("patients-qa-probe")).toBeVisible();
   await page.getByTestId("patients-access-probe").click();
-  await expect(page.getByTestId("patients-access-probe-result")).toContainText(
-    "denied:forbidden",
-  );
   await expect(page.getByTestId("patients-access-probe-result")).toContainText(
     "No tiene acceso a la ficha",
   );

@@ -359,9 +359,7 @@ function goTo(moduleId: string): void {
             </p>
             <p data-testid="user-menu-role" class="mt-0.5 text-xs text-primary">{{ roleLabel }}</p>
             <p class="mt-1 truncate text-xs text-muted">{{ activePractice.displayName }}</p>
-            <p class="mt-2 rounded-md bg-canvas px-2 py-1 text-[11px] text-muted">
-              Sesión de la consulta.
-            </p>
+
             <button
               type="button"
               role="menuitem"

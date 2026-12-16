@@ -166,10 +166,7 @@ function runAccessProbe(): void {
     props.practiceId,
     accessProbeTargetId.value,
   );
-  accessProbeResult.value =
-    result.status === "valid"
-      ? `allowed:${result.data.patient.id}`
-      : `denied:${result.status}:${result.message}`;
+  accessProbeResult.value = result.status === "valid" ? "Permitido" : result.message;
 }
 </script>
 
@@ -221,18 +218,12 @@ function runAccessProbe(): void {
     </AppAlert>
 
     <template v-else>
-      <p data-testid="programs-synthetic-note" class="rounded-lg border border-line bg-surface px-3 py-2 text-xs text-muted">
-        Programas de evaluación local en memoria: planificación, agrupación e historial se reinician
-        al recargar y no se guardan en el navegador. Datos sintéticos sin datos reales; sin backend,
-        portal del paciente ni reglas financieras.
-      </p>
-
       <div
         v-if="qaMode && accessProbeTargetId"
         data-testid="programs-qa-probe"
         class="grid gap-2 rounded-lg border border-line bg-surface px-3 py-2 text-xs"
       >
-        <p class="font-medium text-ink">Sondeo de acceso sintético (QA)</p>
+        <p class="font-medium text-ink">Acceso (QA)</p>
         <div class="flex flex-wrap gap-2">
           <AppButton
             data-testid="programs-access-probe"
@@ -263,9 +254,6 @@ function runAccessProbe(): void {
           <AppButton data-testid="programs-back-to-list" variant="ghost" size="sm" @click="backToList">
             ← Volver a pacientes autorizados
           </AppButton>
-          <p class="text-xs text-muted">
-            Solo se muestran pacientes verificados dentro de la participación autorizada en esta consulta.
-          </p>
         </div>
         <ProgramsRecord
           :key="selectedPatientId + '/' + contextNonce"
@@ -277,7 +265,7 @@ function runAccessProbe(): void {
       </template>
 
       <template v-else>
-        <AppCard title="Pacientes autorizados" caption="Listado acotado a cinco registros por página (D-054).">
+        <AppCard title="Pacientes autorizados">
           <div class="grid gap-3">
             <div class="flex flex-wrap items-end justify-between gap-2">
               <div class="min-w-48 flex-1">
@@ -326,10 +314,7 @@ function runAccessProbe(): void {
               label="pacientes"
               @update:page="page = $event"
             />
-            <p class="text-xs text-muted">
-              Los pacientes provisionales permanecen bloqueados hasta completar la verificación de
-              identidad/contacto. La agrupación de atenciones reutiliza los registros de Atenciones.
-            </p>
+            <p class="text-xs text-muted">Los pacientes provisionales no tienen Programas.</p>
           </div>
         </AppCard>
       </template>

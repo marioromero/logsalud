@@ -462,7 +462,7 @@ function addSyntheticDocument(): void {
     return;
   }
   mediaList.value = [...mediaList.value, result.data];
-  mediaFeedback.value = "Documento sintético agregado (metadatos locales, sin archivo real).";
+  mediaFeedback.value = "Documento agregado como privado (sin archivo real).";
 }
 
 function toggleMediaVisibility(media: AttendanceMedia): void {
@@ -571,11 +571,6 @@ function submit(): void {
           <template v-if="mode === 'correct' && session.displayName !== treatingProfessionalName">
             Corrige: {{ session.displayName }}.
           </template>
-          {{
-            mode === "create"
-              ? "Los datos clínicos son de demostración y viven solo en memoria."
-              : "Se conserva el profesional tratante original; la corrección registra un actor, motivo y fecha separados."
-          }}
         </p>
       </div>
     </div>
@@ -586,7 +581,6 @@ function submit(): void {
       v-model="correctionReason"
       label="Motivo de la corrección"
       required
-      help="El motivo queda asociado a la corrección y la versión original se conserva."
     />
 
     <AppSelect
@@ -597,8 +591,8 @@ function submit(): void {
       :options="completedAppointmentOptions"
       :help="
         completedAppointments && completedAppointments.length
-          ? 'Solo se ofrecen citas completadas propias de este paciente. No se modifica el estado de la cita.'
-          : 'No hay citas completadas propias para este paciente; se registrará como atención independiente.'
+          ? 'Solo citas completadas propias de este paciente.'
+          : 'Sin citas completadas propias; se registrará como atención independiente.'
       "
       @update:model-value="onAppointmentChange"
     />
@@ -613,7 +607,6 @@ function submit(): void {
         :options="locationOptions"
         placeholder="Seleccionar ubicación"
         required
-        help="Hecho real de la atención: Consulta o Domicilio."
       />
     </div>
 
@@ -622,7 +615,6 @@ function submit(): void {
       v-model="treatmentDescription"
       label="Descripción del Tratamiento o atención realizada"
       required
-      help="Texto clínico breve de la atención efectivamente realizada."
     />
 
     <div class="grid gap-3 sm:grid-cols-2">
@@ -638,7 +630,7 @@ function submit(): void {
         v-model="patientVisibleNotes"
         label="Observaciones visibles para el paciente"
         multiline
-        help="Solo se muestran en el portal futuro si el contenido y los adjuntos se comparten explícitamente."
+        help="Se muestran si se comparten explícitamente."
       />
     </div>
 
@@ -652,18 +644,12 @@ function submit(): void {
       <AppField
         id="clinical-attendance-program"
         v-model="programReference"
-        label="Referencia a Programa (solo presentación)"
-        help="Referencia futura opcional; la agrupación y el progreso de Programas pertenecen a F-006."
+        label="Programa"
       />
     </div>
 
     <section class="grid gap-2 rounded-lg border border-line bg-canvas p-3">
       <p class="text-sm font-semibold text-ink">Tratamientos individuales de la atención</p>
-      <p class="text-xs text-muted">
-        Catálogo y monto acordado se muestran por separado. El monto acordado es un entero en CLP
-        sujeto a la respuesta autorizada del adaptador; no se calculan descuentos, impuestos ni
-        pagos (D-025 diferido).
-      </p>
       <AppAutocomplete
         :id="prefix + '-treatments'"
         v-model="selectedTreatmentIds"
@@ -685,7 +671,7 @@ function submit(): void {
             :data-testid="prefix + '-item-historical-' + item.treatmentId"
             class="text-xs text-muted"
           >
-            Ítem histórico del snapshot{{ item.catalogEligible ? "" : " · No elegible en el catálogo actual; se conserva el registro original" }}
+            Ítem histórico{{ item.catalogEligible ? "" : " · No elegible en el catálogo actual" }}
           </p>
           <div class="flex flex-wrap items-baseline justify-between gap-2 text-xs">
             <span class="font-medium text-ink">{{ item.treatmentName }}</span>
@@ -737,8 +723,7 @@ function submit(): void {
         :data-testid="prefix + '-items-required'"
         class="text-xs text-muted"
       >
-        Seleccione al menos un Tratamiento individual para guardar una atención nueva. El borrador
-        se conserva si el guardado se rechaza.
+        Agrega al menos un Tratamiento para guardar la atención.
       </p>
       <p
         :data-testid="prefix + '-total'"
@@ -750,10 +735,6 @@ function submit(): void {
 
     <section class="grid gap-2 rounded-lg border border-line bg-canvas p-3">
       <p class="text-sm font-semibold text-ink">Fotos y documentos privados</p>
-      <p class="text-xs text-muted">
-        Adjuntos sintéticos locales en memoria: no se suben a una red, no se guardan en el
-        navegador ni crean URLs privadas reales. La visibilidad predeterminada es privada.
-      </p>
       <div class="grid gap-3 sm:grid-cols-2">
         <FileField
           :id="prefix + '-media'"
@@ -767,7 +748,7 @@ function submit(): void {
           v-model="mediaVisibility"
           label="Visibilidad del adjunto"
           :options="visibilityOptions"
-          help="Elija explícitamente si se comparte con el paciente; privado es el valor inicial."
+          help="Privado por defecto."
         />
       </div>
       <div class="flex flex-wrap items-center gap-2">
@@ -785,7 +766,7 @@ function submit(): void {
           :data-testid="prefix + '-media-doc'"
           @click="addSyntheticDocument"
         >
-          Agregar documento sintético (PDF)
+          Agregar documento (PDF)
         </AppButton>
       </div>
       <p
@@ -852,7 +833,7 @@ function submit(): void {
         <img
           v-if="mediaPreview.url"
           :src="mediaPreview.url"
-          alt="Vista previa sintética del adjunto clínico"
+          alt="Vista previa del adjunto clínico"
           class="mt-2 max-h-32 rounded border border-line"
         />
       </div>
@@ -872,14 +853,12 @@ function submit(): void {
       :id="prefix + '-simulate-failure'"
       v-model="simulateFailure"
       label="Simular fallo al guardar (solo QA)"
-      help="El adaptador rechaza el guardado y el borrador completo se conserva para reintentar."
     />
     <AppChoice
       v-if="qaMode"
       :id="prefix + '-simulate-denied-amount'"
       v-model="simulateDeniedAmount"
       label="Simular rechazo de cambio de monto (solo QA)"
-      help="La respuesta denegada conserva el monto acordado anterior y el total no cambia."
     />
 
     <AppAlert

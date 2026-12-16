@@ -360,9 +360,7 @@ function openClinicalForAppointment(appointment: Appointment): void {
       <div class="flex flex-wrap items-end justify-between gap-2">
         <div>
           <h3 class="text-sm font-semibold text-ink">Citas de mi agenda</h3>
-          <p class="mt-1 text-xs text-muted">
-            Solo se muestran citas de tu propia agenda en esta consulta. Total: {{ appointments.length }}.
-          </p>
+          <p class="mt-1 text-xs text-muted">Total: {{ appointments.length }}.</p>
         </div>
         <label class="text-xs text-muted">
           Buscar cita
@@ -642,10 +640,6 @@ function openClinicalForAppointment(appointment: Appointment): void {
               class="grid gap-3 rounded-lg border border-line bg-surface p-3"
             >
               <p class="font-semibold text-ink">Corrección explícita de estado</p>
-              <p class="text-xs text-muted">
-                La corrección queda registrada con motivo en el historial y no elimina la cita ni
-                su historial clínico-administrativo.
-              </p>
               <AppSelect
                 id="staff-correction-status"
                 v-model="correctionStatus"

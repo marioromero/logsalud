@@ -94,7 +94,7 @@ watch(fixtureId, (next) => {
   }
   applyScenarioCredentials();
   scenarioNotice.value = session.value
-    ? "Cierre la sesión activa para cambiar de escenario sintético."
+    ? "Cierre la sesión para cambiar de escenario."
     : "";
   signInError.value = "";
 });
@@ -189,7 +189,7 @@ function simulate(module: ModuleId, targetPracticeId?: string): void {
   if (result.status === "valid") {
     lastSimulation.value = {
       tone: "info",
-      message: `Permitido para su rol: ${result.data.label}. La vista sigue siendo sintética.`,
+      message: `Permitido para su rol: ${result.data.label}.`,
     };
     return;
   }

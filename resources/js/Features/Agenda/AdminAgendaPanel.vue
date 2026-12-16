@@ -2,6 +2,7 @@
 import { computed, ref, watch } from "vue";
 import AppAutocomplete from "../../Components/AppAutocomplete.vue";
 import AppButton from "../../Components/AppButton.vue";
+import AppModal from "../../Components/AppModal.vue";
 import FormSection from "../../Components/FormSection.vue";
 import type { MockSession } from "../Shared/identity";
 import { dateKey } from "../../Data/agenda";
@@ -103,6 +104,8 @@ const personLimit = computed(() =>
 const personPermission = computed<Permission | "inherit">(() =>
   target.value ? access.permission(target.value) : "inherit",
 );
+const personPermissionDraft = ref<Permission | "inherit">("inherit");
+const personPermissionDirty = computed(() => personPermissionDraft.value !== personPermission.value);
 
 const personLead = ref<LeadTime | null>(null);
 const personLeadError = ref("");
@@ -121,7 +124,8 @@ const anyDirty = computed(
     (openEditor.value === "general-lead" && generalLeadDirty.value) ||
     (openEditor.value === "general-booking" && generalBookingDirty.value) ||
     (openEditor.value === "general-policy" && generalPolicyDirty.value) ||
-    (openEditor.value === "person-lead" && personLeadDirty.value),
+    (openEditor.value === "person-lead" && personLeadDirty.value) ||
+    (openEditor.value === "person-permission" && personPermissionDirty.value),
 );
 
 const generalHoursFeedback = ref("");
@@ -145,6 +149,7 @@ watch(target, () => {
   openEditor.value = null;
   personRestore.value = false;
   resetPersonLead();
+  resetPersonPermission();
   personHoursFeedback.value = "";
   personLeadFeedback.value = "";
   personPermissionFeedback.value = "";
@@ -264,13 +269,44 @@ function restorePersonHours(): void {
 
 function onGeneralHoursSaved(message: string): void {
   generalHoursFeedback.value = message;
-  openEditor.value = null;
 }
 
 function onPersonHoursSaved(message: string): void {
   personHoursFeedback.value = message;
-  openEditor.value = null;
   personRestore.value = false;
+}
+
+function guardAndClose(reset?: () => void): void {
+  guard(() => {
+    reset?.();
+    openEditor.value = null;
+  });
+}
+
+function cancelGeneralHours(): void {
+  guardAndClose();
+}
+
+function cancelGeneralLead(): void {
+  guardAndClose(resetGeneralLead);
+}
+
+function cancelGeneralBooking(): void {
+  guardAndClose(resetGeneralBooking);
+}
+
+function cancelGeneralPolicy(): void {
+  guardAndClose(resetGeneralPolicy);
+}
+
+function cancelPersonLead(): void {
+  guardAndClose(resetPersonLead);
+}
+
+function cancelPersonHours(): void {
+  guardAndClose(() => {
+    personRestore.value = false;
+  });
 }
 
 function saveGeneralLead(): void {
@@ -322,15 +358,29 @@ function saveGeneralPolicy(): void {
   openEditor.value = null;
 }
 
-function setPersonPermission(value: Permission | "inherit"): void {
+function resetPersonPermission(): void {
+  personPermissionDraft.value = personPermission.value;
+}
+
+function togglePersonPermission(): void {
+  toggleEditor("person-permission", resetPersonPermission);
+}
+
+function savePersonPermission(): void {
   if (!target.value) return;
-  access.setPermission(target.value, value);
+  access.setPermission(target.value, personPermissionDraft.value);
   personPermissionFeedback.value =
-    value === "inherit"
+    personPermissionDraft.value === "inherit"
       ? "Se usa la configuración general."
-      : value === "allow"
+      : personPermissionDraft.value === "allow"
         ? "Bloqueos propios permitidos."
         : "Bloqueos propios no permitidos.";
+  resetPersonPermission();
+  openEditor.value = null;
+}
+
+function cancelPersonPermission(): void {
+  guardAndClose(resetPersonPermission);
 }
 
 function policySummary(policy: Policy): string {
@@ -363,221 +413,117 @@ const generalPolicySummary = computed(() => policySummary(generalPolicyView.valu
   <div data-testid="admin-agenda-panel" class="space-y-4">
     <FormSection legend="Ajustes generales">
       <div class="divide-y divide-line">
-        <div
-          data-testid="general-hours-row"
-          class="flex flex-wrap items-center justify-between gap-2 py-2 first:pt-0"
-        >
-          <div class="min-w-0">
-            <p class="text-sm font-medium text-ink">Horario semanal</p>
-            <p class="text-xs text-muted" data-testid="general-hours-summary">{{ generalHours }}</p>
+        <section data-testid="general-hours-row" class="py-2 first:pt-0">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="min-w-0">
+              <p class="text-sm font-medium text-ink">Horario semanal</p>
+              <p class="text-xs text-muted" data-testid="general-hours-summary">{{ generalHours }}</p>
+            </div>
+            <div class="flex items-center gap-2">
+              <span class="rounded-full bg-canvas px-2 py-0.5 text-[11px] text-muted">General</span>
+              <AppButton
+                size="sm"
+                variant="secondary"
+                data-testid="general-hours-edit"
+                @click="toggleEditor('general-hours')"
+              >
+                Editar
+              </AppButton>
+            </div>
           </div>
-          <div class="flex items-center gap-2">
-            <span class="rounded-full bg-canvas px-2 py-0.5 text-[11px] text-muted">General</span>
-            <AppButton
-              size="sm"
-              variant="secondary"
-              data-testid="general-hours-edit"
-              @click="toggleEditor('general-hours')"
-            >
-              {{ openEditor === "general-hours" ? "Cerrar" : "Editar" }}
-            </AppButton>
-          </div>
-        </div>
-        <div
-          v-if="openEditor === 'general-hours'"
-          data-testid="general-hours-editor"
-          class="py-3"
-        >
-          <WeeklyHoursEditor
-            :practice-id="practiceId"
-            :professional-id="''"
-            :professional-name="''"
-            scope="practice"
-            admin
-            @saved="onGeneralHoursSaved"
-            @dirty="generalHoursDirty = $event"
-          />
-        </div>
-        <p
-          v-if="generalHoursFeedback"
-          data-testid="general-hours-feedback"
-          class="pb-2 text-xs text-primary"
-          role="status"
-        >
-          {{ generalHoursFeedback }}
-        </p>
-
-        <div
-          data-testid="general-lead-row"
-          class="flex flex-wrap items-center justify-between gap-2 py-2"
-        >
-          <div class="min-w-0">
-            <p class="text-sm font-medium text-ink">Anticipación de reservas</p>
-            <p class="text-xs text-muted" data-testid="general-lead-summary">{{ limitText(generalLimit) }}</p>
-          </div>
-          <div class="flex items-center gap-2">
-            <span class="rounded-full bg-canvas px-2 py-0.5 text-[11px] text-muted">General</span>
-            <AppButton
-              size="sm"
-              variant="secondary"
-              data-testid="general-lead-edit"
-              @click="toggleGeneralLead"
-            >
-              {{ openEditor === "general-lead" ? "Cerrar" : "Editar" }}
-            </AppButton>
-          </div>
-        </div>
-        <div v-if="openEditor === 'general-lead'" data-testid="general-lead-editor" class="grid gap-2 py-3">
-          <LeadTimeFields v-model="generalLead" label="Plazo general" />
-          <p v-if="generalLeadError" role="alert" class="text-xs text-[var(--color-danger)]">
-            {{ generalLeadError }}
+          <p
+            v-if="generalHoursFeedback"
+            data-testid="general-hours-feedback"
+            class="mt-2 text-xs text-primary"
+            role="status"
+          >
+            {{ generalHoursFeedback }}
           </p>
-          <div class="flex flex-wrap items-center gap-2">
-            <AppButton size="sm" data-testid="general-lead-save" @click="saveGeneralLead">
-              Guardar
-            </AppButton>
-          </div>
-        </div>
-        <p
-          v-if="generalLeadFeedback"
-          data-testid="general-lead-feedback"
-          class="pb-2 text-xs text-primary"
-          role="status"
-        >
-          {{ generalLeadFeedback }}
-        </p>
+        </section>
 
-        <div
-          data-testid="general-booking-row"
-          class="flex flex-wrap items-center justify-between gap-2 py-2"
-        >
-          <div class="min-w-0">
-            <p class="text-sm font-medium text-ink">Reservas en línea y gestión de citas</p>
-            <p class="text-xs text-muted" data-testid="general-booking-summary">{{ generalBookingSummary }}</p>
+        <section data-testid="general-lead-row" class="py-2">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="min-w-0">
+              <p class="text-sm font-medium text-ink">Anticipación de reservas</p>
+              <p class="text-xs text-muted" data-testid="general-lead-summary">{{ limitText(generalLimit) }}</p>
+            </div>
+            <div class="flex items-center gap-2">
+              <span class="rounded-full bg-canvas px-2 py-0.5 text-[11px] text-muted">General</span>
+              <AppButton
+                size="sm"
+                variant="secondary"
+                data-testid="general-lead-edit"
+                @click="toggleGeneralLead"
+              >
+                Editar
+              </AppButton>
+            </div>
           </div>
-          <div class="flex items-center gap-2">
-            <span class="rounded-full bg-canvas px-2 py-0.5 text-[11px] text-muted">General</span>
-            <AppButton
-              size="sm"
-              variant="secondary"
-              data-testid="general-booking-edit"
-              @click="toggleGeneralBooking"
-            >
-              {{ openEditor === "general-booking" ? "Cerrar" : "Editar" }}
-            </AppButton>
-          </div>
-        </div>
-        <div
-          v-if="openEditor === 'general-booking'"
-          data-testid="general-booking-editor"
-          class="grid gap-3 py-3 text-sm"
-        >
-          <label class="grid gap-1">
-            Antelación mínima para que el paciente cancele o reprograme (horas)
-            <input
-              v-model.number="generalCutoff"
-              data-testid="general-cutoff-input"
-              type="number"
-              min="1"
-              max="168"
-              step="1"
-              class="field"
-            />
-          </label>
-          <label class="grid gap-1">
-            Intervalo entre horarios de inicio (minutos, pasos de 5)
-            <input
-              v-model.number="generalInterval"
-              data-testid="general-interval-input"
-              type="number"
-              min="5"
-              max="240"
-              step="5"
-              class="field"
-            />
-          </label>
-          <label class="flex items-start gap-2">
-            <input
-              v-model="generalRequireInProgress"
-              data-testid="general-require-inprogress"
-              type="checkbox"
-              class="mt-1"
-            />
-            <span>Exigir marcar En curso antes de Completar una cita confirmada.</span>
-          </label>
-          <p v-if="generalBookingError" role="alert" class="text-xs text-[var(--color-danger)]">
-            {{ generalBookingError }}
+          <p
+            v-if="generalLeadFeedback"
+            data-testid="general-lead-feedback"
+            class="mt-2 text-xs text-primary"
+            role="status"
+          >
+            {{ generalLeadFeedback }}
           </p>
-          <div class="flex flex-wrap items-center gap-2">
-            <AppButton size="sm" data-testid="general-booking-save" @click="saveGeneralBooking">
-              Guardar
-            </AppButton>
-          </div>
-        </div>
-        <p
-          v-if="generalBookingFeedback"
-          data-testid="general-booking-feedback"
-          class="pb-2 text-xs text-primary"
-          role="status"
-        >
-          {{ generalBookingFeedback }}
-        </p>
+        </section>
 
-        <div
-          data-testid="general-permissions-row"
-          class="flex flex-wrap items-center justify-between gap-2 py-2 last:pb-0"
-        >
-          <div class="min-w-0">
-            <p class="text-sm font-medium text-ink">Permisos de bloqueo</p>
-            <p class="text-xs text-muted" data-testid="general-permissions-summary">{{ generalPolicySummary }}</p>
+        <section data-testid="general-booking-row" class="py-2">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="min-w-0">
+              <p class="text-sm font-medium text-ink">Reservas en línea y gestión de citas</p>
+              <p class="text-xs text-muted" data-testid="general-booking-summary">{{ generalBookingSummary }}</p>
+            </div>
+            <div class="flex items-center gap-2">
+              <span class="rounded-full bg-canvas px-2 py-0.5 text-[11px] text-muted">General</span>
+              <AppButton
+                size="sm"
+                variant="secondary"
+                data-testid="general-booking-edit"
+                @click="toggleGeneralBooking"
+              >
+                Editar
+              </AppButton>
+            </div>
           </div>
-          <div class="flex items-center gap-2">
-            <span class="rounded-full bg-canvas px-2 py-0.5 text-[11px] text-muted">General</span>
-            <AppButton
-              size="sm"
-              variant="secondary"
-              data-testid="general-permissions-edit"
-              @click="toggleGeneralPolicy"
-            >
-              {{ openEditor === "general-policy" ? "Cerrar" : "Editar" }}
-            </AppButton>
-          </div>
-        </div>
-        <div v-if="openEditor === 'general-policy'" data-testid="general-permissions-editor" class="grid gap-2 py-3">
-          <label class="flex items-center gap-2">
-            <input v-model="generalPolicy.mode" type="radio" value="all" /> Todos los profesionales
-          </label>
-          <label class="flex items-center gap-2">
-            <input v-model="generalPolicy.mode" type="radio" value="none" /> Nadie
-          </label>
-          <label class="flex items-center gap-2">
-            <input v-model="generalPolicy.mode" type="radio" value="some" /> Solo los seleccionados
-          </label>
-          <AppAutocomplete
-            v-if="generalPolicy.mode === 'some'"
-            id="block-allowed"
-            v-model="generalPolicy.ids"
-            label="Profesionales habilitados"
-            :options="options"
-            placeholder="Buscar por nombre"
-          />
-          <p v-if="generalPolicyError" role="alert" class="text-xs text-[var(--color-danger)]">
-            {{ generalPolicyError }}
+          <p
+            v-if="generalBookingFeedback"
+            data-testid="general-booking-feedback"
+            class="mt-2 text-xs text-primary"
+            role="status"
+          >
+            {{ generalBookingFeedback }}
           </p>
-          <div class="flex flex-wrap items-center gap-2">
-            <AppButton size="sm" data-testid="general-policy-save" @click="saveGeneralPolicy">
-              Guardar
-            </AppButton>
+        </section>
+
+        <section data-testid="general-permissions-row" class="py-2 last:pb-0">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="min-w-0">
+              <p class="text-sm font-medium text-ink">Permisos de bloqueo</p>
+              <p class="text-xs text-muted" data-testid="general-permissions-summary">{{ generalPolicySummary }}</p>
+            </div>
+            <div class="flex items-center gap-2">
+              <span class="rounded-full bg-canvas px-2 py-0.5 text-[11px] text-muted">General</span>
+              <AppButton
+                size="sm"
+                variant="secondary"
+                data-testid="general-permissions-edit"
+                @click="toggleGeneralPolicy"
+              >
+                Editar
+              </AppButton>
+            </div>
           </div>
-        </div>
-        <p
-          v-if="generalPolicyFeedback"
-          data-testid="general-policy-feedback"
-          class="pb-2 text-xs text-primary"
-          role="status"
-        >
-          {{ generalPolicyFeedback }}
-        </p>
+          <p
+            v-if="generalPolicyFeedback"
+            data-testid="general-policy-feedback"
+            class="mt-2 text-xs text-primary"
+            role="status"
+          >
+            {{ generalPolicyFeedback }}
+          </p>
+        </section>
       </div>
     </FormSection>
 
@@ -593,23 +539,6 @@ const generalPolicySummary = computed(() => policySummary(generalPolicyView.valu
       />
       <p v-else class="text-sm text-muted">Sin profesionales disponibles en esta consulta.</p>
 
-      <div
-        v-if="pendingAction"
-        data-testid="admin-unsaved-confirm"
-        role="alert"
-        class="rounded-lg border border-line bg-canvas p-3 text-xs"
-      >
-        <p>Hay cambios sin guardar. Si continúas, se descartan.</p>
-        <div class="mt-2 flex flex-wrap gap-2">
-          <AppButton size="sm" variant="ghost" data-testid="admin-unsaved-keep" @click="keepEditing">
-            Seguir editando
-          </AppButton>
-          <AppButton size="sm" data-testid="admin-unsaved-discard" @click="discardPending">
-            Descartar y continuar
-          </AppButton>
-        </div>
-      </div>
-
       <p v-if="!target" class="text-sm text-muted" data-testid="admin-agenda-empty">
         Elige un profesional para ajustar su configuración.
       </p>
@@ -620,209 +549,411 @@ const generalPolicySummary = computed(() => policySummary(generalPolicyView.valu
         </p>
 
         <div class="divide-y divide-line">
-          <div
-            data-testid="person-hours-row"
-            class="flex flex-wrap items-center justify-between gap-2 py-2 first:pt-0"
-          >
-            <div class="min-w-0">
-              <p class="text-sm font-medium text-ink">Horario semanal</p>
-              <p class="flex flex-wrap items-center gap-2 text-xs text-muted">
-                <span data-testid="person-hours-summary">{{ personHours }}</span>
-                <span
-                  data-testid="person-hours-origin"
-                  class="rounded-full bg-canvas px-2 py-0.5 text-[11px]"
+          <section data-testid="person-hours-row" class="py-2 first:pt-0">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div class="min-w-0">
+                <p class="text-sm font-medium text-ink">Horario semanal</p>
+                <p class="flex flex-wrap items-center gap-2 text-xs text-muted">
+                  <span data-testid="person-hours-summary">{{ personHours }}</span>
+                  <span
+                    data-testid="person-hours-origin"
+                    class="rounded-full bg-canvas px-2 py-0.5 text-[11px]"
+                  >
+                    {{ personInherits ? "General" : "Personalizado" }}
+                  </span>
+                </p>
+              </div>
+              <div class="flex flex-wrap items-center gap-2">
+                <AppButton
+                  v-if="!personInherits"
+                  size="sm"
+                  variant="ghost"
+                  data-testid="person-hours-restore"
+                  @click="restorePersonHours"
                 >
-                  {{ personInherits ? "General" : "Personalizado" }}
-                </span>
-              </p>
-            </div>
-            <div class="flex flex-wrap items-center gap-2">
-              <AppButton
-                v-if="!personInherits"
-                size="sm"
-                variant="ghost"
-                data-testid="person-hours-restore"
-                @click="restorePersonHours"
-              >
-                Restaurar
-              </AppButton>
-              <AppButton
-                size="sm"
-                variant="secondary"
-                data-testid="person-hours-edit"
-                @click="toggleEditor('person-hours', () => { personRestore = false; })"
-              >
-                {{ openEditor === "person-hours" ? "Cerrar" : "Editar" }}
-              </AppButton>
-            </div>
-          </div>
-          <div
-            v-if="openEditor === 'person-hours'"
-            :key="person.id + (personRestore ? '-restore-' + personRestoreAttempt : '-edit')"
-            data-testid="person-hours-editor"
-            class="py-3"
-          >
-            <WeeklyHoursEditor
-              :practice-id="practiceId"
-              :professional-id="person.id"
-              :professional-name="person.name"
-              :start-in-restore="personRestore"
-              guard-restore
-              admin
-              @request-restore="restorePersonHours"
-              @saved="onPersonHoursSaved"
-              @dirty="personHoursDirty = $event"
-            />
-          </div>
-          <p
-            v-if="personHoursFeedback"
-            data-testid="person-hours-feedback"
-            class="pb-2 text-xs text-primary"
-            role="status"
-          >
-            {{ personHoursFeedback }}
-          </p>
-
-          <div
-            data-testid="person-lead-row"
-            class="flex flex-wrap items-center justify-between gap-2 py-2"
-          >
-            <div class="min-w-0">
-              <p class="text-sm font-medium text-ink">Anticipación de reservas</p>
-              <p class="flex flex-wrap items-center gap-2 text-xs text-muted">
-                <span data-testid="person-lead-summary">{{ limitText(personLimit) }}</span>
-                <span
-                  data-testid="person-lead-origin"
-                  class="rounded-full bg-canvas px-2 py-0.5 text-[11px]"
+                  Restaurar
+                </AppButton>
+                <AppButton
+                  size="sm"
+                  variant="secondary"
+                  data-testid="person-hours-edit"
+                  @click="toggleEditor('person-hours', () => { personRestore = false; })"
                 >
-                  {{ personRules?.individual ? "Personalizado" : "General" }}
-                </span>
-              </p>
+                  Editar
+                </AppButton>
+              </div>
             </div>
-            <div class="flex flex-wrap items-center gap-2">
-              <AppButton
-                v-if="personRules?.individual"
-                size="sm"
-                variant="ghost"
-                data-testid="person-lead-restore"
-                @click="restorePersonLead"
-              >
-                Restaurar
-              </AppButton>
-              <AppButton
-                size="sm"
-                variant="secondary"
-                data-testid="person-lead-edit"
-                @click="togglePersonLead"
-              >
-                {{ openEditor === "person-lead" ? "Cerrar" : "Editar" }}
-              </AppButton>
-            </div>
-          </div>
-          <div v-if="openEditor === 'person-lead'" data-testid="person-lead-editor" class="grid gap-2 py-3">
-            <label class="flex items-center gap-2">
-              <input
-                type="checkbox"
-                data-testid="person-lead-override"
-                :checked="!!personLead"
-                @change="personLead = ($event.target as HTMLInputElement).checked ? { ...(personRules?.individual ?? personRules?.general ?? generalRule) } : null"
-              />
-              Plazo propio para {{ person.name }}
-            </label>
-            <LeadTimeFields v-if="personLead" v-model="personLead" label="Plazo personalizado" />
-            <p v-if="personLeadError" role="alert" class="text-xs text-[var(--color-danger)]">
-              {{ personLeadError }}
-            </p>
-            <div class="flex flex-wrap items-center gap-2">
-              <AppButton size="sm" data-testid="person-lead-save" @click="savePersonLead">
-                Guardar
-              </AppButton>
-            </div>
-          </div>
-          <p
-            v-if="personLeadFeedback"
-            data-testid="person-lead-feedback"
-            class="pb-2 text-xs text-primary"
-            role="status"
-          >
-            {{ personLeadFeedback }}
-          </p>
-
-          <div
-            data-testid="person-permissions-row"
-            class="flex flex-wrap items-center justify-between gap-2 py-2 last:pb-0"
-          >
-            <div class="min-w-0">
-              <p class="text-sm font-medium text-ink">Permisos de bloqueo</p>
-              <p class="flex flex-wrap items-center gap-2 text-xs text-muted">
-                <span data-testid="person-permissions-summary">{{ personPermissionText }}</span>
-                <span
-                  data-testid="person-permissions-origin"
-                  class="rounded-full bg-canvas px-2 py-0.5 text-[11px]"
-                >
-                  {{ personPermissionOrigin }}
-                </span>
-              </p>
-            </div>
-            <AppButton
-              size="sm"
-              variant="secondary"
-              data-testid="person-permissions-edit"
-              @click="toggleEditor('person-permission')"
+            <p
+              v-if="personHoursFeedback"
+              data-testid="person-hours-feedback"
+              class="mt-2 text-xs text-primary"
+              role="status"
             >
-              {{ openEditor === "person-permission" ? "Cerrar" : "Editar" }}
-            </AppButton>
-          </div>
-          <div
-            v-if="openEditor === 'person-permission'"
-            data-testid="person-permissions-editor"
-            class="grid gap-2 py-3"
-          >
-            <label class="flex items-center gap-2">
-              <input
-                type="radio"
-                name="person-permission"
-                value="inherit"
-                data-testid="permission-inherit"
-                :checked="personPermission === 'inherit'"
-                @change="setPersonPermission('inherit')"
-              />
-              Usar configuración general
-            </label>
-            <label class="flex items-center gap-2">
-              <input
-                type="radio"
-                name="person-permission"
-                value="allow"
-                data-testid="permission-allow"
-                :checked="personPermission === 'allow'"
-                @change="setPersonPermission('allow')"
-              />
-              Permitir
-            </label>
-            <label class="flex items-center gap-2">
-              <input
-                type="radio"
-                name="person-permission"
-                value="deny"
-                data-testid="permission-deny"
-                :checked="personPermission === 'deny'"
-                @change="setPersonPermission('deny')"
-              />
-              No permitir
-            </label>
-          </div>
-          <p
-            v-if="personPermissionFeedback"
-            data-testid="person-permissions-feedback"
-            class="pb-2 text-xs text-primary"
-            role="status"
-          >
-            {{ personPermissionFeedback }}
-          </p>
+              {{ personHoursFeedback }}
+            </p>
+          </section>
+
+          <section data-testid="person-lead-row" class="py-2">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div class="min-w-0">
+                <p class="text-sm font-medium text-ink">Anticipación de reservas</p>
+                <p class="flex flex-wrap items-center gap-2 text-xs text-muted">
+                  <span data-testid="person-lead-summary">{{ limitText(personLimit) }}</span>
+                  <span
+                    data-testid="person-lead-origin"
+                    class="rounded-full bg-canvas px-2 py-0.5 text-[11px]"
+                  >
+                    {{ personRules?.individual ? "Personalizado" : "General" }}
+                  </span>
+                </p>
+              </div>
+              <div class="flex flex-wrap items-center gap-2">
+                <AppButton
+                  v-if="personRules?.individual"
+                  size="sm"
+                  variant="ghost"
+                  data-testid="person-lead-restore"
+                  @click="restorePersonLead"
+                >
+                  Restaurar
+                </AppButton>
+                <AppButton
+                  size="sm"
+                  variant="secondary"
+                  data-testid="person-lead-edit"
+                  @click="togglePersonLead"
+                >
+                  Editar
+                </AppButton>
+              </div>
+            </div>
+            <p
+              v-if="personLeadFeedback"
+              data-testid="person-lead-feedback"
+              class="mt-2 text-xs text-primary"
+              role="status"
+            >
+              {{ personLeadFeedback }}
+            </p>
+          </section>
+
+          <section data-testid="person-permissions-row" class="py-2 last:pb-0">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div class="min-w-0">
+                <p class="text-sm font-medium text-ink">Permisos de bloqueo</p>
+                <p class="flex flex-wrap items-center gap-2 text-xs text-muted">
+                  <span data-testid="person-permissions-summary">{{ personPermissionText }}</span>
+                  <span
+                    data-testid="person-permissions-origin"
+                    class="rounded-full bg-canvas px-2 py-0.5 text-[11px]"
+                  >
+                    {{ personPermissionOrigin }}
+                  </span>
+                </p>
+              </div>
+              <AppButton
+                size="sm"
+                variant="secondary"
+                data-testid="person-permissions-edit"
+                @click="togglePersonPermission"
+              >
+                Editar
+              </AppButton>
+            </div>
+            <p
+              v-if="personPermissionFeedback"
+              data-testid="person-permissions-feedback"
+              class="mt-2 text-xs text-primary"
+              role="status"
+            >
+              {{ personPermissionFeedback }}
+            </p>
+          </section>
         </div>
       </template>
     </FormSection>
+
+    <AppModal
+      :open="openEditor === 'general-hours'"
+      title="Horario semanal"
+      description="Ajustes generales"
+      @close="cancelGeneralHours"
+    >
+      <div v-if="openEditor === 'general-hours'" data-testid="general-hours-editor" class="modal-body">
+        <WeeklyHoursEditor
+          :practice-id="practiceId"
+          :professional-id="''"
+          :professional-name="''"
+          scope="practice"
+          admin
+          @saved="onGeneralHoursSaved"
+          @dirty="generalHoursDirty = $event"
+        />
+      </div>
+      <template #actions>
+        <AppButton variant="ghost" data-testid="general-hours-cancel" @click="cancelGeneralHours">
+          Cancelar
+        </AppButton>
+      </template>
+    </AppModal>
+
+    <AppModal
+      :open="openEditor === 'person-hours' && !!person"
+      title="Horario semanal"
+      :description="person?.name"
+      @close="cancelPersonHours"
+    >
+      <div
+        v-if="openEditor === 'person-hours' && person"
+        :key="person.id + (personRestore ? '-restore-' + personRestoreAttempt : '-edit')"
+        data-testid="person-hours-editor"
+        class="modal-body"
+      >
+        <WeeklyHoursEditor
+          :practice-id="practiceId"
+          :professional-id="person.id"
+          :professional-name="person.name"
+          :start-in-restore="personRestore"
+          guard-restore
+          admin
+          @request-restore="restorePersonHours"
+          @saved="onPersonHoursSaved"
+          @dirty="personHoursDirty = $event"
+        />
+      </div>
+      <template #actions>
+        <AppButton variant="ghost" data-testid="person-hours-cancel" @click="cancelPersonHours">
+          Cancelar
+        </AppButton>
+      </template>
+    </AppModal>
+
+    <AppModal
+      :open="openEditor === 'general-lead'"
+      title="Anticipación de reservas"
+      description="Ajustes generales"
+      @close="cancelGeneralLead"
+    >
+      <div v-if="openEditor === 'general-lead'" data-testid="general-lead-editor" class="grid gap-2 text-sm">
+        <LeadTimeFields v-model="generalLead" label="Plazo general" />
+        <p v-if="generalLeadError" role="alert" class="text-xs text-[var(--color-danger)]">
+          {{ generalLeadError }}
+        </p>
+      </div>
+      <template #actions>
+        <AppButton size="sm" variant="ghost" data-testid="general-lead-cancel" @click="cancelGeneralLead">
+          Cancelar
+        </AppButton>
+        <AppButton size="sm" data-testid="general-lead-save" @click="saveGeneralLead">
+          Guardar
+        </AppButton>
+      </template>
+    </AppModal>
+
+    <AppModal
+      :open="openEditor === 'general-booking'"
+      title="Reservas en línea"
+      description="Ajustes generales"
+      @close="cancelGeneralBooking"
+    >
+      <div
+        v-if="openEditor === 'general-booking'"
+        data-testid="general-booking-editor"
+        class="grid gap-3 text-sm"
+      >
+        <label class="grid gap-1">
+          Antelación para cambios del paciente (horas)
+          <input
+            v-model.number="generalCutoff"
+            data-testid="general-cutoff-input"
+            type="number"
+            min="1"
+            max="168"
+            step="1"
+            class="field"
+          />
+        </label>
+        <label class="grid gap-1">
+          Intervalo de inicio (minutos, pasos de 5)
+          <input
+            v-model.number="generalInterval"
+            data-testid="general-interval-input"
+            type="number"
+            min="5"
+            max="240"
+            step="5"
+            class="field"
+          />
+        </label>
+        <label class="flex items-start gap-2">
+          <input
+            v-model="generalRequireInProgress"
+            data-testid="general-require-inprogress"
+            type="checkbox"
+            class="mt-1"
+          />
+          <span>Exigir En curso antes de Completar.</span>
+        </label>
+        <p v-if="generalBookingError" role="alert" class="text-xs text-[var(--color-danger)]">
+          {{ generalBookingError }}
+        </p>
+      </div>
+      <template #actions>
+        <AppButton size="sm" variant="ghost" data-testid="general-booking-cancel" @click="cancelGeneralBooking">
+          Cancelar
+        </AppButton>
+        <AppButton size="sm" data-testid="general-booking-save" @click="saveGeneralBooking">
+          Guardar
+        </AppButton>
+      </template>
+    </AppModal>
+
+    <AppModal
+      :open="openEditor === 'general-policy'"
+      title="Permisos de bloqueo"
+      description="Ajustes generales"
+      @close="cancelGeneralPolicy"
+    >
+      <div
+        v-if="openEditor === 'general-policy'"
+        data-testid="general-permissions-editor"
+        class="grid gap-2 text-sm"
+      >
+        <label class="flex items-center gap-2">
+          <input v-model="generalPolicy.mode" type="radio" value="all" /> Todos los profesionales
+        </label>
+        <label class="flex items-center gap-2">
+          <input v-model="generalPolicy.mode" type="radio" value="none" /> Nadie
+        </label>
+        <label class="flex items-center gap-2">
+          <input v-model="generalPolicy.mode" type="radio" value="some" /> Solo los seleccionados
+        </label>
+        <AppAutocomplete
+          v-if="generalPolicy.mode === 'some'"
+          id="block-allowed"
+          v-model="generalPolicy.ids"
+          label="Profesionales habilitados"
+          :options="options"
+          placeholder="Buscar por nombre"
+        />
+        <p v-if="generalPolicyError" role="alert" class="text-xs text-[var(--color-danger)]">
+          {{ generalPolicyError }}
+        </p>
+      </div>
+      <template #actions>
+        <AppButton size="sm" variant="ghost" data-testid="general-policy-cancel" @click="cancelGeneralPolicy">
+          Cancelar
+        </AppButton>
+        <AppButton size="sm" data-testid="general-policy-save" @click="saveGeneralPolicy">
+          Guardar
+        </AppButton>
+      </template>
+    </AppModal>
+
+    <AppModal
+      :open="openEditor === 'person-lead' && !!person"
+      title="Anticipación de reservas"
+      :description="person?.name"
+      @close="cancelPersonLead"
+    >
+      <div v-if="openEditor === 'person-lead' && person" data-testid="person-lead-editor" class="grid gap-2 text-sm">
+        <label class="flex items-center gap-2">
+          <input
+            type="checkbox"
+            data-testid="person-lead-override"
+            :checked="!!personLead"
+            @change="personLead = ($event.target as HTMLInputElement).checked ? { ...(personRules?.individual ?? personRules?.general ?? generalRule) } : null"
+          />
+          Plazo propio para {{ person.name }}
+        </label>
+        <LeadTimeFields v-if="personLead" v-model="personLead" label="Plazo personalizado" />
+        <p v-if="personLeadError" role="alert" class="text-xs text-[var(--color-danger)]">
+          {{ personLeadError }}
+        </p>
+      </div>
+      <template #actions>
+        <AppButton size="sm" variant="ghost" data-testid="person-lead-cancel" @click="cancelPersonLead">
+          Cancelar
+        </AppButton>
+        <AppButton size="sm" data-testid="person-lead-save" @click="savePersonLead">
+          Guardar
+        </AppButton>
+      </template>
+    </AppModal>
+
+    <AppModal
+      :open="openEditor === 'person-permission' && !!person"
+      title="Permisos de bloqueo"
+      :description="person?.name"
+      @close="cancelPersonPermission"
+    >
+      <div
+        v-if="openEditor === 'person-permission' && person"
+        data-testid="person-permissions-editor"
+        class="grid gap-2 text-sm"
+      >
+        <label class="flex items-center gap-2">
+          <input
+            type="radio"
+            name="person-permission"
+            value="inherit"
+            data-testid="permission-inherit"
+            :checked="personPermissionDraft === 'inherit'"
+            @change="personPermissionDraft = 'inherit'"
+          />
+          Usar configuración general
+        </label>
+        <label class="flex items-center gap-2">
+          <input
+            type="radio"
+            name="person-permission"
+            value="allow"
+            data-testid="permission-allow"
+            :checked="personPermissionDraft === 'allow'"
+            @change="personPermissionDraft = 'allow'"
+          />
+          Permitir
+        </label>
+        <label class="flex items-center gap-2">
+          <input
+            type="radio"
+            name="person-permission"
+            value="deny"
+            data-testid="permission-deny"
+            :checked="personPermissionDraft === 'deny'"
+            @change="personPermissionDraft = 'deny'"
+          />
+          No permitir
+        </label>
+      </div>
+      <template #actions>
+        <AppButton
+          size="sm"
+          variant="ghost"
+          data-testid="person-permissions-cancel"
+          @click="cancelPersonPermission"
+        >
+          Cancelar
+        </AppButton>
+        <AppButton size="sm" data-testid="person-permissions-save" @click="savePersonPermission">
+          Guardar
+        </AppButton>
+      </template>
+    </AppModal>
+
+    <AppModal :open="!!pendingAction" title="Cambios sin guardar" @close="keepEditing">
+      <div data-testid="admin-unsaved-confirm" role="alert" class="text-sm text-ink">
+        Hay cambios sin guardar. Si continúas, se descartan.
+      </div>
+      <template #actions>
+        <AppButton size="sm" variant="ghost" data-testid="admin-unsaved-keep" @click="keepEditing">
+          Seguir editando
+        </AppButton>
+        <AppButton size="sm" data-testid="admin-unsaved-discard" @click="discardPending">
+          Descartar y continuar
+        </AppButton>
+      </template>
+    </AppModal>
   </div>
 </template>
 
@@ -837,5 +968,11 @@ const generalPolicySummary = computed(() => policySummary(generalPolicyView.valu
   color: var(--color-ink);
   padding: 0.5rem 0.65rem;
   font-size: 0.875rem;
+}
+.modal-body {
+  max-height: 65dvh;
+  min-width: 0;
+  overflow-y: auto;
+  padding: 2px;
 }
 </style>

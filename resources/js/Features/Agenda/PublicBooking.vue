@@ -51,12 +51,7 @@ function formatWhen(date: string, start: string): string {
 </script>
 
 <template>
-  <AppCard
-    accent="primary"
-    title="Reservar hora"
-    caption="Reserva en línea con confirmación inmediata. Sin pagos, correos ni datos clínicos."
-    data-testid="public-booking"
-  >
+  <AppCard accent="primary" title="Reservar hora" data-testid="public-booking">
     <div class="grid gap-4">
       <div class="flex flex-wrap items-center justify-between gap-2">
         <div class="flex flex-wrap gap-2">
@@ -102,9 +97,7 @@ function formatWhen(date: string, start: string): string {
           Código privado de gestión:
           <code data-testid="booking-token" class="break-all rounded bg-surface px-1 py-0.5 text-ink">{{ created.privateToken }}</code>
         </p>
-        <p class="mt-1">
-          Conserva este código: solo con él se accede a la gestión de esta reserva.
-        </p>
+        <p class="mt-1">Conserva este código para gestionar la reserva.</p>
         <p v-if="receipt" data-testid="booking-consent-confirmation" class="mt-1">
           Consentimientos registrados ({{ receipt.noticeVersion }}): atención otorgada · datos
           personales otorgados · marketing
@@ -114,10 +107,7 @@ function formatWhen(date: string, start: string): string {
           Código de baja de marketing (opcional):
           <code data-testid="booking-unsubscribe-token" class="break-all rounded bg-surface px-1 py-0.5 text-ink">{{ receipt.unsubscribeToken }}</code>
         </p>
-        <p v-if="receipt?.unsubscribeToken" class="mt-1">
-          Este código solo gestiona comunicaciones de marketing; no muestra datos clínicos ni
-          habilita un portal.
-        </p>
+        <p v-if="receipt?.unsubscribeToken" class="mt-1">Solo gestiona comunicaciones de marketing.</p>
         <p v-else-if="receipt" data-testid="booking-marketing-declined-note" class="mt-1">
           Sin comunicaciones de marketing: la reserva y sus comunicaciones necesarias se mantienen.
         </p>
@@ -134,8 +124,7 @@ function formatWhen(date: string, start: string): string {
         <div>
           <h3 class="text-sm font-semibold text-ink">Gestionar una reserva</h3>
           <p class="mt-1 text-xs text-muted">
-            Ingresa el código privado de tu reserva para cancelar o reprogramar antes del plazo
-            configurado. No buscamos reservas por RUT ni mostramos datos de otras personas.
+            Ingresa tu código privado para cancelar o reprogramar. No buscamos reservas por RUT.
           </p>
         </div>
         <div class="flex flex-wrap items-end gap-2">

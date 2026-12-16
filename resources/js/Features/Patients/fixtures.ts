@@ -335,7 +335,7 @@ function central(): PatientsState {
         sentAt: "2026-12-06T10:00:00.000Z",
         expiresAt: "2026-12-13T10:00:00.000Z",
         attempts: 1,
-        lastError: "Rebote sintético de correo.",
+        lastError: "Error de envío de correo.",
       },
       unsubscribeToken: null,
       tokenSerial: 0,
