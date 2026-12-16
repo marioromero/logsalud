@@ -17,10 +17,12 @@
   "status": "PLANNED",
   "planning_decision_refs": [
     "D-071",
-    "D-072"
+    "D-072",
+    "D-073"
   ],
   "planning_notes": [
     "D-071 eligible active program reference for internal booking; enforce same patient/practice and authorized minimal booking projection, no completed attendance/progress change on booking, coordinate B-003/I-003 and existing clinical completion workflow. No automatic repricing or membership creation from booking.",
-    "D-072 supersedes D-071 administrative-only clinical denial. Enforce actual legitimate care scope for qualified clinical administrator and collaborating professionals without role switch, no role-only universal access or cross-practice access. Use actual linked professional and separate actor attribution, preserve verified patient/media safeguards. Matching I group verifies real authorization and denial, not mere UI hiding; read D-072 and revised requirement."
+    "D-072 supersedes D-071 administrative-only clinical denial. Enforce actual legitimate care scope for qualified clinical administrator and collaborating professionals without role switch, no role-only universal access or cross-practice access. Use actual linked professional and separate actor attribution, preserve verified patient/media safeguards. Matching I group verifies real authorization and denial, not mere UI hiding; read D-072 and revised requirement.",
+    "D-073 optional linked multi-treatment booking does not consume completed session or alter agreed program amounts. Verify one completed attendance counts once, preserve active scope."
   ]
 }

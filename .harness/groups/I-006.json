@@ -16,9 +16,11 @@
   },
   "status": "PLANNED",
   "planning_decision_refs": [
-    "D-071"
+    "D-071",
+    "D-073"
   ],
   "planning_notes": [
-    "D-071 eligible active program reference for internal booking; enforce same patient/practice and authorized minimal booking projection, no completed attendance/progress change on booking, coordinate B-003/I-003 and existing clinical completion workflow. No automatic repricing or membership creation from booking."
+    "D-071 eligible active program reference for internal booking; enforce same patient/practice and authorized minimal booking projection, no completed attendance/progress change on booking, coordinate B-003/I-003 and existing clinical completion workflow. No automatic repricing or membership creation from booking.",
+    "D-073 optional linked multi-treatment booking does not consume completed session or alter agreed program amounts. Verify one completed attendance counts once, preserve active scope."
   ]
 }
