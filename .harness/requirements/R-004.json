@@ -8,7 +8,8 @@
   "acceptance": [
     "Booking identity cannot disclose or overwrite verified record; normalize RUT, verify identity/contact, avoid duplicates per practice; staff invite/resend/copy and verified representative workflow.",
     "Versioned privacy notice, purpose-specific consent evidence and optional marketing off by default; authorized withdrawal including scoped unsubscribe; no staff-implied consent or marketing campaigns; transactional mail independent.",
-    "Verified contact changes revoke old links/codes; no history access before verification."
+    "Verified contact changes revoke old links/codes; no history access before verification.",
+    "D-072: qualified administrator is not categorically excluded from patient care. Same-practice administrative booking-only identity/contact lookup, care-authorized clinical patient access, four-field predictive lookup and no implicit identity/consent verification; preserve public isolation."
   ],
   "spec_refs": [
     "docs/project/PRODUCT.md",
@@ -23,6 +24,7 @@
     "D-009",
     "D-037",
     "D-038",
-    "D-039"
+    "D-039",
+    "D-072"
   ]
 }
