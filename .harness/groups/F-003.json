@@ -24,7 +24,8 @@
     "D-069",
     "D-071",
     "D-072",
-    "D-073"
+    "D-073",
+    "D-074"
   ],
   "planning_notes": [
     "R-003: paginate growing list/agenda-list views of appointments, availability rules and exceptions when needed; keep day/week/month calendar navigation and slot selection intact. Apply D-054 general rule; carry approved list contracts into corresponding B/I.",
@@ -37,7 +38,8 @@
     "RESULT 010: exact C04 candidate and main merge full CI success, latest receipt docs/work/evidence/F-003/VISUAL-PENDING-C04.json. Preserve old C02 receipt for historical technical prerequisites. Await A21–A35 and affected reinspection; no group acceptance.",
     "D-071 owner requests focused patient-first internal booking redesign, admin booking-only capability, optional active program relationship and strict copy. C04 evidence remains VISUAL_PENDING; no new group acceptance. F-007 paused.",
     "D-072 supersedes unpublished C05 dispatch 011 at 511e57d6af15d7cc9d553a4e586e3df663c5a1a5 (no remote result; preserve any local work); replace same outstanding header with C06 on exact new base, do not invent OC reply. Clinical role clarification requires reinspection of affected F-001/F-004/F-005/F-006 scope; retain historical acceptance as history, no group credit. D-071 copy stays. F-007 paused.",
-    "RESULT 012 C06 PR #30 exact full CI success (49913467780,49913467936), 18 files, tree 16c9caaa34e0a5b266d50084c7f254576650381d, no merge/visual acceptance. D-073 new owner scope overlaps C06 booking; recover exact product candidate in C07, preserve PR #30 evidence. F-007 paused."
+    "RESULT 012 C06 PR #30 exact full CI success (49913467780,49913467936), 18 files, tree 16c9caaa34e0a5b266d50084c7f254576650381d, no merge/visual acceptance. D-073 new owner scope overlaps C06 booking; recover exact product candidate in C07, preserve PR #30 evidence. F-007 paused.",
+    "D-074 extends unpublished C07 dispatch 013 at 3121cb012993a3eadc215adfe9f61f8d55d1020f; no remote candidate/RESULT, replace same pending header with C08 after validation, preserve local work and immutable old packet. Admin price and practice agenda management, collaborator own-only with read-only prices. Real payment/advance tracking stays deferred FINANCE. F-007 paused."
   ],
   "visual_pending_ref": "docs/work/evidence/F-003/VISUAL-PENDING-C04.json"
 }

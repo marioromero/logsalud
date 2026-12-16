@@ -19,11 +19,13 @@
     "D-068",
     "D-069",
     "D-071",
-    "D-073"
+    "D-073",
+    "D-074"
   ],
   "planning_notes": [
     "Verify real server-returned minute-accurate appointment 15:20–16:10 from Agenda and scoped patient, public interval unaffected, partial overlap rejection, day-local save/cancel/replicate and conflict acknowledgement, consistent D-069 safe messages/log correlation. No real clinical access expansion inferred.",
     "D-071 authoritative scoped administrative booking capability, selected professional eligibility/modality and duration, minimal patient/program reference, separate acting user and treating professional, atomic booking conflict and relationship validation. No clinical permission expansion. I-003 verifies actual lookup/booking and denied outcomes, no stale references or lost draft.",
-    "D-073 authoritative multi-treatment booking contract: common professional/modality/visit; distinct eligible items, server recompute sum variant duration/prices, one home sector fee, immutable item and aggregate snapshots, atomic whole-interval conflict under existing lock, no public enumeration, price/duration/reschedule compatibility and itemized response to staff and patient. I-003 tests real transport/UI. See D-073."
+    "D-073 authoritative multi-treatment booking contract: common professional/modality/visit; distinct eligible items, server recompute sum variant duration/prices, one home sector fee, immutable item and aggregate snapshots, atomic whole-interval conflict under existing lock, no public enumeration, price/duration/reschedule compatibility and itemized response to staff and patient. I-003 tests real transport/UI. See D-073.",
+    "D-074 authoritative whole-interval edit/reassignment, same appointment and token, transactional history and old/new professional locks, admin-only agreed price adjustments with reason/actor/original/final snapshot, collaborator own operational edit without price override, public current quote and no override. Preserve failed update, no real payment until FINANCE; reconcile later actual advances and changed charges."
   ]
 }

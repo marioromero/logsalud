@@ -2,7 +2,7 @@
   "schema": 1,
   "phase": "FRONTEND",
   "status": "ACTIVE",
-  "active_packet": "F-003-C07",
+  "active_packet": "F-003-C08",
   "next_actor": "OC",
   "last_consumed": "012",
   "checkpoint": null,
