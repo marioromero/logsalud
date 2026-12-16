@@ -13,11 +13,17 @@ import TeamPanel from "../../Features/Catalog/TeamPanel.vue";
 import ServicesPanel from "../../Features/Catalog/ServicesPanel.vue";
 import PatientsPanel from "../../Features/Patients/PatientsPanel.vue";
 import ClinicalPanel from "../../Features/Clinical/ClinicalPanel.vue";
+import ProgramsPanel from "../../Features/Programs/ProgramsPanel.vue";
 import {
   consumeClinicalOpen,
   pendingClinicalOpen,
   type ClinicalOpenRequest,
 } from "../../Features/Clinical/navigation";
+import {
+  consumeProgramOpen,
+  pendingProgramOpen,
+  type ProgramOpenRequest,
+} from "../../Features/Programs/navigation";
 import { deriveBrand } from "../../Composables/useBrand";
 import { useTheme } from "../../Composables/useTheme";
 import IdentityShell from "../../Features/Identity/IdentityShell.vue";
@@ -55,6 +61,7 @@ function entryView(): ModuleId {
   return attemptModule("practice_settings").status === "valid" ? "practice_settings" : "overview";
 }
 
+const PROGRAMS_VIEW = "programs" as ModuleId;
 const view = ref<ModuleId>(entryView());
 const setupFlow = ref(view.value === "practice_settings" && !activePractice.value.setupComplete);
 const adminTab = ref("consulta");
@@ -67,6 +74,7 @@ const deniedMessage = ref("");
 const simulationNotice = ref("");
 const brandOverride = ref<{ primary: string; secondary: string } | null>(null);
 const clinicalContext = ref<ClinicalOpenRequest | null>(null);
+const programContext = ref<ProgramOpenRequest | null>(null);
 
 const brandTokens = computed(() =>
   deriveBrand(
@@ -98,7 +106,8 @@ const catalogView = computed(
     view.value === "team" ||
     view.value === "services" ||
     view.value === "patients" ||
-    view.value === "clinical",
+    view.value === "clinical" ||
+    view.value === PROGRAMS_VIEW,
 );
 const catalogForcedState = computed<ForcedState>(() => forcedState.value as ForcedState);
 
@@ -114,6 +123,7 @@ watch(session, () => {
   simulationNotice.value = "";
   brandOverride.value = null;
   clinicalContext.value = null;
+  programContext.value = null;
 });
 
 function openClinicalRequest(request: ClinicalOpenRequest): void {
@@ -122,6 +132,22 @@ function openClinicalRequest(request: ClinicalOpenRequest): void {
     view.value = "clinical";
     setupFlow.value = false;
     clinicalContext.value = request;
+    programContext.value = null;
+    deniedMessage.value = "";
+    simulationNotice.value = "";
+    brandOverride.value = null;
+  } else {
+    deniedMessage.value = result.message;
+  }
+}
+
+function openProgramRequest(request: ProgramOpenRequest): void {
+  const result = attemptModule(PROGRAMS_VIEW);
+  if (result.status === "valid") {
+    view.value = PROGRAMS_VIEW;
+    setupFlow.value = false;
+    programContext.value = request;
+    clinicalContext.value = null;
     deniedMessage.value = "";
     simulationNotice.value = "";
     brandOverride.value = null;
@@ -144,6 +170,20 @@ watch(
   { immediate: true },
 );
 
+watch(
+  pendingProgramOpen,
+  (request) => {
+    if (!request) {
+      return;
+    }
+    const consumed = consumeProgramOpen();
+    if (consumed) {
+      openProgramRequest(consumed);
+    }
+  },
+  { immediate: true },
+);
+
 function navigate(moduleId: string): void {
   const target = moduleId as ModuleId;
   const result = attemptModule(target);
@@ -156,6 +196,7 @@ function navigate(moduleId: string): void {
     deniedMessage.value = "";
     simulationNotice.value = "";
     clinicalContext.value = null;
+    programContext.value = null;
     if (target !== "practice_settings") {
       brandOverride.value = null;
     }
@@ -432,6 +473,18 @@ function focusContent(): void {
             :practice-id="activePractice.id"
             :forced-state="catalogForcedState"
             :initial-context="clinicalContext"
+            @retry="resetForced"
+          />
+        </section>
+
+        <section v-else-if="view === PROGRAMS_VIEW" data-testid="programs-panel" class="space-y-4">
+          <header>
+            <h1 class="text-2xl font-bold tracking-tight text-ink">Programas</h1>
+          </header>
+          <ProgramsPanel
+            :practice-id="activePractice.id"
+            :forced-state="catalogForcedState"
+            :initial-context="programContext"
             @retry="resetForced"
           />
         </section>

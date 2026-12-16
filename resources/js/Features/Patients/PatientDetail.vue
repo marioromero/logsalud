@@ -41,6 +41,7 @@ import { isQaMode } from "../Identity/qa";
 import { createMockPatientsAdapter } from "./adapters";
 import ConsentNotice from "./ConsentNotice.vue";
 import { requestClinicalOpen } from "../Clinical/navigation";
+import { requestProgramOpen } from "../Programs/navigation";
 
 const props = defineProps<{
   practiceId: string;
@@ -311,6 +312,10 @@ function onVerifyMethod(): void {
 function openClinical(): void {
   requestClinicalOpen({ patientId: props.patient.id });
 }
+
+function openPrograms(): void {
+  requestProgramOpen({ patientId: props.patient.id });
+}
 </script>
 
 <template>
@@ -347,6 +352,15 @@ function openClinical(): void {
           @click="openClinical"
         >
           Abrir atención clínica
+        </AppButton>
+        <AppButton
+          v-if="patient.status === 'verified'"
+          data-testid="patient-open-programs"
+          variant="secondary"
+          size="sm"
+          @click="openPrograms"
+        >
+          Abrir Programas
         </AppButton>
       </div>
     </div>
