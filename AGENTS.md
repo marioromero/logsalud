@@ -1,3 +1,5 @@
 # Hybrid Harness 2
 
 OK advances authorized work until completion, a handoff to the other chat, or a material owner decision. Reuse authorization already given. Verify repo, base, state and directed task. In READY use docs/harness/OPERATIONS-RELAY.md for authorized operations; ARCH checks this relay before reporting no work. Before READY use START-HERE.md or approved setup only. ARCH owns decisions and contracts (docs/harness/ARCHITECT.md). OC edits only approved scope. Preserve work and phase barriers. Never expose secrets or touch pre-existing data. Ask only for unresolved material choices, costs, sensitive access or release. No destructive Git, self-approval or direct integration. Report briefly with one next action.
+
+LogSalud D-070: normal OK must sync clean canonical checkout before claim; ARCH owns branch lifecycle; use only verified main preview at http://127.0.0.1:8127/preview under OPERATIONS-RELAY.md. During OWNER staged review, do not dispatch new features merely because READY has next_group. Preserve old trials and archives; never select them on plain OK.

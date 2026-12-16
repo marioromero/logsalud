@@ -1,0 +1,69 @@
+{
+  "group_id": "F-003",
+  "status": "VISUAL_PENDING",
+  "packet_id": "F-003-C04",
+  "packet_blob": "2fc609b7ab135b7af50dc6cd8646f5c5a8a83aa3",
+  "published_sha": "53bd3ed4ecb1d5803904b67cb455f590634d751f",
+  "base": "24305179b2a9d2f0ebdeb95d119b9042a37a1ee0",
+  "tree": "93829d3c717ea29e8b4e3c81e85eecf760a53544",
+  "integrated_sha": "80cd155b36889fa561d08806771034fd4eae0fa4",
+  "pr": 28,
+  "risk": 3,
+  "gates": "REMOTE",
+  "ci": "SUCCESS",
+  "qa": "NOT_REQUIRED",
+  "review_ref": null,
+  "verify_ref": "https://github.com/marioromero/logsalud/issues/14#issuecomment-7782836469",
+  "ci_runs": {
+    "harness.yml": {
+      "sha": "53bd3ed4ecb1d5803904b67cb455f590634d751f",
+      "run_id": 49882595106,
+      "attempt": 1,
+      "status": "SUCCESS",
+      "basis": "EXECUTED"
+    },
+    "project-ci.yml": {
+      "sha": "53bd3ed4ecb1d5803904b67cb455f590634d751f",
+      "run_id": 49882595116,
+      "attempt": 1,
+      "status": "SUCCESS",
+      "basis": "EXECUTED"
+    }
+  },
+  "integration_receipt": {
+    "sha": "80cd155b36889fa561d08806771034fd4eae0fa4",
+    "branch": "main",
+    "event": "push",
+    "status": "SUCCESS",
+    "workflows": [
+      {
+        "workflow": "harness.yml",
+        "run_id": 49883470308,
+        "attempt": 1,
+        "status": "SUCCESS",
+        "basis": "EXECUTED"
+      },
+      {
+        "workflow": "project-ci.yml",
+        "run_id": 49883470209,
+        "attempt": 1,
+        "status": "SUCCESS",
+        "basis": "EXECUTED"
+      }
+    ]
+  },
+  "owner_acceptance": null,
+  "visual_deferral": {
+    "decision_ref": "D-067",
+    "observed_at": "2026-12-16",
+    "reason": "Owner requests staged visual review; A21–A35 pending, previous changes require recheck. No F-007 dispatch.",
+    "issue": 14,
+    "scenarios": [
+      "A01–A20 owner correction: professional/admin verify day/week/month stable layout; appointment/blocked detail overlay, compact free-hour actions, grouped lock/eye and release, drag/keyboard/touch, day-local save/cancel/replicate, split shifts, permissions and conflict/unsaved overlay. Restore UI consumes mock outcome; no frontend authoritative logic.",
+      "Authorized professional opens Agenda and Pacientes, books 50-minute appointment at 15:20 ending 16:10, verifies proportional rendering, editable time and ten-minute suggestions/manual minute, rejected outcome preserving prior state. Public booking A21–A35 accessible on current exact preview; verify consultation/home, price, privacy, reschedule/cancel, staff states and conflict handling. No broadened clinical access.",
+      "All delivered F-001–F-006: concise interface, labels/titles instead of redundant microcopy, existing kit and overlays, save/cancel in config, real feedback/legal notices preserved, light/dark/mobile and ordinary QA separation. Recheck affected prior accepted and pending scenarios without treating partial feedback as acceptance."
+    ],
+    "preview_required": true
+  },
+  "supersedes": "docs/work/evidence/F-003/VISUAL-PENDING.json"
+}

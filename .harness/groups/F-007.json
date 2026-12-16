@@ -7,7 +7,7 @@
     "R-008"
   ],
   "depends_on": [
-    "F-006"
+    "F-002"
   ],
   "visual_required": true,
   "correction_budget": {
@@ -16,9 +16,38 @@
   },
   "status": "PLANNED",
   "planning_decision_refs": [
-    "D-054"
+    "D-054",
+    "D-067",
+    "D-070"
   ],
   "planning_notes": [
-    "R-007/R-008: paginate patient-visible appointment history, instructions, shared photo/document cards and program history when growing; next appointment is a single card. If an existing approved notification delivery/retry history is presented as a list, paginate it; no new admin notification module. Apply D-054 general rule; carry approved list contracts into corresponding B/I."
+    "R-007/R-008: paginate patient-visible appointment history, instructions, shared photo/document cards and program history when growing; next appointment is a single card. If an existing approved notification delivery/retry history is presented as a list, paginate it; no new admin notification module. Apply D-054 general rule; carry approved list contracts into corresponding B/I.",
+    "D-067/D-070: F-006 original sequential edge is retained as an exact technical prerequisite, not a hard visual dependency; F-002 remains hard VERIFIED. READY pointer F-007 permits serialized PREVIEW operation only, NOT authorization to dispatch F-007. Owner requests pause until consolidated visual review resumes and ARCH reconciles outstanding corrections; recheck actual dependencies before any dispatch. C04 touched F-004/5/6 UI; historical receipts retained and affected workflows require inspection at current exact preview."
+  ],
+  "technical_depends_on": [
+    {
+      "group": "F-003",
+      "integrated_sha": "80cd155b36889fa561d08806771034fd4eae0fa4",
+      "receipt": "docs/work/evidence/F-003/VISUAL-PENDING-C04.json",
+      "decision_ref": "D-067"
+    },
+    {
+      "group": "F-004",
+      "integrated_sha": "453be4bfe2693db589ec0b940370a0e7d19191e8",
+      "receipt": "docs/work/evidence/F-004/VISUAL-PENDING.json",
+      "decision_ref": "D-067"
+    },
+    {
+      "group": "F-005",
+      "integrated_sha": "eede1e71d9e2e4d62a02f548df821226b88345a6",
+      "receipt": "docs/work/evidence/F-005/VISUAL-PENDING.json",
+      "decision_ref": "D-067"
+    },
+    {
+      "group": "F-006",
+      "integrated_sha": "bf529a78baecb4f38004329b9a62835c269da8c6",
+      "receipt": "docs/work/evidence/F-006/VISUAL-PENDING.json",
+      "decision_ref": "D-067"
+    }
   ]
 }
