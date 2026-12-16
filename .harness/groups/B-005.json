@@ -14,5 +14,11 @@
     "epoch": 0,
     "failures": []
   },
-  "status": "PLANNED"
+  "status": "PLANNED",
+  "planning_decision_refs": [
+    "D-066"
+  ],
+  "planning_notes": [
+    "D-066 / F-005 RESULT 002: B-005 owns authoritative care/record/media scope, clinical assessment history/versioning and attributable corrections, preserved original treating professional and recorded treatment names/default/agreed CLP snapshots (no current-catalog retroactive changes), separately attributed correction actor, at least one item per completed attendance, linked appointment consistency and prevention of duplicate attendance/count, private media and transaction/validation rules. I-005 verifies real server outcomes and history. Clarify any material correction authority/requiredness with OWNER before implementation; no frontend rule engine or new financial policy."
+  ]
 }

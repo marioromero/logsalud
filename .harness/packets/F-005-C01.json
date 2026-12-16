@@ -1,0 +1,87 @@
+{
+  "id": "F-005-C01",
+  "group_id": "F-005",
+  "title": "Clinical attendance — preserve recorded facts in correction UI",
+  "status": "APPROVED",
+  "stage": "FRONTEND",
+  "approval_basis": "ARCH verified RESULT 002 / PR #23 exact candidate 26abd134afa059d4d5662a1b3e17659056001edb with full CI. D-066: fix only user-visible historical snapshot and required item selection gaps; real domain enforcement deferred. D-067 owner visual review deferred.",
+  "requirements": [
+    "R-005"
+  ],
+  "depends_on": [
+    "F-002"
+  ],
+  "allowed_paths": [
+    "resources/js/Features/Clinical/",
+    "resources/js/Features/Shared/clinical.ts",
+    "resources/js/Features/Patients/PatientDetail.vue",
+    "resources/js/Features/Patients/PatientsPanel.vue",
+    "resources/js/Features/Patients/adapters.ts",
+    "resources/js/Features/Shared/patients.ts",
+    "resources/js/Features/Identity/adapters.ts",
+    "resources/js/Pages/Identity/Preview.vue",
+    "resources/js/Features/Agenda/StaffAppointments.vue",
+    "tests/ui/clinical.spec.ts",
+    "tests/ui/patients.spec.ts",
+    "tests/ui/identity.spec.ts",
+    "tests/ui/agenda.spec.ts"
+  ],
+  "start_files": [
+    "resources/js/Features/Clinical/AttendanceForm.vue",
+    "resources/js/Features/Clinical/adapters.ts",
+    "tests/ui/clinical.spec.ts"
+  ],
+  "acceptance": [
+    "Recover exact product-only changes of 26abd134afa059d4d5662a1b3e17659056001edb relative to 43c840390abe3ab84479e3717c14d09e2af31c91 into the newly directed base. Preserve the 14-file candidate, all existing approved workflows and tests; no history/control import or unrelated rewrites. PR #23 retained as evidence.",
+    "Correction UI must initialize existing treatment item names, catalog/default and agreed amount from the recorded snapshot, not today's catalog. A correction of notes or description must leave original treating professional, linked appointment, historical item identity/name/default and agreed amount unchanged unless explicitly edited under approved scope. Show retained historical items even if no longer eligible in today's catalog; use current eligible catalog only for new selections. Do not silently reset agreed amounts or substitute the correcting actor for the treating professional. The correction actor/reason/time remain separate and original snapshot remains visible. Reuse the existing typed mock, no historical price engine or new authorization rules. Add a focused regression using a fixture with a different historical price or treating professional from the current context; verify a notes-only correction preserves displayed facts. Preserve existing explicit agreed amount edit response and historical correction coverage.",
+    "Require at least one individual Tratamiento for a new completed attendance, per R-005; simple selection feedback and representative adapter response only. Preserve draft on refusal, no exhaustive validation or concurrency checks. Preserve completed appointment/standalone flows and one attendance per completed session display. Do not implement duplicate-booking or attendance uniqueness logic in frontend; B-005/I-005 own real invariants.",
+    "Preserve all delivered clinical intake and assessment fields, scoped record/media views, actual location, privacy/explicit sharing, in-memory state, existing history and failure feedback, responsive and theme behavior, kit and QA-only switches. Use only synthetic data; no new persistence, backend, database, real permissions, real media services, finance/program engines or legal rules. Keep full exact CI and prior tests. D-066: real clinical assessment versioning and attribution, immutable price/item snapshots, correction/authorization policy, appointment consistency, uniqueness, media security and transactional integrity belong to B-005/I-005; report material unresolved rules rather than inventing them."
+  ],
+  "gate_ids": [],
+  "file_checks": [
+    {
+      "id": "CLINICAL-UI",
+      "path": "tests/ui/clinical.spec.ts",
+      "operation": "exists",
+      "mandatory": true
+    }
+  ],
+  "visual_scenarios": [
+    "Authorized professional opens scoped patient clinical record, reviews or completes identity and intake assessment, saves and reviews chronological history; administrator without care and unauthorized professional see representative denial without data. Inspect desktop/mobile and both themes.",
+    "Record completed attendance with actual Consulta/Domicilio, separate internal and patient-visible observations/instructions, private synthetic media and explicit sharing; review a correction with retained original and attribution, failure feedback preserves prior state.",
+    "Select multiple individual Tratamientos, review catalog and agreed CLP price snapshots, total, historical preservation and a denied edit response; a completed attendance counts once, no financial or program engine. Recheck enrollment, agenda, identity/catalog and normal preview without QA controls."
+  ],
+  "publication": "PR",
+  "components": [
+    "layout",
+    "button",
+    "field",
+    "select",
+    "choice",
+    "date_time",
+    "form_structure",
+    "upload",
+    "table",
+    "card",
+    "status",
+    "tabs",
+    "overlay",
+    "feedback",
+    "media",
+    "timeline",
+    "autocomplete_multi",
+    "collapsible_section",
+    "money_field"
+  ],
+  "design_changes": [],
+  "new_components": [],
+  "architecture_refs": [
+    "docs/project/architecture/FRONTEND-CORE.md"
+  ],
+  "risk_floor": 3,
+  "risks": [
+    "Clinical privacy and scoped mock access, attributable history, media visibility and price snapshots; real backend enforcement explicitly deferred."
+  ],
+  "review_required": false,
+  "replacements": []
+}

@@ -21,7 +21,8 @@
   ],
   "planning_notes": [
     "R-005: paginate clinical history/session lists, assessment records if listed, and attachment/photo galleries, newest-first where appropriate; retain permission and historical ordering; do not paginate individual form fields. Apply D-054 general rule; carry approved list contracts into corresponding B/I.",
-    "D-067: F-003 and F-004 integrated and full CI verified, owner visual reviews deferred. F-002 remains hard verified predecessor; preserve explicit technical dependency receipts. No phase barrier relaxation."
+    "D-067: F-003 and F-004 integrated and full CI verified, owner visual reviews deferred. F-002 remains hard verified predecessor; preserve explicit technical dependency receipts. No phase barrier relaxation.",
+    "RESULT 002 PR #23 exact full CI successful; C01 addresses UI historical snapshot/professional substitution and empty item selection. No new domain validation engine. Preserve candidate and visual checklist; no owner acceptance inferred."
   ],
   "technical_depends_on": [
     {
