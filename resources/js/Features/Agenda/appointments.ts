@@ -18,12 +18,17 @@ import {
   type AppointmentStatus,
   type BookingInput,
   type BookingPatientInput,
+  type BookingPatientOption,
+  type BookingProgramOption,
   type BookingQuote,
   type PatientAppointmentView,
   type RescheduleInput,
   type StatusChangeInput,
 } from "../Shared/agenda";
 import { resolveAccess } from "../Identity/adapters";
+import { readPatientsState } from "../Patients/storage";
+import { readProgramState } from "../Programs/storage";
+import { readCatalogState } from "../Catalog/storage";
 import {
   agendaSettingsFor,
   ownProfile,
@@ -94,17 +99,10 @@ function appointmentStart(appointment: Appointment): Date {
 function authorizeStaff(
   session: MockSession,
   practiceId: string,
-): { own: string } | { error: AdapterResult<never> } {
+): { own: string; adminBooking: boolean } | { error: AdapterResult<never> } {
   const decision = resolveAccess(session, "agenda", practiceId);
   if (!decision.allowed) {
     return { error: forbidden(decision.message) };
-  }
-  if (session.role !== "professional" && session.role !== "dual") {
-    return {
-      error: forbidden(
-        "La gestión clínica de citas requiere rol profesional. La administración solo configura agenda y bloqueos.",
-      ),
-    };
   }
   if (session.practiceId !== practiceId) {
     return { error: forbidden("No tiene acceso a datos de otra consulta.") };
@@ -115,7 +113,40 @@ function authorizeStaff(
       error: forbidden("El perfil profesional no está vinculado a un profesional de la consulta."),
     };
   }
-  return { own };
+  return { own, adminBooking: session.role === "administrator" || session.role === "dual" };
+}
+
+function normalizeLookupText(value: string): string {
+  return value
+    .normalize("NFD")
+    .replace(/\p{M}/gu, "")
+    .toLowerCase()
+    .trim();
+}
+
+function normalizedRutKey(value: string): string {
+  return value.replace(/[^0-9k]/gi, "").toLowerCase();
+}
+
+function mockLookupDelay<T>(value: T): Promise<T> {
+  return new Promise((resolve) => {
+    setTimeout(() => resolve(value), 20);
+  });
+}
+
+function linkedProgramFor(
+  practiceId: string,
+  patientId: string,
+  programId: string,
+): { id: string; name: string } | null {
+  const program = readProgramState(practiceId).programs.find(
+    (item) =>
+      item.id === programId &&
+      item.practiceId === practiceId &&
+      item.patientId === patientId &&
+      item.status === "active",
+  );
+  return program ? { id: program.id, name: program.name } : null;
 }
 
 function validatePatient(
@@ -328,6 +359,7 @@ function changeStatusInternal(
   actor: "patient" | "staff",
   actorId: string,
   now: Date,
+  actorInfo: { actorName?: string; actorRole?: string } = {},
 ): AdapterResult<Appointment> {
   if (!APPOINTMENT_STATUSES.includes(input.status)) {
     return invalid("Seleccione un estado válido.");
@@ -364,6 +396,8 @@ function changeStatusInternal(
         at,
         actor,
         actorId,
+        actorName: actorInfo.actorName,
+        actorRole: actorInfo.actorRole,
         action: "corrected",
         fromStatus: oldStatus,
         toStatus: nextStatus,
@@ -407,6 +441,8 @@ function changeStatusInternal(
       at,
       actor,
       actorId,
+      actorName: actorInfo.actorName,
+      actorRole: actorInfo.actorRole,
       action: "status_changed",
       fromStatus: oldStatus,
       toStatus: nextStatus,
@@ -423,6 +459,8 @@ function createRecord(
   actor: "patient" | "staff",
   actorId: string,
   now: Date,
+  actorInfo: { actorName?: string; actorRole?: string } = {},
+  linkedProgram: { id: string; name: string } | null = null,
 ): Appointment {
   const id = nextId("cita");
   const at = now.toISOString();
@@ -438,6 +476,8 @@ function createRecord(
     start: input.start,
     status: "CONFIRMED",
     patient: { ...patient },
+    ...(input.patientId ? { patientId: input.patientId } : {}),
+    ...(linkedProgram ? { programId: linkedProgram.id, programName: linkedProgram.name } : {}),
     price: snapshotFromQuote(quote, now),
     privateToken: nextToken(practiceId),
     history: [
@@ -445,6 +485,8 @@ function createRecord(
         at,
         actor,
         actorId,
+        actorName: actorInfo.actorName,
+        actorRole: actorInfo.actorRole,
         action: "created",
         toStatus: "CONFIRMED",
         note: actor === "staff" ? "Reserva creada por profesional." : "Reserva creada en línea.",
@@ -463,6 +505,8 @@ function bookInternal(
   actor: "patient" | "staff",
   actorId: string,
   now: Date,
+  actorInfo: { actorName?: string; actorRole?: string } = {},
+  session?: MockSession,
 ): AdapterResult<Appointment> {
   const patientResult = validatePatient(input.patient);
   if ("error" in patientResult) {
@@ -474,6 +518,31 @@ function bookInternal(
   }
   if (!isValidTime(input.start)) {
     return invalid("Selecciona un horario válido.", "slot");
+  }
+  let linkedProgram: { id: string; name: string } | null = null;
+  if (actor === "staff") {
+    const patientsState = readPatientsState(practiceId);
+    if (input.patientId) {
+      const existing = patientsState.patients.find(
+        (item) => item.id === input.patientId && item.practiceId === practiceId,
+      );
+      if (!existing) {
+        return invalid("El paciente seleccionado ya no está disponible.", "patientId");
+      }
+      const adminBooking = session?.role === "administrator" || session?.role === "dual";
+      if (!adminBooking && session && !existing.authorizedProfessionalIds.includes(session.userId)) {
+        return forbidden("No tiene acceso al paciente seleccionado.");
+      }
+    }
+    if (input.programId) {
+      if (!input.patientId) {
+        return invalid("Seleccione un paciente para vincular el programa.", "programId");
+      }
+      linkedProgram = linkedProgramFor(practiceId, input.patientId, input.programId);
+      if (!linkedProgram) {
+        return invalid("El programa seleccionado ya no está disponible.", "programId");
+      }
+    }
   }
   const quote = computeBookingQuote(practiceId, input);
   if (quote.status !== "valid") {
@@ -533,6 +602,8 @@ function bookInternal(
       actor,
       actorId,
       now,
+      actorInfo,
+      linkedProgram,
     ),
   };
 }
@@ -543,6 +614,7 @@ function rescheduleInternal(
   actor: "patient" | "staff",
   actorId: string,
   now: Date,
+  actorInfo: { actorName?: string; actorRole?: string } = {},
 ): AdapterResult<Appointment> {
   if (record.date === input.date && record.start === input.start) {
     return invalid("Elige un horario diferente al actual.", "slot");
@@ -573,6 +645,8 @@ function rescheduleInternal(
       at,
       actor,
       actorId,
+      actorName: actorInfo.actorName,
+      actorRole: actorInfo.actorRole,
       action: "rescheduled",
       fromStatus: "CONFIRMED",
       toStatus: "CONFIRMED",
@@ -605,12 +679,72 @@ export function createMockAgendaAdapter(): AgendaAdapter {
       return computeBookingQuote(practiceId, input);
     },
 
+    async lookupBookingPatients(session, practiceId, query) {
+      const access = resolveAccess(session, "agenda", practiceId);
+      if (!access.allowed) {
+        return mockLookupDelay(forbidden(access.message) as AdapterResult<BookingPatientOption[]>);
+      }
+      const term = query.trim();
+      if (!term) {
+        return mockLookupDelay({ status: "valid", data: [] } as AdapterResult<BookingPatientOption[]>);
+      }
+      const adminBooking = session.role === "administrator" || session.role === "dual";
+      const state = readPatientsState(practiceId);
+      const nameTerm = normalizeLookupText(term);
+      const rutTerm = normalizedRutKey(term);
+      const matches = state.patients
+        .filter((patient) => adminBooking || patient.authorizedProfessionalIds.includes(session.userId))
+        .filter((patient) => {
+          const nameMatch = normalizeLookupText(patient.fullName).includes(nameTerm);
+          const rutMatch = rutTerm.length > 0 && normalizedRutKey(patient.rut).includes(rutTerm);
+          return nameMatch || rutMatch;
+        })
+        .slice(0, 8)
+        .map((patient) => ({
+          id: patient.id,
+          fullName: patient.fullName,
+          rut: patient.rut,
+          email: patient.email,
+          phone: patient.phone,
+        }));
+      return mockLookupDelay({ status: "valid", data: matches } as AdapterResult<BookingPatientOption[]>);
+    },
+
+    async lookupBookingPrograms(session, practiceId, patientId) {
+      const access = resolveAccess(session, "agenda", practiceId);
+      if (!access.allowed) {
+        return mockLookupDelay(forbidden(access.message) as AdapterResult<BookingProgramOption[]>);
+      }
+      const adminBooking = session.role === "administrator" || session.role === "dual";
+      const patient = readPatientsState(practiceId).patients.find(
+        (item) => item.id === patientId && item.practiceId === practiceId,
+      );
+      if (!patient) {
+        return mockLookupDelay({ status: "valid", data: [] } as AdapterResult<BookingProgramOption[]>);
+      }
+      if (!adminBooking && !patient.authorizedProfessionalIds.includes(session.userId)) {
+        return mockLookupDelay(forbidden("No tiene acceso al paciente seleccionado.") as AdapterResult<BookingProgramOption[]>);
+      }
+      const programs = readProgramState(practiceId).programs
+        .filter(
+          (program) =>
+            program.practiceId === practiceId &&
+            program.patientId === patientId &&
+            program.status === "active",
+        )
+        .map((program) => ({ id: program.id, name: program.name }));
+      return mockLookupDelay({ status: "valid", data: programs } as AdapterResult<BookingProgramOption[]>);
+    },
+
     availableSlots(practiceId, request, now = new Date()) {
       return computeSlots(practiceId, request, records, now);
     },
 
     book(practiceId, input, now = new Date()) {
-      return bookInternal(practiceId, input, "patient", "public", now);
+      return bookInternal(practiceId, input, "patient", "public", now, {
+        actorName: "Paciente público",
+        actorRole: "patient",
+      });
     },
 
     bookAsStaff(session, practiceId, input, now = new Date()) {
@@ -618,10 +752,27 @@ export function createMockAgendaAdapter(): AgendaAdapter {
       if ("error" in auth) {
         return auth.error;
       }
-      if (input.professionalId !== auth.own) {
+      if (!auth.adminBooking && input.professionalId !== auth.own) {
         return forbidden("Solo puede reservar en su propia agenda.");
       }
-      return bookInternal(practiceId, input, "staff", session.userId, now);
+      if (auth.adminBooking) {
+        const catalog = readCatalogState(practiceId);
+        const professional = catalog.professionals.find(
+          (item) => item.id === input.professionalId && item.active && !item.deleted,
+        );
+        if (!professional) {
+          return forbidden("Seleccione un profesional activo de la consulta.");
+        }
+      }
+      return bookInternal(
+        practiceId,
+        input,
+        "staff",
+        session.userId,
+        now,
+        { actorName: session.displayName, actorRole: session.role },
+        session,
+      );
     },
 
     patientView(token, now = new Date()) {
@@ -649,6 +800,8 @@ export function createMockAgendaAdapter(): AgendaAdapter {
           at,
           actor: "patient",
           actorId: "patient",
+          actorName: "Paciente público",
+          actorRole: "patient",
           action: "cancelled",
           fromStatus: "CONFIRMED",
           toStatus: "CANCELLED",
@@ -667,7 +820,10 @@ export function createMockAgendaAdapter(): AgendaAdapter {
       if (!cutoff.canModify) {
         return invalid(cutoff.message);
       }
-      const result = rescheduleInternal(record, input, "patient", "patient", now);
+      const result = rescheduleInternal(record, input, "patient", "patient", now, {
+        actorName: "Paciente público",
+        actorRole: "patient",
+      });
       if (result.status !== "valid") {
         return result;
       }
@@ -703,7 +859,10 @@ export function createMockAgendaAdapter(): AgendaAdapter {
       if (!record) {
         return { status: "error", message: "La cita ya no está disponible en tu agenda." };
       }
-      return changeStatusInternal(record, input, "staff", session.userId, now);
+      return changeStatusInternal(record, input, "staff", session.userId, now, {
+        actorName: session.displayName,
+        actorRole: session.role,
+      });
     },
 
     cancelAsStaff(session, practiceId, appointmentId, now = new Date()) {
@@ -729,6 +888,8 @@ export function createMockAgendaAdapter(): AgendaAdapter {
           at,
           actor: "staff",
           actorId: session.userId,
+          actorName: session.displayName,
+          actorRole: session.role,
           action: "cancelled",
           fromStatus: "CONFIRMED",
           toStatus: "CANCELLED",
@@ -753,7 +914,10 @@ export function createMockAgendaAdapter(): AgendaAdapter {
       if (appointmentStart(record).getTime() <= now.getTime()) {
         return invalid("Solo se pueden reprogramar citas futuras.");
       }
-      return rescheduleInternal(record, input, "staff", session.userId, now);
+      return rescheduleInternal(record, input, "staff", session.userId, now, {
+        actorName: session.displayName,
+        actorRole: session.role,
+      });
     },
   };
 }

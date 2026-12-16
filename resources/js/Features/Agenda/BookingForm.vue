@@ -573,12 +573,8 @@ function submit(): void {
       </label>
     </div>
 
-    <p class="flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted">
-      <span data-testid="booking-duration">Duración reservada: {{ durationMinutes }} min</span>
-      <span data-testid="booking-interval">Inicio cada {{ startInterval }} min</span>
-      <span v-if="horizon" data-testid="booking-horizon">
-        Reservas hasta el {{ horizon.split("-").reverse().join("/") }} inclusive.
-      </span>
+    <p class="text-xs text-muted">
+      <span data-testid="booking-duration">{{ durationMinutes }} min</span>
     </p>
 
     <div
@@ -586,14 +582,11 @@ function submit(): void {
       data-testid="booking-home-fields"
       class="grid gap-3 rounded-lg border border-line bg-canvas p-3"
     >
-      <p data-testid="booking-coverage-text" class="text-xs text-muted">
-        {{ catalog.homeCoverage.text || "Consulta la cobertura a domicilio antes de confirmar." }}
-      </p>
+      <p class="text-sm font-semibold text-ink">Información domiciliaria</p>
       <AppField
         id="booking-address"
         v-model="address"
-        label="Dirección para atención a domicilio"
-        help="Solo dirección; sin antecedentes clínicos."
+        label="Dirección"
         required
       />
       <AppSelect
@@ -614,10 +607,7 @@ function submit(): void {
           type="checkbox"
           class="mt-0.5 size-4 accent-[var(--ls-brand-primary)]"
         />
-        <span>
-          Confirmo que la dirección está dentro de la cobertura informada. Si no lo está, la
-          consulta contactará para coordinar.
-        </span>
+        <span>Dirección dentro de la cobertura.</span>
       </label>
       <AppAlert
         v-if="quoteError"
@@ -652,7 +642,6 @@ function submit(): void {
           {{ formatClp(quote.totalClp) }}
         </dd>
       </dl>
-      <p class="mt-2 text-xs text-muted">Precio y duración quedan fijos en la reserva.</p>
     </div>
 
     <div class="grid gap-2">
@@ -704,9 +693,8 @@ function submit(): void {
             </ul>
           </div>
           <p v-if="staffEndTime" data-testid="staff-booking-span" class="text-xs text-muted">
-            Inicio {{ selectedStart }} · Término {{ staffEndTime }} · {{ durationMinutes }} min
+            {{ selectedStart }}–{{ staffEndTime }}
           </p>
-          <p class="text-xs text-muted">Sugerencias cada 10 min</p>
         </div>
       </template>
       <template v-else>
@@ -768,9 +756,6 @@ function submit(): void {
           label="horarios"
           @update:page="slotPage = $event"
         />
-        <p v-if="selectedStart" data-testid="booking-selected-slot" class="text-xs font-medium text-primary">
-          Horario seleccionado: {{ date.split("-").reverse().join("/") }} a las {{ selectedStart }}
-        </p>
       </template>
     </div>
 
@@ -796,7 +781,6 @@ function submit(): void {
         id="booking-rut"
         v-model="patient.rut"
         label="RUT"
-        help="Ej. 12.345.678-5"
         required
       />
       <AppField
@@ -873,13 +857,6 @@ function submit(): void {
         Cada decisión se registra por separado con la versión del aviso.
       </p>
     </section>
-
-    <div class="grid gap-2 rounded-lg border border-line bg-canvas p-3 text-xs text-muted">
-      <p data-testid="booking-privacy-note">No se solicita información clínica; sin correos ni pagos en línea.</p>
-      <p data-testid="booking-identity-note">
-        El RUT solo valida los datos ingresados; no consultamos reservas ni registros previos.
-      </p>
-    </div>
 
     <label
       v-if="qaMode"

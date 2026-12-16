@@ -15,7 +15,7 @@ import WeeklyHoursEditor from "./WeeklyHoursEditor.vue";
 import { agendaAccess, conflicts, contains, describe, minutes, team, time, type Block, type Period } from "./blocks";
 import { inheritsWeek, readWeek, weekSummary } from "./weekly";
 import { appointmentEventsFor } from "./appointments";
-import BookingForm from "./BookingForm.vue";
+import StaffBookingForm from "./StaffBookingForm.vue";
 import StaffAppointments from "./StaffAppointments.vue";
 import type { Appointment } from "../Shared/agenda";
 
@@ -46,14 +46,21 @@ const events = computed(() => {
   if (!redact) return list;
   return list.map(e => e.state === "busy" ? { ...e, patient: "Cita", service: "Atención" } : e);
 });
-const canBook = computed(() => canManageClinical.value);
+const canBook = computed(() =>
+  !!person.value &&
+  person.value.active &&
+  !person.value.deleted &&
+  (access.admin || canManageClinical.value),
+);
 const bookingOpen = ref(false);
 const bookingDate = ref("");
 const bookingStart = ref("");
+const bookingProfessional = ref("");
 const bookingFeedback = ref("");
 function openBooking(prefill?: { date?: string; start?: string }) {
   bookingDate.value = prefill?.date ?? "";
   bookingStart.value = prefill?.start ?? "";
+  bookingProfessional.value = target.value;
   bookingOpen.value = true;
 }
 function onBookSlot(period: Period) {
@@ -63,7 +70,8 @@ function onBookingCreated(appointment: Appointment) {
   bookingOpen.value = false;
   bookingFeedback.value =
     `Reserva confirmada: ${appointment.patient.givenName}, ` +
-    `${appointment.date.split("-").reverse().join("/")} ${appointment.start}.`;
+    `${appointment.date.split("-").reverse().join("/")} ${appointment.start}` +
+    `${appointment.programName ? " · " + appointment.programName : ""}.`;
 }
 const blocks = computed(() => access.blocks(target.value).sort((a,b) => a.from.localeCompare(b.from) || a.start-b.start));
 const count = computed(() => blocks.value.filter(b => contains(b,today)).length +
@@ -340,14 +348,14 @@ function onHoursSaved(message: string) {
     </template>
   </AppModal>
 
-  <AppModal :open="bookingOpen" title="Nueva reserva" :description="person?.name" @close="bookingOpen = false">
-    <div v-if="bookingOpen" class="max-h-[70dvh] overflow-y-auto pr-1">
-      <BookingForm
+  <AppModal :open="bookingOpen" title="Nueva reserva" :description="person?.name" size="wide" @close="bookingOpen = false">
+    <div v-if="bookingOpen" class="max-h-[78dvh] overflow-y-auto pr-1">
+      <StaffBookingForm
         :practice-id="practiceId"
-        mode="staff"
         :session="session"
         :initial-date="bookingDate"
         :initial-start="bookingStart"
+        :initial-professional-id="bookingProfessional"
         @booked="onBookingCreated"
       />
     </div>

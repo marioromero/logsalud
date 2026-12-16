@@ -81,6 +81,7 @@ const filtered = computed(() => {
       appointment.patient.phone,
       appointment.treatmentName,
       appointment.professionalName,
+      appointment.programName ?? "",
       statusLabel(appointment.status),
       appointment.privateToken,
     ]
@@ -322,7 +323,15 @@ function historyAction(entry: AppointmentHistoryEntry): string {
 
 function historyActor(entry: AppointmentHistoryEntry): string {
   if (entry.actor === "patient") return "Paciente";
-  if (entry.actor === "staff") return "Profesional";
+  if (entry.actor === "staff") {
+    const roleLabel =
+      entry.actorRole === "administrator"
+        ? "Administrador/a"
+        : entry.actorRole === "dual"
+          ? "Administrador/a y profesional"
+          : "Profesional";
+    return entry.actorName ? `${entry.actorName} · ${roleLabel}` : roleLabel;
+  }
   return "Sistema";
 }
 
@@ -423,6 +432,12 @@ function openClinicalForAppointment(appointment: Appointment): void {
               <dd class="text-right text-ink">{{ appointment.patient.phone }}</dd>
               <dt class="text-muted">Profesional</dt>
               <dd class="text-right text-ink">{{ appointment.professionalName }}</dd>
+              <template v-if="appointment.programName">
+                <dt class="text-muted">Programa</dt>
+                <dd class="text-right text-ink" :data-testid="'staff-appointment-program-' + appointment.id">
+                  {{ appointment.programName }}
+                </dd>
+              </template>
               <template v-if="appointment.variant === 'home'">
                 <dt class="text-muted">Dirección</dt>
                 <dd class="break-words text-right text-ink">{{ appointment.price.address }}</dd>

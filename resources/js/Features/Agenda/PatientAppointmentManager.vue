@@ -284,6 +284,9 @@ watch(filteredHistory, () => {
             <p class="text-xs text-muted">
               {{ appointment.professionalName }} · {{ appointment.patient.givenName }}
             </p>
+            <p v-if="appointment.programName" data-testid="manage-program" class="text-xs text-muted">
+              {{ appointment.programName }}
+            </p>
           </div>
           <StatusBadge
             data-testid="manage-status"

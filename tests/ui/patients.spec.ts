@@ -498,10 +498,14 @@ test("scoped practice isolation, forced states, normal preview hides QA controls
   await expect(page.getByTestId("patients-list")).toContainText("Andrés Cárdenas");
   await expect(page.getByTestId("patients-list")).not.toContainText("Josefa Herrera");
 
-  // Administrators have no patient capability.
+  // Clinical administrators see only care-related patients from their practice.
   await switchProfile(page, "admin");
   await expect(page.getByTestId("identity-shell")).toBeVisible();
-  await expect(page.getByTestId("nav-patients")).toHaveCount(0);
+  await openPatients(page);
+  await expect(page.getByTestId("patients-row")).toHaveCount(2);
+  await expect(page.getByTestId("patients-list")).toContainText("Sofía Araya");
+  await expect(page.getByTestId("patients-list")).toContainText("Valentina Cruz");
+  await expect(page.getByTestId("patients-list")).not.toContainText("Camila Muñoz");
 
   // Forced loading/error/forbidden states plus retry.
   await switchProfile(page, "professional");

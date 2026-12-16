@@ -119,10 +119,26 @@ export interface BookingInput extends BookingQuoteInput {
   date: string;
   start: string;
   patient: BookingPatientInput;
+  /** Internal booking only: linked existing patient/program references. */
+  patientId?: string;
+  programId?: string;
   /** Public booking only: separate care/data/marketing choices; marketing optional. */
   consent?: BookingConsentInput;
   /** QA-only stale slot simulation. Never creates two bookings for one slot. */
   simulateConflict?: boolean;
+}
+
+export interface BookingPatientOption {
+  id: string;
+  fullName: string;
+  rut: string;
+  email: string;
+  phone: string;
+}
+
+export interface BookingProgramOption {
+  id: string;
+  name: string;
 }
 
 export interface AppointmentHistoryEntry {
@@ -130,6 +146,8 @@ export interface AppointmentHistoryEntry {
   at: string;
   actor: AppointmentActor;
   actorId: string;
+  actorName?: string;
+  actorRole?: string;
   action: AppointmentHistoryAction;
   fromStatus?: AppointmentStatus;
   toStatus?: AppointmentStatus;
@@ -152,6 +170,10 @@ export interface Appointment {
   start: string;
   status: AppointmentStatus;
   patient: BookingPatientInput;
+  /** Optional internal-booking references; old records remain compatible. */
+  patientId?: string;
+  programId?: string;
+  programName?: string;
   price: AppointmentPriceSnapshot;
   /** Opaque appointment-specific token for the private management flow. */
   privateToken: string;
@@ -200,6 +222,16 @@ export interface StatusChangeInput {
 
 export interface AgendaAdapter {
   quote(practiceId: string, input: BookingQuoteInput): AdapterResult<BookingQuote>;
+  lookupBookingPatients(
+    session: MockSession,
+    practiceId: string,
+    query: string,
+  ): Promise<AdapterResult<BookingPatientOption[]>>;
+  lookupBookingPrograms(
+    session: MockSession,
+    practiceId: string,
+    patientId: string,
+  ): Promise<AdapterResult<BookingProgramOption[]>>;
   availableSlots(
     practiceId: string,
     request: AvailabilityRequest,

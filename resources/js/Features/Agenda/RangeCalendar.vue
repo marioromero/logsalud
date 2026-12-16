@@ -18,7 +18,7 @@ type FreeFragment = {
 };
 const HOUR_HEIGHT = 64;
 const HOUR_GAP = 4;
-const props = defineProps<{
+const props = withDefaults(defineProps<{
   events: AgendaEvent[];
   blocks: Block[];
   canBlock: boolean;
@@ -27,7 +27,16 @@ const props = defineProps<{
   today: string;
   latest: string;
   week: WeekSchedule;
-}>();
+  booking?: boolean;
+  initialView?: "day" | "week";
+  initialAnchor?: string;
+  testPrefix?: string;
+}>(), {
+  booking: false,
+  initialView: "week",
+  initialAnchor: "",
+  testPrefix: "",
+});
 const emit = defineEmits<{
   create: [period: Period];
   "open-event": [event: AgendaEvent];
@@ -37,8 +46,8 @@ const emit = defineEmits<{
 }>();
 const views = { day: "Día", week: "Semana", month: "Mes", year: "Año" };
 type View = keyof typeof views;
-const view = ref<View>("week");
-const anchor = ref(props.today);
+const view = ref<View>(props.initialView);
+const anchor = ref(props.initialAnchor || props.today);
 const showFree = ref(true);
 const grid = ref<HTMLElement>();
 const blocking = defineModel<boolean>("blocking", { required: true });
@@ -244,6 +253,10 @@ function openPopover(event: MouseEvent, key: string, range?: Period) {
 }
 function clickFragment(event: MouseEvent, outside: boolean, fragment: FreeFragment) {
   if (outside || (!props.canBook && !props.canBlock)) return;
+  if (props.booking) {
+    emit("book", fragment.period);
+    return;
+  }
   openPopover(event, fragment.key, fragment.period);
 }
 function clickCell(event: MouseEvent, key: string) {
@@ -257,6 +270,10 @@ function clickCell(event: MouseEvent, key: string) {
     return;
   }
   if (key.slice(0, 10) > props.latest) return;
+  if (props.booking) {
+    emit("book", freePeriod(key));
+    return;
+  }
   openPopover(event, key);
 }
 function bookPeriod() {
@@ -374,31 +391,38 @@ watch(() => props.week, () => {
   popover.value = null;
   cancel();
 });
+watch(() => props.initialAnchor, (value) => {
+  if (value && value !== anchor.value) {
+    anchor.value = value;
+    popover.value = null;
+    cancel();
+  }
+});
 </script>
 
 <template>
-  <div data-testid="agenda" class="min-w-0 space-y-3">
+  <div :data-testid="testPrefix + 'agenda'" class="min-w-0 space-y-3">
     <div class="flex flex-wrap items-center justify-between gap-2">
       <div class="flex items-center gap-1">
-        <button type="button" class="arrow" aria-label="Anterior" data-testid="agenda-prev" @click="shift(-1)"><ChevronLeft class="size-4" /></button>
-        <button type="button" class="arrow" aria-label="Siguiente" data-testid="agenda-next" @click="shift(1)"><ChevronRight class="size-4" /></button>
-        <button type="button" class="arrow text-xs font-semibold" data-testid="agenda-today" @click="anchor = today">Hoy</button>
-        <strong class="ml-1 text-sm capitalize" data-testid="agenda-period">{{ caption }}</strong>
+        <button type="button" class="arrow" aria-label="Anterior" :data-testid="testPrefix + 'agenda-prev'" @click="shift(-1)"><ChevronLeft class="size-4" /></button>
+        <button type="button" class="arrow" aria-label="Siguiente" :data-testid="testPrefix + 'agenda-next'" @click="shift(1)"><ChevronRight class="size-4" /></button>
+        <button type="button" class="arrow text-xs font-semibold" :data-testid="testPrefix + 'agenda-today'" @click="anchor = today">Hoy</button>
+        <strong class="ml-1 text-sm capitalize" :data-testid="testPrefix + 'agenda-period'">{{ caption }}</strong>
       </div>
       <div class="flex rounded-lg border border-line bg-canvas p-1">
-        <button v-for="(label, mode) in views" :key="mode" type="button" :data-testid="'agenda-view-' + mode"
+        <button v-for="(label, mode) in views" :key="mode" type="button" :data-testid="testPrefix + 'agenda-view-' + mode"
           class="rounded-md px-3 py-1.5 text-xs font-semibold" :aria-pressed="view === mode"
           :class="view === mode ? 'bg-brand text-[var(--ls-primary-ink)]' : 'text-muted'" @click="view = mode">{{ label }}</button>
       </div>
     </div>
     <div class="flex flex-wrap items-center gap-3 text-xs text-muted">
-      <input aria-label="Elegir fecha" type="date" :value="anchor" data-testid="agenda-date"
+      <input aria-label="Elegir fecha" type="date" :value="anchor" :data-testid="testPrefix + 'agenda-date'"
         class="rounded-md border border-line bg-surface px-2 py-1.5 text-ink" @change="changeDay(($event.target as HTMLInputElement).value, view)" />
-      <label v-if="hourly && !blocking" class="flex items-center gap-2"><input v-model="showFree" type="checkbox" data-testid="agenda-availability" />Mostrar disponibilidad</label>
-      <div class="ml-auto flex items-center gap-2">
+      <label v-if="hourly && !blocking && !booking" class="flex items-center gap-2"><input v-model="showFree" type="checkbox" :data-testid="testPrefix + 'agenda-availability'" />Mostrar disponibilidad</label>
+      <div v-if="!booking" class="ml-auto flex items-center gap-2">
         <span class="text-[11px] font-medium">Bloqueos</span>
         <div class="flex items-center gap-1">
-          <button v-if="canBlock" type="button" data-testid="block-mode"
+          <button v-if="canBlock" type="button" :data-testid="testPrefix + 'block-mode'"
             class="inline-flex size-9 items-center justify-center rounded-lg border transition-colors"
             :class="blocking ? 'border-transparent bg-brand text-[var(--ls-primary-ink)]' : 'border-line text-muted hover:tint-primary'"
             aria-label="Modo bloqueo" :title="blocking ? 'Salir del modo bloqueo' : 'Activar modo bloqueo'"
@@ -406,7 +430,7 @@ watch(() => props.week, () => {
             <LockKeyhole v-if="blocking" aria-hidden="true" class="size-4" />
             <LockKeyholeOpen v-else aria-hidden="true" class="size-4" />
           </button>
-          <button type="button" data-testid="open-blocks"
+          <button type="button" :data-testid="testPrefix + 'open-blocks'"
             class="inline-flex size-9 items-center justify-center rounded-lg border border-line text-muted hover:tint-primary"
             :aria-label="'Ver bloqueos (' + blockCount + ')'" title="Ver bloqueos" @click="emit('open-blocks')">
             <Eye aria-hidden="true" class="size-4" />
@@ -414,7 +438,7 @@ watch(() => props.week, () => {
         </div>
       </div>
     </div>
-    <div v-if="blocking" data-testid="block-guide" class="pointer-events-none fixed bottom-5 left-1/2 z-40 flex max-w-[95vw] -translate-x-1/2 flex-wrap items-center justify-between gap-2 rounded-xl border border-line bg-surface px-4 py-2 text-xs shadow-lg">
+    <div v-if="blocking" :data-testid="testPrefix + 'block-guide'" class="pointer-events-none fixed bottom-5 left-1/2 z-40 flex max-w-[95vw] -translate-x-1/2 flex-wrap items-center justify-between gap-2 rounded-xl border border-line bg-surface px-4 py-2 text-xs shadow-lg">
       <strong class="text-primary">Modo bloqueo</strong>
       <span>Arrastra o toca una casilla.</span>
       <button type="button" class="pointer-events-auto font-semibold text-primary underline underline-offset-2"
@@ -422,14 +446,14 @@ watch(() => props.week, () => {
         Bloquear {{ view === "week" ? "semana" : view === "year" ? "año" : view === "day" ? "día" : "mes" }} {{ view === "week" ? "completa" : "completo" }}
       </button>
     </div>
-    <div v-if="first && marked" role="status" data-testid="drag-range"
+    <div v-if="first && marked" role="status" :data-testid="testPrefix + 'drag-range'"
       class="pointer-events-none fixed bottom-20 left-1/2 z-40 max-w-[95vw] -translate-x-1/2 rounded-xl bg-brand px-4 py-2 text-sm font-semibold text-[var(--ls-primary-ink)] shadow-lg">
       {{ describe(marked) }}
     </div>
     <div ref="grid" class="select-none" :class="{ selectable: blocking }"
       @pointerdown="begin" @pointermove="move" @pointerup="finish" @pointercancel="cancel" @lostpointercapture="cancel" @keydown.esc="cancel">
-      <p v-if="view === 'day' && !days[0].events.length && !days[0].blocks.length" data-testid="agenda-empty" class="mb-2 text-xs text-muted">Sin sesiones ni bloqueos para esta fecha.</p>
-      <p v-if="hourly && !hours.length" data-testid="agenda-no-hours" class="mb-2 text-xs text-muted">No hay horario de atención para este período.</p>
+      <p v-if="view === 'day' && !days[0].events.length && !days[0].blocks.length" :data-testid="testPrefix + 'agenda-empty'" class="mb-2 text-xs text-muted">Sin sesiones ni bloqueos para esta fecha.</p>
+      <p v-if="hourly && !hours.length" :data-testid="testPrefix + 'agenda-no-hours'" class="mb-2 text-xs text-muted">No hay horario de atención para este período.</p>
       <div v-if="hourly" class="grid gap-1.5" :class="view === 'week' ? 'grid-cols-1 lg:grid-cols-7' : 'grid-cols-1'">
         <section v-for="day in columns" :key="day.key" :data-day="day.key" :data-closed="day.closed ? 'true' : 'false'"
           class="min-w-0">
@@ -437,7 +461,7 @@ watch(() => props.week, () => {
             :class="day.key === today ? 'tint-primary text-primary' : 'bg-canvas text-muted'"
             @click="changeDay(day.key,'day')">
             {{ WEEKDAY_LABELS[(date(day.key).getDay()+6)%7] }} {{ day.label }}
-            <span v-if="day.closed" class="ml-1 text-[10px] font-normal opacity-80" :data-testid="'day-closed-' + day.key">Cerrado</span>
+            <span v-if="day.closed" class="ml-1 text-[10px] font-normal opacity-80" :data-testid="testPrefix + 'day-closed-' + day.key">Cerrado</span>
           </button>
           <div class="relative grid gap-1" :style="{ gridTemplateRows: 'repeat(' + hours.length + ', ' + HOUR_HEIGHT + 'px)' }">
             <template v-for="slot in day.slots" :key="slot.key">
@@ -449,7 +473,7 @@ watch(() => props.week, () => {
                     type="button"
                     class="free-fragment absolute left-0 right-0 w-full border border-line text-left"
                     :style="{ top: fragment.top + 'px', height: fragment.height + 'px' }"
-                    :data-testid="'free-' + fragment.key"
+                    :data-testid="testPrefix + 'free-' + fragment.key"
                     :data-period="slot.key"
                     :data-availability="slot.availability"
                     :aria-label="time(fragment.start) + '–' + time(fragment.end) + ' · ' + (slot.outside ? 'Fuera de plazo' : slotLabel(slot))"
@@ -464,17 +488,17 @@ watch(() => props.week, () => {
                 </div>
                 <div v-else :data-through="slot.key" class="hour-cell event" aria-hidden="true" />
               </template>
-              <button v-else-if="slot.block" type="button" class="event busy w-full text-left" :data-testid="'blocked-' + slot.key"
+              <button v-else-if="slot.block" type="button" class="event busy w-full text-left" :data-testid="testPrefix + 'blocked-' + slot.key"
                 :style="{ gridRow: 'span ' + slot.rows, minHeight: (slot.rows * HOUR_HEIGHT + (slot.rows - 1) * HOUR_GAP) + 'px' }"
                 @click="emit('open-block', slot.block.id)">
                 <LockKeyhole class="mr-1 inline size-3" />Bloqueado
                 <span class="block text-[11px]">{{ time(Math.max(slot.block.start, slot.range.start)) }}–{{ time(Math.min(slot.block.end, slot.range.start + slot.rows * 60)) }}</span>
               </button>
-              <button v-else-if="showFree || blocking" type="button" :data-testid="'slot-' + slot.key" :data-period="slot.key"
+              <button v-else-if="showFree || blocking" type="button" :data-testid="testPrefix + 'slot-' + slot.key" :data-period="slot.key"
                 :data-availability="slot.availability"
                 :disabled="!blocking && (slot.outside || slot.availability === 'closed' || slot.availability === 'none' || (!canBook && !canBlock))"
-                :aria-expanded="popover?.key === slot.key"
-                aria-haspopup="dialog"
+                :aria-expanded="booking ? undefined : popover?.key === slot.key"
+                :aria-haspopup="booking ? undefined : 'dialog'"
                 class="event hour-cell w-full border border-line text-left"
                 :class="[first && marked && overlaps(marked,slot.range) ? 'bg-brand text-[var(--ls-primary-ink)]' :
                   (!slot.outside && slot.availability === 'full') || blocking ? 'text-muted hover:tint-primary' : 'bg-canvas text-muted',
@@ -491,13 +515,13 @@ watch(() => props.week, () => {
                 :class="[event.state === 'blocked' ? 'busy' : 'tint-primary text-primary', compactEvent(event) ? 'compact' : '', blocking ? 'pointer-events-none' : 'pointer-events-auto']"
                 :style="eventStyle(event)"
                 :aria-label="eventLabel(event)"
-                :data-testid="'agenda-detail-' + event.id"
-                @click="emit('open-event', event)"
+                :data-testid="testPrefix + 'agenda-detail-' + event.id"
+                @click="!booking && emit('open-event', event)"
               >
-                <span v-if="compactEvent(event)" :data-testid="'agenda-event-' + event.id" class="sr-only">
+                <span v-if="compactEvent(event)" :data-testid="testPrefix + 'agenda-event-' + event.id" class="sr-only">
                   {{ eventLabel(event) }}
                 </span>
-                <span v-else :data-testid="'agenda-event-' + event.id" class="block">
+                <span v-else :data-testid="testPrefix + 'agenda-event-' + event.id" class="block">
                   <strong>{{ event.start }}</strong>
                   <p>{{ event.patient }} · {{ event.duration }} min</p>
                 </span>
@@ -511,7 +535,7 @@ watch(() => props.week, () => {
           <span v-for="label in WEEKDAY_LABELS" :key="label" class="py-2 text-center text-xs text-muted">{{ label }}</span>
         </template>
         <button v-for="day in days" :key="day.key" type="button" :data-period="day.key"
-          :data-testid="view === 'year' ? 'agenda-year-month-' + day.key.slice(0,7) : 'agenda-month-day-' + day.key"
+          :data-testid="testPrefix + (view === 'year' ? 'agenda-year-month-' + day.key.slice(0,7) : 'agenda-month-day-' + day.key)"
           :data-count="day.sessions + day.unavailable" :aria-label="day.key + ', sesiones: ' + day.sessions + ', bloqueos: ' + day.unavailable"
           class="min-h-20 min-w-0 rounded-lg border border-line px-1 py-2 text-center text-xs"
           :class="[first && marked && overlaps(marked,{from:day.key,to:day.end,start:0,end:1440}) ? 'bg-brand text-[var(--ls-primary-ink)]' : 'hover:tint-primary',
