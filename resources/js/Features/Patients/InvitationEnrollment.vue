@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, reactive, ref } from "vue";
+import { isQaMode } from "../Identity/qa";
 import AppAlert from "../../Components/AppAlert.vue";
 import AppButton from "../../Components/AppButton.vue";
 import AppCard from "../../Components/AppCard.vue";
@@ -203,22 +204,15 @@ function submitConsent(): void {
 </script>
 
 <template>
-  <AppCard
-    title="Enrolamiento de paciente"
-    caption="Revisa tu invitación y declara tus consentimientos. Sin portal clínico ni datos de salud."
-    data-testid="invitation-enrollment"
-  >
+  <AppCard title="Enrolamiento de paciente" data-testid="invitation-enrollment">
     <div class="grid gap-4">
       <div class="grid gap-1 text-xs text-muted">
         <p>
           Ingresa el código de invitación entregado por la consulta. Los códigos nuevos solo
-          funcionan mientras esta vista permanezca abierta; al recargar se reinician. No se envían
-          correos reales ni se usan URLs externas.
+          funcionan mientras esta vista permanezca abierta y se reinician al recargar. No se envían
+          correos reales.
         </p>
-        <p>
-          No se muestran datos del paciente ni historial clínico antes de completar la
-          verificación; tampoco se abre un portal clínico.
-        </p>
+        <p>No se muestran datos del paciente ni historial clínico antes de completar la verificación.</p>
       </div>
 
       <form class="flex flex-wrap items-end gap-2" @submit.prevent="review">
@@ -239,9 +233,9 @@ function submitConsent(): void {
       </form>
 
       <AppDisclosure
+        v-if="isQaMode()"
         id="invitation-examples"
         title="Códigos fijos de prueba"
-        description="Ejemplos reproducibles para revisar cada resultado de invitación."
         :initially-open="false"
       >
         <ul class="space-y-1 text-xs text-muted" data-testid="invitation-fixture-codes">
@@ -310,8 +304,7 @@ function submitConsent(): void {
           <p class="text-sm font-semibold text-ink">Invitación pendiente de verificación</p>
         </div>
         <p class="text-xs text-muted">
-          No se muestran datos del paciente ni historial antes de completar la verificación. La
-          verificación es local; no se envía correo real ni se abre un portal clínico.
+          No se muestran datos del paciente ni historial antes de verificar.
         </p>
         <AppSelect
           id="invitation-verify-method"
@@ -327,7 +320,7 @@ function submitConsent(): void {
             id="invitation-verify-code"
             v-model="verifyCode"
             label="Código de verificación"
-            help="Código de 6 dígitos recibido por correo. En esta vista local de prueba: 482913."
+            help="Código de 6 dígitos recibido por correo."
           />
         </template>
         <template v-else>
@@ -351,7 +344,6 @@ function submitConsent(): void {
             id="invitation-rep-declaration"
             v-model="repDeclaration"
             label="Declaro que cuento con autoridad verificable para representar al paciente."
-            help="La verificación legal de autoridad se resolverá en una etapa posterior."
           />
         </template>
         <p v-if="verifyError" data-testid="invitation-verify-error" class="text-xs text-[var(--color-danger)]" role="alert">
@@ -375,8 +367,7 @@ function submitConsent(): void {
           tone="success"
           role="status"
         >
-          Verificación completada para {{ verified.patientName }}. Revisa el aviso y declara tus
-          consentimientos por separado. No se muestra historial clínico ni se abre un portal.
+          Verificación completada para {{ verified.patientName }}. Declara tus consentimientos.
         </AppAlert>
 
         <ConsentNotice id="invitation-privacy" />
@@ -391,19 +382,19 @@ function submitConsent(): void {
             id="invitation-consent-care"
             v-model="consent.care"
             label="Consentimiento para la atención (necesario)"
-            help="Declaro que acepto la atención y sus condiciones. No viene marcado por defecto."
+            help="Acepto la atención y sus condiciones."
           />
           <AppChoice
             id="invitation-consent-data"
             v-model="consent.data"
             label="Tratamiento de datos personales (necesario)"
-            help="Declaro que acepto el tratamiento de mis datos. No viene marcado por defecto."
+            help="Acepto el tratamiento de mis datos."
           />
           <AppChoice
             id="invitation-consent-marketing"
             v-model="consent.marketing"
             label="Comunicaciones de marketing (opcional)"
-            help="Opcional y desactivado por defecto. Rechazarlo no impide la inscripción ni la atención."
+            help="Opcional; rechazarlo no impide la atención."
           />
         </div>
 
@@ -454,10 +445,7 @@ function submitConsent(): void {
           <p v-else data-testid="invitation-marketing-declined-note">
             Marketing rechazado: la inscripción y las comunicaciones necesarias se mantienen.
           </p>
-          <p data-testid="invitation-no-portal">
-            Sin portal clínico ni historial: la ficha clínica y el portal del paciente corresponden a
-            una fase posterior.
-          </p>
+          <p data-testid="invitation-no-portal">Sin portal clínico ni historial clínico.</p>
         </div>
       </section>
     </div>

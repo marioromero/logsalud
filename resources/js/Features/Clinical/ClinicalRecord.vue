@@ -356,9 +356,7 @@ function previewSavedMedia(attendance: Attendance, media: AttendanceMedia): void
               <p data-testid="clinical-record-patient-name" class="text-base font-semibold text-ink">
                 {{ patient.fullName }}
               </p>
-              <p class="mt-0.5 text-xs text-muted">
-                Registro de demostración en memoria; sin datos reales ni portal clínico del paciente.
-              </p>
+
             </div>
             <div class="text-right text-xs text-muted">
               <p data-testid="clinical-record-id" class="font-medium text-ink">
@@ -390,18 +388,11 @@ function previewSavedMedia(attendance: Attendance, media: AttendanceMedia): void
             </div>
           </dl>
           <p data-testid="clinical-contact-note" class="text-xs text-muted">
-            La identidad y el contacto provienen de la ficha verificada del paciente en Pacientes.
-            Un cambio de contacto verificado se gestiona allí, revoca los códigos anteriores y
-            oculta el historial clínico hasta verificar nuevamente. Esta ficha no sobrescribe el
-            contacto.
+            Identidad y contacto provienen de la ficha verificada del paciente.
           </p>
 
           <section data-testid="clinical-care-panel" class="grid gap-2 rounded-lg border border-line bg-canvas p-3">
             <p class="text-xs font-semibold text-ink">Participación y asignación de atención</p>
-            <p class="text-xs text-muted">
-              Resultados simulados de servidor: no se autoasigna acceso ni se crean políticas nuevas
-              de asignación. La autorización real pertenece al backend.
-            </p>
             <ul v-if="careEvents.length" class="grid gap-2">
               <li
                 v-for="event in careEvents"
@@ -433,11 +424,7 @@ function previewSavedMedia(attendance: Attendance, media: AttendanceMedia): void
         </div>
       </AppCard>
 
-      <AppCard
-        data-testid="clinical-intake-card"
-        title="Ficha de ingreso y evaluación clínica"
-        caption="Los campos de evaluación clínica son flexibles y opcionales; no se imponen valores médicos ni validaciones exhaustivas."
-      >
+      <AppCard data-testid="clinical-intake-card" title="Ficha de ingreso y evaluación clínica">
         <div class="grid gap-3">
           <div class="grid gap-1 rounded-lg border border-line bg-canvas p-2 text-xs text-muted">
             <p data-testid="clinical-intake-meta">
@@ -446,14 +433,7 @@ function previewSavedMedia(attendance: Attendance, media: AttendanceMedia): void
                 {{ record.createdByName }} · Última actualización: {{ formatTimestamp(record.updatedAt) }}
                 por {{ record.updatedByName }}.
               </template>
-              <template v-else>
-                Al guardar se asignará un identificador de registro y la atribución del profesional
-                que completa el ingreso.
-              </template>
-            </p>
-            <p data-testid="clinical-intake-question">
-              Pregunta para especificación backend: la obligatoriedad exacta de campos de ingreso y
-              evaluación queda flexible en esta vista hasta definir la política definitiva.
+              <template v-else>Se asignará identificador al guardar.</template>
             </p>
           </div>
 
@@ -481,7 +461,6 @@ function previewSavedMedia(attendance: Attendance, media: AttendanceMedia): void
                 v-model="intakeForm.admissionDate"
                 label="Fecha de ingreso"
                 required
-                help="Prefijada al iniciar el ingreso; editable y no derivada de la reserva."
               />
               <AppDate
                 id="clinical-birth-date"
@@ -492,7 +471,6 @@ function previewSavedMedia(attendance: Attendance, media: AttendanceMedia): void
                 id="clinical-sex"
                 v-model="intakeForm.sex"
                 label="Sexo"
-                help="Texto flexible de demostración; la política definitiva pertenece al backend."
               />
               <AppField
                 id="clinical-occupation"
@@ -508,7 +486,6 @@ function previewSavedMedia(attendance: Attendance, media: AttendanceMedia): void
                 id="clinical-rep-name"
                 v-model="intakeForm.representativeName"
                 label="Representante o agente (si aplica)"
-                help="La verificación de autoridad del representante se gestiona en la ficha del paciente."
               />
               <AppField
                 id="clinical-rep-relationship"
@@ -554,11 +531,7 @@ function previewSavedMedia(attendance: Attendance, media: AttendanceMedia): void
         </div>
       </AppCard>
 
-      <AppCard
-        data-testid="clinical-attendance-card"
-        title="Atenciones completadas"
-        caption="Historial cronológico acotado a cinco registros por página, con búsqueda y correcciones atribuibles."
-      >
+      <AppCard data-testid="clinical-attendance-card" title="Atenciones completadas">
         <div class="grid gap-3">
           <div class="flex flex-wrap items-end justify-between gap-2">
             <div class="min-w-48 flex-1">
@@ -588,11 +561,7 @@ function previewSavedMedia(attendance: Attendance, media: AttendanceMedia): void
             <p data-testid="clinical-attendance-count" class="font-medium text-ink">
               Atenciones completadas: {{ sortedAttendances.length }}
             </p>
-            <p>
-              Cada atención completada cuenta una vez, sin importar la cantidad de Tratamientos.
-              No hay eliminación clínica ni cambios implícitos de citas; la agrupación en Programas
-              pertenece a F-006.
-            </p>
+            <p>Cada atención completada cuenta una vez.</p>
           </div>
 
           <AttendanceForm
@@ -682,7 +651,7 @@ function previewSavedMedia(attendance: Attendance, media: AttendanceMedia): void
                     <dd class="whitespace-pre-wrap break-words text-ink">{{ attendance.current.instructions || "—" }}</dd>
                   </div>
                   <div>
-                    <dt class="text-muted">Referencia a Programa (solo presentación)</dt>
+                    <dt class="text-muted">Programa</dt>
                     <dd class="break-words text-ink">{{ attendance.current.programReference || "—" }}</dd>
                   </div>
                 </dl>
@@ -752,7 +721,7 @@ function previewSavedMedia(attendance: Attendance, media: AttendanceMedia): void
                       <img
                         v-if="savedPreview.url"
                         :src="savedPreview.url"
-                        alt="Vista previa sintética del adjunto clínico"
+                        alt="Vista previa del adjunto clínico"
                         class="mt-2 max-h-32 rounded border border-line"
                       />
                     </template>
@@ -764,7 +733,7 @@ function previewSavedMedia(attendance: Attendance, media: AttendanceMedia): void
                   :data-testid="'clinical-attendance-corrections-' + attendance.id"
                   class="grid gap-2 rounded-lg border border-line bg-surface p-2 text-xs"
                 >
-                  <p class="font-semibold text-ink">Historial de correcciones (entrada original preservada)</p>
+                  <p class="font-semibold text-ink">Historial de correcciones</p>
                   <article
                     v-for="correction in attendance.corrections"
                     :key="correction.id"
@@ -847,10 +816,7 @@ function previewSavedMedia(attendance: Attendance, media: AttendanceMedia): void
             @update:page="attendancePage = $event"
           />
 
-          <p class="text-xs text-muted">
-            Los adjuntos, montos y correcciones son resultados sintéticos en memoria. No hay
-            almacenamiento durable, portal clínico ni aplicación de reglas financieras.
-          </p>
+
         </div>
       </AppCard>
     </template>

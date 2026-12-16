@@ -504,7 +504,7 @@ function variantSummary(treatment: Treatment, variant: TreatmentVariant): string
         {{ notice }}
       </p>
 
-      <AppCard caption="Precios finales en CLP.">
+      <AppCard>
         <div class="grid gap-2 sm:grid-cols-[1fr_10rem_10rem]">
           <AppField
             id="svc-search"
@@ -613,11 +613,7 @@ function variantSummary(treatment: Treatment, variant: TreatmentVariant): string
         </div>
       </AppCard>
 
-      <AppDisclosure
-        id="svc-coverage"
-        title="Cobertura a domicilio"
-        description="Sin sectores, la cotización usa el precio base."
-      >
+      <AppDisclosure id="svc-coverage" title="Cobertura a domicilio">
         <AppField id="svc-coverage-text" v-model="coverage.text" label="Texto de cobertura" multiline />
         <div class="space-y-2">
           <div
@@ -678,8 +674,7 @@ function variantSummary(treatment: Treatment, variant: TreatmentVariant): string
       @close="cancelToggle"
     >
       <p class="text-sm text-ink">
-        Los registros no se eliminan. Las asignaciones guardadas y las cotizaciones anteriores se
-        conservan; el tratamiento inactivo deja de ser cotizable.
+        El tratamiento inactivo deja de ser cotizable; las asignaciones se conservan.
       </p>
       <template #actions>
         <AppButton data-testid="svc-cancel-confirm" variant="ghost" size="sm" @click="cancelToggle">

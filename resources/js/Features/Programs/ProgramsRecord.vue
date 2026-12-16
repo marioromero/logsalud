@@ -265,22 +265,13 @@ function moveAttendance(attendanceId: string, targetProgramId: string | null): v
     </AppAlert>
 
     <template v-else-if="data && patient">
-      <AppCard
-        data-testid="programs-patient-card"
-        :title="patient.fullName"
-        caption="Programas clínicos del paciente · cada atención completada se agrupa una sola vez."
-      >
+      <AppCard data-testid="programs-patient-card" :title="patient.fullName">
         <div class="grid gap-3">
           <div class="grid gap-1 text-xs text-muted sm:grid-cols-2">
             <p data-testid="programs-patient-name" class="text-base font-semibold text-ink">
               {{ patient.fullName }}
             </p>
             <p class="sm:text-right">RUT {{ patient.rut }} · {{ patient.email }}</p>
-            <p class="sm:col-span-2">
-              Programas y composiciones planificadas de evaluación en memoria; no crean atenciones
-              clínicas ficticias ni se guardan en el navegador. Las atenciones completadas provienen
-              de Atenciones (F-005) y conservan su profesional, Tratamientos y montos registrados.
-            </p>
           </div>
 
           <div class="flex flex-wrap items-end justify-between gap-2">
@@ -297,11 +288,7 @@ function moveAttendance(attendanceId: string, targetProgramId: string | null): v
             </AppButton>
           </div>
 
-          <FormSection
-            v-if="creating"
-            legend="Crear programa"
-            description="Nombre, objetivo, sesiones planificadas y modalidad. La composición detallada se edita después en cada sesión planificada."
-          >
+          <FormSection v-if="creating" legend="Crear programa">
             <div class="grid gap-3 sm:grid-cols-2">
               <AppField
                 id="programs-create-name"
@@ -359,10 +346,6 @@ function moveAttendance(attendanceId: string, targetProgramId: string | null): v
 
           <div class="grid gap-2">
             <p class="text-sm font-semibold text-ink">Programas del paciente</p>
-            <p class="text-xs text-muted">
-              Tarjetas de programa buscables, acotadas a cinco por página; el tablero de agrupación
-              muestra todos los programas sin paginar.
-            </p>
             <div
               v-if="pagedPrograms.length"
               data-testid="programs-cards"
@@ -421,7 +404,7 @@ function moveAttendance(attendanceId: string, targetProgramId: string | null): v
               {{
                 programs.length
                   ? "Sin programas para la búsqueda."
-                  : "Aún no hay programas para este paciente. Cree el primero para agrupar sus atenciones."
+                  : "Aún no hay programas para este paciente."
               }}
             </p>
             <ListPager
@@ -438,23 +421,16 @@ function moveAttendance(attendanceId: string, targetProgramId: string | null): v
         </div>
       </AppCard>
 
-      <AppCard
-        data-testid="programs-board-card"
-        title="Agrupación de atenciones completadas"
-        caption="Arrastre una atención o use el selector accesible para asignarla, moverla o quitarla de un programa. Cada atención completada cuenta una vez."
-      >
+      <AppCard data-testid="programs-board-card" title="Agrupación de atenciones completadas">
         <div class="grid gap-3">
           <p class="text-xs text-muted">
-            Las atenciones listadas son los registros clínicos completados del paciente en
-            Atenciones. Mover una atención no duplica ni modifica su registro clínico, sus
-            Tratamientos, su profesional tratante ni sus montos históricos.
+            Mover una atención no modifica su registro clínico ni sus montos históricos.
           </p>
           <AppChoice
             v-if="qaMode"
             id="programs-simulate-move-failure"
             v-model="simulateMoveFailure"
             label="Simular rechazo al mover atención (solo QA)"
-            help="El adaptador rechaza el movimiento y conserva la pertenencia y los conteos originales."
           />
           <p
             v-if="boardNotice"

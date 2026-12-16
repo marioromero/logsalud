@@ -119,9 +119,9 @@ const treatmentHelp = computed(() => {
     (treatment) => !itemRows.value.some((row) => row.treatmentId === treatment.id),
   );
   if (!hasNewOptions) {
-    return "No hay Tratamientos nuevos del catálogo actual elegibles para esta modalidad; los ítems planificados ya registrados se conservan.";
+    return "Sin Tratamientos nuevos elegibles.";
   }
-  return "Selección predictiva con teclado; puede agregar uno o más Tratamientos individuales. Los ítems ya planificados conservan su nombre y monto de catálogo registrados; los nuevos usan el catálogo elegible actual.";
+  return "";
 });
 
 watch(
@@ -324,8 +324,7 @@ function repeat(): void {
           :data-testid="prefix + '-item-recorded-' + row.treatmentId"
           class="text-xs text-muted"
         >
-          Ítem planificado registrado · se conserva el nombre y el catálogo originales salvo
-          edición explícita.
+          Ítem planificado registrado.
         </p>
         <div class="flex flex-wrap items-baseline justify-between gap-2 text-xs">
           <span class="font-medium text-ink">{{ row.treatmentName }}</span>
@@ -384,14 +383,12 @@ function repeat(): void {
       :id="prefix + '-simulate-denied-amount'"
       v-model="simulateDeniedAmount"
       label="Simular rechazo de cambio de monto (solo QA)"
-      help="La respuesta denegada conserva el monto acordado anterior y el total no cambia."
     />
     <AppChoice
       v-if="qaMode && canEdit"
       :id="prefix + '-simulate-save-failure'"
       v-model="simulateSaveFailure"
       label="Simular fallo al guardar composición (solo QA)"
-      help="El adaptador rechaza el guardado y el borrador local se conserva para reintentar."
     />
 
     <p

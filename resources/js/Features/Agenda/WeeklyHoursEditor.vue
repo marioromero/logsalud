@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, ref, watch } from "vue";
 import AppButton from "../../Components/AppButton.vue";
+import AppModal from "../../Components/AppModal.vue";
 import { dateKey } from "../../Data/agenda";
 import { minutes, team, time } from "./blocks";
 import { scheduleFor } from "./schedule";
@@ -12,7 +13,7 @@ import {
   inheritsWeek,
   practiceWeek,
   readWeek,
-  validateWeek,
+  validateDay,
   WEEKDAY_NAMES,
   writePracticeWeek,
   writeWeek,
@@ -42,11 +43,17 @@ const now = new Date();
 const today = dateKey(now);
 const admin = props.admin;
 const draft = ref<WeekSchedule | null>(null);
-const restore = ref(false);
-const restoreBaseline = ref<WeekSchedule | null>(null);
+const restorePending = ref(false);
+const notice = ref("");
 const agreed = ref(false);
-const copyFrom = ref(0);
-const copyTargets = ref<number[]>([]);
+const conflictOpen = ref(false);
+const conflictDay = ref<number | null>(null);
+const conflictKind = ref<"day" | "restore">("day");
+const pendingWeek = ref<WeekSchedule | null>(null);
+const replicateOpen = ref(false);
+const replicateSource = ref<number | null>(null);
+const replicateTargets = ref<number[]>([]);
+const replicateError = ref("");
 
 const inheritors = computed(() =>
   team(props.practiceId).filter((person) => inheritsWeek(props.practiceId, person.id)),
@@ -70,79 +77,95 @@ const savedWeek = computed(() =>
     : readWeek(props.practiceId, props.professionalId),
 );
 
-function serialize(week: WeekSchedule | null): string {
-  return week ? JSON.stringify(week) : "";
+function serialize(day: WeekSchedule[number]): string {
+  return JSON.stringify(day);
 }
 
-/** Restore is only pending until a manual edit changes the inherited draft. */
-const restoreIsExact = computed(
-  () =>
-    restore.value &&
-    !!draft.value &&
-    !!restoreBaseline.value &&
-    serialize(draft.value) === serialize(restoreBaseline.value),
-);
+function dayDirty(day: number): boolean {
+  if (!draft.value) return false;
+  return serialize(draft.value[day] ?? []) !== serialize(savedWeek.value[day] ?? []);
+}
+
+function dayError(day: number): string {
+  return draft.value ? validateDay(day, draft.value[day] ?? []) : "";
+}
 
 const dirty = computed(() => {
   if (!draft.value) return false;
-  if (serialize(draft.value) !== serialize(savedWeek.value)) return true;
-  return (
-    props.scope === "individual" &&
-    restore.value &&
-    !inheritsWeek(props.practiceId, props.professionalId)
-  );
+  return restorePending.value || draft.value.some((_, day) => dayDirty(day));
 });
 
-const hoursError = computed(() => (draft.value ? validateWeek(draft.value) : ""));
-
-const hoursAffected = computed(() =>
-  draft.value ? affectedAppointments(draft.value, events.value, today) : [],
-);
-
-const practiceAffected = computed(() => {
-  if (!draft.value || props.scope !== "practice") return [];
-  return inheritors.value
-    .map((person) => ({
-      id: person.id,
-      name: person.name,
-      count: affectedAppointments(
-        draft.value as WeekSchedule,
-        [
+function impactFor(day: number, week: WeekSchedule) {
+  if (props.scope === "practice") {
+    const rows = inheritors.value
+      .map((person) => {
+        const personEvents = [
           ...scheduleFor(props.practiceId, person.id, now),
           ...appointmentEventsFor(props.practiceId, person.id, true),
-        ],
-        today,
-      ).length,
-    }))
-    .filter((row) => row.count > 0);
+        ];
+        const already = new Set(
+          affectedAppointments(savedWeek.value, personEvents, today).map((event) => event.id),
+        );
+        const count = affectedAppointments(week, personEvents, today).filter(
+          (event) => !already.has(event.id),
+        ).length;
+        return { id: person.id, name: person.name, count };
+      })
+      .filter((row) => row.count > 0);
+    return { rows, events: [], total: rows.reduce((sum, row) => sum + row.count, 0) };
+  }
+  const already = new Set(
+    affectedAppointments(savedWeek.value, events.value, today).map((event) => event.id),
+  );
+  const affected = affectedAppointments(week, events.value, today).filter(
+    (event) => !already.has(event.id),
+  );
+  return { rows: [], events: affected, total: affected.length };
+}
+
+const conflictImpact = computed(() => {
+  if (conflictKind.value === "restore") {
+    return impactFor(0, practiceWeek(props.practiceId));
+  }
+  if (conflictDay.value === null || !draft.value) {
+    return { rows: [], events: [], total: 0 };
+  }
+  return impactFor(conflictDay.value, proposedWeek(conflictDay.value));
 });
 
-const practiceAffectedTotal = computed(() =>
-  practiceAffected.value.reduce((sum, row) => sum + row.count, 0),
-);
+function proposedWeek(day: number): WeekSchedule {
+  const schedule = draft.value;
+  const next = cloneWeek(savedWeek.value);
+  if (schedule) next[day] = schedule[day].map((range) => ({ ...range }));
+  return next;
+}
 
-const hoursPending = computed(() =>
-  props.scope === "practice" ? practiceAffectedTotal.value : hoursAffected.value.length,
-);
+function resetDraft(): void {
+  draft.value = cloneWeek(savedWeek.value);
+  restorePending.value = false;
+  notice.value = "";
+  agreed.value = false;
+  conflictOpen.value = false;
+  conflictDay.value = null;
+  conflictKind.value = "day";
+  pendingWeek.value = null;
+  replicateOpen.value = false;
+  replicateSource.value = null;
+  replicateTargets.value = [];
+  replicateError.value = "";
+}
 
 function load(): void {
-  restore.value = false;
-  restoreBaseline.value = null;
-  draft.value = cloneWeek(
-    props.scope === "practice"
-      ? practiceWeek(props.practiceId)
-      : readWeek(props.practiceId, props.professionalId),
-  );
-  agreed.value = false;
-  copyFrom.value = 0;
-  copyTargets.value = [];
+  resetDraft();
+  if (props.startInRestore && props.scope === "individual") {
+    restoreHours();
+  }
 }
 
 function restoreHours(): void {
-  const inherited = practiceWeek(props.practiceId);
-  restore.value = true;
-  restoreBaseline.value = cloneWeek(inherited);
-  draft.value = cloneWeek(inherited);
+  restorePending.value = true;
+  draft.value = cloneWeek(practiceWeek(props.practiceId));
+  notice.value = "";
   agreed.value = false;
 }
 
@@ -154,82 +177,174 @@ function requestRestore(): void {
   restoreHours();
 }
 
+function cancelRestore(): void {
+  restorePending.value = false;
+  draft.value = cloneWeek(savedWeek.value);
+  notice.value = "";
+}
+
+function commitRestore(): void {
+  if (props.scope !== "individual") return;
+  clearWeek(props.practiceId, props.professionalId);
+  const message = "Horario heredado restaurado.";
+  resetDraft();
+  notice.value = message;
+  emit("saved", message);
+  emit("dirty", false);
+}
+
+function confirmRestore(): void {
+  if (props.scope !== "individual" || !restorePending.value) return;
+  const impact = impactFor(0, practiceWeek(props.practiceId));
+  if (impact.total > 0) {
+    conflictKind.value = "restore";
+    conflictDay.value = null;
+    agreed.value = false;
+    conflictOpen.value = true;
+    return;
+  }
+  commitRestore();
+}
+
+function markEdited(): void {
+  restorePending.value = false;
+  notice.value = "";
+}
+
+function updateRange(day: number, index: number, field: "start" | "end", value: string): void {
+  const ranges = draft.value?.[day];
+  const range = ranges?.[index];
+  if (!range) return;
+  markEdited();
+  range[field] = minutes(value);
+}
+
 function addRange(day: number): void {
   const schedule = draft.value;
   if (!schedule) return;
   const ranges = schedule[day];
+  markEdited();
   if (!ranges.length) {
     ranges.push({ start: 8 * 60, end: 18 * 60 });
     return;
   }
-  const last = ranges[ranges.length - 1];
+  const last = ranges[ranges.length - 1]!;
   if (last.end + 60 <= 1440) {
     ranges.push({ start: last.end, end: last.end + 60 });
     return;
   }
-  const first = ranges[0];
+  const first = ranges[0]!;
   if (first.start >= 60) ranges.unshift({ start: first.start - 60, end: first.start });
 }
 
 function closeDay(day: number): void {
+  markEdited();
   draft.value?.[day]?.splice(0);
 }
 
-function copyHours(): void {
-  const schedule = draft.value;
-  if (!schedule || !copyTargets.value.length) return;
-  const source = schedule[copyFrom.value].map((range) => ({ ...range }));
-  for (const day of copyTargets.value) {
-    if (day !== copyFrom.value) schedule[day] = source.map((range) => ({ ...range }));
-  }
-  copyTargets.value = [];
+function removeRange(day: number, index: number): void {
+  markEdited();
+  draft.value?.[day]?.splice(index, 1);
 }
 
-function save(): void {
-  const schedule = draft.value;
-  if (!schedule || hoursError.value) return;
-  if (hoursPending.value && !agreed.value) return;
+function cancelDay(day: number): void {
+  if (!draft.value) return;
+  draft.value[day] = cloneWeek(savedWeek.value)[day] ?? [];
+  notice.value = "";
+}
 
-  let message = "";
+function commitDay(day: number, next: WeekSchedule): void {
   if (props.scope === "practice") {
     if (!admin) return;
-    writePracticeWeek(props.practiceId, schedule);
-    message = "Horario general actualizado. Los horarios personalizados se mantienen.";
-    load();
-  } else if (restore.value && restoreIsExact.value) {
-    clearWeek(props.practiceId, props.professionalId);
-    message = "Horario heredado restaurado. Las citas existentes se mantienen.";
-    load();
+    writePracticeWeek(props.practiceId, next);
   } else {
-    // A manual edit after restoring inheritance is saved as an individual override.
-    writeWeek(props.practiceId, props.professionalId, schedule);
-    message = "Horario personalizado guardado. Las citas existentes se mantienen.";
-    load();
+    writeWeek(props.practiceId, props.professionalId, next);
   }
+  if (draft.value) {
+    draft.value[day] = next[day]!.map((range) => ({ ...range }));
+  }
+  const message =
+    props.scope === "practice"
+      ? `Horario general actualizado: ${WEEKDAY_NAMES[day]}.`
+      : `Horario personalizado guardado: ${WEEKDAY_NAMES[day]}.`;
+  notice.value = message;
   emit("saved", message);
 }
 
-watch(draft, () => {
-  agreed.value = false;
-  if (!restoreIsExact.value) {
-    restore.value = false;
-    restoreBaseline.value = null;
+function saveDay(day: number): void {
+  if (!draft.value || restorePending.value || dayError(day)) return;
+  const next = proposedWeek(day);
+  const impact = impactFor(day, next);
+  if (impact.total > 0) {
+    conflictKind.value = "day";
+    pendingWeek.value = next;
+    conflictDay.value = day;
+    agreed.value = false;
+    conflictOpen.value = true;
+    return;
   }
-}, { deep: true });
+  commitDay(day, next);
+}
+
+function confirmConflict(): void {
+  if (!agreed.value) return;
+  if (conflictKind.value === "restore") {
+    conflictOpen.value = false;
+    agreed.value = false;
+    commitRestore();
+    return;
+  }
+  if (conflictDay.value === null || !pendingWeek.value) return;
+  const day = conflictDay.value;
+  const next = pendingWeek.value;
+  conflictOpen.value = false;
+  conflictDay.value = null;
+  pendingWeek.value = null;
+  agreed.value = false;
+  commitDay(day, next);
+}
+
+function openReplicate(day: number): void {
+  if (!draft.value || restorePending.value || dayError(day)) return;
+  replicateSource.value = day;
+  replicateTargets.value = [];
+  replicateError.value = "";
+  replicateOpen.value = true;
+}
+
+function applyReplicate(): void {
+  if (!draft.value || replicateSource.value === null) return;
+  if (!replicateTargets.value.length) {
+    replicateError.value = "Selecciona al menos un día.";
+    return;
+  }
+  const sourceError = dayError(replicateSource.value);
+  if (sourceError) {
+    replicateError.value = sourceError;
+    return;
+  }
+  const source = draft.value[replicateSource.value]!.map((range) => ({ ...range }));
+  for (const day of replicateTargets.value) {
+    if (day !== replicateSource.value) {
+      draft.value[day] = source.map((range) => ({ ...range }));
+    }
+  }
+  replicateOpen.value = false;
+  replicateTargets.value = [];
+  notice.value = "Horario replicado. Guarda cada día para confirmar.";
+}
 
 watch(
   () => props.professionalId,
   () => {
     if (props.scope === "practice") return;
     load();
-    if (props.startInRestore) restoreHours();
   },
 );
 
 watch(dirty, (value) => emit("dirty", value), { immediate: true });
 
 load();
-if (props.startInRestore && props.scope === "individual") restoreHours();
 </script>
 
 <template>
@@ -239,20 +354,34 @@ if (props.startInRestore && props.scope === "individual") restoreHours();
       class="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-line px-2 py-1.5 text-xs"
     >
       <span data-testid="weekly-origin">
-        <template v-if="restore">Se restaurará el horario heredado de la consulta.</template>
+        <template v-if="restorePending">Se restaurará el horario heredado de la consulta.</template>
         <template v-else-if="inheritsWeek(practiceId, professionalId)">Heredado del horario de la consulta.</template>
         <template v-else>Personalizado para {{ professionalName }}.</template>
       </span>
-      <AppButton
-        v-if="!restore && !inheritsWeek(practiceId, professionalId)"
-        size="sm"
-        variant="ghost"
-        data-testid="weekly-restore"
-        @click="requestRestore"
-      >
-        Restaurar herencia
-      </AppButton>
+      <div class="flex flex-wrap gap-1">
+        <template v-if="restorePending">
+          <AppButton size="sm" data-testid="weekly-restore-save" @click="confirmRestore">
+            Confirmar restauración
+          </AppButton>
+          <AppButton size="sm" variant="ghost" data-testid="weekly-restore-cancel" @click="cancelRestore">
+            Cancelar
+          </AppButton>
+        </template>
+        <AppButton
+          v-else-if="!inheritsWeek(practiceId, professionalId)"
+          size="sm"
+          variant="ghost"
+          data-testid="weekly-restore"
+          @click="requestRestore"
+        >
+          Restaurar herencia
+        </AppButton>
+      </div>
     </div>
+
+    <p v-if="notice" data-testid="weekly-notice" role="status" class="text-xs text-primary">
+      {{ notice }}
+    </p>
 
     <section
       v-for="(ranges, day) in draft"
@@ -276,6 +405,32 @@ if (props.startInRestore && props.scope === "individual") restoreHours();
           <AppButton size="sm" variant="secondary" :data-testid="'weekly-add-' + day" @click="addRange(day)">
             Agregar tramo
           </AppButton>
+          <AppButton
+            size="sm"
+            :disabled="!dayDirty(day) || restorePending || !!dayError(day)"
+            :data-testid="'weekly-save-' + day"
+            @click="saveDay(day)"
+          >
+            Guardar
+          </AppButton>
+          <AppButton
+            size="sm"
+            variant="ghost"
+            :disabled="!dayDirty(day) || restorePending"
+            :data-testid="'weekly-cancel-' + day"
+            @click="cancelDay(day)"
+          >
+            Cancelar
+          </AppButton>
+          <AppButton
+            size="sm"
+            variant="ghost"
+            :disabled="restorePending || !!dayError(day)"
+            :data-testid="'weekly-replicate-' + day"
+            @click="openReplicate(day)"
+          >
+            Replicar
+          </AppButton>
         </div>
       </div>
       <div
@@ -291,7 +446,7 @@ if (props.startInRestore && props.scope === "individual") restoreHours();
             step="900"
             :value="time(range.start)"
             :data-testid="'weekly-start-' + day + '-' + index"
-            @change="range.start = minutes(($event.target as HTMLInputElement).value)"
+            @change="updateRange(day, index, 'start', ($event.target as HTMLInputElement).value)"
           />
         </label>
         <label>
@@ -302,97 +457,96 @@ if (props.startInRestore && props.scope === "individual") restoreHours();
             step="900"
             :value="time(range.end)"
             :data-testid="'weekly-end-' + day + '-' + index"
-            @change="range.end = minutes(($event.target as HTMLInputElement).value)"
+            @change="updateRange(day, index, 'end', ($event.target as HTMLInputElement).value)"
           />
         </label>
         <AppButton
           size="sm"
           variant="ghost"
           :data-testid="'weekly-remove-' + day + '-' + index"
-          @click="ranges.splice(index, 1)"
+          @click="removeRange(day, index)"
         >
           Quitar
         </AppButton>
       </div>
-    </section>
-
-    <section class="rounded-lg border border-line p-2">
-      <p class="text-sm font-semibold">Copiar horario</p>
-      <div class="mt-2 flex flex-wrap items-end gap-2">
-        <label class="min-w-32">
-          Desde
-          <select v-model.number="copyFrom" class="field" data-testid="weekly-copy-source">
-            <option v-for="(name, day) in WEEKDAY_NAMES" :key="name" :value="day">{{ name }}</option>
-          </select>
-        </label>
-        <div class="flex flex-wrap gap-2">
-          <label v-for="(name, day) in WEEKDAY_NAMES" :key="'copy-' + day" class="flex items-center gap-1 text-xs">
-            <input v-model="copyTargets" type="checkbox" :value="day" :data-testid="'weekly-copy-' + day" />{{ name }}
-          </label>
-        </div>
-        <AppButton
-          size="sm"
-          variant="secondary"
-          :disabled="!copyTargets.length"
-          data-testid="weekly-copy-apply"
-          @click="copyHours"
-        >
-          Copiar
-        </AppButton>
-      </div>
-    </section>
-
-    <p v-if="hoursError" role="alert" class="text-sm text-[var(--color-danger)]" data-testid="weekly-error">
-      {{ hoursError }}
-    </p>
-
-    <div v-if="practiceAffected.length" data-testid="weekly-affected" class="rounded-lg bg-canvas p-3 text-sm">
-      <p class="font-medium text-[var(--color-danger)]">
-        Hay {{ practiceAffectedTotal }}
-        {{ practiceAffectedTotal === 1 ? "cita que quedaría" : "citas que quedarían" }} fuera del horario
-        predeterminado en
-        {{ practiceAffected.length === 1 ? "1 profesional" : practiceAffected.length + " profesionales" }}.
-      </p>
-      <ul class="mt-1 space-y-1">
-        <li v-for="row in practiceAffected" :key="row.id">
-          {{ row.name }} · {{ row.count }} {{ row.count === 1 ? "cita" : "citas" }}
-        </li>
-      </ul>
-      <label class="mt-2 flex items-start gap-2">
-        <input v-model="agreed" data-testid="weekly-keep-bookings" type="checkbox" class="mt-1" />
-        <span>Mantener las citas existentes sin moverlas ni cancelarlas.</span>
-      </label>
-    </div>
-
-    <div
-      v-else-if="scope === 'individual' && hoursAffected.length"
-      data-testid="weekly-affected"
-      class="rounded-lg bg-canvas p-3 text-sm"
-    >
-      <p class="font-medium text-[var(--color-danger)]">
-        Hay {{ hoursAffected.length }}
-        {{ hoursAffected.length === 1 ? "cita que quedaría" : "citas que quedarían" }} fuera del horario.
-      </p>
-      <ul class="mt-1 space-y-1">
-        <li v-for="event in hoursAffected" :key="event.id">
-          {{ event.date.split("-").reverse().join("/") }} · {{ event.start }} · {{ event.patient }}
-        </li>
-      </ul>
-      <label class="mt-2 flex items-start gap-2">
-        <input v-model="agreed" data-testid="weekly-keep-bookings" type="checkbox" class="mt-1" />
-        <span>Mantener las citas existentes sin moverlas ni cancelarlas.</span>
-      </label>
-    </div>
-
-    <div class="flex flex-wrap items-center gap-2">
-      <AppButton
-        :disabled="!!hoursError || (hoursPending > 0 && !agreed)"
-        data-testid="weekly-save"
-        @click="save"
+      <p
+        v-if="dayError(day)"
+        role="alert"
+        class="mt-2 text-xs text-[var(--color-danger)]"
+        :data-testid="'weekly-error-' + day"
       >
-        Guardar horario
-      </AppButton>
-    </div>
+        {{ dayError(day) }}
+      </p>
+    </section>
+
+    <AppModal :open="replicateOpen" title="Replicar horario" :description="replicateSource !== null ? WEEKDAY_NAMES[replicateSource] : ''" @close="replicateOpen = false">
+      <div data-testid="weekly-replicate-modal" class="grid gap-2 text-sm">
+        <p class="font-medium text-ink">Días de destino</p>
+        <template v-for="(name, day) in WEEKDAY_NAMES" :key="'replicate-' + day">
+          <label v-if="day !== replicateSource" class="flex items-center gap-2">
+            <input
+              v-model="replicateTargets"
+              type="checkbox"
+              :value="day"
+              :data-testid="'weekly-replicate-target-' + day"
+            />
+            {{ name }}
+          </label>
+        </template>
+        <p v-if="replicateError" role="alert" class="text-xs text-[var(--color-danger)]">
+          {{ replicateError }}
+        </p>
+      </div>
+      <template #actions>
+        <AppButton variant="ghost" data-testid="weekly-replicate-cancel" @click="replicateOpen = false">
+          Cancelar
+        </AppButton>
+        <AppButton :disabled="!replicateTargets.length" data-testid="weekly-replicate-apply" @click="applyReplicate">
+          Aplicar
+        </AppButton>
+      </template>
+    </AppModal>
+
+    <AppModal :open="conflictOpen" title="Citas fuera del horario" @close="conflictOpen = false">
+      <div data-testid="weekly-affected" class="grid gap-2 text-sm">
+        <template v-if="scope === 'practice'">
+          <p class="font-medium text-[var(--color-danger)]">
+            Hay {{ conflictImpact.total }}
+            {{ conflictImpact.total === 1 ? "cita que quedaría" : "citas que quedarían" }} fuera del horario
+            predeterminado en
+            {{ conflictImpact.rows.length === 1 ? "1 profesional" : conflictImpact.rows.length + " profesionales" }}.
+          </p>
+          <ul class="space-y-1">
+            <li v-for="row in conflictImpact.rows" :key="row.id">
+              {{ row.name }} · {{ row.count }} {{ row.count === 1 ? "cita" : "citas" }}
+            </li>
+          </ul>
+        </template>
+        <template v-else>
+          <p class="font-medium text-[var(--color-danger)]">
+            Hay {{ conflictImpact.total }}
+            {{ conflictImpact.total === 1 ? "cita que quedaría" : "citas que quedarían" }} fuera del horario.
+          </p>
+          <ul class="space-y-1">
+            <li v-for="event in conflictImpact.events" :key="event.id">
+              {{ event.date.split("-").reverse().join("/") }} · {{ event.start }} · {{ event.patient }}
+            </li>
+          </ul>
+        </template>
+        <label class="mt-1 flex items-start gap-2">
+          <input v-model="agreed" data-testid="weekly-keep-bookings" type="checkbox" class="mt-1" />
+          <span>Mantener las citas existentes sin moverlas ni cancelarlas.</span>
+        </label>
+      </div>
+      <template #actions>
+        <AppButton variant="ghost" data-testid="weekly-conflict-cancel" @click="conflictOpen = false">
+          Cancelar
+        </AppButton>
+        <AppButton :disabled="!agreed" data-testid="weekly-conflict-confirm" @click="confirmConflict">
+          Guardar
+        </AppButton>
+      </template>
+    </AppModal>
   </div>
 </template>
 

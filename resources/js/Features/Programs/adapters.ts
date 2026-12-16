@@ -587,7 +587,7 @@ export function createMockProgramsAdapter(): ProgramsAdapter {
         return {
           status: "error",
           message:
-            "No se pudo guardar la composición planificada (fallo simulado). El borrador y el historial previo se conservan.",
+            "No se pudo guardar la composición planificada. El borrador y el historial previo se conservan.",
         };
       }
       planned.items = built;
@@ -703,7 +703,7 @@ export function createMockProgramsAdapter(): ProgramsAdapter {
       }
       if (input.simulateDenied) {
         return forbidden(
-          "Cambio de monto denegado por el servidor simulado; se conserva el monto acordado anterior.",
+          "Cambio de monto denegado; se conserva el monto acordado anterior.",
         );
       }
       const data: AgreedAmountResult = {
@@ -790,7 +790,7 @@ export function createMockProgramsAdapter(): ProgramsAdapter {
         return {
           status: "error",
           message:
-            "Movimiento rechazado por el servidor simulado; se conserva la pertenencia original y los conteos.",
+            "Movimiento rechazado; se conserva la pertenencia original y los conteos.",
         };
       }
       const label = attendanceLabel(attendance);

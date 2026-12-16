@@ -227,7 +227,7 @@ function confirmRestore(): void {
       :description="confirmDescription"
       @close="cancelConfirm"
     >
-      <p class="text-sm text-ink">Esta acción conserva los registros y asignaciones existentes.</p>
+      <p class="text-sm text-ink">Conserva los registros y asignaciones existentes.</p>
       <template #actions>
         <AppButton data-testid="team-cancel-confirm" variant="ghost" size="sm" @click="cancelConfirm">
           Cancelar

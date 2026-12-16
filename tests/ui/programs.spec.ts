@@ -344,7 +344,7 @@ test("groups, moves, drags, removes and rejects capacity/failed moves of actual 
   await page.getByTestId("programs-simulate-move-failure").check();
   await page.locator("#program-move-att-central-002-4").selectOption("unassigned");
   await expect(page.getByTestId("programs-board-error")).toContainText(
-    "Movimiento rechazado por el servidor simulado",
+    "Movimiento rechazado",
   );
   await expect(
     page
@@ -496,7 +496,7 @@ test("demonstrates lifecycle transitions, capacity refusal, cancelled history an
   await expect(page.getByTestId("programs-qa-probe")).toBeVisible();
   await page.getByTestId("programs-access-probe").click();
   await expect(page.getByTestId("programs-access-probe-result")).toContainText(
-    "denied:forbidden:",
+    "No tiene acceso a la ficha",
   );
 });
 

@@ -329,12 +329,6 @@ function onSessionUpdated(program: Program, notice: string): void {
       <section data-testid="program-composition" class="grid gap-3">
         <div>
           <p class="text-sm font-semibold text-ink">Composición planificada y Tratamientos recurrentes</p>
-          <p class="text-xs text-muted">
-            Cada sesión planificada agrupa uno o más Tratamientos individuales con su catálogo y
-            monto acordado registrados por separado. Puede repetir la composición de una sesión en
-            todas las sesiones planificadas; los Tratamientos recurrentes no duplican atenciones
-            completadas.
-          </p>
         </div>
         <div v-if="program.sessions.length" class="grid gap-3">
           <PlannedSessionEditor
@@ -356,10 +350,6 @@ function onSessionUpdated(program: Program, notice: string): void {
       <section class="grid gap-2 rounded-lg border border-line bg-canvas p-3">
         <div>
           <p class="text-sm font-semibold text-ink">Historial cronológico del programa</p>
-          <p class="text-xs text-muted">
-            Lista independiente acotada a cinco eventos por página; conserva asociaciones previas y
-            cambios atribuidos.
-          </p>
         </div>
         <ProgramHistory :key="program.id + '-history'" :program="program" />
       </section>

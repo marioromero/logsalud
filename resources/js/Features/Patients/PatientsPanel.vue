@@ -157,8 +157,7 @@ function save(): void {
   formOpen.value = false;
   load();
   selectedId.value = result.data.id;
-  notice.value =
-    "Paciente inscrito en estado provisional. No se registra consentimiento automático ni se solicitan datos clínicos.";
+  notice.value = "Paciente inscrito en estado provisional.";
 }
 
 function openConflict(): void {
@@ -217,9 +216,7 @@ function runAccessProbe(): void {
     accessProbeTargetId.value,
   );
   accessProbeResult.value =
-    result.status === "valid"
-      ? `allowed:${result.data.id}`
-      : `denied:${result.status}:${result.message}`;
+    result.status === "valid" ? "Permitido" : result.message;
 }
 </script>
 
@@ -265,12 +262,6 @@ function runAccessProbe(): void {
     </AppAlert>
 
     <template v-else>
-      <p data-testid="patients-synthetic-note" class="rounded-lg border border-line bg-surface px-3 py-2 text-xs text-muted">
-        Directorio de evaluación local en memoria: los registros y consentimientos se reinician al
-        recargar y no se guardan en el navegador. Registros de prueba con contactos .test, sin datos
-        reales, sin antecedentes clínicos y sin envío de correos.
-      </p>
-
       <div
         v-if="qaMode && accessProbeTargetId"
         data-testid="patients-qa-probe"
@@ -282,7 +273,7 @@ function runAccessProbe(): void {
           size="sm"
           @click="runAccessProbe"
         >
-          Probar acceso a ficha no autorizada (QA)
+          Probar acceso no autorizado (QA)
         </AppButton>
         <span
           v-if="accessProbeResult"
@@ -318,11 +309,7 @@ function runAccessProbe(): void {
           </AppButton>
         </div>
 
-        <FormSection
-          v-if="formOpen"
-          legend="Inscribir paciente"
-          description="Datos mínimos de identificación y contacto. No se asume consentimiento ni se solicitan datos clínicos."
-        >
+        <FormSection v-if="formOpen" legend="Inscribir paciente">
           <div class="grid gap-3 sm:grid-cols-2">
             <AppField id="patient-full-name" v-model="form.fullName" label="Nombre completo" required />
             <AppField
@@ -357,7 +344,7 @@ function runAccessProbe(): void {
           {{ notice }}
         </p>
 
-        <AppCard title="Directorio de pacientes" caption="Listado acotado a cinco registros por página (D-054).">
+        <AppCard title="Directorio de pacientes">
           <ul v-if="pagedPatients.length" class="divide-y divide-line" data-testid="patients-list">
             <li
               v-for="patient in pagedPatients"
@@ -416,10 +403,7 @@ function runAccessProbe(): void {
               @update:page="page = $event"
             />
           </div>
-          <p class="mt-3 text-xs text-muted" data-testid="patients-no-clinical">
-            Esta sección no muestra ni registra antecedentes clínicos; la ficha clínica y el portal
-            del paciente pertenecen a fases posteriores.
-          </p>
+
         </AppCard>
       </template>
     </template>

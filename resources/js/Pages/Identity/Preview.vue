@@ -208,7 +208,7 @@ function navigate(moduleId: string): void {
 function runSimulation(module: ModuleId, targetPracticeId?: string): void {
   const result = attemptModule(module, targetPracticeId);
   if (result.status === "valid") {
-    simulationNotice.value = `Permitido para su rol: ${result.data.label}. La vista sigue siendo sintética.`;
+    simulationNotice.value = `Permitido para su rol: ${result.data.label}.`;
     deniedMessage.value = "";
     return;
   }
@@ -292,7 +292,7 @@ function focusContent(): void {
             <AppAlert
               v-else
               data-testid="adapter-forbidden"
-              title="Permiso denegado por el adaptador"
+              title="Permiso denegado"
               tone="warning"
               role="alert"
             >
@@ -306,9 +306,6 @@ function focusContent(): void {
           <AppAlert data-testid="access-denied" title="Acceso denegado" tone="danger" role="alert">
             {{ deniedMessage }}
           </AppAlert>
-          <p class="text-xs text-muted">
-            No se ejecutó ninguna acción ni se mostró un éxito ficticio.
-          </p>
           <AppButton data-testid="denied-back" variant="secondary" @click="deniedMessage = ''; view = 'overview'">
             Volver al resumen
           </AppButton>
@@ -344,11 +341,7 @@ function focusContent(): void {
             </AppCard>
           </div>
 
-          <AppCard
-            v-if="qaMode"
-            title="Simulaciones de acceso"
-            caption="Las decisiones provienen de un único adaptador tipado; no representan seguridad real."
-          >
+          <AppCard v-if="qaMode" title="Simulaciones de acceso">
             <div class="flex flex-wrap gap-2">
               <AppButton variant="secondary" data-testid="attempt-clinical" @click="runSimulation('clinical')">
                 <Stethoscope class="size-4" aria-hidden="true" />
@@ -365,9 +358,6 @@ function focusContent(): void {
             <AppAlert v-if="simulationNotice" data-testid="access-allowed" title="Acción permitida" tone="info" class="mt-3">
               {{ simulationNotice }}
             </AppAlert>
-            <p class="mt-3 text-xs text-muted">
-              Las acciones denegadas se muestran como error explícito, nunca como éxito ficticio.
-            </p>
           </AppCard>
 
           <AppCard title="Próximamente" data-testid="future-modules-card">
@@ -381,7 +371,7 @@ function focusContent(): void {
                 <StatusBadge label="Próximamente" tone="neutral" />
               </span>
             </div>
-            <p v-else class="text-xs text-muted">Su rol no tiene módulos futuros visibles.</p>
+            <p v-else class="text-xs text-muted">Sin módulos pendientes.</p>
           </AppCard>
         </section>
 

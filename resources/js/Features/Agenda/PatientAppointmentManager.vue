@@ -311,10 +311,7 @@ watch(filteredHistory, () => {
             {{ formatClp(appointment.price.totalClp) }}
           </dd>
         </dl>
-        <p class="mt-2 text-xs text-muted">
-          Precio y duración quedaron fijados al confirmar la reserva. No se registran datos
-          clínicos ni se envían correos desde esta gestión.
-        </p>
+        <p class="mt-2 text-xs text-muted">Precio y duración fijados al confirmar.</p>
       </div>
 
       <p v-if="feedback" data-testid="manage-feedback" role="status" class="text-xs text-primary">
@@ -340,7 +337,6 @@ watch(filteredHistory, () => {
         role="status"
       >
         {{ appointment.cutoffMessage }}
-        Antigüedad mínima configurada: {{ appointment.cutoffHours }} h.
       </AppAlert>
 
       <div
@@ -350,9 +346,7 @@ watch(filteredHistory, () => {
         class="rounded-lg border border-line bg-canvas p-3"
       >
         <p class="font-medium text-ink">¿Confirmas cancelar esta cita?</p>
-        <p class="mt-1 text-xs text-muted">
-          La reserva quedará cancelada y el historial conservará el cambio.
-        </p>
+        <p class="mt-1 text-xs text-muted">La reserva quedará cancelada.</p>
         <div class="mt-2 flex flex-wrap gap-2">
           <AppButton size="sm" variant="danger" data-testid="manage-cancel-confirm-yes" @click="confirmCancel">
             Confirmar cancelación
@@ -370,7 +364,7 @@ watch(filteredHistory, () => {
       >
         <p class="font-semibold text-ink">Reprogramar cita</p>
         <p class="text-xs text-muted">
-          Conserva el profesional, tratamiento, precio y duración de la reserva original.
+          Conserva profesional, tratamiento, precio y duración.
         </p>
         <label class="block text-sm font-medium text-ink">
           Nueva fecha

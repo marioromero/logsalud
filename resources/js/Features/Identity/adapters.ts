@@ -373,17 +373,17 @@ export function forcedAdapterResult<T>(
   state: Exclude<ForcedState, "normal">,
 ): AdapterResult<T> {
   if (state === "loading") {
-    return { status: "loading", message: "Cargando datos sintéticos…" };
+    return { status: "loading", message: "Cargando datos…" };
   }
   if (state === "error") {
     return {
       status: "error",
-      message: "No fue posible cargar la identidad sintética (fallo de adaptador simulado).",
+      message: "No fue posible cargar la identidad. Intenta nuevamente.",
     };
   }
   return {
     status: "forbidden",
-    message: "El adaptador sintético denegó la lectura (simulación de permisos).",
+    message: "No tiene permiso para leer esta sección.",
   };
 }
 

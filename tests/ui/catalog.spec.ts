@@ -289,8 +289,8 @@ test("manages professionals with validation, logical deletion, recycle bin and s
   // confirms the historical assignment was preserved.
   await page.getByTestId("qa-catalog-probe").click();
   const probe = page.getByTestId("qa-catalog-probe-result");
-  await expect(probe).toContainText("assignment:invalid");
-  await expect(probe).toContainText("preserved:true");
+  await expect(probe).toContainText("Asignación: rechazada");
+  await expect(probe).toContainText("Histórica conservada: sí");
   await expect(probe).toContainText("eliminado");
 
   const forced = page.locator("#preview-forced-state");
@@ -750,10 +750,10 @@ test("keeps catalog role boundaries, unique navigation and direct adapter denial
   await expect(page.getByTestId("admin-recycle-bin")).toHaveCount(0);
   await page.getByTestId("qa-catalog-probe").click();
   const professionalProbe = page.getByTestId("qa-catalog-probe-result");
-  await expect(professionalProbe).toContainText("delete:forbidden");
-  await expect(professionalProbe).toContainText("restore:forbidden");
-  await expect(professionalProbe).toContainText("crossDelete:forbidden");
-  await expect(professionalProbe).toContainText("crossRestore:forbidden");
+  await expect(professionalProbe).toContainText("Eliminar: denegado");
+  await expect(professionalProbe).toContainText("Restaurar: denegado");
+  await expect(professionalProbe).toContainText("Otra consulta eliminar: denegado");
+  await expect(professionalProbe).toContainText("Otra consulta restaurar: denegado");
 
   await signOutViaMenu(page);
   await page.locator("#preview-scenario").selectOption("second_practice");
@@ -762,10 +762,10 @@ test("keeps catalog role boundaries, unique navigation and direct adapter denial
   await expect(page.getByTestId("nav-team")).toHaveCount(0);
   await page.getByTestId("qa-catalog-probe").click();
   const secondPracticeProbe = page.getByTestId("qa-catalog-probe-result");
-  await expect(secondPracticeProbe).toContainText("delete:forbidden");
-  await expect(secondPracticeProbe).toContainText("restore:forbidden");
-  await expect(secondPracticeProbe).toContainText("crossDelete:forbidden");
-  await expect(secondPracticeProbe).toContainText("crossRestore:forbidden");
+  await expect(secondPracticeProbe).toContainText("Eliminar: denegado");
+  await expect(secondPracticeProbe).toContainText("Restaurar: denegado");
+  await expect(secondPracticeProbe).toContainText("Otra consulta eliminar: denegado");
+  await expect(secondPracticeProbe).toContainText("Otra consulta restaurar: denegado");
   await page.getByTestId("attempt-cross-practice").click();
   await expect(page.getByTestId("access-denied")).toContainText("otra consulta");
 });

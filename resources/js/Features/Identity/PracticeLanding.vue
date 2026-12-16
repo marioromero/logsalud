@@ -66,10 +66,7 @@ function closeBooking(): void {
     <main id="public-main" tabindex="-1" class="mx-auto max-w-5xl space-y-6 px-4 py-8 outline-none sm:px-7">
       <section class="grid gap-5 lg:grid-cols-[1.3fr_1fr]">
         <div class="rounded-xl border border-line bg-surface p-5 shadow-sm practice-accent-top">
-          <p class="text-xs font-semibold uppercase tracking-wide text-primary">
-            Portada pública de una sola consulta
-          </p>
-          <h1 class="mt-2 text-3xl font-bold tracking-tight text-ink">
+          <h1 class="text-3xl font-bold tracking-tight text-ink">
             {{ activePractice.displayName }}
           </h1>
           <p class="mt-2 max-w-prose text-sm text-ink">{{ activePractice.description }}</p>
@@ -77,12 +74,8 @@ function closeBooking(): void {
             <AppButton id="public-booking-button" data-testid="booking-button" @click="openBooking">
               Reservar hora
             </AppButton>
-            <span class="text-xs text-muted">Reserva en línea con confirmación inmediata.</span>
+            <span data-testid="booking-availability-note" class="text-xs text-muted">Confirmación inmediata de la reserva.</span>
           </div>
-          <p data-testid="booking-availability-note" class="mt-3 rounded-lg border border-line bg-canvas px-3 py-2 text-xs text-muted">
-            Elige profesional, tratamiento, modalidad, fecha y horario. La reserva se confirma de
-            inmediato si el cupo sigue disponible; sin datos clínicos ni pagos en línea.
-          </p>
         </div>
 
         <AppCard id="public-contact" title="Contacto de la consulta" accent="secondary">
@@ -109,20 +102,16 @@ function closeBooking(): void {
               </span>
             </li>
           </ul>
-          <p class="mt-3 text-xs text-muted">
-            Esta portada representa solo a la consulta; la marca LogSalud aparece como proveedor
-            del servicio.
-          </p>
         </AppCard>
       </section>
 
       <section class="grid gap-3 sm:grid-cols-2">
-        <AppCard title="Atención presencial" caption="Contenido de la consulta.">
+        <AppCard title="Atención presencial">
           <p class="text-sm text-ink">
             Evaluación, tratamiento y seguimiento kinésico ambulatorio.
           </p>
         </AppCard>
-        <AppCard title="Reservas en línea" caption="Atención con reserva previa.">
+        <AppCard title="Reservas en línea">
           <p class="text-sm text-ink" data-testid="public-module-status">
             Reservas en línea disponibles. Pagos en línea: próximamente.
           </p>

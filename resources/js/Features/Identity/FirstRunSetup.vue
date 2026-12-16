@@ -27,18 +27,11 @@ function onSaved(): void {
       <h1 data-testid="setup-title" class="mt-1 text-2xl font-bold tracking-tight text-ink">
         Configuración inicial de la consulta
       </h1>
-      <p class="mt-1 text-sm text-muted">
-        La consulta fue aprovisionada previamente. Complete su identidad visible antes de usar la
-        intranet.
-      </p>
+      <p class="mt-1 text-sm text-muted">Completa la identidad visible de la consulta.</p>
     </header>
 
     <template v-if="step === 1">
-      <AppCard
-        title="Consulta aprovisionada"
-        accent="primary"
-        caption="No hay autoservicio de alta ni creación de una segunda consulta desde este asistente."
-      >
+      <AppCard title="Consulta aprovisionada" accent="primary">
         <dl class="grid gap-2 text-sm sm:grid-cols-2">
           <div>
             <dt class="text-xs text-muted">Nombre registrado</dt>
@@ -57,10 +50,7 @@ function onSaved(): void {
             <dd class="text-ink">{{ practice.provisionedOn }}</dd>
           </div>
         </dl>
-        <p class="mt-3 text-xs text-muted" data-testid="setup-note">
-          Al continuar podrá definir nombre visible, descripción, contacto, logo y dos colores de
-          marca. Todos los datos son locales.
-        </p>
+        <p class="mt-3 text-xs text-muted" data-testid="setup-note">Los datos son locales.</p>
       </AppCard>
       <AppButton data-testid="setup-continue" @click="step = 2">
         Continuar a identidad y contacto
@@ -69,7 +59,7 @@ function onSaved(): void {
 
     <template v-else>
       <AppAlert v-if="saved" data-testid="setup-saved" title="Configuración inicial guardada" tone="success">
-        La identidad ya se aplica en la intranet y en la portada pública de esta consulta.
+        Identidad aplicada en la intranet y en la portada pública.
       </AppAlert>
       <IdentitySettingsForm
         :practice="practice"
