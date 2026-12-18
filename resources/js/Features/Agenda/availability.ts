@@ -52,6 +52,74 @@ export interface EligibleSelection {
   durationMinutes: number;
 }
 
+export interface EligibleItemSelection {
+  treatment: Treatment;
+  config: TreatmentVariantConfig;
+  durationMinutes: number;
+  catalogPriceClp: number;
+}
+
+export interface EligibleItemsSelection {
+  professional: Professional;
+  items: EligibleItemSelection[];
+  durationMinutes: number;
+  catalogSubtotalClp: number;
+}
+
+/** Validate distinct treatments + common modality + active professional eligibility. */
+export function eligibleSelections(
+  practiceId: string,
+  treatmentIds: string[],
+  variant: TreatmentVariant,
+  professionalId: string,
+): AdapterResult<EligibleItemsSelection> {
+  const catalog = readCatalogState(practiceId);
+  const ids = treatmentIds.filter(Boolean);
+  if (!ids.length) {
+    return invalid("Seleccione al menos un tratamiento.", "items");
+  }
+  if (new Set(ids).size !== ids.length) {
+    return invalid("Seleccione tratamientos distintos.", "items");
+  }
+  const professional = catalog.professionals.find((item) => item.id === professionalId);
+  if (!professional) {
+    return invalid(
+      "El tratamiento, la modalidad o el profesional seleccionados no están elegibles.",
+    );
+  }
+  const items: EligibleItemSelection[] = [];
+  for (const treatmentId of ids) {
+    if (!isEligible(catalog, treatmentId, professionalId, variant)) {
+      return invalid(
+        "El tratamiento, la modalidad o el profesional seleccionados no están elegibles.",
+      );
+    }
+    const treatment = catalog.treatments.find((item) => item.id === treatmentId)!;
+    const config = treatment[variant];
+    if (!isPositiveInteger(config.durationMinutes) || !isNonNegativeInteger(config.priceClp)) {
+      return {
+        status: "error",
+        message: "La configuración de precio o duración del tratamiento es inválida.",
+      };
+    }
+    items.push({
+      treatment,
+      config,
+      durationMinutes: config.durationMinutes,
+      catalogPriceClp: config.priceClp,
+    });
+  }
+  return {
+    status: "valid",
+    data: {
+      professional,
+      items,
+      durationMinutes: items.reduce((total, item) => total + item.durationMinutes, 0),
+      catalogSubtotalClp: items.reduce((total, item) => total + item.catalogPriceClp, 0),
+    },
+  };
+}
+
 /** Validate that treatment + enabled modality + active professional are assigned. */
 export function eligibleSelection(
   practiceId: string,
@@ -60,62 +128,53 @@ export function eligibleSelection(
   professionalId: string,
   durationOverride?: number,
 ): AdapterResult<EligibleSelection> {
-  const catalog = readCatalogState(practiceId);
-  if (!isEligible(catalog, treatmentId, professionalId, variant)) {
-    return invalid(
-      "El tratamiento, la modalidad o el profesional seleccionados no están elegibles.",
-    );
+  const selected = eligibleSelections(practiceId, [treatmentId], variant, professionalId);
+  if (selected.status !== "valid") {
+    return selected;
   }
-  const treatment = catalog.treatments.find((item) => item.id === treatmentId)!;
-  const professional = catalog.professionals.find((item) => item.id === professionalId)!;
-  const config = treatment[variant];
-  if (
-    !isPositiveInteger(config.durationMinutes) ||
-    !isNonNegativeInteger(config.priceClp) ||
-    (durationOverride !== undefined && !isPositiveInteger(durationOverride))
-  ) {
+  if (durationOverride !== undefined && !isPositiveInteger(durationOverride)) {
     return {
       status: "error",
       message: "La configuración de precio o duración del tratamiento es inválida.",
     };
   }
+  const item = selected.data.items[0]!;
   return {
     status: "valid",
     data: {
-      treatment,
-      professional,
-      config,
-      durationMinutes: durationOverride ?? config.durationMinutes,
+      treatment: item.treatment,
+      professional: selected.data.professional,
+      config: item.config,
+      durationMinutes: durationOverride ?? item.durationMinutes,
     },
   };
 }
 
-/** Price/duration quote using the same rules as the catalog quote adapter. */
-export function computeBookingQuote(
+export interface HomeCharges {
+  address: string;
+  sectorId: string | null;
+  sectorDescription: string | null;
+  surchargeClp: number;
+  coverageConfirmed: boolean;
+}
+
+export function resolveHomeCharges(
   practiceId: string,
-  input: BookingQuoteInput,
-): AdapterResult<BookingQuote> {
-  const selected = eligibleSelection(
-    practiceId,
-    input.treatmentId,
-    input.variant,
-    input.professionalId,
-  );
-  if (selected.status !== "valid") {
-    return selected;
-  }
-  const { treatment, professional, config } = selected.data;
-  const address = input.variant === "home" ? input.address.trim() : "";
+  variant: TreatmentVariant,
+  sectorIdValue: string,
+  addressValue: string,
+  coverageConfirmedValue: boolean,
+): AdapterResult<HomeCharges> {
+  const address = variant === "home" ? addressValue.trim() : "";
   let sectorId: string | null = null;
   let sectorDescription: string | null = null;
   let surchargeClp = 0;
   let coverageConfirmed = false;
-
-  if (input.variant === "home") {
+  if (variant === "home") {
     if (address.length < 5) {
       return invalid("Ingrese la dirección para la atención a domicilio.", "address");
     }
-    if (!input.coverageConfirmed) {
+    if (!coverageConfirmedValue) {
       return invalid(
         "Confirme que la dirección está dentro de la cobertura a domicilio.",
         "coverage",
@@ -123,14 +182,14 @@ export function computeBookingQuote(
     }
     coverageConfirmed = true;
     const sectors = readCatalogState(practiceId).homeCoverage.sectors;
-    if (input.sectorId === OUTSIDE_SECTOR) {
+    if (sectorIdValue === OUTSIDE_SECTOR) {
       return invalid(OUTSIDE_MESSAGE, "sector");
     }
     if (sectors.length > 0) {
-      if (!input.sectorId) {
+      if (!sectorIdValue) {
         return invalid("Seleccione un sector de cobertura.", "sector");
       }
-      const sector = sectors.find((item) => item.id === input.sectorId) ?? null;
+      const sector = sectors.find((item) => item.id === sectorIdValue) ?? null;
       if (!sector) {
         return invalid(OUTSIDE_MESSAGE, "sector");
       }
@@ -139,23 +198,70 @@ export function computeBookingQuote(
       surchargeClp = sector.surchargeClp;
     }
   }
+  return {
+    status: "valid",
+    data: { address, sectorId, sectorDescription, surchargeClp, coverageConfirmed },
+  };
+}
 
+/** Price/duration quote for one or more compatible treatments. */
+export function computeBookingQuote(
+  practiceId: string,
+  input: BookingQuoteInput,
+): AdapterResult<BookingQuote> {
+  const ids = input.items?.length
+    ? input.items.map((item) => item.treatmentId)
+    : [input.treatmentId];
+  const resolvedSelected = eligibleSelections(
+    practiceId,
+    ids,
+    input.variant,
+    input.professionalId,
+  );
+  if (resolvedSelected.status !== "valid") {
+    return resolvedSelected;
+  }
+  const selection = resolvedSelected.data;
+  const charges = resolveHomeCharges(
+    practiceId,
+    input.variant,
+    input.sectorId,
+    input.address,
+    input.coverageConfirmed,
+  );
+  if (charges.status !== "valid") {
+    return charges;
+  }
+  const items = selection.items.map((item) => ({
+    treatmentId: item.treatment.id,
+    treatmentName: item.treatment.name,
+    variant: input.variant,
+    durationMinutes: item.durationMinutes,
+    catalogPriceClp: item.catalogPriceClp,
+    agreedPriceClp: item.catalogPriceClp,
+    adjustmentClp: 0,
+  }));
+  const subtotalClp = selection.catalogSubtotalClp;
   return {
     status: "valid",
     data: {
-      treatmentId: treatment.id,
-      treatmentName: treatment.name,
+      treatmentId: items[0]!.treatmentId,
+      treatmentName: items[0]!.treatmentName,
       variant: input.variant,
-      professionalId: professional.id,
-      professionalName: professional.name,
-      sectorId,
-      sectorDescription,
-      address,
-      coverageConfirmed,
-      baseClp: config.priceClp,
-      surchargeClp,
-      totalClp: config.priceClp + surchargeClp,
-      durationMinutes: config.durationMinutes,
+      professionalId: selection.professional.id,
+      professionalName: selection.professional.name,
+      sectorId: charges.data.sectorId,
+      sectorDescription: charges.data.sectorDescription,
+      address: charges.data.address,
+      coverageConfirmed: charges.data.coverageConfirmed,
+      baseClp: subtotalClp,
+      subtotalClp,
+      catalogSubtotalClp: subtotalClp,
+      adjustmentClp: 0,
+      surchargeClp: charges.data.surchargeClp,
+      totalClp: subtotalClp + charges.data.surchargeClp,
+      durationMinutes: selection.durationMinutes,
+      items,
     },
   };
 }
@@ -227,20 +333,31 @@ export function computeSlots(
   appointments: readonly Appointment[],
   now: Date = new Date(),
 ): AdapterResult<AvailableSlot[]> {
-  const selected = eligibleSelection(
+  const ids = request.items?.length
+    ? request.items.map((item) => item.treatmentId)
+    : [request.treatmentId];
+  const selected = eligibleSelections(
     practiceId,
-    request.treatmentId,
+    ids,
     request.variant,
     request.professionalId,
-    request.durationMinutes,
   );
   if (selected.status !== "valid") {
     return selected;
   }
+  if (
+    request.durationMinutes !== undefined &&
+    !isPositiveInteger(request.durationMinutes)
+  ) {
+    return {
+      status: "error",
+      message: "La configuración de precio o duración del tratamiento es inválida.",
+    };
+  }
   if (!isValidDateKey(request.date)) {
     return invalid("Seleccione una fecha válida.");
   }
-  const durationMinutes = selected.data.durationMinutes;
+  const durationMinutes = request.durationMinutes ?? selected.data.durationMinutes;
   const today = dateKey(now);
   const limit = bookingHorizon(practiceId, request.professionalId, today);
   if (!limit || request.date < today || request.date > limit) {
@@ -291,17 +408,25 @@ export function minuteSlotIsAvailable(
   if (!isValidDateKey(request.date) || !isValidTime(start)) {
     return false;
   }
-  const selected = eligibleSelection(
+  const ids = request.items?.length
+    ? request.items.map((item) => item.treatmentId)
+    : [request.treatmentId];
+  const selected = eligibleSelections(
     practiceId,
-    request.treatmentId,
+    ids,
     request.variant,
     request.professionalId,
-    request.durationMinutes,
   );
   if (selected.status !== "valid") {
     return false;
   }
-  const duration = selected.data.durationMinutes;
+  if (
+    request.durationMinutes !== undefined &&
+    !isPositiveInteger(request.durationMinutes)
+  ) {
+    return false;
+  }
+  const duration = request.durationMinutes ?? selected.data.durationMinutes;
   const limit = bookingHorizon(practiceId, request.professionalId, dateKey(now));
   if (!limit || request.date < dateKey(now) || request.date > limit) {
     return false;

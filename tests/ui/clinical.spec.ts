@@ -445,12 +445,28 @@ test("role, practice and care-scope boundaries deny clinical details; verificati
   test.setTimeout(75_000);
   await page.clock.setFixedTime(new Date("2026-12-15T10:00:00Z"));
 
-  // Administrator has no clinical navigation or capability.
+  // Clinical administrator sees only patients with a recorded care relationship.
   await signIn(page, "admin");
-  await expect(page.getByTestId("nav-clinical")).toHaveCount(0);
+  await expect(page.getByTestId("nav-clinical")).toBeVisible();
+  await expect(page.getByTestId("nav-patients")).toBeVisible();
+  await expect(page.getByTestId("nav-programs")).toBeVisible();
+  await openClinicalNav(page);
+  await expect(page.getByTestId("clinical-patient-row")).toHaveCount(2);
+  await expect(page.getByTestId("clinical-patient-list")).toContainText("Sofía Araya");
+  await expect(page.getByTestId("clinical-patient-list")).toContainText("Valentina Cruz");
+  await expect(page.getByTestId("clinical-patient-list")).not.toContainText("Camila Muñoz");
+  await page.getByTestId("clinical-access-probe").click();
+  await expect(page.getByTestId("clinical-access-probe-result")).toContainText(
+    "No tiene acceso a la ficha",
+  );
+  await expect(page.getByTestId("clinical-access-probe-result")).not.toContainText("Camila");
+  await openClinicalPatientFromList(page, "Sofía Araya");
+  await expect(page.getByTestId("clinical-record-id")).toHaveText("HC-CENTRAL-0003");
+  await expect(page.getByTestId("clinical-care-panel")).toContainText("Camila Rojas");
   await page.getByTestId("nav-overview").click();
-  await page.getByTestId("attempt-clinical").click();
-  await expect(page.getByTestId("access-denied")).toContainText("área clínica");
+  await page.getByTestId("attempt-cross-practice").click();
+  await expect(page.getByTestId("access-denied")).toContainText("otra consulta");
+  await page.getByTestId("denied-back").click();
 
   // Dual role sees only scoped verified patients; out-of-scope record/media requests are denied without details.
   await switchProfile(page, "dual");
@@ -523,6 +539,73 @@ test("role, practice and care-scope boundaries deny clinical details; verificati
   await expect(page.getByTestId("clinical-record")).toBeVisible();
   await expect(page.getByTestId("clinical-identity-email")).toHaveText("camila.clinica@demo.test");
   await expect(page.locator("#clinical-document-number")).toHaveValue("13579246-2");
+});
+
+test("clinical administrator works with care records, attachments, attendance and programs", async ({
+  page,
+}) => {
+  test.setTimeout(120_000);
+  await page.clock.setFixedTime(new Date("2026-12-15T10:00:00Z"));
+  await signIn(page, "admin");
+  await openClinicalNav(page);
+  await expect(page.getByTestId("clinical-patient-row")).toHaveCount(2);
+  await expect(page.getByTestId("clinical-patient-list")).not.toContainText("Camila Muñoz");
+  await openClinicalPatientFromList(page, "Valentina Cruz");
+  await expect(page.getByTestId("clinical-record-id")).toHaveText("HC-CENTRAL-0006");
+  const care = page.getByTestId("clinical-care-panel");
+  await expect(care).toContainText("Camila Rojas");
+  await expect(page.getByTestId("clinical-care-status-care-central-006-camila")).toContainText("Activa");
+  const attendanceRow = page.locator(
+    '[data-testid="clinical-attendance-row"][data-attendance-id="att-central-006-1"]',
+  );
+  await attendanceRow.locator('[data-testid^="clinical-attendance-toggle-"]').click();
+  await attendanceRow.getByTestId("clinical-saved-media-preview-media-central-006-1-private").click();
+  await expect(
+    attendanceRow.getByTestId("clinical-saved-media-result-media-central-006-1-private"),
+  ).toContainText("Vista previa autorizada");
+
+  await page.getByTestId("clinical-back-to-list").click();
+  await openClinicalPatientFromList(page, "Sofía Araya");
+  await expect(page.getByTestId("clinical-record-id")).toHaveText("HC-CENTRAL-0003");
+  await page.getByTestId("clinical-attendance-new").click();
+  const attendanceForm = page.getByTestId("clinical-attendance-form");
+  await expect(attendanceForm).toBeVisible();
+  await page.locator("#clinical-attendance-location").selectOption("clinic");
+  await page.locator("#clinical-attendance-description").fill("Atención administrativa de prueba");
+  await page.locator("#clinical-attendance-internal").fill("Nota interna administrativa");
+  await page.locator("#clinical-attendance-visible").fill("Nota visible administrativa");
+  await page.locator("#clinical-attendance-instructions").fill("Indicaciones administrativas");
+  const treatmentInput = page.locator("#clinical-attendance-treatments-input");
+  await treatmentInput.fill("postural");
+  await expect(page.getByTestId("clinical-attendance-treatments-option-tr-postural")).toBeVisible();
+  await page.getByTestId("clinical-attendance-treatments-option-tr-postural").click();
+  await expect(page.getByTestId("clinical-attendance-item-tr-postural")).toBeVisible();
+  await page.getByTestId("clinical-attendance-save").click();
+  await expect(page.getByTestId("clinical-attendance-notice")).toContainText(
+    "Atención completada registrada",
+  );
+  await expect(page.getByTestId("clinical-attendance-count")).toContainText(
+    "Atenciones completadas: 1",
+  );
+  await expect(page.getByTestId("clinical-attendance-history")).toContainText("Camila Rojas");
+
+  await page.getByTestId("clinical-open-programs").click();
+  await expect(page.getByTestId("programs-record")).toBeVisible();
+  await expect(page.getByTestId("programs-patient-name")).toHaveText("Sofía Araya");
+  await page.getByTestId("programs-create").click();
+  await page.locator("#programs-create-name").fill("Programa Administración");
+  await page.locator("#programs-create-objective").fill("Continuidad de cuidados");
+  await page.locator("#programs-create-count").fill("2");
+  await page.locator("#programs-create-location").selectOption("clinic");
+  await page.getByTestId("programs-create-save").click();
+  await expect(page.getByTestId("programs-notice")).toContainText("Programa Administración");
+  const card = page.getByTestId("program-card").filter({ hasText: "Programa Administración" });
+  await expect(card).toBeVisible();
+  await card.locator('[data-testid^="program-select-"]').click();
+  await expect(page.getByTestId("program-detail")).toContainText("Profesional tratante: Camila Rojas");
+  await expect(page.getByTestId("program-detail")).toContainText("por Camila Rojas");
+  await page.getByTestId("programs-back-to-list").click();
+  await expect(page.getByTestId("programs-patient-list")).not.toContainText("Camila Muñoz");
 });
 
 test("completed appointment opens linked clinical context; forced states, responsive theme and normal preview stay clean", async ({

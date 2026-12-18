@@ -14,16 +14,29 @@ import {
   type AgendaSettings,
   type Appointment,
   type AppointmentHistoryEntry,
+  type AppointmentPriceItem,
   type AppointmentPriceSnapshot,
   type AppointmentStatus,
   type BookingInput,
+  type BookingItemInput,
   type BookingPatientInput,
+  type BookingPatientOption,
+  type BookingProgramOption,
   type BookingQuote,
   type PatientAppointmentView,
+  type PublicAppointment,
+  type PublicAppointmentHistoryEntry,
+  type PublicAppointmentPriceItem,
+  type PublicAppointmentPriceSnapshot,
+  type PublicBookingView,
   type RescheduleInput,
   type StatusChangeInput,
 } from "../Shared/agenda";
 import { resolveAccess } from "../Identity/adapters";
+import { formatClp } from "../../Composables/formatClp";
+import { readPatientsState } from "../Patients/storage";
+import { readProgramState } from "../Programs/storage";
+import { readCatalogState } from "../Catalog/storage";
 import {
   agendaSettingsFor,
   ownProfile,
@@ -32,8 +45,9 @@ import {
   computeBookingQuote,
   computeSlots,
   dateWithinHorizon,
-  eligibleSelection,
+  eligibleSelections,
   minuteSlotIsAvailable,
+  resolveHomeCharges,
   slotIsAvailable,
 } from "./availability";
 
@@ -94,17 +108,10 @@ function appointmentStart(appointment: Appointment): Date {
 function authorizeStaff(
   session: MockSession,
   practiceId: string,
-): { own: string } | { error: AdapterResult<never> } {
+): { own: string; adminBooking: boolean } | { error: AdapterResult<never> } {
   const decision = resolveAccess(session, "agenda", practiceId);
   if (!decision.allowed) {
     return { error: forbidden(decision.message) };
-  }
-  if (session.role !== "professional" && session.role !== "dual") {
-    return {
-      error: forbidden(
-        "La gestión clínica de citas requiere rol profesional. La administración solo configura agenda y bloqueos.",
-      ),
-    };
   }
   if (session.practiceId !== practiceId) {
     return { error: forbidden("No tiene acceso a datos de otra consulta.") };
@@ -115,7 +122,40 @@ function authorizeStaff(
       error: forbidden("El perfil profesional no está vinculado a un profesional de la consulta."),
     };
   }
-  return { own };
+  return { own, adminBooking: session.role === "administrator" || session.role === "dual" };
+}
+
+function normalizeLookupText(value: string): string {
+  return value
+    .normalize("NFD")
+    .replace(/\p{M}/gu, "")
+    .toLowerCase()
+    .trim();
+}
+
+function normalizedRutKey(value: string): string {
+  return value.replace(/[^0-9k]/gi, "").toLowerCase();
+}
+
+function mockLookupDelay<T>(value: T): Promise<T> {
+  return new Promise((resolve) => {
+    setTimeout(() => resolve(value), 20);
+  });
+}
+
+function linkedProgramFor(
+  practiceId: string,
+  patientId: string,
+  programId: string,
+): { id: string; name: string } | null {
+  const program = readProgramState(practiceId).programs.find(
+    (item) =>
+      item.id === programId &&
+      item.practiceId === practiceId &&
+      item.patientId === patientId &&
+      item.status === "active",
+  );
+  return program ? { id: program.id, name: program.name } : null;
 }
 
 function validatePatient(
@@ -140,7 +180,11 @@ function validatePatient(
   return { patient: { givenName, rut, email, phone } };
 }
 
-function snapshotFromQuote(quote: BookingQuote, now: Date): AppointmentPriceSnapshot {
+function snapshotFromQuote(
+  quote: BookingQuote,
+  now: Date,
+  version = 1,
+): AppointmentPriceSnapshot {
   return {
     treatmentId: quote.treatmentId,
     treatmentName: quote.treatmentName,
@@ -150,11 +194,139 @@ function snapshotFromQuote(quote: BookingQuote, now: Date): AppointmentPriceSnap
     sectorId: quote.sectorId,
     sectorDescription: quote.sectorDescription,
     address: quote.address,
-    baseClp: quote.baseClp,
+    baseClp: quote.subtotalClp,
+    subtotalClp: quote.subtotalClp,
+    catalogSubtotalClp: quote.catalogSubtotalClp,
+    adjustmentClp: quote.adjustmentClp,
     surchargeClp: quote.surchargeClp,
     totalClp: quote.totalClp,
     durationMinutes: quote.durationMinutes,
     quotedAt: now.toISOString(),
+    version,
+    items: clone(quote.items),
+  };
+}
+
+function normalizedPriceItems(price: AppointmentPriceSnapshot): AppointmentPriceItem[] {
+  if (Array.isArray(price.items) && price.items.length) {
+    return clone(price.items);
+  }
+  const amount = Number.isInteger(price.baseClp) ? price.baseClp : 0;
+  return [
+    {
+      treatmentId: price.treatmentId,
+      treatmentName: price.treatmentName,
+      variant: price.variant,
+      durationMinutes: price.durationMinutes,
+      catalogPriceClp: amount,
+      agreedPriceClp: amount,
+      adjustmentClp: 0,
+    },
+  ];
+}
+
+function requestedItems(input: BookingInput): BookingItemInput[] {
+  return input.items?.length
+    ? input.items
+    : [{ treatmentId: input.treatmentId }];
+}
+
+function hasPriceOverride(input: BookingInput): boolean {
+  return (
+    input.priceReason !== undefined ||
+    requestedItems(input).some((item) => item.agreedPriceClp !== undefined)
+  );
+}
+
+function validAgreedPrice(value: number): boolean {
+  return Number.isSafeInteger(value) && value >= 0;
+}
+
+function recomputeQuoteTotals(
+  quote: BookingQuote,
+  items: AppointmentPriceItem[],
+  charges: {
+    surchargeClp: number;
+    address: string;
+    sectorId: string | null;
+    sectorDescription: string | null;
+    coverageConfirmed: boolean;
+  },
+): BookingQuote {
+  const durationMinutes = items.reduce((total, item) => total + item.durationMinutes, 0);
+  const subtotalClp = items.reduce((total, item) => total + item.agreedPriceClp, 0);
+  const catalogSubtotalClp = items.reduce((total, item) => total + item.catalogPriceClp, 0);
+  const totalClp = subtotalClp + charges.surchargeClp;
+  return {
+    ...quote,
+    treatmentId: items[0]!.treatmentId,
+    treatmentName: items[0]!.treatmentName,
+    sectorId: charges.sectorId,
+    sectorDescription: charges.sectorDescription,
+    address: charges.address,
+    coverageConfirmed: charges.coverageConfirmed,
+    baseClp: subtotalClp,
+    subtotalClp,
+    catalogSubtotalClp,
+    adjustmentClp: subtotalClp - catalogSubtotalClp,
+    surchargeClp: charges.surchargeClp,
+    totalClp,
+    durationMinutes,
+    items,
+  };
+}
+
+function applyAgreedPricesOnCreate(
+  quote: BookingQuote,
+  input: BookingInput,
+  session: MockSession,
+  now: Date,
+): AdapterResult<BookingQuote> {
+  const requested = new Map(requestedItems(input).map((item) => [item.treatmentId, item]));
+  const reason = (input.priceReason ?? "").trim();
+  const items = quote.items.map((item) => ({ ...item }));
+  const adjustedIds: string[] = [];
+  for (const item of items) {
+    const requestedItem = requested.get(item.treatmentId);
+    if (!requestedItem || requestedItem.agreedPriceClp === undefined) {
+      continue;
+    }
+    if (!validAgreedPrice(requestedItem.agreedPriceClp)) {
+      return invalid(
+        "Ingrese un monto acordado entero en CLP mayor o igual a 0.",
+        `price:${item.treatmentId}`,
+      );
+    }
+    if (requestedItem.agreedPriceClp !== item.catalogPriceClp) {
+      item.agreedPriceClp = requestedItem.agreedPriceClp;
+      item.adjustmentClp = item.agreedPriceClp - item.catalogPriceClp;
+      adjustedIds.push(item.treatmentId);
+    }
+  }
+  if (adjustedIds.length) {
+    if (reason.length < 3) {
+      return invalid("Indique el motivo del precio acordado (mínimo 3 caracteres).", "priceReason");
+    }
+    const at = now.toISOString();
+    for (const item of items) {
+      if (adjustedIds.includes(item.treatmentId)) {
+        item.adjustmentReason = reason;
+        item.adjustedBy = session.userId;
+        item.adjustedByName = session.displayName;
+        item.adjustedRole = session.role;
+        item.adjustedAt = at;
+      }
+    }
+  }
+  return {
+    status: "valid",
+    data: recomputeQuoteTotals(quote, items, {
+      surchargeClp: quote.surchargeClp,
+      address: quote.address,
+      sectorId: quote.sectorId,
+      sectorDescription: quote.sectorDescription,
+      coverageConfirmed: quote.coverageConfirmed,
+    }),
   };
 }
 
@@ -200,13 +372,83 @@ function cutoffState(
   return { canModify: true, message: "" };
 }
 
+function publicPriceItem(item: AppointmentPriceItem): PublicAppointmentPriceItem {
+  return {
+    treatmentId: item.treatmentId,
+    treatmentName: item.treatmentName,
+    variant: item.variant,
+    durationMinutes: item.durationMinutes,
+    catalogPriceClp: item.catalogPriceClp,
+    agreedPriceClp: item.agreedPriceClp,
+    adjustmentClp: item.adjustmentClp,
+  };
+}
+
+function publicPriceSnapshot(price: AppointmentPriceSnapshot): PublicAppointmentPriceSnapshot {
+  return {
+    treatmentId: price.treatmentId,
+    treatmentName: price.treatmentName,
+    variant: price.variant,
+    sectorDescription: price.sectorDescription ?? null,
+    address: price.address ?? "",
+    baseClp: price.baseClp,
+    subtotalClp: price.subtotalClp ?? price.baseClp,
+    surchargeClp: price.surchargeClp ?? 0,
+    totalClp: price.totalClp,
+    durationMinutes: price.durationMinutes,
+    items: normalizedPriceItems(price).map(publicPriceItem),
+  };
+}
+
+function publicHistoryEntry(entry: AppointmentHistoryEntry): PublicAppointmentHistoryEntry {
+  return {
+    id: entry.id,
+    at: entry.at,
+    actor: entry.actor,
+    action: entry.action,
+    ...(entry.fromStatus ? { fromStatus: entry.fromStatus } : {}),
+    ...(entry.toStatus ? { toStatus: entry.toStatus } : {}),
+    ...(entry.fromDate ? { fromDate: entry.fromDate } : {}),
+    ...(entry.fromStart ? { fromStart: entry.fromStart } : {}),
+    ...(entry.toDate ? { toDate: entry.toDate } : {}),
+    ...(entry.toStart ? { toStart: entry.toStart } : {}),
+  };
+}
+
+/** Explicit allowlist projection: never spread internal staff, price or note metadata. */
+function publicAppointment(appointment: Appointment): PublicAppointment {
+  return {
+    id: appointment.id,
+    practiceId: appointment.practiceId,
+    professionalId: appointment.professionalId,
+    professionalName: appointment.professionalName,
+    treatmentId: appointment.treatmentId,
+    treatmentName: appointment.treatmentName,
+    variant: appointment.variant,
+    date: appointment.date,
+    start: appointment.start,
+    status: appointment.status,
+    patient: { ...appointment.patient },
+    ...(appointment.programName ? { programName: appointment.programName } : {}),
+    price: publicPriceSnapshot(appointment.price),
+    history: appointment.history.map(publicHistoryEntry),
+  };
+}
+
 function patientView(appointment: Appointment, now: Date): PatientAppointmentView {
   const state = cutoffState(appointment, now);
   return {
-    ...clone(appointment),
+    ...publicAppointment(appointment),
     cutoffHours: agendaSettingsFor(appointment.practiceId).cutoffHours,
     canModify: state.canModify,
     cutoffMessage: state.message,
+  };
+}
+
+function publicBookingView(appointment: Appointment): PublicBookingView {
+  return {
+    ...publicAppointment(appointment),
+    privateToken: appointment.privateToken,
   };
 }
 
@@ -261,10 +503,20 @@ function insertCompetitor(
   });
 }
 
+function appointmentItemsForAvailability(
+  appointment: Appointment,
+): { treatmentId: string }[] {
+  return normalizedPriceItems(appointment.price).map((item) => ({
+    treatmentId: item.treatmentId,
+  }));
+}
+
 function slotRequestFor(appointment: Appointment, date: string) {
+  const items = appointmentItemsForAvailability(appointment);
   return {
     date,
-    treatmentId: appointment.treatmentId,
+    treatmentId: items[0]?.treatmentId ?? appointment.treatmentId,
+    items,
     variant: appointment.variant,
     professionalId: appointment.professionalId,
     durationMinutes: appointment.price.durationMinutes,
@@ -290,12 +542,12 @@ function validateNewSlot(
   if (!horizon.ok) {
     return invalid(horizon.message);
   }
-  const selection = eligibleSelection(
+  const items = appointmentItemsForAvailability(appointment);
+  const selection = eligibleSelections(
     appointment.practiceId,
-    appointment.treatmentId,
+    items.map((item) => item.treatmentId),
     appointment.variant,
     appointment.professionalId,
-    appointment.price.durationMinutes,
   );
   if (selection.status !== "valid") {
     return selection;
@@ -304,7 +556,8 @@ function validateNewSlot(
     appointment.practiceId,
     {
       date: next.date,
-      treatmentId: appointment.treatmentId,
+      treatmentId: items[0]?.treatmentId ?? appointment.treatmentId,
+      items,
       variant: appointment.variant,
       professionalId: appointment.professionalId,
       durationMinutes: appointment.price.durationMinutes,
@@ -328,6 +581,7 @@ function changeStatusInternal(
   actor: "patient" | "staff",
   actorId: string,
   now: Date,
+  actorInfo: { actorName?: string; actorRole?: string } = {},
 ): AdapterResult<Appointment> {
   if (!APPOINTMENT_STATUSES.includes(input.status)) {
     return invalid("Seleccione un estado válido.");
@@ -364,6 +618,8 @@ function changeStatusInternal(
         at,
         actor,
         actorId,
+        actorName: actorInfo.actorName,
+        actorRole: actorInfo.actorRole,
         action: "corrected",
         fromStatus: oldStatus,
         toStatus: nextStatus,
@@ -407,6 +663,8 @@ function changeStatusInternal(
       at,
       actor,
       actorId,
+      actorName: actorInfo.actorName,
+      actorRole: actorInfo.actorRole,
       action: "status_changed",
       fromStatus: oldStatus,
       toStatus: nextStatus,
@@ -423,6 +681,8 @@ function createRecord(
   actor: "patient" | "staff",
   actorId: string,
   now: Date,
+  actorInfo: { actorName?: string; actorRole?: string } = {},
+  linkedProgram: { id: string; name: string } | null = null,
 ): Appointment {
   const id = nextId("cita");
   const at = now.toISOString();
@@ -438,6 +698,8 @@ function createRecord(
     start: input.start,
     status: "CONFIRMED",
     patient: { ...patient },
+    ...(input.patientId ? { patientId: input.patientId } : {}),
+    ...(linkedProgram ? { programId: linkedProgram.id, programName: linkedProgram.name } : {}),
     price: snapshotFromQuote(quote, now),
     privateToken: nextToken(practiceId),
     history: [
@@ -445,6 +707,8 @@ function createRecord(
         at,
         actor,
         actorId,
+        actorName: actorInfo.actorName,
+        actorRole: actorInfo.actorRole,
         action: "created",
         toStatus: "CONFIRMED",
         note: actor === "staff" ? "Reserva creada por profesional." : "Reserva creada en línea.",
@@ -463,6 +727,8 @@ function bookInternal(
   actor: "patient" | "staff",
   actorId: string,
   now: Date,
+  actorInfo: { actorName?: string; actorRole?: string } = {},
+  session?: MockSession,
 ): AdapterResult<Appointment> {
   const patientResult = validatePatient(input.patient);
   if ("error" in patientResult) {
@@ -475,13 +741,55 @@ function bookInternal(
   if (!isValidTime(input.start)) {
     return invalid("Selecciona un horario válido.", "slot");
   }
+  let linkedProgram: { id: string; name: string } | null = null;
+  if (actor === "staff") {
+    const patientsState = readPatientsState(practiceId);
+    if (input.patientId) {
+      const existing = patientsState.patients.find(
+        (item) => item.id === input.patientId && item.practiceId === practiceId,
+      );
+      if (!existing) {
+        return invalid("El paciente seleccionado ya no está disponible.", "patientId");
+      }
+      const adminBooking = session?.role === "administrator" || session?.role === "dual";
+      if (!adminBooking && session && !existing.authorizedProfessionalIds.includes(session.userId)) {
+        return forbidden("No tiene acceso al paciente seleccionado.");
+      }
+    }
+    if (input.programId) {
+      if (!input.patientId) {
+        return invalid("Seleccione un paciente para vincular el programa.", "programId");
+      }
+      linkedProgram = linkedProgramFor(practiceId, input.patientId, input.programId);
+      if (!linkedProgram) {
+        return invalid("El programa seleccionado ya no está disponible.", "programId");
+      }
+    }
+  }
+  const adminBooking = session?.role === "administrator" || session?.role === "dual";
+  if (actor === "patient" && hasPriceOverride(input)) {
+    return forbidden("La reserva pública no admite precios acordados.");
+  }
+  if (actor === "staff" && !adminBooking && hasPriceOverride(input)) {
+    return forbidden("Solo administración puede fijar precios acordados.");
+  }
   const quote = computeBookingQuote(practiceId, input);
   if (quote.status !== "valid") {
     return quote;
   }
+  let finalQuote = quote.data;
+  if (actor === "staff" && adminBooking && session) {
+    const priced = applyAgreedPricesOnCreate(quote.data, input, session, now);
+    if (priced.status !== "valid") {
+      return priced;
+    }
+    finalQuote = priced.data;
+  }
+  const items = requestedItems(input).map((item) => ({ treatmentId: item.treatmentId }));
   const slotRequest = {
     date: input.date,
-    treatmentId: input.treatmentId,
+    treatmentId: items[0]?.treatmentId ?? input.treatmentId,
+    items,
     variant: input.variant,
     professionalId: input.professionalId,
   };
@@ -495,7 +803,7 @@ function bookInternal(
   if (input.simulateConflict) {
     insertCompetitor(
       practiceId,
-      snapshotFromQuote(quote.data, now),
+      snapshotFromQuote(finalQuote, now),
       input.date,
       input.start,
       now,
@@ -528,11 +836,13 @@ function bookInternal(
     data: createRecord(
       practiceId,
       input,
-      quote.data,
+      finalQuote,
       patientResult.patient,
       actor,
       actorId,
       now,
+      actorInfo,
+      linkedProgram,
     ),
   };
 }
@@ -543,6 +853,7 @@ function rescheduleInternal(
   actor: "patient" | "staff",
   actorId: string,
   now: Date,
+  actorInfo: { actorName?: string; actorRole?: string } = {},
 ): AdapterResult<Appointment> {
   if (record.date === input.date && record.start === input.start) {
     return invalid("Elige un horario diferente al actual.", "slot");
@@ -573,6 +884,8 @@ function rescheduleInternal(
       at,
       actor,
       actorId,
+      actorName: actorInfo.actorName,
+      actorRole: actorInfo.actorRole,
       action: "rescheduled",
       fromStatus: "CONFIRMED",
       toStatus: "CONFIRMED",
@@ -586,17 +899,210 @@ function rescheduleInternal(
   return { status: "valid", data: clone(record) };
 }
 
-function findStaffRecord(
-  practiceId: string,
-  own: string,
-  appointmentId: string,
-): Appointment | undefined {
+/** Single representative scope rule for operational staff management. */
+function canManageStaffRecord(
+  auth: { own: string; adminBooking: boolean },
+  record: Appointment,
+): boolean {
+  return auth.adminBooking || record.professionalId === auth.own;
+}
+
+function findPracticeRecord(practiceId: string, appointmentId: string): Appointment | undefined {
   return records.find(
-    (record) =>
-      record.practiceId === practiceId &&
-      record.professionalId === own &&
-      record.id === appointmentId,
+    (record) => record.practiceId === practiceId && record.id === appointmentId,
   );
+}
+
+function buildEditedQuote(
+  practiceId: string,
+  record: Appointment,
+  input: BookingInput,
+  session: MockSession,
+  adminBooking: boolean,
+  now: Date,
+): AdapterResult<{ quote: BookingQuote; linkedProgram: { id: string; name: string } | null }> {
+  if (!adminBooking && hasPriceOverride(input)) {
+    return forbidden("Solo administración puede fijar precios acordados.");
+  }
+  const requested = requestedItems(input);
+  const ids = requested.map((item) => item.treatmentId);
+  const existing = normalizedPriceItems(record.price);
+  const oldByTreatment = new Map(existing.map((item) => [item.treatmentId, item]));
+  const requestedByTreatment = new Map(requested.map((item) => [item.treatmentId, item]));
+  const selection = eligibleSelections(practiceId, ids, input.variant, input.professionalId);
+  if (selection.status !== "valid") {
+    return selection;
+  }
+  const selectionById = new Map(
+    selection.data.items.map((item) => [item.treatment.id, item]),
+  );
+  if (!adminBooking) {
+    for (const old of existing) {
+      if (old.adjustmentClp !== 0 && !requestedByTreatment.has(old.treatmentId)) {
+        return invalid(
+          "No se puede quitar un tratamiento con precio acordado.",
+          `price:${old.treatmentId}`,
+        );
+      }
+    }
+  }
+  const reason = (input.priceReason ?? "").trim();
+  const reasonRequiredIds: string[] = [];
+  const nextItems: AppointmentPriceItem[] = [];
+  for (const item of requested) {
+    const current = selectionById.get(item.treatmentId)!;
+    const old = oldByTreatment.get(item.treatmentId);
+    const sameVariant = !!old && old.variant === input.variant;
+    if (!adminBooking && old && old.adjustmentClp !== 0 && !sameVariant) {
+      return invalid(
+        "Un tratamiento con precio acordado requiere revisión administrativa.",
+        `price:${item.treatmentId}`,
+      );
+    }
+    if (old && sameVariant) {
+      let agreed = old.agreedPriceClp;
+      let explicitChange = false;
+      if (adminBooking && item.agreedPriceClp !== undefined) {
+        if (!validAgreedPrice(item.agreedPriceClp)) {
+          return invalid(
+            "Ingrese un monto acordado entero en CLP mayor o igual a 0.",
+            `price:${item.treatmentId}`,
+          );
+        }
+        if (item.agreedPriceClp !== old.agreedPriceClp) {
+          agreed = item.agreedPriceClp;
+          explicitChange = true;
+        }
+      }
+      if (!explicitChange) {
+        nextItems.push(clone(old));
+      } else {
+        const catalog = old.catalogPriceClp;
+        const next: AppointmentPriceItem = {
+          treatmentId: old.treatmentId,
+          treatmentName: current.treatment.name,
+          variant: input.variant,
+          durationMinutes: old.durationMinutes,
+          catalogPriceClp: catalog,
+          agreedPriceClp: agreed,
+          adjustmentClp: agreed - catalog,
+        };
+        // Any explicit agreed-price edit requires a reason, even restoring catalog price.
+        reasonRequiredIds.push(next.treatmentId);
+        nextItems.push(next);
+      }
+    } else {
+      const catalog = current.catalogPriceClp;
+      let agreed = catalog;
+      if (adminBooking && item.agreedPriceClp !== undefined) {
+        if (!validAgreedPrice(item.agreedPriceClp)) {
+          return invalid(
+            "Ingrese un monto acordado entero en CLP mayor o igual a 0.",
+            `price:${item.treatmentId}`,
+          );
+        }
+        agreed = item.agreedPriceClp;
+      }
+      const next: AppointmentPriceItem = {
+        treatmentId: item.treatmentId,
+        treatmentName: current.treatment.name,
+        variant: input.variant,
+        durationMinutes: current.durationMinutes,
+        catalogPriceClp: catalog,
+        agreedPriceClp: agreed,
+        adjustmentClp: agreed - catalog,
+      };
+      if (adminBooking && agreed !== catalog) {
+        reasonRequiredIds.push(next.treatmentId);
+      }
+      nextItems.push(next);
+    }
+  }
+  if (reasonRequiredIds.length) {
+    if (reason.length < 3) {
+      return invalid(
+        "Indique el motivo del precio acordado (mínimo 3 caracteres).",
+        "priceReason",
+      );
+    }
+    const at = now.toISOString();
+    for (const item of nextItems) {
+      if (reasonRequiredIds.includes(item.treatmentId)) {
+        item.adjustmentReason = reason;
+        item.adjustedBy = session.userId;
+        item.adjustedByName = session.displayName;
+        item.adjustedRole = session.role;
+        item.adjustedAt = at;
+      }
+    }
+  }
+  // Preserve the recorded home surcharge snapshot unless destination/modality changes.
+  const sameHomeAddress = (input.address ?? "").trim() === (record.price.address ?? "").trim();
+  const sameSector = (input.sectorId ?? "") === (record.price.sectorId ?? "");
+  const preserveRecordedCharges =
+    input.variant === record.variant &&
+    (input.variant !== "home" || (sameHomeAddress && sameSector));
+  const charges = preserveRecordedCharges
+    ? input.variant === "home" && !input.coverageConfirmed
+      ? resolveHomeCharges(
+          practiceId,
+          input.variant,
+          input.sectorId,
+          input.address,
+          input.coverageConfirmed,
+        )
+      : {
+          status: "valid" as const,
+          data: {
+            address: record.price.address ?? "",
+            sectorId: record.price.sectorId ?? null,
+            sectorDescription: record.price.sectorDescription ?? null,
+            surchargeClp: record.price.surchargeClp ?? 0,
+            coverageConfirmed: input.variant === "home",
+          },
+        }
+    : resolveHomeCharges(
+        practiceId,
+        input.variant,
+        input.sectorId,
+        input.address,
+        input.coverageConfirmed,
+      );
+  if (charges.status !== "valid") {
+    return charges;
+  }
+  let linkedProgram: { id: string; name: string } | null = null;
+  if (input.programId) {
+    if (!input.patientId) {
+      return invalid("Seleccione un paciente para vincular el programa.", "programId");
+    }
+    linkedProgram = linkedProgramFor(practiceId, input.patientId, input.programId);
+    if (!linkedProgram) {
+      return invalid("El programa seleccionado ya no está disponible.", "programId");
+    }
+  }
+  const first = nextItems[0]!;
+  const baseQuote: BookingQuote = {
+    treatmentId: first.treatmentId,
+    treatmentName: first.treatmentName,
+    variant: input.variant,
+    professionalId: selection.data.professional.id,
+    professionalName: selection.data.professional.name,
+    sectorId: charges.data.sectorId,
+    sectorDescription: charges.data.sectorDescription,
+    address: charges.data.address,
+    coverageConfirmed: charges.data.coverageConfirmed,
+    baseClp: 0,
+    subtotalClp: 0,
+    catalogSubtotalClp: 0,
+    adjustmentClp: 0,
+    surchargeClp: charges.data.surchargeClp,
+    totalClp: 0,
+    durationMinutes: 0,
+    items: nextItems,
+  };
+  const quote = recomputeQuoteTotals(baseQuote, nextItems, charges.data);
+  return { status: "valid", data: { quote, linkedProgram } };
 }
 
 export function createMockAgendaAdapter(): AgendaAdapter {
@@ -605,12 +1111,76 @@ export function createMockAgendaAdapter(): AgendaAdapter {
       return computeBookingQuote(practiceId, input);
     },
 
+    async lookupBookingPatients(session, practiceId, query) {
+      const access = resolveAccess(session, "agenda", practiceId);
+      if (!access.allowed) {
+        return mockLookupDelay(forbidden(access.message) as AdapterResult<BookingPatientOption[]>);
+      }
+      const term = query.trim();
+      if (!term) {
+        return mockLookupDelay({ status: "valid", data: [] } as AdapterResult<BookingPatientOption[]>);
+      }
+      const adminBooking = session.role === "administrator" || session.role === "dual";
+      const state = readPatientsState(practiceId);
+      const nameTerm = normalizeLookupText(term);
+      const rutTerm = normalizedRutKey(term);
+      const matches = state.patients
+        .filter((patient) => adminBooking || patient.authorizedProfessionalIds.includes(session.userId))
+        .filter((patient) => {
+          const nameMatch = normalizeLookupText(patient.fullName).includes(nameTerm);
+          const rutMatch = rutTerm.length > 0 && normalizedRutKey(patient.rut).includes(rutTerm);
+          return nameMatch || rutMatch;
+        })
+        .slice(0, 8)
+        .map((patient) => ({
+          id: patient.id,
+          fullName: patient.fullName,
+          rut: patient.rut,
+          email: patient.email,
+          phone: patient.phone,
+        }));
+      return mockLookupDelay({ status: "valid", data: matches } as AdapterResult<BookingPatientOption[]>);
+    },
+
+    async lookupBookingPrograms(session, practiceId, patientId) {
+      const access = resolveAccess(session, "agenda", practiceId);
+      if (!access.allowed) {
+        return mockLookupDelay(forbidden(access.message) as AdapterResult<BookingProgramOption[]>);
+      }
+      const adminBooking = session.role === "administrator" || session.role === "dual";
+      const patient = readPatientsState(practiceId).patients.find(
+        (item) => item.id === patientId && item.practiceId === practiceId,
+      );
+      if (!patient) {
+        return mockLookupDelay({ status: "valid", data: [] } as AdapterResult<BookingProgramOption[]>);
+      }
+      if (!adminBooking && !patient.authorizedProfessionalIds.includes(session.userId)) {
+        return mockLookupDelay(forbidden("No tiene acceso al paciente seleccionado.") as AdapterResult<BookingProgramOption[]>);
+      }
+      const programs = readProgramState(practiceId).programs
+        .filter(
+          (program) =>
+            program.practiceId === practiceId &&
+            program.patientId === patientId &&
+            program.status === "active",
+        )
+        .map((program) => ({ id: program.id, name: program.name }));
+      return mockLookupDelay({ status: "valid", data: programs } as AdapterResult<BookingProgramOption[]>);
+    },
+
     availableSlots(practiceId, request, now = new Date()) {
       return computeSlots(practiceId, request, records, now);
     },
 
     book(practiceId, input, now = new Date()) {
-      return bookInternal(practiceId, input, "patient", "public", now);
+      const result = bookInternal(practiceId, input, "patient", "public", now, {
+        actorName: "Paciente público",
+        actorRole: "patient",
+      });
+      if (result.status !== "valid") {
+        return result;
+      }
+      return { status: "valid", data: publicBookingView(result.data) };
     },
 
     bookAsStaff(session, practiceId, input, now = new Date()) {
@@ -618,10 +1188,27 @@ export function createMockAgendaAdapter(): AgendaAdapter {
       if ("error" in auth) {
         return auth.error;
       }
-      if (input.professionalId !== auth.own) {
+      if (!auth.adminBooking && input.professionalId !== auth.own) {
         return forbidden("Solo puede reservar en su propia agenda.");
       }
-      return bookInternal(practiceId, input, "staff", session.userId, now);
+      if (auth.adminBooking) {
+        const catalog = readCatalogState(practiceId);
+        const professional = catalog.professionals.find(
+          (item) => item.id === input.professionalId && item.active && !item.deleted,
+        );
+        if (!professional) {
+          return forbidden("Seleccione un profesional activo de la consulta.");
+        }
+      }
+      return bookInternal(
+        practiceId,
+        input,
+        "staff",
+        session.userId,
+        now,
+        { actorName: session.displayName, actorRole: session.role },
+        session,
+      );
     },
 
     patientView(token, now = new Date()) {
@@ -649,6 +1236,8 @@ export function createMockAgendaAdapter(): AgendaAdapter {
           at,
           actor: "patient",
           actorId: "patient",
+          actorName: "Paciente público",
+          actorRole: "patient",
           action: "cancelled",
           fromStatus: "CONFIRMED",
           toStatus: "CANCELLED",
@@ -667,7 +1256,10 @@ export function createMockAgendaAdapter(): AgendaAdapter {
       if (!cutoff.canModify) {
         return invalid(cutoff.message);
       }
-      const result = rescheduleInternal(record, input, "patient", "patient", now);
+      const result = rescheduleInternal(record, input, "patient", "patient", now, {
+        actorName: "Paciente público",
+        actorRole: "patient",
+      });
       if (result.status !== "valid") {
         return result;
       }
@@ -694,16 +1286,164 @@ export function createMockAgendaAdapter(): AgendaAdapter {
       return { status: "valid", data: list };
     },
 
+    getForStaff(session, practiceId, appointmentId) {
+      const auth = authorizeStaff(session, practiceId);
+      if ("error" in auth) {
+        return auth.error;
+      }
+      const record = findPracticeRecord(practiceId, appointmentId);
+      if (!record) {
+        return { status: "error", message: "La cita ya no está disponible." };
+      }
+      if (!canManageStaffRecord(auth, record)) {
+        return forbidden("No tiene acceso a esta reserva.");
+      }
+      return { status: "valid", data: clone(record) };
+    },
+
+    updateAsStaff(session, practiceId, appointmentId, input, now = new Date()) {
+      const auth = authorizeStaff(session, practiceId);
+      if ("error" in auth) {
+        return auth.error;
+      }
+      if (!auth.adminBooking && input.professionalId !== auth.own) {
+        return forbidden("Solo puede reservar en su propia agenda.");
+      }
+      const record = findPracticeRecord(practiceId, appointmentId);
+      if (!record) {
+        return { status: "error", message: "La cita ya no está disponible." };
+      }
+      if (!canManageStaffRecord(auth, record)) {
+        return forbidden("No tiene acceso a esta reserva.");
+      }
+      if (record.status !== "CONFIRMED") {
+        return invalid("Solo se pueden editar reservas confirmadas.");
+      }
+      if (appointmentStart(record).getTime() <= now.getTime()) {
+        return invalid("Solo se pueden editar reservas futuras.");
+      }
+      if (auth.adminBooking) {
+        const catalog = readCatalogState(practiceId);
+        const professional = catalog.professionals.find(
+          (item) => item.id === input.professionalId && item.active && !item.deleted,
+        );
+        if (!professional) {
+          return forbidden("Seleccione un profesional activo de la consulta.");
+        }
+      }
+      const patientResult = validatePatient(input.patient);
+      if ("error" in patientResult) {
+        return invalid(patientResult.error, patientResult.field);
+      }
+      if ((record.patientId ?? "") !== (input.patientId ?? "")) {
+        return invalid("No se puede cambiar el paciente de una reserva existente.", "patient");
+      }
+      if (
+        record.patient.givenName !== patientResult.patient.givenName ||
+        record.patient.rut !== patientResult.patient.rut ||
+        record.patient.email !== patientResult.patient.email ||
+        record.patient.phone !== patientResult.patient.phone
+      ) {
+        return invalid("No se puede cambiar el paciente de una reserva existente.", "patient");
+      }
+      if (!isValidDateKey(input.date) || !isValidTime(input.start)) {
+        return invalid("Seleccione una fecha y un horario válidos.");
+      }
+      const horizon = dateWithinHorizon(practiceId, input.professionalId, input.date, now);
+      if (!horizon.ok) {
+        return invalid(horizon.message);
+      }
+      const built = buildEditedQuote(
+        practiceId,
+        record,
+        input,
+        session,
+        auth.adminBooking,
+        now,
+      );
+      if (built.status !== "valid") {
+        return built;
+      }
+      const items = built.data.quote.items.map((item) => ({
+        treatmentId: item.treatmentId,
+      }));
+      const slotRequest = {
+        date: input.date,
+        treatmentId: items[0]!.treatmentId,
+        items,
+        variant: input.variant,
+        professionalId: input.professionalId,
+        durationMinutes: built.data.quote.durationMinutes,
+        excludeAppointmentId: record.id,
+      };
+      if (!minuteSlotIsAvailable(practiceId, slotRequest, input.start, records, now)) {
+        return invalid(
+          "El horario seleccionado ya no está disponible. La reserva original se mantiene.",
+          "slot",
+        );
+      }
+      const at = now.toISOString();
+      const previousPrice = clone(record.price);
+      const fromDate = record.date;
+      const fromStart = record.start;
+      const newPrice = snapshotFromQuote(
+        built.data.quote,
+        now,
+        (record.price.version ?? 1) + 1,
+      );
+      record.professionalId = built.data.quote.professionalId;
+      record.professionalName = built.data.quote.professionalName;
+      record.treatmentId = built.data.quote.treatmentId;
+      record.treatmentName = built.data.quote.treatmentName;
+      record.variant = built.data.quote.variant;
+      record.date = input.date;
+      record.start = input.start;
+      record.price = newPrice;
+      if (built.data.linkedProgram) {
+        record.programId = built.data.linkedProgram.id;
+        record.programName = built.data.linkedProgram.name;
+      } else {
+        delete record.programId;
+        delete record.programName;
+      }
+      record.updatedAt = at;
+      record.history.push(
+        makeHistory({
+          at,
+          actor: "staff",
+          actorId: session.userId,
+          actorName: session.displayName,
+          actorRole: session.role,
+          action: "edited",
+          fromDate,
+          fromStart,
+          toDate: input.date,
+          toStart: input.start,
+          previousPrice,
+          note:
+            `Reserva editada · Total ${formatClp(previousPrice.totalClp)} → ` +
+            `${formatClp(newPrice.totalClp)}.`,
+        }),
+      );
+      return { status: "valid", data: clone(record) };
+    },
+
     changeStatus(session, practiceId, appointmentId, input, now = new Date()) {
       const auth = authorizeStaff(session, practiceId);
       if ("error" in auth) {
         return auth.error;
       }
-      const record = findStaffRecord(practiceId, auth.own, appointmentId);
+      const record = findPracticeRecord(practiceId, appointmentId);
       if (!record) {
         return { status: "error", message: "La cita ya no está disponible en tu agenda." };
       }
-      return changeStatusInternal(record, input, "staff", session.userId, now);
+      if (record.professionalId !== auth.own) {
+        return forbidden("Solo el profesional tratante puede gestionar el estado clínico de esta cita.");
+      }
+      return changeStatusInternal(record, input, "staff", session.userId, now, {
+        actorName: session.displayName,
+        actorRole: session.role,
+      });
     },
 
     cancelAsStaff(session, practiceId, appointmentId, now = new Date()) {
@@ -711,9 +1451,12 @@ export function createMockAgendaAdapter(): AgendaAdapter {
       if ("error" in auth) {
         return auth.error;
       }
-      const record = findStaffRecord(practiceId, auth.own, appointmentId);
+      const record = findPracticeRecord(practiceId, appointmentId);
       if (!record) {
         return { status: "error", message: "La cita ya no está disponible en tu agenda." };
+      }
+      if (!canManageStaffRecord(auth, record)) {
+        return forbidden("No tiene acceso a esta reserva.");
       }
       if (record.status !== "CONFIRMED") {
         return invalid("Solo se pueden cancelar citas confirmadas.");
@@ -729,6 +1472,8 @@ export function createMockAgendaAdapter(): AgendaAdapter {
           at,
           actor: "staff",
           actorId: session.userId,
+          actorName: session.displayName,
+          actorRole: session.role,
           action: "cancelled",
           fromStatus: "CONFIRMED",
           toStatus: "CANCELLED",
@@ -743,9 +1488,12 @@ export function createMockAgendaAdapter(): AgendaAdapter {
       if ("error" in auth) {
         return auth.error;
       }
-      const record = findStaffRecord(practiceId, auth.own, appointmentId);
+      const record = findPracticeRecord(practiceId, appointmentId);
       if (!record) {
         return { status: "error", message: "La cita ya no está disponible en tu agenda." };
+      }
+      if (!canManageStaffRecord(auth, record)) {
+        return forbidden("No tiene acceso a esta reserva.");
       }
       if (record.status !== "CONFIRMED") {
         return invalid("Solo se pueden reprogramar citas confirmadas.");
@@ -753,7 +1501,10 @@ export function createMockAgendaAdapter(): AgendaAdapter {
       if (appointmentStart(record).getTime() <= now.getTime()) {
         return invalid("Solo se pueden reprogramar citas futuras.");
       }
-      return rescheduleInternal(record, input, "staff", session.userId, now);
+      return rescheduleInternal(record, input, "staff", session.userId, now, {
+        actorName: session.displayName,
+        actorRole: session.role,
+      });
     },
   };
 }

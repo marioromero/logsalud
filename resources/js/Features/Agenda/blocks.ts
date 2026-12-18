@@ -22,7 +22,8 @@ type State = {
 };
 export const presets = ["Vacaciones", "Licencia médica", "Permiso especial"];
 const profileIds: Record<string, string> = {
-  "central/u-pro": "pro-tomas", "central/u-dual": "pro-valentina", "norte/u-norte": "pro-ignacio",
+  "central/u-admin": "pro-camila", "central/u-pro": "pro-tomas", "central/u-dual": "pro-valentina",
+  "norte/u-norte": "pro-ignacio",
 };
 
 // Shared only across role changes in this preview. No persistence or remote calls.

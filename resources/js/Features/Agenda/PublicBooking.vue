@@ -4,27 +4,59 @@ import AppAlert from "../../Components/AppAlert.vue";
 import AppButton from "../../Components/AppButton.vue";
 import AppCard from "../../Components/AppCard.vue";
 import { formatClp } from "../../Composables/formatClp";
-import { APPOINTMENT_STATUS_LABELS, type Appointment } from "../Shared/agenda";
+import {
+  APPOINTMENT_STATUS_LABELS,
+  type PublicAppointment,
+  type PublicAppointmentPriceItem,
+  type PublicBookingView,
+} from "../Shared/agenda";
 import type { PublicConsentReceipt } from "../Shared/patients";
 import BookingForm from "./BookingForm.vue";
+import BookingPriceBreakdown from "./BookingPriceBreakdown.vue";
 import PatientAppointmentManager from "./PatientAppointmentManager.vue";
 
 const props = defineProps<{ practiceId: string }>();
 
-const created = ref<Appointment | null>(null);
+const created = ref<PublicBookingView | null>(null);
 const receipt = ref<PublicConsentReceipt | null>(null);
 const manageToken = ref("");
 const tokenInput = ref("");
 const tokenError = ref("");
 const showForm = ref(true);
+const confirmationBreakdownOpen = ref(false);
 const emit = defineEmits<{ (event: "close"): void }>();
 
-function onBooked(appointment: Appointment, consentReceipt: PublicConsentReceipt | null): void {
+function appointmentItems(appointment: PublicAppointment): PublicAppointmentPriceItem[] {
+  const price = appointment.price;
+  if (Array.isArray(price.items) && price.items.length) {
+    return price.items;
+  }
+  return [
+    {
+      treatmentId: price.treatmentId,
+      treatmentName: price.treatmentName,
+      variant: price.variant,
+      durationMinutes: price.durationMinutes,
+      catalogPriceClp: price.baseClp,
+      agreedPriceClp: price.baseClp,
+      adjustmentClp: 0,
+    },
+  ];
+}
+
+function confirmationTitle(appointment: PublicAppointment): string {
+  return appointmentItems(appointment)
+    .map((item) => item.treatmentName)
+    .join(" + ");
+}
+
+function onBooked(appointment: PublicBookingView, consentReceipt: PublicConsentReceipt | null): void {
   created.value = appointment;
   receipt.value = consentReceipt;
   manageToken.value = appointment.privateToken;
   tokenInput.value = appointment.privateToken;
   tokenError.value = "";
+  confirmationBreakdownOpen.value = false;
 }
 
 function openToken(): void {
@@ -43,6 +75,7 @@ function clearBooking(): void {
   manageToken.value = "";
   tokenInput.value = "";
   tokenError.value = "";
+  confirmationBreakdownOpen.value = false;
 }
 
 function formatWhen(date: string, start: string): string {
@@ -87,17 +120,29 @@ function formatWhen(date: string, start: string): string {
         role="status"
       >
         <p data-testid="booking-confirmation-summary">
-          {{ formatWhen(created.date, created.start) }} · {{ created.treatmentName }} ·
+          {{ formatWhen(created.date, created.start) }} · {{ confirmationTitle(created) }} ·
           {{ created.variant === "home" ? "Domicilio" : "Consulta" }} ·
           {{ created.professionalName }} ·
-          {{ formatClp(created.price.totalClp) }} · {{ created.price.durationMinutes }} min ·
+          {{ created.price.durationMinutes }} min ·
           {{ APPOINTMENT_STATUS_LABELS[created.status] }}
         </p>
-        <p class="mt-1">
+        <div class="mt-2">
+          <BookingPriceBreakdown
+            v-model:open="confirmationBreakdownOpen"
+            prefix="confirmation"
+            audience="patient"
+            :items="appointmentItems(created)"
+            :total-clp="created.price.totalClp"
+            :subtotal-clp="created.price.subtotalClp ?? created.price.baseClp"
+            :surcharge-clp="created.price.surchargeClp"
+            :sector-description="created.price.sectorDescription"
+            :show-surcharge="created.variant === 'home'"
+          />
+        </div>
+        <p class="mt-2">
           Código privado de gestión:
           <code data-testid="booking-token" class="break-all rounded bg-surface px-1 py-0.5 text-ink">{{ created.privateToken }}</code>
         </p>
-        <p class="mt-1">Conserva este código para gestionar la reserva.</p>
         <p v-if="receipt" data-testid="booking-consent-confirmation" class="mt-1">
           Consentimientos registrados ({{ receipt.noticeVersion }}): atención otorgada · datos
           personales otorgados · marketing
@@ -123,9 +168,6 @@ function formatWhen(date: string, start: string): string {
       <section class="grid gap-3 rounded-lg border border-line bg-canvas p-3">
         <div>
           <h3 class="text-sm font-semibold text-ink">Gestionar una reserva</h3>
-          <p class="mt-1 text-xs text-muted">
-            Ingresa tu código privado para cancelar o reprogramar. No buscamos reservas por RUT.
-          </p>
         </div>
         <div class="flex flex-wrap items-end gap-2">
           <label class="min-w-0 flex-1 text-sm font-medium text-ink">
