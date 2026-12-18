@@ -7,8 +7,9 @@ const props = withDefaults(
     title: string;
     description?: string;
     tone?: "default" | "danger";
+    size?: "default" | "wide";
   }>(),
-  { description: "", tone: "default" },
+  { description: "", tone: "default", size: "default" },
 );
 const emit = defineEmits<{ (event: "close"): void }>();
 
@@ -99,7 +100,8 @@ function onKeydown(event: KeyboardEvent): void {
         :aria-label="title"
         tabindex="-1"
         :data-testid="'modal'"
-        class="w-full max-w-md rounded-xl border border-line bg-surface p-4 shadow-xl"
+        class="w-full rounded-xl border border-line bg-surface p-4 shadow-xl"
+        :class="size === 'wide' ? 'max-w-5xl' : 'max-w-md'"
         @keydown="onKeydown"
       >
         <header class="mb-2 flex items-start justify-between gap-3">

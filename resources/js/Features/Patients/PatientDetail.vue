@@ -43,7 +43,7 @@ import { createMockPatientsAdapter } from "./adapters";
 import ConsentNotice from "./ConsentNotice.vue";
 import { requestClinicalOpen } from "../Clinical/navigation";
 import { requestProgramOpen } from "../Programs/navigation";
-import BookingForm from "../Agenda/BookingForm.vue";
+import StaffBookingForm from "../Agenda/StaffBookingForm.vue";
 import { ownProfile } from "../Agenda/blocks";
 import type { Appointment } from "../Shared/agenda";
 
@@ -68,7 +68,6 @@ const relationshipOptions = REPRESENTATIVE_RELATIONSHIPS.map((option) => ({
 
 const canBook = computed(
   () =>
-    (props.session.role === "professional" || props.session.role === "dual") &&
     props.session.practiceId === props.practiceId &&
     !!ownProfile(props.session),
 );
@@ -90,7 +89,8 @@ function onBooked(appointment: Appointment): void {
   bookingOpen.value = false;
   bookingNotice.value =
     `Reserva confirmada: ${appointment.date.split("-").reverse().join("/")} ` +
-    `${appointment.start} · ${appointment.price.durationMinutes} min.`;
+    `${appointment.start} · ${appointment.price.durationMinutes} min` +
+    `${appointment.programName ? " · " + appointment.programName : ""}.`;
 }
 
 const contactOpen = ref(false);
@@ -726,13 +726,13 @@ function openPrograms(): void {
       </div>
     </AppCard>
 
-    <AppModal :open="bookingOpen" title="Agendar hora" :description="patient.fullName" @close="bookingOpen = false">
-      <div v-if="bookingOpen" class="max-h-[70dvh] overflow-y-auto pr-1">
-        <BookingForm
+    <AppModal :open="bookingOpen" title="Agendar hora" :description="patient.fullName" size="wide" @close="bookingOpen = false">
+      <div v-if="bookingOpen" class="max-h-[78dvh] overflow-y-auto pr-1">
+        <StaffBookingForm
           :practice-id="practiceId"
-          mode="staff"
           :session="session"
           :initial-patient="bookingPatient"
+          :initial-patient-id="patient.id"
           patient-locked
           @booked="onBooked"
         />

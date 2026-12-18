@@ -119,7 +119,7 @@ const MODULE_DEFINITIONS: Record<string, ModuleDefinition> = {
     group: "clinical",
     availability: "available",
     visibility: "visible",
-    roles: ["professional", "dual"],
+    roles: ["administrator", "professional", "dual"],
   },
   clinical: {
     id: "clinical",
@@ -127,7 +127,7 @@ const MODULE_DEFINITIONS: Record<string, ModuleDefinition> = {
     group: "clinical",
     availability: "available",
     visibility: "visible",
-    roles: ["professional", "dual"],
+    roles: ["administrator", "professional", "dual"],
   },
   programs: {
     id: "programs" as ModuleId,
@@ -135,7 +135,7 @@ const MODULE_DEFINITIONS: Record<string, ModuleDefinition> = {
     group: "clinical",
     availability: "available",
     visibility: "visible",
-    roles: ["professional", "dual"],
+    roles: ["administrator", "professional", "dual"],
   },
   reports: {
     id: "reports",
@@ -279,9 +279,6 @@ function forbidden(message: string): AccessDecision {
 }
 
 function roleDeniedMessage(module: string): string {
-  if (module === "clinical" || module === "programs") {
-    return "El rol administrativo no puede acceder al área clínica. Se requiere rol profesional.";
-  }
   if (module === "practice_settings" || module === "team" || module === "services") {
     return "Solo el rol administrativo puede gestionar la consulta, su equipo y sus tratamientos.";
   }

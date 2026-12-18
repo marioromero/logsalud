@@ -2,6 +2,7 @@
 import { computed, ref, watch } from "vue";
 import AppAlert from "../../Components/AppAlert.vue";
 import AppButton from "../../Components/AppButton.vue";
+import AppModal from "../../Components/AppModal.vue";
 import AppSelect from "../../Components/AppSelect.vue";
 import StatusBadge from "../../Components/StatusBadge.vue";
 import { formatClp } from "../../Composables/formatClp";
@@ -12,6 +13,7 @@ import {
   APPOINTMENT_STATUS_TONES,
   type Appointment,
   type AppointmentHistoryEntry,
+  type AppointmentPriceItem,
   type AppointmentStatus,
 } from "../Shared/agenda";
 import type { MockSession } from "../Shared/identity";
@@ -20,7 +22,9 @@ import { isQaMode } from "../Identity/qa";
 import { bookingHorizon } from "./availability";
 import { agendaSettingsFor } from "./blocks";
 import { requestClinicalOpen } from "../Clinical/navigation";
+import BookingPriceBreakdown from "./BookingPriceBreakdown.vue";
 import ListPager from "./ListPager.vue";
+import StaffBookingForm from "./StaffBookingForm.vue";
 
 const props = defineProps<{ practiceId: string; session: MockSession }>();
 const adapter = createMockAgendaAdapter();
@@ -47,6 +51,47 @@ const correctionStatus = ref<AppointmentStatus>("CONFIRMED");
 const correctionReason = ref("");
 const correctionConflict = ref(false);
 const correctionError = ref("");
+const editingAppointment = ref<Appointment | null>(null);
+const detailBreakdownOpen = ref(false);
+
+function appointmentItems(appointment: Appointment): AppointmentPriceItem[] {
+  const price = appointment.price;
+  if (Array.isArray(price.items) && price.items.length) {
+    return price.items;
+  }
+  return [
+    {
+      treatmentId: price.treatmentId,
+      treatmentName: price.treatmentName,
+      variant: price.variant,
+      durationMinutes: price.durationMinutes,
+      catalogPriceClp: price.baseClp,
+      agreedPriceClp: price.baseClp,
+      adjustmentClp: 0,
+    },
+  ];
+}
+
+function canEditAppointment(appointment: Appointment): boolean {
+  return (
+    appointment.status === "CONFIRMED" &&
+    new Date(`${appointment.date}T${appointment.start}:00`).getTime() > now().getTime()
+  );
+}
+
+function openEditCurrent(): void {
+  if (!selected.value || !canEditAppointment(selected.value)) {
+    return;
+  }
+  feedback.value = "";
+  actionError.value = "";
+  editingAppointment.value = selected.value;
+}
+
+function onEdited(_appointment: Appointment): void {
+  editingAppointment.value = null;
+  feedback.value = "Reserva actualizada.";
+}
 
 const listResult = computed(() => adapter.listForStaff(props.session, props.practiceId));
 const appointments = computed(() =>
@@ -80,7 +125,9 @@ const filtered = computed(() => {
       appointment.patient.email,
       appointment.patient.phone,
       appointment.treatmentName,
+      ...appointmentItems(appointment).map((item) => item.treatmentName),
       appointment.professionalName,
+      appointment.programName ?? "",
       statusLabel(appointment.status),
       appointment.privateToken,
     ]
@@ -119,6 +166,7 @@ watch(selectedId, () => {
   rescheduleError.value = "";
   correctionError.value = "";
   correctionConflict.value = false;
+  detailBreakdownOpen.value = false;
 });
 
 const rescheduleMax = computed(() =>
@@ -131,11 +179,15 @@ const rescheduleSlotsResult = computed(() => {
   if (!selected.value || !rescheduleDate.value) {
     return null;
   }
+  const items = appointmentItems(selected.value).map((item) => ({
+    treatmentId: item.treatmentId,
+  }));
   return adapter.availableSlots(
     selected.value.practiceId,
     {
       date: rescheduleDate.value,
-      treatmentId: selected.value.treatmentId,
+      treatmentId: items[0]?.treatmentId ?? selected.value.treatmentId,
+      items,
       variant: selected.value.variant,
       professionalId: selected.value.professionalId,
       durationMinutes: selected.value.price.durationMinutes,
@@ -316,13 +368,22 @@ function historyAction(entry: AppointmentHistoryEntry): string {
   if (entry.action === "created") return "Reserva creada";
   if (entry.action === "cancelled") return "Cancelada";
   if (entry.action === "rescheduled") return "Reprogramada";
+  if (entry.action === "edited") return "Reserva editada";
   if (entry.action === "corrected") return "Corrección explícita";
   return "Estado actualizado";
 }
 
 function historyActor(entry: AppointmentHistoryEntry): string {
   if (entry.actor === "patient") return "Paciente";
-  if (entry.actor === "staff") return "Profesional";
+  if (entry.actor === "staff") {
+    const roleLabel =
+      entry.actorRole === "administrator"
+        ? "Administrador/a"
+        : entry.actorRole === "dual"
+          ? "Administrador/a y profesional"
+          : "Profesional";
+    return entry.actorName ? `${entry.actorName} · ${roleLabel}` : roleLabel;
+  }
   return "Sistema";
 }
 
@@ -423,23 +484,30 @@ function openClinicalForAppointment(appointment: Appointment): void {
               <dd class="text-right text-ink">{{ appointment.patient.phone }}</dd>
               <dt class="text-muted">Profesional</dt>
               <dd class="text-right text-ink">{{ appointment.professionalName }}</dd>
+              <template v-if="appointment.programName">
+                <dt class="text-muted">Programa</dt>
+                <dd class="text-right text-ink" :data-testid="'staff-appointment-program-' + appointment.id">
+                  {{ appointment.programName }}
+                </dd>
+              </template>
               <template v-if="appointment.variant === 'home'">
                 <dt class="text-muted">Dirección</dt>
                 <dd class="break-words text-right text-ink">{{ appointment.price.address }}</dd>
-                <dt class="text-muted">
-                  Recargo{{ appointment.price.sectorDescription ? ` (${appointment.price.sectorDescription})` : "" }}
-                </dt>
-                <dd class="text-right text-ink">{{ formatClp(appointment.price.surchargeClp) }}</dd>
               </template>
-              <dt class="text-muted">Precio base</dt>
-              <dd class="text-right text-ink">{{ formatClp(appointment.price.baseClp) }}</dd>
-              <dt class="font-semibold text-ink">Total fijado</dt>
-              <dd class="text-right font-semibold text-ink" :data-testid="'staff-appointment-total-' + appointment.id">
-                {{ formatClp(appointment.price.totalClp) }}
-              </dd>
-              <dt class="text-muted">Duración fijada</dt>
-              <dd class="text-right text-ink">{{ appointment.price.durationMinutes }} min</dd>
             </dl>
+
+            <BookingPriceBreakdown
+              v-model:open="detailBreakdownOpen"
+              :prefix="'staff-' + appointment.id"
+              :audience="session.role === 'administrator' || session.role === 'dual' ? 'admin' : 'collaborator'"
+              :items="appointmentItems(appointment)"
+              :total-clp="appointment.price.totalClp"
+              :subtotal-clp="appointment.price.subtotalClp ?? appointment.price.baseClp"
+              :surcharge-clp="appointment.price.surchargeClp"
+              :sector-description="appointment.price.sectorDescription"
+              :show-surcharge="appointment.variant === 'home'"
+              :total-test-id="'staff-appointment-total-' + appointment.id"
+            />
 
             <p class="text-xs text-muted">
               Código privado para el paciente:
@@ -486,6 +554,15 @@ function openClinicalForAppointment(appointment: Appointment): void {
                 @click="cancelling = true"
               >
                 Cancelar cita
+              </AppButton>
+              <AppButton
+                v-if="canEditAppointment(appointment)"
+                size="sm"
+                variant="secondary"
+                :data-testid="'staff-action-edit-' + appointment.id"
+                @click="openEditCurrent"
+              >
+                Editar reserva
               </AppButton>
               <AppButton
                 v-if="appointment.status === 'CONFIRMED'"
@@ -720,6 +797,28 @@ function openClinicalForAppointment(appointment: Appointment): void {
         @update:page="page = $event"
       />
     </template>
+
+    <AppModal
+      :open="!!editingAppointment"
+      title="Editar reserva"
+      :description="editingAppointment?.professionalName"
+      size="wide"
+      @close="editingAppointment = null"
+    >
+      <div v-if="editingAppointment" class="max-h-[78dvh] overflow-y-auto pr-1">
+        <StaffBookingForm
+          :practice-id="practiceId"
+          :session="session"
+          :editing-appointment="editingAppointment"
+          @booked="onEdited"
+        />
+      </div>
+      <template #actions>
+        <AppButton variant="ghost" data-testid="staff-edit-cancel" @click="editingAppointment = null">
+          Cancelar
+        </AppButton>
+      </template>
+    </AppModal>
   </div>
 </template>
 

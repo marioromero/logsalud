@@ -42,6 +42,7 @@ export type AppointmentActor = "patient" | "staff" | "system";
 
 export type AppointmentHistoryAction =
   | "created"
+  | "edited"
   | "cancelled"
   | "rescheduled"
   | "status_changed"
@@ -64,13 +65,38 @@ export interface BookingPatientInput {
   phone: string;
 }
 
-export interface BookingQuoteInput {
+export interface BookingItemInput {
   treatmentId: string;
+  /** Administrator/dual only explicit agreed final price for this item. */
+  agreedPriceClp?: number;
+}
+
+export interface BookingQuoteInput {
+  /** Legacy single-item identity; multi-item requests also pass `items`. */
+  treatmentId: string;
+  items?: BookingItemInput[];
   variant: TreatmentVariant;
   professionalId: string;
   sectorId: string;
   address: string;
   coverageConfirmed: boolean;
+}
+
+export interface AppointmentPriceItem {
+  treatmentId: string;
+  treatmentName: string;
+  variant: TreatmentVariant;
+  durationMinutes: number;
+  /** Original configured catalog price snapshot for this item. */
+  catalogPriceClp: number;
+  /** Final agreed price for this item (catalog price unless explicitly adjusted). */
+  agreedPriceClp: number;
+  adjustmentClp: number;
+  adjustmentReason?: string;
+  adjustedBy?: string;
+  adjustedByName?: string;
+  adjustedRole?: string;
+  adjustedAt?: string;
 }
 
 export interface BookingQuote {
@@ -83,10 +109,15 @@ export interface BookingQuote {
   sectorDescription: string | null;
   address: string;
   coverageConfirmed: boolean;
+  /** Compatibility subtotal (agreed item prices before the single home surcharge). */
   baseClp: number;
+  subtotalClp: number;
+  catalogSubtotalClp: number;
+  adjustmentClp: number;
   surchargeClp: number;
   totalClp: number;
   durationMinutes: number;
+  items: AppointmentPriceItem[];
 }
 
 /** Immutable reservation price/duration snapshot. */
@@ -100,10 +131,15 @@ export interface AppointmentPriceSnapshot {
   sectorDescription: string | null;
   address: string;
   baseClp: number;
+  subtotalClp: number;
+  catalogSubtotalClp: number;
+  adjustmentClp: number;
   surchargeClp: number;
   totalClp: number;
   durationMinutes: number;
   quotedAt: string;
+  version: number;
+  items: AppointmentPriceItem[];
 }
 
 export interface BookingConsentInput {
@@ -119,10 +155,28 @@ export interface BookingInput extends BookingQuoteInput {
   date: string;
   start: string;
   patient: BookingPatientInput;
+  /** Internal booking only: linked existing patient/program references. */
+  patientId?: string;
+  programId?: string;
+  /** Administrator-only reason when an agreed item price differs from catalog. */
+  priceReason?: string;
   /** Public booking only: separate care/data/marketing choices; marketing optional. */
   consent?: BookingConsentInput;
   /** QA-only stale slot simulation. Never creates two bookings for one slot. */
   simulateConflict?: boolean;
+}
+
+export interface BookingPatientOption {
+  id: string;
+  fullName: string;
+  rut: string;
+  email: string;
+  phone: string;
+}
+
+export interface BookingProgramOption {
+  id: string;
+  name: string;
 }
 
 export interface AppointmentHistoryEntry {
@@ -130,6 +184,8 @@ export interface AppointmentHistoryEntry {
   at: string;
   actor: AppointmentActor;
   actorId: string;
+  actorName?: string;
+  actorRole?: string;
   action: AppointmentHistoryAction;
   fromStatus?: AppointmentStatus;
   toStatus?: AppointmentStatus;
@@ -137,6 +193,8 @@ export interface AppointmentHistoryEntry {
   fromStart?: string;
   toDate?: string;
   toStart?: string;
+  /** Prior immutable snapshot retained on an explicit authorized edit. */
+  previousPrice?: AppointmentPriceSnapshot;
   note?: string;
 }
 
@@ -152,6 +210,10 @@ export interface Appointment {
   start: string;
   status: AppointmentStatus;
   patient: BookingPatientInput;
+  /** Optional internal-booking references; old records remain compatible. */
+  patientId?: string;
+  programId?: string;
+  programName?: string;
   price: AppointmentPriceSnapshot;
   /** Opaque appointment-specific token for the private management flow. */
   privateToken: string;
@@ -168,18 +230,81 @@ export interface AvailableSlot {
 export interface AvailabilityRequest {
   date: string;
   treatmentId: string;
+  items?: { treatmentId: string }[];
   variant: TreatmentVariant;
   professionalId: string;
-  /** Optional duration override used when offering slots for a reschedule. */
+  /** Optional total-duration override used when preserving a reschedule snapshot. */
   durationMinutes?: number;
-  /** Appointment being rescheduled; its own slot is not treated as occupied. */
+  /** Appointment being rescheduled/edited; its own slot is not treated as occupied. */
   excludeAppointmentId?: string;
 }
 
-export interface PatientAppointmentView extends Appointment {
+/** Minimal public-safe projection of an item; no authorization metadata. */
+export interface PublicAppointmentPriceItem {
+  treatmentId: string;
+  treatmentName: string;
+  variant: TreatmentVariant;
+  durationMinutes: number;
+  catalogPriceClp: number;
+  agreedPriceClp: number;
+  adjustmentClp: number;
+}
+
+/** Minimal public-safe price snapshot; excludes internal versions and staff IDs. */
+export interface PublicAppointmentPriceSnapshot {
+  treatmentId: string;
+  treatmentName: string;
+  variant: TreatmentVariant;
+  sectorDescription: string | null;
+  address: string;
+  baseClp: number;
+  subtotalClp: number;
+  surchargeClp: number;
+  totalClp: number;
+  durationMinutes: number;
+  items: PublicAppointmentPriceItem[];
+}
+
+/** Public-safe history entry: safe action, time, status and schedule changes only. */
+export interface PublicAppointmentHistoryEntry {
+  id: string;
+  at: string;
+  actor: AppointmentActor;
+  action: AppointmentHistoryAction;
+  fromStatus?: AppointmentStatus;
+  toStatus?: AppointmentStatus;
+  fromDate?: string;
+  fromStart?: string;
+  toDate?: string;
+  toStart?: string;
+}
+
+/** Allowlisted public appointment projection shared by booking and token flows. */
+export interface PublicAppointment {
+  id: string;
+  practiceId: string;
+  professionalId: string;
+  professionalName: string;
+  treatmentId: string;
+  treatmentName: string;
+  variant: TreatmentVariant;
+  date: string;
+  start: string;
+  status: AppointmentStatus;
+  patient: BookingPatientInput;
+  programName?: string;
+  price: PublicAppointmentPriceSnapshot;
+  history: PublicAppointmentHistoryEntry[];
+}
+
+export interface PatientAppointmentView extends PublicAppointment {
   cutoffHours: number;
   canModify: boolean;
   cutoffMessage: string;
+}
+
+export interface PublicBookingView extends PublicAppointment {
+  privateToken: string;
 }
 
 export interface RescheduleInput {
@@ -200,12 +325,22 @@ export interface StatusChangeInput {
 
 export interface AgendaAdapter {
   quote(practiceId: string, input: BookingQuoteInput): AdapterResult<BookingQuote>;
+  lookupBookingPatients(
+    session: MockSession,
+    practiceId: string,
+    query: string,
+  ): Promise<AdapterResult<BookingPatientOption[]>>;
+  lookupBookingPrograms(
+    session: MockSession,
+    practiceId: string,
+    patientId: string,
+  ): Promise<AdapterResult<BookingProgramOption[]>>;
   availableSlots(
     practiceId: string,
     request: AvailabilityRequest,
     now?: Date,
   ): AdapterResult<AvailableSlot[]>;
-  book(practiceId: string, input: BookingInput, now?: Date): AdapterResult<Appointment>;
+  book(practiceId: string, input: BookingInput, now?: Date): AdapterResult<PublicBookingView>;
   bookAsStaff(
     session: MockSession,
     practiceId: string,
@@ -220,6 +355,18 @@ export interface AgendaAdapter {
     now?: Date,
   ): AdapterResult<PatientAppointmentView>;
   listForStaff(session: MockSession, practiceId: string): AdapterResult<Appointment[]>;
+  getForStaff(
+    session: MockSession,
+    practiceId: string,
+    appointmentId: string,
+  ): AdapterResult<Appointment>;
+  updateAsStaff(
+    session: MockSession,
+    practiceId: string,
+    appointmentId: string,
+    input: BookingInput,
+    now?: Date,
+  ): AdapterResult<Appointment>;
   changeStatus(
     session: MockSession,
     practiceId: string,
