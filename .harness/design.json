@@ -655,6 +655,15 @@
         "rationale": "Owner chooses original Cabin typography, no graphical symbol or external asset needed.",
         "usage": "Cabin Medium 500, minúsculas, log #BF6248 y salud #396C91, fondo transparente, sin icono, discreto junto a 'Servicio implementado por'. Usar fuente original local o SVG fiel con contornos de la fuente, conservar licencias. Logo de la consulta es distinto, cargado por administrador: 500×200 o 1000×400 px recomendado, caja 180×72 px desktop, contain proporcional; otros ratios permitidos, no recorte ni deformación; PNG/JPG/WebP hasta 2 MB como guía."
       }
+    },
+    "stack": {
+      "framework": "Vue 3 + Inertia",
+      "version": "Vue 3.5.43 / @inertiajs/vue3 3.11.0",
+      "language": "TypeScript 5.9.3, Vue SFC",
+      "runtime": "Laravel 13 / PHP 8.3+ with compiled browser assets; Node 24 build toolchain",
+      "components": "Project-owned Vue single-file components and shared semantic CSS/Tailwind 4.3.5",
+      "imports_props": "Vue Composition API script setup, typed props/emits/imports; existing component tokens",
+      "build": "npm run build: vue-tsc --noEmit && vite build (Vite 7.3.7)"
     }
   },
   "extensions": [
@@ -681,5 +690,46 @@
       "observed_at": "2026-12-12",
       "packet_id": "F-002-C03"
     }
-  ]
+  ],
+  "export": {
+    "observed_stack": {
+      "framework": "Vue 3 + Inertia",
+      "version": "Vue 3.5.43 / @inertiajs/vue3 3.11.0",
+      "language": "TypeScript 5.9.3, Vue SFC",
+      "runtime": "Laravel 13 / PHP 8.3+ with compiled browser assets; Node 24 build toolchain",
+      "components": "Project-owned Vue single-file components and shared semantic CSS/Tailwind 4.3.5",
+      "imports_props": "Vue Composition API script setup, typed props/emits/imports; existing component tokens",
+      "build": "npm run build: vue-tsc --noEmit && vite build (Vite 7.3.7)"
+    },
+    "dependencies": [
+      {
+        "name": "Vue",
+        "version_constraint": "3.x",
+        "purpose": "Componentes SFC y estado local",
+        "license": "MIT"
+      },
+      {
+        "name": "TypeScript",
+        "version_constraint": "5.x",
+        "purpose": "Contratos de componentes tipados",
+        "license": "Apache-2.0"
+      },
+      {
+        "name": "Tailwind CSS",
+        "version_constraint": "4.x",
+        "purpose": "Utilidades y tokens CSS compartidos",
+        "license": "MIT"
+      },
+      {
+        "name": "Lucide for Vue",
+        "version_constraint": "compatible con Vue 3; fijar versión durante setup",
+        "purpose": "Iconografía consistente; API de paquete según versión validada",
+        "license": "ISC; conservar avisos aplicables"
+      }
+    ],
+    "build_receipt": "Technical evidence only; current owner visual reacceptance pending. Exact C10 merge ccf684f17eb16c6c0815a52595367e18e51a51b2, project CI 50347773359 job 155316771916, UI-BUILD PASS and UI-TEST PASS. Approved stack recorded in docs/project/ARCHITECTURE.md and package.json, unchanged lockfiles.",
+    "keyboard_receipt": "Technical evidence only; current owner visual reacceptance pending. Exact C10 merge ccf684f17eb16c6c0815a52595367e18e51a51b2, project CI 50347773359 job 155316771916, UI-BUILD PASS and UI-TEST PASS. tests/ui/gallery.spec.ts includes modal focus trap/return, Escape, keyboard tabs and autocomplete.",
+    "day": "Technical evidence only; current owner visual reacceptance pending. Exact C10 merge ccf684f17eb16c6c0815a52595367e18e51a51b2, project CI 50347773359 job 155316771916, UI-BUILD PASS and UI-TEST PASS. Existing gallery tests assert light theme, fonts and brand colors; original owner gallery acceptance D-048 retained.",
+    "night": "Technical evidence only; current owner visual reacceptance pending. Exact C10 merge ccf684f17eb16c6c0815a52595367e18e51a51b2, project CI 50347773359 job 155316771916, UI-BUILD PASS and UI-TEST PASS. Existing gallery tests assert dark theme, colors, contrast and theme toggle; original owner gallery acceptance D-048 retained."
+  }
 }
