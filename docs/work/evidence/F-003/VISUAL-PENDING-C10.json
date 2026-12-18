@@ -1,0 +1,83 @@
+{
+  "group_id": "F-003",
+  "status": "VISUAL_PENDING",
+  "packet_id": "F-003-C10",
+  "packet_blob": "ee83c37bcd3844b519349e570d2c3a056f89ff72",
+  "published_sha": "89733394abf4764f91182a4b04f3c56a678236ae",
+  "base": "8ea33757f4bbc290de2d81817e07e12ef8c8b613",
+  "tree": "06b98ddec8f7502e86f55bbd88bf418a92dfdaa0",
+  "integrated_sha": "ccf684f17eb16c6c0815a52595367e18e51a51b2",
+  "pr": 32,
+  "risk": 3,
+  "gates": "REMOTE",
+  "ci": "SUCCESS",
+  "qa": "NOT_REQUIRED",
+  "review_ref": null,
+  "verify_ref": "https://github.com/marioromero/logsalud/issues/14#issuecomment-7847851997",
+  "ci_runs": {
+    "harness.yml": {
+      "sha": "89733394abf4764f91182a4b04f3c56a678236ae",
+      "run_id": 50346748532,
+      "attempt": 1,
+      "status": "SUCCESS",
+      "basis": "EXECUTED"
+    },
+    "project-ci.yml": {
+      "sha": "89733394abf4764f91182a4b04f3c56a678236ae",
+      "run_id": 50346748475,
+      "attempt": 1,
+      "status": "SUCCESS",
+      "basis": "EXECUTED"
+    }
+  },
+  "integration_receipt": {
+    "sha": "ccf684f17eb16c6c0815a52595367e18e51a51b2",
+    "branch": "main",
+    "event": "push",
+    "status": "SUCCESS",
+    "workflows": [
+      {
+        "workflow": "harness.yml",
+        "run_id": 50347773347,
+        "attempt": 1,
+        "status": "SUCCESS",
+        "basis": "EXECUTED"
+      },
+      {
+        "workflow": "project-ci.yml",
+        "run_id": 50347773359,
+        "attempt": 1,
+        "status": "SUCCESS",
+        "basis": "EXECUTED"
+      }
+    ]
+  },
+  "owner_acceptance": null,
+  "visual_deferral": {
+    "decision_ref": "D-067",
+    "observed_at": "2026-12-18",
+    "reason": "Owner requests consolidated staged visual inspection, A21–A35 and earlier affected reinspection pending. No F-007 dispatch.",
+    "issue": 14,
+    "scenarios": [
+      "A01–A20 owner correction: professional/admin verify day/week/month stable layout; appointment/blocked detail overlay, compact free-hour actions, grouped lock/eye and release, drag/keyboard/touch, day-local save/cancel/replicate, split shifts, permissions and conflict/unsaved overlay. Restore UI consumes mock outcome; no frontend authoritative logic.",
+      "Authorized professional opens Agenda and Pacientes, books 50-minute appointment at 15:20 ending 16:10, verifies proportional rendering, editable time and ten-minute suggestions/manual minute, rejected outcome preserving prior state. Public booking A21–A35 accessible on current exact preview; verify consultation/home, price, privacy, reschedule/cancel, staff states and conflict handling. D-072 care-authorized clinical administrator and unrelated patient denial.",
+      "All delivered F-001–F-006: concise interface, labels/titles instead of redundant microcopy, existing kit and overlays, save/cancel in config, real feedback/legal notices preserved, light/dark/mobile and ordinary QA separation. Recheck affected prior accepted and pending scenarios without treating partial feedback as acceptance.",
+      "D-071: administrator books for two eligible professionals; clinical access follows D-072; professional own-only. Patient-first name/RUT lookup, optional active program radio, no duplicate/overwrite, dynamic modality/duration, conditional home section, wide responsive calendar with actual availability and manual minute, clear compact copy and meaningful feedback. Check Pacientes prefill, public confidentiality and program completed progress unchanged.",
+      "D-072: administrator works clinically without role switch for care-authorized patient attended by collaborator; unrelated/cross-practice denied. Four visible patient contact fields, existing name/RUT autocomplete fills all four, new patient manual entry, professional/treatment inline predictive fields and selected modality duration in label.",
+      "D-073: staff and public select multiple compatible treatments via autocomplete, remove item, verify modality-specific durations and prices, itemized quote, one home fee and total; reserve one continuous interval, conflict preserves draft, inspect saved breakdown on confirmation/staff detail/private patient view and reschedule without repricing. Clinical admin scope, patient autofill and program preserved; booking does not count completed attendance.",
+      "D-074: clinical administrator opens any own-practice colleague's reservation and edits allowed operational fields, reassigns eligible professional, adjusts agreed item prices with reason, saves same appointment with updated itemization/history. Collaborator edits own booking but cannot override prices or access another professional's booking; public current total and ordinary reschedule remain scoped. Conflict/denial preserves old booking and draft; no paid state or receipt fabricated.",
+      "D-075: staff and public see total with breakdown collapsed; Ver desglose/Ocultar desglose exposes item prices and applicable surcharge, admin-only price editing, read-only collaborator/patient, preserves draft and updates total even when closed. Verify hidden-field error expands and focuses, no private adjustment reasons exposed to patient.",
+      "C10: administrator operationally cancels and reschedules colleague booking, colleague cannot act on another's, unchanged home quote retained after catalog fee changes and explicit agreed-price reversal requires reason; patient history and quote reveal no internal notes/actor/adjustment metadata; incompatible selection does not switch modality without choice."
+    ],
+    "preview_required": true
+  },
+  "supersedes": "docs/work/evidence/F-003/VISUAL-PENDING-C04.json",
+  "design_review": {
+    "actor": "ARCH",
+    "status": "TECHNICALLY_REVIEWED",
+    "source": "resources/js/Components/AppModal.vue",
+    "prior_sha256": "a7fc41150e97e42bb4648cb4d42b7ed322fa26d74445babd504ebe51144b18a2",
+    "sha256": "3de3a69782bebc53a324b3035eb4618405d4821b14624205d4834c725815d86f",
+    "scope": "Opt-in wide modal size, default unchanged, existing focus/escape logic preserved. Owner reacceptance of affected workflows and gallery pending."
+  }
+}

@@ -22,13 +22,14 @@
   ],
   "planning_notes": [
     "R-007/R-008: paginate patient-visible appointment history, instructions, shared photo/document cards and program history when growing; next appointment is a single card. If an existing approved notification delivery/retry history is presented as a list, paginate it; no new admin notification module. Apply D-054 general rule; carry approved list contracts into corresponding B/I.",
-    "D-067/D-070: F-006 original sequential edge is retained as an exact technical prerequisite, not a hard visual dependency; F-002 remains hard VERIFIED. READY pointer F-007 permits serialized PREVIEW operation only, NOT authorization to dispatch F-007. Owner requests pause until consolidated visual review resumes and ARCH reconciles outstanding corrections; recheck actual dependencies before any dispatch. C04 touched F-004/5/6 UI; historical receipts retained and affected workflows require inspection at current exact preview."
+    "D-067/D-070: F-006 original sequential edge is retained as an exact technical prerequisite, not a hard visual dependency; F-002 remains hard VERIFIED. READY pointer F-007 permits serialized PREVIEW operation only, NOT authorization to dispatch F-007. Owner requests pause until consolidated visual review resumes and ARCH reconciles outstanding corrections; recheck actual dependencies before any dispatch. C04 touched F-004/5/6 UI; historical receipts retained and affected workflows require inspection at current exact preview.",
+    "C10 technical receipt supersedes C04 for F-003, only serialized PREVIEW authorized; no F-007 dispatch until explicit owner resume and affected visual review."
   ],
   "technical_depends_on": [
     {
       "group": "F-003",
-      "integrated_sha": "80cd155b36889fa561d08806771034fd4eae0fa4",
-      "receipt": "docs/work/evidence/F-003/VISUAL-PENDING-C04.json",
+      "integrated_sha": "ccf684f17eb16c6c0815a52595367e18e51a51b2",
+      "receipt": "docs/work/evidence/F-003/VISUAL-PENDING-C10.json",
       "decision_ref": "D-067"
     },
     {
