@@ -75,7 +75,7 @@
     "FRONTEND": [
       "contract"
     ],
-    "BACKEND": [],
+    "BACKEND": ["backend"],
     "INTEGRATION": []
   },
   "ci": {

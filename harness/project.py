@@ -151,6 +151,9 @@ def verified_group(row,root=None):
             blob=hashlib.sha1(b"blob "+str(len(raw)).encode("ascii")+b"\x00"+raw).hexdigest()
             need(e.get("packet_blob")==blob,"accepted packet source changed: "+pid)
             q=json.loads(raw)
+            if read(root,".harness/project.json")["schema"]==2 and e["gates"]=="GATES_PASS":
+                from .policy import accepted_scope
+                accepted_scope(root,row,q)
             required=q.get("visual_scenarios")
             need(q.get("id")==pid and q.get("group_id",pid)==row["id"] and q.get("stage")==row["stage"],
                  "visual receipt packet/group mismatch")
