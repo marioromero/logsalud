@@ -8,9 +8,13 @@ ROOT=Path(__file__).resolve().parents[2]
 
 class Migration(unittest.TestCase):
     def test_exact_historical_seals(self):
-        for key in ("F-001","F-002","kit"):
+        for key in ("F-001","F-002"):
             self.assertTrue(project.original_evidence(ROOT,key))
         self.assertFalse(project.original_evidence(ROOT,"F-003"))
+
+    def test_migrated_kit_uses_current_validation(self):
+        self.assertFalse(project.original_evidence(ROOT, "kit"))
+        project.design_check(ROOT, c.profile(ROOT))
 
     def test_project_policy(self):
         p=c.profile(ROOT)

@@ -414,6 +414,8 @@ test("weekly hours support split shifts and closed days on the calendar", async 
 });
 
 test("weekly hours replicate a day to the selected days", async ({ page }) => {
+  // Keep the synthetic appointment for today off the Saturday under test.
+  await page.clock.setFixedTime(new Date("2036-01-16T12:00:00"));
   await page.setViewportSize({ width: 1280, height: 900 });
   await openAgenda(page, "professional");
   await page.getByTestId("weekly-hours-open").click();
