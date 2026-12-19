@@ -138,7 +138,7 @@
   "toolchain_env": [],
   "kind": "PROJECT",
   "python_command": [
-    "python"
+    "python3"
   ],
   "shared_phase_paths_basis": "FRONTEND shares only local/testing-only routes/web.php preview entry and isolated frontend tests; no real endpoints or server-side domain code. BACKEND excludes frontend sources and browser tests; INTEGRATION joins both after all phase barriers. Preserve master source hashes unless specifically authorized and reaccepted.",
   "github_ssh_aliases": [],
