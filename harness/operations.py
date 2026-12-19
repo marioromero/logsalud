@@ -18,8 +18,8 @@ def task(body):
         raise Block("operation body must be JSON")
     need(isinstance(q, dict), "operation must be an object")
     kind = q.get("kind")
-    need(isinstance(kind, str) and kind in ("PREVIEW", "DIAGNOSTIC", "TESTS"), "unsupported operation")
-    extra = {"PREVIEW": {"port", "path"}, "DIAGNOSTIC": set(), "TESTS": {"gate_ids"}}[kind]
+    need(isinstance(kind, str) and kind in ("PREVIEW", "HOSTED_PREVIEW", "DIAGNOSTIC", "TESTS"), "unsupported operation")
+    extra = {"PREVIEW": {"port", "path"}, "HOSTED_PREVIEW": set(), "DIAGNOSTIC": set(), "TESTS": {"gate_ids"}}[kind]
     need(set(q) == {"schema", "base", "target_branch", "target_sha", "kind"} | extra
          and type(q["schema"]) is int and q["schema"] == 1, "invalid operation fields")
     for key in ("base", "target_sha"):
@@ -28,6 +28,9 @@ def task(body):
     need(isinstance(b, str) and re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._/-]{0,127}", b)
          and ".." not in b and all(x and not x.startswith(".") and not x.endswith(".lock")
                                   for x in b.split("/")), "invalid target branch")
+    if kind == "HOSTED_PREVIEW":
+        need(q["target_branch"] == "main" and q["target_sha"] == q["base"],
+             "hosted preview requires exact main")
     if kind == "PREVIEW":
         need(type(q["port"]) is int and 1024 <= q["port"] <= 65535, "invalid loopback port")
         path = q["path"]
@@ -75,6 +78,11 @@ def inspect(root):
     issue = issues[0]
     need(actor(p, issue, "ARCH"), "unexpected operation author")
     q = task(issue.get("body"))
+    if q["kind"] == "HOSTED_PREVIEW":
+        need(repo == "marioromero/logsalud" and p["branch"] == "main",
+             "hosted preview not configured for project")
+    if repo == "marioromero/logsalud":
+        need(q["kind"] != "PREVIEW", "use configured hosted preview (D-076)")
     n = issue.get("number")
     need(type(n) is int and n > 0, "invalid operation issue")
     for comment in paged(f"repos/{repo}/issues/{n}/comments"):

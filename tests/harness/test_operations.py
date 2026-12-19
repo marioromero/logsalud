@@ -21,6 +21,32 @@ class OperationsTests(unittest.TestCase):
             with self.subTest(change=change), self.assertRaises(Block):
                 o.task(json.dumps(dict(Q, **change)))
 
+    def test_hosted_preview_is_exact_main_without_caller_url(self):
+        hosted = dict(schema=1, kind="HOSTED_PREVIEW", base=BASE, target_branch="main", target_sha=BASE)
+        self.assertEqual(o.task(json.dumps(hosted)), hosted)
+        for change in ({"target_branch": "hh/topic"}, {"target_sha": TARGET},
+                       {"url": "https://other.example/"}, {"port": 443}, {"path": "/preview"}):
+            with self.subTest(change=change), self.assertRaises(Block):
+                o.task(json.dumps(dict(hosted, **change)))
+
+    def test_hosted_preview_allowed_only_in_logsalud(self):
+        hosted = dict(schema=1, kind="HOSTED_PREVIEW", base=BASE, target_branch="main", target_sha=BASE)
+        issue = dict(number=7, title=o.PREFIX+"preview", body=json.dumps(hosted), user={"login": "arch"})
+        with patch.object(o, "profile", return_value=dict(P)) as prof, patch.object(
+                o, "read", return_value=READY), patch.object(o, "check_origin"), patch.object(
+                o, "changed_names", return_value=[]), patch.object(o, "head", return_value=BASE), \
+                patch.object(o, "paged") as pages, patch.object(o, "gh_json") as gh:
+            pages.side_effect = [[issue]]
+            with self.assertRaisesRegex(Block, "not configured"):
+                o.inspect(None)
+            prof.return_value = dict(P, repository="marioromero/logsalud")
+            pages.side_effect = [[issue], []]
+            gh.side_effect = [{"object": {"sha": BASE}}, {"object": {"sha": BASE}}]
+            self.assertEqual(o.inspect(None)[0]["status"], "OPERATION_PENDING")
+            pages.side_effect = [[dict(issue, body=json.dumps(Q))]]
+            with self.assertRaisesRegex(Block, "configured hosted preview"):
+                o.inspect(None)
+
     def test_no_active_override(self):
         with patch.object(o, "profile", return_value=P), patch.object(
                 o, "read", return_value=dict(READY, status="ACTIVE")), patch.object(o, "gh_json") as gh:

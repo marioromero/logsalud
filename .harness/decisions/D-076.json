@@ -1,0 +1,19 @@
+{
+  "id": "D-076",
+  "status": "APPROVED",
+  "actor": "OWNER",
+  "observed_at": "2026-12-19",
+  "receipt": "Owner requested remote cPanel development from Termux/SSH with OpenCode and GPT, configured logsalud.cl public document root, confirmed mock login and successful OpenCode startup, declined temporary directory password, and explicitly requested harness adaptation.",
+  "reason": "Retain existing GitHub relay and phase barriers while replacing historical local owner preview with remote synthetic preview.",
+  "affected_requirements": [],
+  "affected_groups": [],
+  "changes": {},
+  "selection": "Use cPanel ~/projects/logsalud/public at https://logsalud.cl/preview for exact verified main only, synthetic FRONTEND only, as documented in OPERATIONS.md. Use a separate independent canonical development clone at ~/projects/logsalud-dev and non-served candidate worktrees for implementation and tests; no production data, DB changes, FTP source uploads or release. Preserve D-070 branch lifecycle, visual review pause and all historical receipts. D-032 production release safeguards remain; this revises development location only. Python3 is the remote launcher; verify GitHub CLI authentication and approved Node runtime before product work. No F-007 dispatch until staged visual feedback is reconciled and explicitly resumed.",
+  "refs": [
+    "D-031",
+    "D-032",
+    "D-061",
+    "D-067",
+    "D-070"
+  ]
+}
