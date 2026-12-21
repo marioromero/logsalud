@@ -1067,7 +1067,7 @@ test("CI-only candidate visual evidence capture for patient workspace", async ({
     "provisional-ficha-pending",
     "professional",
   );
-  await page.getByTestId("patient-verify-method").selectOption("representative");
+  await page.locator("#patient-verify-method").selectOption("representative");
   await captureVisualEvidence(
     page,
     "vs2-provisional-consent",
