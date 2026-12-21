@@ -114,10 +114,15 @@ watch(tabs, () => {
 
 watch(
   () => [props.patient.id, props.practiceId, props.session.userId, props.initialTab] as const,
-  () => {
+  (next, previous) => {
     currentPatient.value = props.patient;
-    activeTab.value = resolveInitialTab();
-    programAttendanceId.value = props.initialAttendanceId ?? null;
+    if (
+      !previous ||
+      next.some((value, index) => value !== previous[index])
+    ) {
+      activeTab.value = resolveInitialTab();
+      programAttendanceId.value = props.initialAttendanceId ?? null;
+    }
   },
 );
 

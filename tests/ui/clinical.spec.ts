@@ -125,8 +125,9 @@ test("authorized professional opens clinical record from scoped patient director
   await expect(corrections).toContainText("Total $30.000");
 
   // A patient without an intake gets an editable admission date prefilled at intake time.
-  await page.getByTestId("clinical-back-to-list").click();
-  await expect(page.getByTestId("clinical-patient-list")).toBeVisible();
+  await page.getByTestId("patient-back").click();
+  await expect(page.getByTestId("patients-content")).toBeVisible();
+  await openClinicalNav(page);
   await openClinicalPatientFromList(page, "Diego Salazar");
   await expect(page.getByTestId("clinical-record-id")).toContainText(
     "Identificador pendiente de guardar",
