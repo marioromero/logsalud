@@ -31,13 +31,18 @@ import {
 } from "../Shared/clinical";
 import { createMockClinicalAdapter } from "./adapters";
 import AttendanceForm from "./AttendanceForm.vue";
-import { requestProgramOpen } from "../Programs/navigation";
 
 const props = defineProps<{
   practiceId: string;
   patientId: string;
   session: MockSession;
   initialAppointmentId?: string | null;
+  refreshToken?: number;
+}>();
+
+const emit = defineEmits<{
+  (event: "open-programs", attendanceId?: string): void;
+  (event: "attendance-changed"): void;
 }>();
 
 const adapter = createMockClinicalAdapter();
@@ -46,6 +51,7 @@ const PAGE_SIZE = 5;
 
 const data = ref<ClinicalPatientRecord | null>(null);
 const loadError = ref("");
+const refreshError = ref("");
 const intakeForm = reactive<ClinicalIntakeInput>(emptyClinicalIntake());
 const intakeError = ref("");
 const intakeNotice = ref("");
@@ -96,10 +102,16 @@ function loadRecord(resetIntake: boolean): void {
   loadError.value = "";
   const result = adapter.loadRecord(props.session, props.practiceId, props.patientId);
   if (result.status !== "valid") {
+    if (!resetIntake && data.value) {
+      refreshError.value = result.message;
+      return;
+    }
+    refreshError.value = "";
     loadError.value = result.message;
     data.value = null;
     return;
   }
+  refreshError.value = "";
   data.value = result.data;
   if (resetIntake) {
     applyIntakeDefaults(result.data.patient, result.data.record);
@@ -121,6 +133,14 @@ onMounted(() => loadRecord(true));
 watch(
   () => [props.practiceId, props.patientId] as const,
   () => loadRecord(true),
+);
+watch(
+  () => props.refreshToken,
+  () => {
+    if (data.value) {
+      loadRecord(false);
+    }
+  },
 );
 
 const patient = computed(() => data.value?.patient ?? null);
@@ -263,12 +283,14 @@ function onAttendanceSaved(notice: string): void {
   attendanceSearch.value = "";
   attendancePage.value = 1;
   reloadAfterAttendanceChange();
+  emit("attendance-changed");
 }
 
 function onCorrectionSaved(notice: string): void {
   correctingId.value = null;
   attendanceNotice.value = notice;
   reloadAfterAttendanceChange();
+  emit("attendance-changed");
 }
 
 function reloadAfterAttendanceChange(): void {
@@ -300,7 +322,7 @@ function saveIntake(): void {
 }
 
 function openPrograms(): void {
-  requestProgramOpen({ patientId: props.patientId });
+  emit("open-programs", expandedId.value ?? undefined);
 }
 
 function previewBelongs(attendance: Attendance): boolean {
@@ -349,95 +371,99 @@ function previewSavedMedia(attendance: Attendance, media: AttendanceMedia): void
     </AppAlert>
 
     <template v-else-if="data && patient">
-      <AppCard data-testid="clinical-identity-card" title="Identidad y participación en la atención">
-        <div class="grid gap-3">
-          <div class="flex flex-wrap items-start justify-between gap-2">
-            <div>
-              <p data-testid="clinical-record-patient-name" class="text-base font-semibold text-ink">
-                {{ patient.fullName }}
-              </p>
-
-            </div>
-            <div class="text-right text-xs text-muted">
-              <p data-testid="clinical-record-id" class="font-medium text-ink">
-                {{ record ? record.id : "Identificador pendiente de guardar" }}
-              </p>
-              <p v-if="record" data-testid="clinical-record-attribution" class="mt-0.5">
-                Creada: {{ formatTimestamp(record.createdAt) }} · {{ record.createdByName }} ·
-                Actualizada: {{ formatTimestamp(record.updatedAt) }} · {{ record.updatedByName }}
-              </p>
-            </div>
-          </div>
-
-          <dl class="grid gap-x-4 gap-y-1 text-xs sm:grid-cols-2 lg:grid-cols-4">
-            <div>
-              <dt class="text-muted">Nombre completo</dt>
-              <dd data-testid="clinical-identity-full-name" class="break-words text-ink">{{ patient.fullName }}</dd>
-            </div>
-            <div>
-              <dt class="text-muted">RUT</dt>
-              <dd data-testid="clinical-identity-rut" class="text-ink">{{ patient.rut }}</dd>
-            </div>
-            <div>
-              <dt class="text-muted">Correo</dt>
-              <dd data-testid="clinical-identity-email" class="break-all text-ink">{{ patient.email }}</dd>
-            </div>
-            <div>
-              <dt class="text-muted">Teléfono</dt>
-              <dd data-testid="clinical-identity-phone" class="text-ink">{{ patient.phone }}</dd>
-            </div>
-          </dl>
-          <p data-testid="clinical-contact-note" class="text-xs text-muted">
-            Identidad y contacto provienen de la ficha verificada del paciente.
-          </p>
-
-          <section data-testid="clinical-care-panel" class="grid gap-2 rounded-lg border border-line bg-canvas p-3">
-            <p class="text-xs font-semibold text-ink">Participación y asignación de atención</p>
-            <ul v-if="careEvents.length" class="grid gap-2">
-              <li
-                v-for="event in careEvents"
-                :key="event.id"
-                data-testid="clinical-care-event"
-                class="flex flex-wrap items-start justify-between gap-2 rounded-md border border-line bg-surface p-2 text-xs"
-              >
-                <span class="min-w-0">
-                  <span class="block font-medium text-ink">{{ event.professionalName }}</span>
-                  <span class="block text-muted">
-                    {{ event.reason }}
-                    · Asignada: {{ formatTimestamp(event.assignedAt) }} por {{ event.assignedByName }}
-                    <template v-if="event.status === 'revoked' && event.revokedAt">
-                      · Revocada: {{ formatTimestamp(event.revokedAt) }} por {{ event.revokedByName }}
-                    </template>
-                  </span>
-                </span>
-                <StatusBadge
-                  :data-testid="'clinical-care-status-' + event.id"
-                  :label="CARE_STATUS_LABELS[event.status]"
-                  :tone="CARE_STATUS_TONES[event.status]"
-                />
-              </li>
-            </ul>
-            <p v-else class="text-xs text-muted">
-              Sin eventos de participación informados para este paciente.
-            </p>
-          </section>
-        </div>
-      </AppCard>
+      <AppAlert
+        v-if="refreshError"
+        data-testid="clinical-refresh-error"
+        title="No se pudo actualizar la ficha clínica"
+        tone="danger"
+        role="alert"
+      >
+        <p>{{ refreshError }}</p>
+        <AppButton
+          data-testid="clinical-refresh-retry"
+          variant="secondary"
+          size="sm"
+          class="mt-2"
+          @click="loadRecord(false)"
+        >
+          Reintentar
+        </AppButton>
+      </AppAlert>
 
       <AppCard data-testid="clinical-intake-card" title="Ficha de ingreso y evaluación clínica">
         <div class="grid gap-3">
-          <div class="grid gap-1 rounded-lg border border-line bg-canvas p-2 text-xs text-muted">
-            <p data-testid="clinical-intake-meta">
+          <div data-testid="clinical-identity-card" class="grid gap-2 rounded-lg border border-line bg-canvas p-3 text-xs">
+            <p data-testid="clinical-intake-meta" class="text-muted">
               <template v-if="record">
-                Identificador: {{ record.id }} · Creada: {{ formatTimestamp(record.createdAt) }} por
-                {{ record.createdByName }} · Última actualización: {{ formatTimestamp(record.updatedAt) }}
-                por {{ record.updatedByName }}.
+                Identificador:
+                <span data-testid="clinical-record-id" class="font-medium text-ink">{{ record.id }}</span>
+                ·
+                <span data-testid="clinical-record-attribution">
+                  Creada: {{ formatTimestamp(record.createdAt) }} por {{ record.createdByName }} ·
+                  Última actualización: {{ formatTimestamp(record.updatedAt) }} por {{ record.updatedByName }}
+                </span>.
               </template>
-              <template v-else>Se asignará identificador al guardar.</template>
+              <span v-else data-testid="clinical-record-id">Identificador pendiente de guardar</span>
             </p>
+
+            <div class="flex flex-wrap gap-x-4 gap-y-1 text-muted">
+              <p>
+                Correo:
+                <span data-testid="clinical-identity-email" class="break-all text-ink">{{ patient.email }}</span>
+              </p>
+              <p>
+                Teléfono:
+                <span data-testid="clinical-identity-phone" class="text-ink">{{ patient.phone }}</span>
+              </p>
+            </div>
+
+            <section data-testid="clinical-care-panel" class="grid gap-2">
+              <p class="font-semibold text-ink">Participación en la atención</p>
+              <ul v-if="careEvents.length" class="flex flex-wrap gap-2">
+                <li
+                  v-for="event in careEvents"
+                  :key="event.id"
+                  class="inline-flex items-center gap-2 rounded-md border border-line bg-surface px-2 py-1"
+                >
+                  <span class="font-medium text-ink">{{ event.professionalName }}</span>
+                  <StatusBadge
+                    :data-testid="'clinical-care-status-' + event.id"
+                    :label="CARE_STATUS_LABELS[event.status]"
+                    :tone="CARE_STATUS_TONES[event.status]"
+                  />
+                </li>
+              </ul>
+              <p v-else class="text-muted">
+                Sin eventos de participación informados para este paciente.
+              </p>
+              <AppDisclosure
+                v-if="careEvents.length"
+                id="clinical-care-detail"
+                title="Detalle de participación"
+                :initially-open="false"
+              >
+                <ul class="grid gap-2">
+                  <li
+                    v-for="event in careEvents"
+                    :key="event.id"
+                    data-testid="clinical-care-event"
+                    class="grid gap-1 rounded-md border border-line bg-surface p-2"
+                  >
+                    <span class="font-medium text-ink">{{ event.professionalName }}</span>
+                    <span class="text-muted">
+                      {{ event.reason }}
+                      · Asignada: {{ formatTimestamp(event.assignedAt) }} por {{ event.assignedByName }}
+                      <template v-if="event.status === 'revoked' && event.revokedAt">
+                        · Revocada: {{ formatTimestamp(event.revokedAt) }} por {{ event.revokedByName }}
+                      </template>
+                    </span>
+                  </li>
+                </ul>
+              </AppDisclosure>
+            </section>
           </div>
 
-          <AppDisclosure id="clinical-intake-identification" title="Identificación, contacto y representante" :initially-open="true">
+          <AppDisclosure id="clinical-intake-identification" title="Identificación, contacto y representante" :initially-open="false">
             <div class="grid gap-3 sm:grid-cols-2">
               <AppSelect
                 id="clinical-document-type"
@@ -561,7 +587,6 @@ function previewSavedMedia(attendance: Attendance, media: AttendanceMedia): void
             <p data-testid="clinical-attendance-count" class="font-medium text-ink">
               Atenciones completadas: {{ sortedAttendances.length }}
             </p>
-            <p>Cada atención completada cuenta una vez.</p>
           </div>
 
           <AttendanceForm

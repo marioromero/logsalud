@@ -12,7 +12,7 @@ import { isQaMode } from "../Identity/qa";
 import { useIdentityPreview } from "../Identity/useIdentityPreview";
 import { createMockClinicalAdapter } from "./adapters";
 import { SYNTHETIC_PNG_MEDIA } from "./fixtures";
-import ClinicalRecord from "./ClinicalRecord.vue";
+import PatientDetail from "../Patients/PatientDetail.vue";
 import type { ClinicalOpenRequest } from "./navigation";
 
 const props = withDefaults(
@@ -92,22 +92,22 @@ watch(
 function openFromContext(context: ClinicalOpenRequest): void {
   contextError.value = "";
   contextAppointmentId.value = context.appointmentId ?? null;
+  let match: Patient | undefined;
   if (context.patientId) {
-    selectedPatientId.value = context.patientId;
+    match = patients.value.find((patient) => patient.id === context.patientId);
+  } else if (context.patientRut) {
+    const key = context.patientRut.replace(/[^0-9k]/gi, "").toLowerCase();
+    match = patients.value.find(
+      (patient) => patient.rut.replace(/[^0-9k]/gi, "").toLowerCase() === key,
+    );
+  }
+  if (match) {
+    selectedPatientId.value = match.id;
     contextNonce.value += 1;
     return;
   }
-  if (context.patientRut) {
-    const key = context.patientRut.replace(/[^0-9k]/gi, "").toLowerCase();
-    const match = patients.value.find(
-      (patient) => patient.rut.replace(/[^0-9k]/gi, "").toLowerCase() === key,
-    );
-    if (match) {
-      selectedPatientId.value = match.id;
-      contextNonce.value += 1;
-      return;
-    }
-    selectedPatientId.value = null;
+  selectedPatientId.value = null;
+  if (context.patientId || context.patientRut) {
     contextError.value =
       "No tiene acceso a la ficha clínica solicitada desde esa cita o no está disponible para su rol.";
   }
@@ -150,6 +150,16 @@ function openPatient(patient: Patient): void {
   contextAppointmentId.value = null;
   selectedPatientId.value = patient.id;
   contextNonce.value += 1;
+}
+
+const selectedPatient = computed<Patient | null>(
+  () => patients.value.find((patient) => patient.id === selectedPatientId.value) ?? null,
+);
+
+function applyPatient(patient: Patient): void {
+  patients.value = patients.value.map((item) =>
+    item.id === patient.id ? patient : item,
+  );
 }
 
 function backToList(): void {
@@ -287,18 +297,18 @@ function runMediaProbe(): void {
         {{ contextError }}
       </AppAlert>
 
-      <template v-if="selectedPatientId && session">
-        <div class="flex flex-wrap items-center justify-between gap-2">
-          <AppButton data-testid="clinical-back-to-list" variant="ghost" size="sm" @click="backToList">
-            ← Volver a pacientes autorizados
-          </AppButton>
-        </div>
-        <ClinicalRecord
-          :key="selectedPatientId + '/' + contextNonce"
+      <template v-if="selectedPatient && session">
+        <PatientDetail
+          :key="selectedPatient.id + '/' + contextNonce"
           :practice-id="practiceId"
-          :patient-id="selectedPatientId"
           :session="session"
+          :patient="selectedPatient"
+          initial-tab="atenciones"
           :initial-appointment-id="contextAppointmentId"
+          source="clinical"
+          back-test-id="clinical-back-to-list"
+          @changed="applyPatient"
+          @close="backToList"
         />
       </template>
 
