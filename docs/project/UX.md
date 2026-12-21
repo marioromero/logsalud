@@ -7,6 +7,9 @@ D-033–D-036, D-043: LogSalud is a discreet platform footer wordmark, not the p
 ## Applicable UI / devices / accessibility
 See approved .harness/design.json triage (D-044). Staff desktop/tablet, patient mobile-first, responsive throughout; accessible labels, keyboard, focus, contrast and non-drag alternatives. D-045: light and dark themes share components; institutional accents are dynamically derived from two practice colors and visible beyond the logo. Preserve independent semantic statuses and contrast in both themes.
 
+## Entity navigation and consistency (D-077)
+Follow the current shared LogSalud UX contract in [FRONTEND-CORE.md](architecture/FRONTEND-CORE.md) and the ARCH design standard in [ARCH-UX.md](../harness/ARCH-UX.md). The owner approved category-based entity navigation and consistent treatment of equivalent needs; exact tabs and content remain subject to approved scope and view specifications.
+
 ## Complete workflows and interaction states
 Use PRODUCT.md approved V1 acceptance map and business defaults. Cover loading, empty, error, forbidden, validation and relevant success states in each workflow. No actual feature screens in the master kit. Finance, ARCO+P and extra compliance excluded from V1.
 

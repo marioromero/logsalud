@@ -1,0 +1,19 @@
+{
+  "id": "D-077",
+  "status": "APPROVED",
+  "actor": "OWNER",
+  "observed_at": "2026-12-21",
+  "receipt": "Owner requested organizing independent categories of entity information as tabs, loading what the user wants to see instead of all information at once, and consistent treatment throughout the frontend; patient/professional examples were expressly illustrative.",
+  "reason": "Maintain user-oriented information architecture, reduce initial content/data loading, and enforce visual and behavioral consistency without widening product scope.",
+  "affected_requirements": [],
+  "affected_groups": [],
+  "changes": {},
+  "selection": "Apply the ARCH-UX entity category tabs and consistency policy, with LogSalud's approved tabs component where suitable and exact panel design in scoped view specs. No new payments, clinical or audit features; no edits to accepted screens until a scoped DESIGN packet is approved. Preserve existing phases, permissions, roadmap, receipts and staged review pause.",
+  "refs": [
+    "D-048",
+    "D-052",
+    "D-068",
+    "D-071",
+    "D-076"
+  ]
+}
