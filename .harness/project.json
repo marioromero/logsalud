@@ -4,6 +4,7 @@
   "repository": "marioromero/logsalud",
   "branch": "main",
   "ui": "web",
+  "ux_direction": "ARCH",
   "database": true,
   "owner_language": "es-CL",
   "opencode_major": 2,
