@@ -1,0 +1,93 @@
+{
+  "id": "F-004-C02",
+  "group_id": "F-004",
+  "title": "UX leveling — coherent patient workspace and deferred category navigation",
+  "status": "APPROVED",
+  "stage": "FRONTEND",
+  "approval_basis": "Owner explicitly authorizes frontend leveling before F-007; D-077, D-068, D-071 and ARCH rendered walkthrough of consolidated preview (verified HH-OPS #40). Exact current main, preserve all historical receipts. Focus patient workspace first because information fragmentation is highest impact; no roadmap expansion. Existing R-005/R-006 and R-003 flows touched only for navigation/presentation, not requirements or permissions.",
+  "requirements": [
+    "R-004"
+  ],
+  "depends_on": [
+    "F-002"
+  ],
+  "allowed_paths": [
+    "resources/js/Features/Patients/",
+    "resources/js/Features/Clinical/",
+    "resources/js/Features/Programs/",
+    "resources/js/Pages/Identity/Preview.vue",
+    "tests/ui/patients.spec.ts",
+    "tests/ui/clinical.spec.ts",
+    "tests/ui/programs.spec.ts",
+    "tests/ui/agenda.spec.ts",
+    "tests/ui/identity.spec.ts"
+  ],
+  "start_files": [
+    "resources/js/Features/Patients/PatientDetail.vue",
+    "resources/js/Features/Patients/PatientsPanel.vue",
+    "resources/js/Features/Clinical/ClinicalPanel.vue",
+    "resources/js/Features/Clinical/ClinicalRecord.vue",
+    "resources/js/Features/Programs/ProgramsPanel.vue",
+    "resources/js/Features/Programs/ProgramsRecord.vue",
+    "resources/js/Pages/Identity/Preview.vue"
+  ],
+  "acceptance": [
+    "Implement the approved patient-workspace view spec exactly. Preserve existing canonical main, D-072 clinical scope, synthetic adapters, phase boundary, historical evidence and all F-004/F-005/F-006/F-003 existing workflows. No reimplementation of authorization/clinical logic, API, DB, new feature, global redesign or harness edits.",
+    "One stable patient context and category tabs Ficha, Consentimientos, Atenciones, Programas according to existing per-panel permissions and verified state. Global directory shortcuts and context preselection remain; do not expose unauthorized category or broaden scoped data. Invoke only active authorized category data adapter, never mount/refetch unrelated hidden panels or leak stale patient/practice/role state. Existing permission/identity/consent and clinical safeguards preserved. Preserve working direct links, existing clinical/attendance context and patient booking prefill; test return to list and search/page.",
+    "Recompose actual visible patient/clinical/program detail according to view spec; eliminate duplicated names/status prose, keep meaningful distinct states, legal wording and attribution; preserve clinical fields/history, consent declaration/withdrawal and invitation verification, price and program drag/drop behavior. Progressive disclosure and local draft/feedback preserve input on failure, keyboard and responsive theme parity. No additions to product capabilities.",
+    "Update existing focused UI tests for tab activation and new layout; assert no hidden sensitive panel/adapter load, verified/provisional access, unrelated same-practice and cross-practice denial, retained filters/drafts on switch/rejected outcome, no duplicate header, existing booking, clinical and program entry tests. Full mandatory exact candidate CI. If required component source change or permission contract ambiguity, BLOCK instead of improvising.",
+    "Publish candidate-bound reproducible screenshot evidence for every visual scenario, identifying exact head SHA, role, theme, viewport and state; actual captured images must be accessible to ARCH via PR/evidence reference using existing tooling. Preserve all acceptance history; no owner approval by OC."
+  ],
+  "gate_ids": [],
+  "file_checks": [
+    {
+      "id": "PATIENTS-UI",
+      "path": "tests/ui/patients.spec.ts",
+      "operation": "exists",
+      "mandatory": true
+    }
+  ],
+  "visual_scenarios": [
+    "Verified care-authorized patient from Pacientes: persistent unique header, Ficha/Consentimientos/Atenciones/Programas tabs, selected panel only, meaningful statuses, correct return to filtered directory; same context from Atenciones/Programas shortcuts and appointment-linked entry.",
+    "Provisional patient, representative verification, invitation pending/expired/failure/retry/copy, contact edit and explicit consent declaration, no clinical/program access or preloading; authorized verified representative and separate purpose decisions, privacy notice/history disclosure; denied unrelated and cross-consultation scope.",
+    "Clinical intake, completed attendance and media/price/history workflow in Atenciones; Programas existing composition/progress/board drag and keyboard alternative; switching categories preserves draft or asks before discard; denied/error/loading/retry preserves state and does not leak another patient.",
+    "Desktop and narrow mobile, ordinary normal preview versus opt-in QA, both light/dark; heading/action consistency, all tabs reachable and keyboard navigation, no overflow or duplicate copy, preserve booking from patient and historical F-003/F-005/F-006 visual scenarios."
+  ],
+  "publication": "PR",
+  "components": [
+    "layout",
+    "card",
+    "button",
+    "field",
+    "select",
+    "choice",
+    "form_structure",
+    "status",
+    "feedback",
+    "table",
+    "overlay",
+    "tabs",
+    "timeline",
+    "link_code",
+    "autocomplete_multi",
+    "collapsible_section",
+    "plan_cards",
+    "media",
+    "money_field",
+    "calendar"
+  ],
+  "design_changes": [],
+  "new_components": [],
+  "architecture_refs": [
+    "docs/project/architecture/FRONTEND-CORE.md",
+    "docs/project/architecture/BOOKING-UX.md",
+    "docs/project/architecture/views/patient-workspace.md"
+  ],
+  "risk_floor": 3,
+  "risks": [
+    "Private clinical data and consent/identity boundaries; cross-module scoped context and existing role permissions, no authoritative changes. Preserve pricing/booking and program state; exact candidate full CI and independent ARCH visual review."
+  ],
+  "review_required": false,
+  "replacements": [],
+  "ui_scope": "DESIGN"
+}

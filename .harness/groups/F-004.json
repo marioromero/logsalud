@@ -13,7 +13,7 @@
     "epoch": 0,
     "failures": []
   },
-  "status": "VISUAL_PENDING",
+  "status": "APPROVED",
   "planning_decision_refs": [
     "D-054",
     "D-066",
@@ -23,7 +23,8 @@
     "R-004: paginate patient/user directory and invitations/verification records if shown as growing lists; filter only authorized patients, with full-collection search. Apply D-054 general rule; carry approved list contracts into corresponding B/I.",
     "D-067: original F-003 dependency is technically satisfied (exact integrated full CI), but owner visual inspection deferred. F-002 remains hard VERIFIED dependency; F-003 remains explicit technical predecessor in technical_depends_on. ARCH verified before dispatch; no change to phase barrier or outstanding acceptance.",
     "RESULT 002 PR #20 passed exact CI; defer comprehensive domain rules per D-066. C01 addresses product-interface gaps: nonpersistent patient mocks, patient-facing invitation preview, explicit unselected consent decision, representative scoped directory response. Preserve PR #20; no owner acceptance inferred.",
-    "RESULT 004 technical verification complete: PR #21 merged 453be4bfe2693db589ec0b940370a0e7d19191e8; exact full post-merge CI successful. D-067 visual acceptance pending; issue #19 stays open. F-004 touches booking and public landing; recheck affected F-003 scenarios in consolidated review."
+    "RESULT 004 technical verification complete: PR #21 merged 453be4bfe2693db589ec0b940370a0e7d19191e8; exact full post-merge CI successful. D-067 visual acceptance pending; issue #19 stays open. F-004 touches booking and public landing; recheck affected F-003 scenarios in consolidated review.",
+    "ARCH UX leveling D-077: F-004-C02 patient workspace, scoped tabs/panel activation, preserve prior F-004/F-005/F-006 and F-003 evidence and care permissions. No F-007 until affected owner visual acceptance. HH-OPS #40 exact baseline; candidate evidence required."
   ],
   "technical_depends_on": [
     {
