@@ -1442,7 +1442,8 @@ test("patient record action prefills booking identity and keeps it unchanged", a
   await expect(page.getByTestId("patient-booking-notice")).toContainText("Reserva confirmada");
   await expect(page.getByTestId("patient-contact-email-value")).toHaveText("camila.munoz@demo.test");
   await expect(page.getByTestId("patient-detail-name")).toHaveText("Camila Muñoz");
-  await expect(page.getByTestId("patient-clinical-status")).toContainText("Verificación completada");
+  await expect(page.getByTestId("patient-detail-status")).toHaveText("Verificado");
+  await expect(page.getByTestId("patient-verified-summary")).toContainText("verificados");
 });
 
 test("administrator books eligible professionals with predictive patient, program and preserved record", async ({ page }) => {

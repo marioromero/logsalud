@@ -18,8 +18,9 @@ async function openProgramsPatient(page: Page, name: string): Promise<void> {
   const row = page.getByTestId("programs-patient-row").filter({ hasText: name });
   await expect(row).toHaveCount(1);
   await row.getByTestId("programs-patient-open").click();
+  await expect(page.getByTestId("patient-detail")).toBeVisible();
+  await expect(page.getByTestId("patient-detail-name")).toHaveText(name);
   await expect(page.getByTestId("programs-record")).toBeVisible();
-  await expect(page.getByTestId("programs-patient-name")).toHaveText(name);
 }
 
 async function openClinicalNav(page: Page): Promise<void> {
@@ -33,8 +34,9 @@ async function openClinicalPatientFromList(page: Page, name: string): Promise<vo
   const row = page.getByTestId("clinical-patient-row").filter({ hasText: name });
   await expect(row).toHaveCount(1);
   await row.getByTestId("clinical-patient-open").click();
+  await expect(page.getByTestId("patient-detail")).toBeVisible();
+  await expect(page.getByTestId("patient-detail-name")).toHaveText(name);
   await expect(page.getByTestId("clinical-record")).toBeVisible();
-  await expect(page.getByTestId("clinical-record-patient-name")).toHaveText(name);
 }
 
 async function dragAttendanceToLane(
@@ -532,9 +534,9 @@ test("connects new F-005 attendance to grouping without duplicating clinical rec
   );
 
   await page.getByTestId("clinical-open-programs").click();
-  await expect(page.getByTestId("programs-panel")).toBeVisible();
+  await expect(page.getByTestId("patient-detail")).toBeVisible();
   await expect(page.getByTestId("programs-record")).toBeVisible();
-  await expect(page.getByTestId("programs-patient-name")).toHaveText("Camila Muñoz");
+  await expect(page.getByTestId("patient-detail-name")).toHaveText("Camila Muñoz");
   await expect(page.locator('[data-testid^="program-attendance-"]')).toHaveCount(7);
   const newCard = page
     .locator('[data-testid^="program-attendance-"]')
@@ -561,8 +563,8 @@ test("connects new F-005 attendance to grouping without duplicating clinical rec
     page.getByTestId("program-card-counts-prog-central-002-lumbar"),
   ).toContainText("5 completadas · 1 restantes · 6 planificadas");
 
-  await openClinicalNav(page);
-  await openClinicalPatientFromList(page, "Camila Muñoz");
+  await page.getByRole("tab", { name: "Atenciones" }).click();
+  await expect(page.getByTestId("clinical-record")).toBeVisible();
   await expect(page.getByTestId("clinical-attendance-count")).toContainText(
     "Atenciones completadas: 7",
   );

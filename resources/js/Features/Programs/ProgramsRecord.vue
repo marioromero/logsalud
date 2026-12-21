@@ -265,15 +265,8 @@ function moveAttendance(attendanceId: string, targetProgramId: string | null): v
     </AppAlert>
 
     <template v-else-if="data && patient">
-      <AppCard data-testid="programs-patient-card" :title="patient.fullName">
+      <AppCard data-testid="programs-list-card" title="Programas del paciente">
         <div class="grid gap-3">
-          <div class="grid gap-1 text-xs text-muted sm:grid-cols-2">
-            <p data-testid="programs-patient-name" class="text-base font-semibold text-ink">
-              {{ patient.fullName }}
-            </p>
-            <p class="sm:text-right">RUT {{ patient.rut }} · {{ patient.email }}</p>
-          </div>
-
           <div class="flex flex-wrap items-end justify-between gap-2">
             <div class="min-w-48 flex-1">
               <AppField
@@ -345,7 +338,6 @@ function moveAttendance(attendanceId: string, targetProgramId: string | null): v
           </p>
 
           <div class="grid gap-2">
-            <p class="text-sm font-semibold text-ink">Programas del paciente</p>
             <div
               v-if="pagedPrograms.length"
               data-testid="programs-cards"
@@ -421,11 +413,19 @@ function moveAttendance(attendanceId: string, targetProgramId: string | null): v
         </div>
       </AppCard>
 
+      <template v-if="selectedProgram">
+        <ProgramComposer
+          :key="selectedProgram.id"
+          :practice-id="practiceId"
+          :patient-id="patientId"
+          :auth-session="authSession"
+          :program="selectedProgram"
+          @updated="applyProgramUpdate"
+        />
+      </template>
+
       <AppCard data-testid="programs-board-card" title="Agrupación de atenciones completadas">
         <div class="grid gap-3">
-          <p class="text-xs text-muted">
-            Mover una atención no modifica su registro clínico ni sus montos históricos.
-          </p>
           <AppChoice
             v-if="qaMode"
             id="programs-simulate-move-failure"
@@ -449,26 +449,16 @@ function moveAttendance(attendanceId: string, targetProgramId: string | null): v
             {{ boardError }}
           </p>
           <ProgramBoard
+            v-if="data.attendances.length"
             :programs="programs"
             :attendances="data.attendances"
             @move="moveAttendance"
           />
+          <p v-else data-testid="programs-board-empty" class="text-xs text-muted">
+            Sin atenciones completadas para agrupar.
+          </p>
         </div>
       </AppCard>
-
-      <template v-if="selectedProgram">
-        <ProgramComposer
-          :key="selectedProgram.id"
-          :practice-id="practiceId"
-          :patient-id="patientId"
-          :auth-session="authSession"
-          :program="selectedProgram"
-          @updated="applyProgramUpdate"
-        />
-      </template>
-      <p v-else data-testid="programs-no-selection" class="text-xs text-muted">
-        Seleccione o cree un programa para gestionar su composición, estado e historial.
-      </p>
     </template>
   </div>
 </template>

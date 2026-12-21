@@ -108,6 +108,8 @@ test("professional enrolls a patient, handles existing identities and invitation
     "josefa.herrera@demo.test",
   );
   await expect(page.getByTestId("patient-detail-status")).toHaveText("Provisional");
+  await page.getByRole("tab", { name: "Consentimientos" }).click();
+  await page.getByTestId("patient-consent-history-disclosure-toggle").click();
   await expect(page.getByTestId("patient-consent-empty")).toContainText("Sin declaraciones");
   await page.getByTestId("patient-back").click();
 
@@ -157,7 +159,18 @@ test("professional enrolls a patient, handles existing identities and invitation
   await expect(page.getByTestId("patient-detail-name")).toHaveText("Paciente Nuevo");
   await expect(page.getByTestId("patient-detail-status")).toHaveText("Provisional");
   await expect(page.getByTestId("patient-clinical-status")).toContainText("bloqueado");
+  await expect(page.getByRole("tab", { name: "Atenciones" })).toHaveCount(0);
+  await expect(page.getByRole("tab", { name: "Programas" })).toHaveCount(0);
+  await expect(page.getByTestId("clinical-record")).toHaveCount(0);
+  await expect(page.getByTestId("programs-record")).toHaveCount(0);
+  await expect(page.getByTestId("patient-invitation-none")).toBeVisible();
+  await page.getByRole("tab", { name: "Consentimientos" }).click();
+  await expect(page.getByTestId("patient-consent-panel")).toBeVisible();
+  await expect(page.getByTestId("clinical-record")).toHaveCount(0);
+  await expect(page.getByTestId("programs-record")).toHaveCount(0);
+  await page.getByTestId("patient-consent-history-disclosure-toggle").click();
   await expect(page.getByTestId("patient-consent-empty")).toBeVisible();
+  await page.getByRole("tab", { name: "Ficha" }).click();
   await expect(page.getByTestId("patient-invitation-none")).toBeVisible();
 
   // Invitation failure preserves enrollment; retry succeeds and exposes link code.
@@ -211,11 +224,15 @@ test("verifies patients with typed code or representative authority and records 
   await page.locator("#patients-search").fill("Camila Muñoz");
   await expect(page.getByTestId("patients-empty")).toContainText("Sin resultados");
   await openPatientByName(page, "Josefa Herrera");
+  await page.getByRole("tab", { name: "Consentimientos" }).click();
+  await expect(page.getByTestId("patient-consent-panel")).toBeVisible();
+  await page.getByTestId("patient-consent-open").click();
 
   // Staff recording begins without a preselected decision and requires an explicit one.
   await expect(page.locator("#patient-consent-decision")).toHaveValue("");
   await page.getByTestId("patient-consent-save").click();
   await expect(page.getByTestId("patient-consent-error")).toContainText("explícita");
+  await page.getByTestId("patient-consent-history-disclosure-toggle").click();
   await expect(page.getByTestId("patient-consent-empty")).toBeVisible();
 
   // Representative declarant requires verified representative authority.
@@ -240,6 +257,7 @@ test("verifies patients with typed code or representative authority and records 
   await expect(history).toContainText("Presencial (registro asistido)");
 
   // Wrong code is rejected; the QA hint only appears under ?qa=tools.
+  await page.getByRole("tab", { name: "Ficha" }).click();
   await page.locator("#patient-verify-code").fill("000000");
   await page.getByTestId("patient-verify-submit").click();
   await expect(page.getByTestId("patient-verify-error")).toContainText("incorrecto");
@@ -248,13 +266,14 @@ test("verifies patients with typed code or representative authority and records 
   await page.getByTestId("patient-verify-submit").click();
   await expect(page.getByTestId("patient-detail-status")).toHaveText("Verificado");
   await expect(page.getByTestId("patient-verified-summary")).toContainText("verificados");
-  await expect(page.getByTestId("patient-clinical-status")).toContainText("Verificación completada");
+  await expect(page.getByRole("tab", { name: "Atenciones" })).toBeVisible();
+  await page.getByTestId("patient-invitation-history-toggle").click();
   await expect(page.getByTestId("patient-invitation-status")).toHaveText("Verificada");
   await page.getByTestId("patient-back").click();
 
   // Representative declaration verifies authority without inventing legal thresholds.
   await openPatientByName(page, "Matías Rojas");
-  await expect(page.getByTestId("patient-invitation-status")).toHaveText("Expirada");
+  await expect(page.getByTestId("patient-detail-invitation-status")).toHaveText("Expirada");
   await page.locator("#patient-verify-method").selectOption("representative");
   await page.locator("#patient-rep-name").fill("Rosa Rojas");
   await page.locator("#patient-rep-relationship").selectOption("parent");
@@ -269,11 +288,14 @@ test("verifies patients with typed code or representative authority and records 
   );
 
   // Staff-assisted recording distinguishes representative declarant from staff recorder.
+  await page.getByRole("tab", { name: "Consentimientos" }).click();
+  await page.getByTestId("patient-consent-open").click();
   await page.locator("#patient-consent-purpose").selectOption("marketing");
   await page.locator("#patient-consent-decision").selectOption("declined");
   await page.locator("#patient-consent-declarant").selectOption("representative");
   await page.getByTestId("patient-consent-save").click();
   await expect(page.getByTestId("patient-preference-marketing")).toContainText("Rechazado");
+  await page.getByTestId("patient-consent-history-disclosure-toggle").click();
   const repHistory = page.getByTestId("patient-consent-history");
   await expect(repHistory).toContainText("Comunicaciones de marketing (opcional) · Rechazado");
   await expect(repHistory).toContainText(
@@ -284,7 +306,9 @@ test("verifies patients with typed code or representative authority and records 
   // Withdrawn consent remains visible in the history with channel and current preference.
   await page.getByTestId("patient-back").click();
   await openPatientByName(page, "Valentina Cruz");
+  await page.getByRole("tab", { name: "Consentimientos" }).click();
   await expect(page.getByTestId("patient-preference-marketing")).toContainText("Retirado");
+  await page.getByTestId("patient-consent-history-disclosure-toggle").click();
   const withdrawnHistory = page.getByTestId("patient-consent-history");
   await expect(withdrawnHistory).toContainText(
     "Comunicaciones de marketing (opcional) · Retirado",
@@ -302,11 +326,13 @@ test("verified contact change revokes and reissues scoped codes; withdrawal is e
   await openPatients(page);
   await openPatientByName(page, "Camila Muñoz");
   await expect(page.getByTestId("patient-detail-status")).toHaveText("Verificado");
+  await page.getByTestId("patient-invitation-history-toggle").click();
 
   const oldInvitation = await page
     .getByTestId("patient-invitation-code")
     .locator("input")
     .inputValue();
+  await page.getByRole("tab", { name: "Consentimientos" }).click();
   const oldUnsubscribe = await page
     .getByTestId("patient-unsubscribe-code")
     .locator("input")
@@ -314,6 +340,7 @@ test("verified contact change revokes and reissues scoped codes; withdrawal is e
   expect(oldInvitation).toBe("invite-central-pac-central-002-1");
   expect(oldUnsubscribe).toBe("baja-central-pac-central-002-1");
 
+  await page.getByRole("tab", { name: "Ficha" }).click();
   await page.getByTestId("patient-contact-edit").click();
   await expect(page.getByTestId("patient-contact-verified-warning")).toContainText("revocarán");
   await page.locator("#patient-contact-email").fill("camila.nueva@demo.test");
@@ -332,6 +359,7 @@ test("verified contact change revokes and reissues scoped codes; withdrawal is e
     .getByTestId("patient-invitation-code")
     .locator("input")
     .inputValue();
+  await page.getByRole("tab", { name: "Consentimientos" }).click();
   const newUnsubscribe = await page
     .getByTestId("patient-unsubscribe-code")
     .locator("input")
@@ -669,6 +697,71 @@ test("patient-facing invitation enrollment shows outcomes, notice and explicit d
   await expect(page.getByTestId("marketing-feedback")).toContainText(
     "Baja de comunicaciones de marketing registrada",
   );
+});
+
+test("verified workspace tabs mount only authorized panels, preserve drafts/filters and return to the filtered directory", async ({
+  page,
+}) => {
+  test.setTimeout(75_000);
+  await page.clock.setFixedTime(new Date("2026-12-15T10:00:00"));
+  await signIn(page, "professional");
+  await openPatients(page);
+  await page.locator("#patients-search").fill("Camila Muñoz");
+  const camilaRow = page.getByTestId("patients-row").filter({ hasText: "Camila Muñoz" });
+  await expect(camilaRow).toHaveCount(1);
+  await camilaRow.getByTestId("patients-open").click();
+  await expect(page.getByTestId("patient-detail")).toBeVisible();
+  await expect(page.getByTestId("patient-detail-name")).toHaveCount(1);
+  await expect(page.getByTestId("patient-detail-name")).toHaveText("Camila Muñoz");
+  await expect(page.getByRole("tab")).toHaveText([
+    "Ficha",
+    "Consentimientos",
+    "Atenciones",
+    "Programas",
+  ]);
+  await expect(page.getByTestId("patient-profile-panel")).toBeVisible();
+  await expect(page.getByTestId("patient-consent-panel")).toHaveCount(0);
+  await expect(page.getByTestId("clinical-record")).toHaveCount(0);
+  await expect(page.getByTestId("programs-record")).toHaveCount(0);
+
+  // A local Ficha draft survives switching away and back.
+  await page.getByTestId("patient-contact-edit").click();
+  await page.locator("#patient-contact-phone").fill("+56 9 9999 0000");
+  await page.getByRole("tab", { name: "Consentimientos" }).click();
+  await expect(page.getByTestId("patient-consent-panel")).toBeVisible();
+  await expect(page.getByTestId("patient-profile-panel")).toHaveCount(0);
+  await expect(page.getByTestId("clinical-record")).toHaveCount(0);
+  await expect(page.getByTestId("programs-record")).toHaveCount(0);
+  await page.getByRole("tab", { name: "Ficha" }).click();
+  await expect(page.locator("#patient-contact-phone")).toHaveValue("+56 9 9999 0000");
+  await page.getByTestId("patient-contact-cancel").click();
+
+  // Clinical and program adapters mount only on activation; searches survive tab switches.
+  await page.getByRole("tab", { name: "Atenciones" }).click();
+  await expect(page.getByTestId("clinical-record")).toBeVisible();
+  await expect(page.getByTestId("patient-profile-panel")).toHaveCount(0);
+  await expect(page.getByTestId("programs-record")).toHaveCount(0);
+  await expect(page.getByTestId("clinical-record")).not.toContainText("Camila Muñoz");
+  await page.locator("#clinical-attendance-search").fill("Sesión respiratoria 1");
+  await expect(page.getByTestId("clinical-attendance-row")).toHaveCount(1);
+  await page.getByRole("tab", { name: "Programas" }).click();
+  await expect(page.getByTestId("programs-record")).toBeVisible();
+  await expect(page.getByTestId("clinical-record")).toHaveCount(0);
+  await expect(page.getByTestId("programs-record")).not.toContainText("Camila Muñoz");
+  await page.locator("#programs-search").fill("respiratoria");
+  await expect(page.getByTestId("program-card")).toHaveCount(1);
+  await page.getByRole("tab", { name: "Atenciones" }).click();
+  await expect(page.locator("#clinical-attendance-search")).toHaveValue("Sesión respiratoria 1");
+  await expect(page.getByTestId("clinical-attendance-row")).toHaveCount(1);
+  await page.getByRole("tab", { name: "Programas" }).click();
+  await expect(page.locator("#programs-search")).toHaveValue("respiratoria");
+  await expect(page.getByTestId("program-card")).toHaveCount(1);
+  await expect(page.getByTestId("patient-detail-name")).toHaveCount(1);
+
+  await page.getByTestId("patient-back").click();
+  await expect(page.getByTestId("patients-content")).toBeVisible();
+  await expect(page.locator("#patients-search")).toHaveValue("Camila Muñoz");
+  await expect(page.getByTestId("patients-row")).toHaveCount(1);
 });
 
 test("patient and consent state stays in memory without browser persistence", async ({
