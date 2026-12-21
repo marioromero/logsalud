@@ -372,7 +372,7 @@
     {
       "id": "CONTROL-DISCLOSURE",
       "title": "Disclosure",
-      "rule": "Initially open, accessible collapse, preserve contents and form state.",
+      "rule": "Initially open unless the approved view-specific rule specifies otherwise (D-075); accessible collapse, preserve contents and form state.",
       "paths": [
         "resources/js/Components/AppDisclosure.vue"
       ],
