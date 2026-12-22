@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref } from "vue";
+import { ref, watch } from "vue";
 import AppAlert from "../../Components/AppAlert.vue";
 import AppButton from "../../Components/AppButton.vue";
 import AppCard from "../../Components/AppCard.vue";
@@ -12,6 +12,10 @@ import {
   type MarketingPreferenceView,
 } from "../Shared/patients";
 import { createMockPatientsAdapter } from "./adapters";
+
+const props = withDefaults(defineProps<{ directToken?: string }>(), {
+  directToken: "",
+});
 
 const adapter = createMockPatientsAdapter();
 
@@ -27,11 +31,28 @@ const SCOPE_LABELS: Record<MarketingPreferenceView["scope"], string> = {
   public_booking: "Reserva pública",
 };
 
-function review(): void {
+function normalizedToken(raw: string): string {
+  const trimmed = raw.trim();
+  if (!trimmed) {
+    return "";
+  }
+  try {
+    const url = new URL(trimmed, window.location.origin);
+    const param = url.searchParams.get("marketing");
+    if (param) {
+      return param.trim();
+    }
+  } catch {
+    // Plain scoped code input.
+  }
+  return trimmed;
+}
+
+function reviewWith(raw: string): void {
   error.value = "";
   feedback.value = "";
   preference.value = null;
-  const clean = token.value.trim();
+  const clean = normalizedToken(raw);
   if (!clean) {
     error.value = "Ingresa el código de baja de marketing.";
     return;
@@ -51,6 +72,20 @@ function review(): void {
       "No hay comunicaciones de marketing activas para este código. Las comunicaciones necesarias de reserva y atención se mantienen.";
   }
 }
+
+function review(): void {
+  reviewWith(token.value);
+}
+
+watch(
+  () => props.directToken,
+  (value) => {
+    if (value) {
+      reviewWith(value);
+    }
+  },
+  { immediate: true },
+);
 
 function openConfirm(): void {
   if (!preference.value?.canWithdraw) {
@@ -104,7 +139,11 @@ function preferenceTone(decision: MarketingPreferenceView["marketing"]): "succes
 <template>
   <AppCard title="Preferencias de marketing y baja" data-testid="marketing-preferences">
     <div class="grid gap-4">
-      <form class="flex flex-wrap items-end gap-2" @submit.prevent="review">
+      <form
+        v-if="!props.directToken"
+        class="flex flex-wrap items-end gap-2"
+        @submit.prevent="review"
+      >
         <label class="min-w-0 flex-1 text-sm font-medium text-ink">
           Código de baja de marketing
           <input

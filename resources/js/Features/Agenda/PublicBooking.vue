@@ -1,24 +1,29 @@
 <script setup lang="ts">
-import { ref } from "vue";
+import { computed, ref } from "vue";
 import AppAlert from "../../Components/AppAlert.vue";
 import AppButton from "../../Components/AppButton.vue";
 import AppCard from "../../Components/AppCard.vue";
-import { formatClp } from "../../Composables/formatClp";
+import StatusBadge from "../../Components/StatusBadge.vue";
 import {
   APPOINTMENT_STATUS_LABELS,
   type PublicAppointment,
   type PublicAppointmentPriceItem,
   type PublicBookingView,
 } from "../Shared/agenda";
-import type { PublicConsentReceipt } from "../Shared/patients";
+import type { BookingConsentIssue } from "../Shared/patients";
+import { createMockPatientsAdapter } from "../Patients/adapters";
+import { bookingConsentSummary } from "../Patients/consentStatus";
+import { openConsentRoute } from "../Patients/navigation";
 import BookingForm from "./BookingForm.vue";
 import BookingPriceBreakdown from "./BookingPriceBreakdown.vue";
 import PatientAppointmentManager from "./PatientAppointmentManager.vue";
 
 const props = defineProps<{ practiceId: string }>();
 
+const patientsAdapter = createMockPatientsAdapter();
 const created = ref<PublicBookingView | null>(null);
-const receipt = ref<PublicConsentReceipt | null>(null);
+const consent = ref<BookingConsentIssue | null>(null);
+const retryError = ref("");
 const manageToken = ref("");
 const tokenInput = ref("");
 const tokenError = ref("");
@@ -50,13 +55,42 @@ function confirmationTitle(appointment: PublicAppointment): string {
     .join(" + ");
 }
 
-function onBooked(appointment: PublicBookingView, consentReceipt: PublicConsentReceipt | null): void {
+function onBooked(appointment: PublicBookingView, issue: BookingConsentIssue | null): void {
   created.value = appointment;
-  receipt.value = consentReceipt;
+  consent.value = issue;
+  retryError.value = "";
   manageToken.value = appointment.privateToken;
   tokenInput.value = appointment.privateToken;
   tokenError.value = "";
   confirmationBreakdownOpen.value = false;
+}
+
+const consentSummary = computed(() =>
+  created.value ? bookingConsentSummary(props.practiceId, created.value.id) : null,
+);
+
+function retryConsentSend(): void {
+  if (!created.value) {
+    return;
+  }
+  retryError.value = "";
+  const result = patientsAdapter.retryBookingConsentSend(
+    props.practiceId,
+    created.value.id,
+    created.value.privateToken,
+  );
+  if (result.status !== "valid") {
+    retryError.value = result.message;
+    return;
+  }
+  consent.value = result.data;
+}
+
+function openConsent(link: string): void {
+  const token = new URL(link, window.location.origin).searchParams.get("consent") ?? "";
+  if (token) {
+    openConsentRoute(token);
+  }
 }
 
 function openToken(): void {
@@ -71,7 +105,8 @@ function openToken(): void {
 
 function clearBooking(): void {
   created.value = null;
-  receipt.value = null;
+  consent.value = null;
+  retryError.value = "";
   manageToken.value = "";
   tokenInput.value = "";
   tokenError.value = "";
@@ -139,22 +174,50 @@ function formatWhen(date: string, start: string): string {
             :show-surcharge="created.variant === 'home'"
           />
         </div>
+        <div
+          v-if="consentSummary && consentSummary.status !== 'none'"
+          class="mt-2 flex flex-wrap items-center gap-2"
+        >
+          <StatusBadge
+            data-testid="booking-consent-status"
+            :label="consentSummary.label"
+            :tone="consentSummary.status === 'review' ? 'danger' : 'warning'"
+          />
+        </div>
+        <div v-if="consent" class="mt-2 grid gap-2">
+          <AppAlert
+            v-if="!consent.sent"
+            data-testid="booking-consent-error"
+            title="No se pudo enviar el enlace"
+            tone="warning"
+            role="alert"
+          >
+            <AppButton
+              data-testid="booking-consent-retry"
+              size="sm"
+              variant="secondary"
+              class="mt-1"
+              @click="retryConsentSend"
+            >
+              Reintentar envío
+            </AppButton>
+          </AppAlert>
+          <p v-if="retryError" data-testid="booking-consent-retry-error" class="text-xs text-[var(--color-danger)]" role="alert">
+            {{ retryError }}
+          </p>
+          <a
+            v-if="consent.sent"
+            :href="consent.link"
+            data-testid="booking-consent-link"
+            class="text-xs font-medium text-primary underline underline-offset-2"
+            @click.prevent="openConsent(consent.link)"
+          >
+            Abrir enlace de consentimiento
+          </a>
+        </div>
         <p class="mt-2">
           Código privado de gestión:
           <code data-testid="booking-token" class="break-all rounded bg-surface px-1 py-0.5 text-ink">{{ created.privateToken }}</code>
-        </p>
-        <p v-if="receipt" data-testid="booking-consent-confirmation" class="mt-1">
-          Consentimientos registrados ({{ receipt.noticeVersion }}): atención otorgada · datos
-          personales otorgados · marketing
-          {{ receipt.choices.marketing === "granted" ? "otorgado" : "rechazado" }}.
-        </p>
-        <p v-if="receipt?.unsubscribeToken" class="mt-1">
-          Código de baja de marketing (opcional):
-          <code data-testid="booking-unsubscribe-token" class="break-all rounded bg-surface px-1 py-0.5 text-ink">{{ receipt.unsubscribeToken }}</code>
-        </p>
-        <p v-if="receipt?.unsubscribeToken" class="mt-1">Solo gestiona comunicaciones de marketing.</p>
-        <p v-else-if="receipt" data-testid="booking-marketing-declined-note" class="mt-1">
-          Sin comunicaciones de marketing: la reserva y sus comunicaciones necesarias se mantienen.
         </p>
       </AppAlert>
 

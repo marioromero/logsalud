@@ -31,11 +31,13 @@ const props = withDefaults(defineProps<{
   initialView?: "day" | "week";
   initialAnchor?: string;
   testPrefix?: string;
+  consentIndicators?: Record<string, { label: string; tone: "warning" | "danger" }>;
 }>(), {
   booking: false,
   initialView: "week",
   initialAnchor: "",
   testPrefix: "",
+  consentIndicators: () => ({}),
 });
 const emit = defineEmits<{
   create: [period: Period];
@@ -354,9 +356,13 @@ function eventStyle(event: AgendaEvent): Record<string, string> {
 function compactEvent(event: AgendaEvent): boolean {
   return (eventGeometry(event)?.height ?? 0) < 24;
 }
+function indicatorFor(event: AgendaEvent): { label: string; tone: "warning" | "danger" } | null {
+  return props.consentIndicators?.[event.id] ?? null;
+}
 function eventLabel(event: AgendaEvent): string {
   const end = time(minutes(event.start) + event.duration);
-  return `${event.start}–${end} · ${event.patient} · ${event.duration} min`;
+  const indicator = indicatorFor(event);
+  return `${event.start}–${end} · ${event.patient} · ${event.duration} min${indicator ? ` · ${indicator.label}` : ""}`;
 }
 function onDocumentPointer(event: PointerEvent) {
   if (!popover.value) return;
@@ -525,6 +531,15 @@ watch(() => props.initialAnchor, (value) => {
                   <strong>{{ event.start }}</strong>
                   <p>{{ event.patient }} · {{ event.duration }} min</p>
                 </span>
+                <span
+                  v-if="indicatorFor(event)"
+                  :data-testid="testPrefix + 'consent-indicator-' + event.id"
+                  :title="indicatorFor(event)!.label"
+                  :aria-label="indicatorFor(event)!.label"
+                  role="img"
+                  class="consent-indicator"
+                  :class="indicatorFor(event)!.tone === 'danger' ? 'bg-[var(--color-danger)]' : 'bg-[var(--color-warning)]'"
+                />
               </button>
             </div>
           </div>
@@ -589,6 +604,7 @@ watch(() => props.initialAnchor, (value) => {
 .event { padding: .3rem .4rem; font-size: .72rem; line-height: 1.15; border-radius: .5rem; min-height: 2.65rem; overflow-wrap: anywhere; }
 .appointment { padding: 0 .35rem; font-size: .72rem; line-height: 1.15; border-radius: .45rem; overflow-wrap: anywhere; }
 .appointment.compact { padding: 0; border-radius: .35rem; }
+.consent-indicator { position: absolute; right: 2px; top: 2px; width: .4rem; height: .4rem; border-radius: 999px; box-shadow: 0 0 0 1px var(--ls-surface); pointer-events: none; }
 .hour-cell { height: 64px; min-height: 64px; overflow: hidden; }
 .free-fragment { border-radius: .5rem; padding: .15rem .4rem; font-size: .72rem; line-height: 1.15; overflow: hidden; overflow-wrap: anywhere; }
 .busy { background: var(--ls-status-warning-soft); color: var(--ls-status-warning); }

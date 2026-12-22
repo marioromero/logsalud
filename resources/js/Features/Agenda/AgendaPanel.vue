@@ -23,6 +23,8 @@ import BookingPriceBreakdown from "./BookingPriceBreakdown.vue";
 import StaffBookingForm from "./StaffBookingForm.vue";
 import StaffAppointments from "./StaffAppointments.vue";
 import type { Appointment, AppointmentPriceItem } from "../Shared/agenda";
+import ConsentStatusAlert from "../Patients/ConsentStatusAlert.vue";
+import { resolveAppointmentConsent } from "../Patients/consentStatus";
 
 const props = defineProps<{ practiceId: string; session: MockSession }>();
 const access = agendaAccess(props.session, props.practiceId);
@@ -58,6 +60,27 @@ const canBook = computed(() =>
   (access.admin || canManageClinical.value),
 );
 const agendaAdapter = createMockAgendaAdapter();
+const redactedTarget = computed(() => access.own !== target.value);
+const appointmentsForConsent = computed(() => {
+  if (redactedTarget.value) {
+    return [];
+  }
+  const result = agendaAdapter.listForStaff(props.session, props.practiceId);
+  return result.status === "valid" ? result.data : [];
+});
+const consentIndicators = computed(() => {
+  const map: Record<string, { label: string; tone: "warning" | "danger" }> = {};
+  for (const appointment of appointmentsForConsent.value) {
+    const view = resolveAppointmentConsent(props.session, props.practiceId, appointment);
+    if (view && view.summary.status !== "none") {
+      map[appointment.id] = {
+        label: view.summary.label,
+        tone: view.summary.status === "review" ? "danger" : "warning",
+      };
+    }
+  }
+  return map;
+});
 const bookingOpen = ref(false);
 const bookingDate = ref("");
 const bookingStart = ref("");
@@ -501,6 +524,7 @@ function onHoursSaved(message: string) {
     </p>
     <RangeCalendar :key="target" v-model:blocking="blocking" :events="events" :blocks="blocks" :can-block="canBlock"
       :can-book="canBook" :block-count="blocks.length" :today="today" :latest="latest" :week="week"
+      :consent-indicators="consentIndicators"
       @create="create" @open-event="activeEvent = $event" @open-block="openBlock"
       @open-blocks="blocksOpen = true" @book="onBookSlot" />
     </template>
@@ -581,6 +605,12 @@ function onHoursSaved(message: string) {
       <dd data-testid="event-modal-status" class="text-ink">{{ activeEvent.status }}</dd>
     </dl>
     <div v-if="activeEventAppointment" class="mt-3 grid gap-3">
+      <ConsentStatusAlert
+        v-if="!redactedTarget"
+        :practice-id="practiceId"
+        :session="session"
+        :appointment="activeEventAppointment"
+      />
       <BookingPriceBreakdown
         v-model:open="eventBreakdownOpen"
         :prefix="'event-' + activeEventAppointment.id"

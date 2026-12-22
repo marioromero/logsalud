@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref, watch } from "vue";
+import { computed, onBeforeUnmount, onMounted, ref, watch } from "vue";
 import { ShieldAlert, Stethoscope } from "lucide-vue-next";
 import AppAlert from "../../Components/AppAlert.vue";
 import AppButton from "../../Components/AppButton.vue";
@@ -33,6 +33,12 @@ import PracticeLanding from "../../Features/Identity/PracticeLanding.vue";
 import PreviewToolbar from "../../Features/Identity/PreviewToolbar.vue";
 import SignInPanel from "../../Features/Identity/SignInPanel.vue";
 import { forcedAdapterResult } from "../../Features/Identity/adapters";
+import {
+  consentRouteToken,
+  marketingRouteToken,
+  readPublicRoutes,
+  reloadPublicRoutesFromLocation,
+} from "../../Features/Patients/navigation";
 import { brandStyle } from "../../Features/Identity/brandStyle";
 import { isQaMode } from "../../Features/Identity/qa";
 import { useIdentityPreview } from "../../Features/Identity/useIdentityPreview";
@@ -53,6 +59,23 @@ const {
 
 const qaMode = isQaMode();
 const { theme } = useTheme();
+
+readPublicRoutes();
+function syncPublicRouteMode(): void {
+  if (consentRouteToken.value || marketingRouteToken.value) {
+    if (mode.value !== "public") {
+      setMode("public");
+    }
+  }
+}
+syncPublicRouteMode();
+watch([consentRouteToken, marketingRouteToken], syncPublicRouteMode);
+function handlePublicPopState(): void {
+  reloadPublicRoutesFromLocation();
+  syncPublicRouteMode();
+}
+onMounted(() => window.addEventListener("popstate", handlePublicPopState));
+onBeforeUnmount(() => window.removeEventListener("popstate", handlePublicPopState));
 
 function entryView(): ModuleId {
   if (!session.value || activePractice.value.setupComplete) {

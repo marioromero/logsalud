@@ -3,7 +3,6 @@ import { computed, reactive, ref, watch } from "vue";
 import AppAlert from "../../Components/AppAlert.vue";
 import AppAutocomplete from "../../Components/AppAutocomplete.vue";
 import AppButton from "../../Components/AppButton.vue";
-import AppChoice from "../../Components/AppChoice.vue";
 import AppField from "../../Components/AppField.vue";
 import AppSelect from "../../Components/AppSelect.vue";
 import { formatClp } from "../../Composables/formatClp";
@@ -19,16 +18,16 @@ import {
 } from "../Shared/catalog";
 import type { BookingInput, BookingPatientInput, PublicBookingView } from "../Shared/agenda";
 import {
-  REPRESENTATIVE_RELATIONSHIPS,
   TRANSACTIONAL_DETAIL,
   TRANSACTIONAL_LABEL,
-  type PublicConsentReceipt,
+  type BookingConsentIssue,
 } from "../Shared/patients";
 import { createMockPatientsAdapter } from "../Patients/adapters";
 import ConsentNotice from "../Patients/ConsentNotice.vue";
 import { createMockAgendaAdapter } from "./appointments";
 import { bookingHorizon } from "./availability";
 import { isQaMode } from "../Identity/qa";
+import { useIdentityPreview } from "../Identity/useIdentityPreview";
 import BookingPriceBreakdown from "./BookingPriceBreakdown.vue";
 import ListPager from "./ListPager.vue";
 
@@ -45,24 +44,14 @@ const props = withDefaults(
 );
 
 const emit = defineEmits<{
-  (event: "booked", appointment: PublicBookingView, receipt: PublicConsentReceipt | null): void;
+  (event: "booked", appointment: PublicBookingView, consent: BookingConsentIssue | null): void;
 }>();
 
 const adapter = createMockAgendaAdapter();
 const patientsAdapter = createMockPatientsAdapter();
+const preview = useIdentityPreview();
+const practiceName = computed(() => preview.activePractice.value.displayName);
 const qaMode = isQaMode();
-const relationshipOptions = REPRESENTATIVE_RELATIONSHIPS.map((option) => ({
-  value: option.value,
-  label: option.label,
-}));
-const consent = reactive({
-  care: false,
-  data: false,
-  marketing: false,
-  representative: false,
-  representativeName: "",
-  representativeRelationship: "",
-});
 const catalog = ref<CatalogState>(readCatalogState(props.practiceId));
 const today = dateKey(new Date());
 const PAGE_SIZE = 5;
@@ -79,7 +68,7 @@ const simulateConflict = ref(false);
 const slotQuery = ref("");
 const slotPage = ref(1);
 const submitError = ref("");
-const submitted = ref(false);
+const simulateConsentFailure = ref(false);
 const breakdownOpen = ref(false);
 const patient = reactive({ givenName: "", rut: "", email: "", phone: "" });
 
@@ -471,14 +460,6 @@ function submit(): void {
     address: variant.value === "home" ? address.value : "",
     coverageConfirmed: variant.value === "home" ? coverageConfirmed.value : true,
     patient: { ...patient },
-    consent: {
-      care: consent.care,
-      data: consent.data,
-      marketing: consent.marketing,
-      declarant: consent.representative ? "representative" : "patient",
-      representativeName: consent.representativeName,
-      representativeRelationship: consent.representativeRelationship,
-    },
     simulateConflict: qaMode && simulateConflict.value,
   };
   const result = adapter.book(props.practiceId, input, new Date());
@@ -486,23 +467,24 @@ function submit(): void {
     submitError.value = result.message;
     return;
   }
-  const consentResult = patientsAdapter.recordPublicConsent(props.practiceId, result.data.id, {
-    patientName: result.data.patient.givenName,
-    care: consent.care,
-    data: consent.data,
-    marketing: consent.marketing,
-    declarant: consent.representative ? "representative" : "patient",
-    representativeName: consent.representativeName,
-    representativeRelationship: consent.representativeRelationship,
-  });
-  if (consentResult.status !== "valid") {
-    submitError.value = consentResult.message;
-    return;
-  }
-  submitted.value = true;
+  const consentResult = patientsAdapter.createBookingConsentRequest(
+    props.practiceId,
+    {
+      id: result.data.id,
+      privateToken: result.data.privateToken,
+      professionalId: result.data.professionalId,
+      patient: result.data.patient,
+    },
+    { simulateFailure: qaMode && simulateConsentFailure.value },
+  );
   simulateConflict.value = false;
+  simulateConsentFailure.value = false;
   selectedStart.value = "";
-  emit("booked", result.data, consentResult.data);
+  emit(
+    "booked",
+    result.data,
+    consentResult.status === "valid" ? consentResult.data : null,
+  );
 }
 </script>
 
@@ -684,6 +666,30 @@ function submit(): void {
       />
     </div>
 
+    <section
+      data-testid="booking-consent"
+      class="grid gap-3 rounded-lg border border-line bg-canvas p-3"
+    >
+      <ConsentNotice id="booking-privacy" :practice-name="practiceName" />
+      <p data-testid="booking-transactional-note" class="text-xs text-muted">
+        <span class="font-medium text-ink">{{ TRANSACTIONAL_LABEL }}.</span>
+        {{ TRANSACTIONAL_DETAIL }}
+      </p>
+    </section>
+
+    <label
+      v-if="qaMode"
+      class="flex items-start gap-2 rounded-lg border border-line p-3 text-xs text-ink"
+    >
+      <input
+        v-model="simulateConsentFailure"
+        data-testid="booking-consent-simulate-failure"
+        type="checkbox"
+        class="mt-0.5 size-4 accent-[var(--ls-brand-primary)]"
+      />
+      <span>Simular fallo de envío del enlace de consentimiento (QA)</span>
+    </label>
+
     <div class="grid gap-3 sm:grid-cols-2">
       <AppField
         id="booking-given-name"
@@ -716,62 +722,6 @@ function submit(): void {
       />
     </div>
 
-    <section
-      data-testid="booking-consent"
-      class="grid gap-3 rounded-lg border border-line bg-canvas p-3"
-    >
-      <ConsentNotice id="booking-privacy" />
-      <p data-testid="booking-transactional-note" class="text-xs text-muted">
-        <span class="font-medium text-ink">{{ TRANSACTIONAL_LABEL }}.</span>
-        {{ TRANSACTIONAL_DETAIL }}
-      </p>
-      <div class="grid gap-2">
-        <AppChoice
-          id="booking-consent-care"
-          v-model="consent.care"
-          label="Consentimiento para la atención (necesario)"
-          help="Acepto la atención y sus condiciones."
-        />
-        <AppChoice
-          id="booking-consent-data"
-          v-model="consent.data"
-          label="Tratamiento de datos personales (necesario)"
-          help="Acepto el tratamiento de mis datos para gestionar la reserva y la atención."
-        />
-        <AppChoice
-          id="booking-consent-marketing"
-          v-model="consent.marketing"
-          label="Comunicaciones de marketing (opcional)"
-          help="Opcional; rechazarlo no impide reservar ni recibir atención."
-        />
-        <AppChoice
-          id="booking-consent-representative"
-          v-model="consent.representative"
-          label="Declaro en calidad de representante autorizado/a"
-          help="Marca solo si declaras por otra persona."
-        />
-      </div>
-      <div v-if="consent.representative" class="grid gap-3 sm:grid-cols-2">
-        <AppField
-          id="booking-representative-name"
-          v-model="consent.representativeName"
-          label="Nombre de la persona representante"
-          required
-        />
-        <AppSelect
-          id="booking-representative-relationship"
-          v-model="consent.representativeRelationship"
-          label="Vínculo o autoridad"
-          :options="relationshipOptions"
-          placeholder="Seleccionar vínculo"
-          required
-        />
-      </div>
-      <p data-testid="booking-consent-note" class="text-xs text-muted">
-        Cada decisión se registra por separado con la versión del aviso.
-      </p>
-    </section>
-
     <label
       v-if="qaMode"
       class="flex items-start gap-2 rounded-lg border border-line p-3 text-xs text-ink"
@@ -788,10 +738,6 @@ function submit(): void {
     <AppAlert v-if="submitError" data-testid="booking-error" title="No se pudo confirmar la reserva" tone="danger" role="alert">
       {{ submitError }}
     </AppAlert>
-    <p v-if="submitted" data-testid="booking-submit-feedback" class="text-xs text-primary" role="status">
-      Reserva procesada correctamente.
-    </p>
-
     <div class="flex flex-wrap items-center gap-2">
       <AppButton data-testid="booking-submit" type="submit" :loading="false">
         Confirmar reserva

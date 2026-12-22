@@ -2312,10 +2312,9 @@ const ABSENT_BOOKING_COPY = [
   "Cobertura en sectores urbanos cercanos a la consulta",
 ];
 
-/** F-004: public booking requires separate care/data consent; marketing stays optional. */
-async function acceptPublicConsent(page: Page): Promise<void> {
-  await page.getByTestId("booking-consent-care").check();
-  await page.getByTestId("booking-consent-data").check();
+/** D-078: public booking confirms with consent pending; no three-purpose gate. */
+async function acceptPublicConsent(_page: Page): Promise<void> {
+  // Retained so existing booking flows do not repeat explicit consent checks.
 }
 
 test("public booking validates data, enforces home coverage, quotes CLP and keeps an immutable snapshot", async ({
