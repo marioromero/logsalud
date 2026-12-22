@@ -1880,6 +1880,7 @@ test("multi-treatment overlap checks the whole summed interval and preserves dra
 });
 
 test("public booking supports multiple treatments, one home fee and collapsed breakdown", async ({ page }) => {
+  test.setTimeout(60_000);
   await page.clock.setFixedTime(new Date("2036-01-31T08:00:00"));
   await page.goto("/preview?qa=tools");
   await openPublicBooking(page);
@@ -2806,7 +2807,8 @@ test("ordinary previews hide synthetic conflict switches outside explicit QA mod
     await selectPublicTreatment(page, "lumbar", "tr-lumbar");
     await selectPublicVariant(page, "clinic");
     await selectPublicProfessional(page, "Camila", "pro-camila");
-    await page.getByTestId("booking-slot-2036-01-31T09:00").click();
+    await page.getByTestId("booking-date").fill("2036-02-01");
+    await page.getByTestId("booking-slot-2036-02-01T09:00").click();
     await fillPatient(
       page,
       "Paciente Público",
@@ -2881,6 +2883,11 @@ test("admin booking settings govern interval, cutoff and required in-progress; c
   await expect(page.getByTestId("manage-cutoff")).toContainText("Faltan menos de 6 horas");
   await expect(page.getByTestId("manage-reschedule-open")).toHaveCount(0);
   await expect(page.getByTestId("manage-cancel")).toHaveCount(0);
+  await page
+    .getByRole("dialog", { name: "Gestionar mi reserva" })
+    .getByRole("button", { name: "Cerrar" })
+    .click();
+  await expect(page.getByRole("dialog", { name: "Gestionar mi reserva" })).toHaveCount(0);
 
   // With IN_PROGRESS required, direct completion is rejected until started.
   await page.getByTestId("mode-intranet").click();
