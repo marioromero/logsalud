@@ -31,6 +31,8 @@ import {
 } from "../Shared/clinical";
 import { createMockClinicalAdapter } from "./adapters";
 import AttendanceForm from "./AttendanceForm.vue";
+import ConsentStatusAlert from "../Patients/ConsentStatusAlert.vue";
+import { patientsRevision } from "../Patients/storage";
 
 const props = defineProps<{
   practiceId: string;
@@ -142,6 +144,11 @@ watch(
     }
   },
 );
+watch(patientsRevision, () => {
+  if (data.value) {
+    loadRecord(false);
+  }
+});
 
 const patient = computed(() => data.value?.patient ?? null);
 const record = computed(() => data.value?.record ?? null);
@@ -559,6 +566,11 @@ function previewSavedMedia(attendance: Attendance, media: AttendanceMedia): void
 
       <AppCard data-testid="clinical-attendance-card" title="Atenciones completadas">
         <div class="grid gap-3">
+          <ConsentStatusAlert
+            :practice-id="practiceId"
+            :session="session"
+            :patient="patient"
+          />
           <div class="flex flex-wrap items-end justify-between gap-2">
             <div class="min-w-48 flex-1">
               <AppField

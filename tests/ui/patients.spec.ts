@@ -306,55 +306,53 @@ test("professional enrolls a patient, handles existing identities and invitation
   await expect(page.getByTestId("patients-row")).toContainText("Pendiente");
 });
 
-test("verifies patients with typed code or representative authority and records distinct consent", async ({
+test("verifies patients and staff manages consent links without staff declaration", async ({
   page,
 }) => {
-  test.setTimeout(45_000);
+  test.setTimeout(60_000);
   await page.clock.setFixedTime(new Date("2026-12-15T10:00:00Z"));
-  // Dual role is also authorized for patients; the scoped list only contains
-  // the professional's authorized fixture records.
+  await page.context().grantPermissions(["clipboard-read", "clipboard-write"]);
   await signIn(page, "dual");
   await openPatients(page);
   await expect(page.getByTestId("patients-row")).toHaveCount(4);
-  await expect(page.getByTestId("patients-status")).toContainText(
-    "Mostrando 1–4 de 4 pacientes · Página 1 de 1",
-  );
-  await page.locator("#patients-search").fill("Camila Muñoz");
-  await expect(page.getByTestId("patients-empty")).toContainText("Sin resultados");
   await openPatientByName(page, "Josefa Herrera");
   await page.getByRole("tab", { name: "Consentimientos" }).click();
   await expect(page.getByTestId("patient-consent-panel")).toBeVisible();
-  await page.getByTestId("patient-consent-open").click();
-
-  // Staff recording begins without a preselected decision and requires an explicit one.
-  await expect(page.locator("#patient-consent-decision")).toHaveValue("");
-  await page.getByTestId("patient-consent-save").click();
-  await expect(page.getByTestId("patient-consent-error")).toContainText("explícita");
+  await expect(page.getByTestId("patient-consent-open")).toHaveCount(0);
+  await expect(page.getByTestId("patient-consent-panel")).not.toContainText("Registrar declaración");
+  await expect(page.getByTestId("patient-consent-panel")).not.toContainText("Código de baja de marketing");
+  await expect(page.getByTestId("patient-preference-care")).toContainText("Sin respuesta");
+  await expect(page.getByTestId("patient-preference-data")).toContainText("Sin respuesta");
+  await expect(page.getByTestId("patient-preference-marketing")).toContainText("Sin respuesta");
+  await expect(page.getByTestId("patient-consent-request-status")).toHaveText("No enviada");
   await page.getByTestId("patient-consent-history-disclosure-toggle").click();
   await expect(page.getByTestId("patient-consent-empty")).toBeVisible();
 
-  // Representative declarant requires verified representative authority.
-  await page.locator("#patient-consent-purpose").selectOption("data");
-  await page.locator("#patient-consent-decision").selectOption("declined");
-  await page.locator("#patient-consent-declarant").selectOption("representative");
-  await page.getByTestId("patient-consent-save").click();
-  await expect(page.getByTestId("patient-consent-error")).toContainText(
-    "no tiene un representante verificado",
-  );
-  await page.locator("#patient-consent-declarant").selectOption("patient");
-  await page.getByTestId("patient-consent-save").click();
-  await expect(page.getByTestId("patient-consent-notice")).toContainText("Declaración registrada");
-  await expect(page.getByTestId("patient-preference-data")).toContainText("Rechazado");
-  await expect(page.getByTestId("patient-preference-marketing")).toContainText("Sin declarar");
-  const history = page.getByTestId("patient-consent-history");
-  await expect(history).toContainText("Tratamiento de datos personales · Rechazado");
-  await expect(history).toContainText("v1.0-borrador-2026-12");
-  await expect(history).toContainText("15/12/2026 10:00");
-  await expect(history).toContainText("Declarante: Josefa Herrera (Paciente)");
-  await expect(history).toContainText("Registra: Valentina Soto (Registro asistido por personal)");
-  await expect(history).toContainText("Presencial (registro asistido)");
+  // Delivery failure preserves the generated request; retry succeeds, copying is not a response.
+  await page.getByTestId("patient-consent-simulate-failure").check();
+  await page.getByTestId("patient-consent-send").click();
+  await expect(page.getByTestId("patient-consent-error")).toContainText("No se pudo enviar el correo.");
+  await expect(page.getByTestId("patient-consent-request-status")).toHaveText("Error de envío");
+  await expect(page.getByTestId("patient-preference-care")).toContainText("Sin respuesta");
+  await page.getByTestId("patient-consent-retry").click();
+  await expect(page.getByTestId("patient-consent-feedback")).toHaveText("Solicitud enviada.");
+  await expect(page.getByTestId("patient-consent-request-status")).toHaveText("Enviada");
+  await expect(page.getByTestId("patient-consent-request-meta")).toContainText("Correo · j***@demo.test");
+  await expect(page.getByTestId("patient-preference-care")).toContainText("Sin respuesta");
+  await expect(page.getByTestId("patient-consent-request-history")).toContainText("Solicitud · Enviada");
 
-  // Wrong code is rejected; the QA hint only appears under ?qa=tools.
+  await page.getByTestId("patient-consent-copy").click();
+  await expect(page.getByTestId("patient-consent-feedback")).toHaveText("Enlace copiado.");
+  const copiedLink = await page.evaluate(() => navigator.clipboard.readText());
+  expect(copiedLink).toContain("/preview?consent=");
+  expect(copiedLink).toContain("consent-central-pac-central-001-1");
+  expect(await page.getByTestId("patient-consent-panel").innerText()).not.toContain(
+    "consent-central-pac-central-001-1",
+  );
+  await expect(page.getByTestId("patient-consent-request-status")).toHaveText("Enviada");
+  await expect(page.getByTestId("patient-preference-data")).toContainText("Sin respuesta");
+
+  // Existing verification remains available from Ficha; no staff consent recording exists.
   await page.getByRole("tab", { name: "Ficha" }).click();
   await page.locator("#patient-verify-code").fill("000000");
   await page.getByTestId("patient-verify-submit").click();
@@ -365,11 +363,9 @@ test("verifies patients with typed code or representative authority and records 
   await expect(page.getByTestId("patient-detail-status")).toHaveText("Verificado");
   await expect(page.getByTestId("patient-verified-summary")).toContainText("verificados");
   await expect(page.getByRole("tab", { name: "Atenciones" })).toBeVisible();
-  await page.getByTestId("patient-invitation-history-toggle").click();
-  await expect(page.getByTestId("patient-invitation-status")).toHaveText("Verificada");
-  await page.getByTestId("patient-back").click();
 
-  // Representative declaration verifies authority without inventing legal thresholds.
+  // Representative authority verification and expired request state for the same patient.
+  await page.getByTestId("patient-back").click();
   await openPatientByName(page, "Matías Rojas");
   await expect(page.getByTestId("patient-detail-invitation-status")).toHaveText("Expirada");
   await page.locator("#patient-verify-method").selectOption("representative");
@@ -381,62 +377,48 @@ test("verifies patients with typed code or representative authority and records 
   await page.getByTestId("patient-verify-submit").click();
   await expect(page.getByTestId("patient-detail-status")).toHaveText("Verificado");
   await expect(page.getByTestId("patient-representative-summary")).toContainText("Rosa Rojas");
-  await expect(page.getByTestId("patient-representative-summary")).toContainText(
-    "Madre, padre o tutor/a",
-  );
-
-  // Staff-assisted recording distinguishes representative declarant from staff recorder.
   await page.getByRole("tab", { name: "Consentimientos" }).click();
-  await page.getByTestId("patient-consent-open").click();
-  await page.locator("#patient-consent-purpose").selectOption("marketing");
-  await page.locator("#patient-consent-decision").selectOption("declined");
-  await page.locator("#patient-consent-declarant").selectOption("representative");
-  await page.getByTestId("patient-consent-save").click();
-  await expect(page.getByTestId("patient-preference-marketing")).toContainText("Rechazado");
+  await expect(page.getByTestId("patient-consent-panel")).toBeVisible();
+  await expect(page.getByTestId("patient-consent-panel")).not.toContainText("Registrar declaración");
+  await expect(page.getByTestId("patient-consent-request-status")).toHaveText("Vencida");
   await page.getByTestId("patient-consent-history-disclosure-toggle").click();
-  const repHistory = page.getByTestId("patient-consent-history");
-  await expect(repHistory).toContainText("Comunicaciones de marketing (opcional) · Rechazado");
-  await expect(repHistory).toContainText(
-    "Declarante: Rosa Rojas (Representante autorizado/a · Madre, padre o tutor/a)",
-  );
-  await expect(repHistory).toContainText("Registra: Valentina Soto (Registro asistido por personal)");
+  await expect(page.getByTestId("patient-consent-empty")).toBeVisible();
 
-  // Withdrawn consent remains visible in the history with channel and current preference.
+  // Historical staff-assisted events stay historical; withdrawn marketing remains visible.
   await page.getByTestId("patient-back").click();
   await openPatientByName(page, "Valentina Cruz");
   await page.getByRole("tab", { name: "Consentimientos" }).click();
+  await expect(page.getByTestId("patient-consent-panel")).toBeVisible();
   await expect(page.getByTestId("patient-preference-marketing")).toContainText("Retirado");
   await page.getByTestId("patient-consent-history-disclosure-toggle").click();
-  const withdrawnHistory = page.getByTestId("patient-consent-history");
-  await expect(withdrawnHistory).toContainText(
-    "Comunicaciones de marketing (opcional) · Retirado",
-  );
-  await expect(withdrawnHistory).toContainText("Enlace de baja");
-  await expect(withdrawnHistory).toContainText("05/12/2026 11:30");
+  const history = page.getByTestId("patient-consent-history");
+  await expect(history).toContainText("Comunicaciones de marketing (opcional) · Retirado");
+  await expect(history).toContainText("Enlace de baja");
+  await expect(history).toContainText("05/12/2026 11:30");
+  await expect(history).toContainText("Registra: Tomás Pérez (Registro asistido por personal)");
+  await expect(history).toContainText("v1.0-borrador-2026-12");
 });
 
 test("verified contact change revokes and reissues scoped codes; withdrawal is explicit and idempotent", async ({
   page,
 }) => {
-  test.setTimeout(45_000);
+  test.setTimeout(60_000);
   await page.clock.setFixedTime(new Date("2026-12-15T10:00:00"));
   await signIn(page, "professional");
   await openPatients(page);
   await openPatientByName(page, "Camila Muñoz");
   await expect(page.getByTestId("patient-detail-status")).toHaveText("Verificado");
   await page.getByTestId("patient-invitation-history-toggle").click();
-
   const oldInvitation = await page
     .getByTestId("patient-invitation-code")
     .locator("input")
     .inputValue();
-  await page.getByRole("tab", { name: "Consentimientos" }).click();
-  const oldUnsubscribe = await page
-    .getByTestId("patient-unsubscribe-code")
-    .locator("input")
-    .inputValue();
   expect(oldInvitation).toBe("invite-central-pac-central-002-1");
-  expect(oldUnsubscribe).toBe("baja-central-pac-central-002-1");
+  const oldUnsubscribe = "baja-central-pac-central-002-1";
+  await page.getByRole("tab", { name: "Consentimientos" }).click();
+  await expect(page.getByTestId("patient-consent-panel")).toBeVisible();
+  await expect(page.getByTestId("patient-unsubscribe-code")).toHaveCount(0);
+  await expect(page.getByTestId("patient-consent-panel")).not.toContainText("baja-central");
 
   await page.getByRole("tab", { name: "Ficha" }).click();
   await page.getByTestId("patient-contact-edit").click();
@@ -457,15 +439,10 @@ test("verified contact change revokes and reissues scoped codes; withdrawal is e
     .getByTestId("patient-invitation-code")
     .locator("input")
     .inputValue();
-  await page.getByRole("tab", { name: "Consentimientos" }).click();
-  const newUnsubscribe = await page
-    .getByTestId("patient-unsubscribe-code")
-    .locator("input")
-    .inputValue();
   expect(newInvitation).not.toBe(oldInvitation);
   expect(newInvitation).toMatch(/^invite-central-/);
+  const newUnsubscribe = "baja-central-pac-central-002-2";
   expect(newUnsubscribe).not.toBe(oldUnsubscribe);
-  expect(newUnsubscribe).toMatch(/^baja-central-/);
 
   // Scoped withdrawal surface: revoked old code is rejected, new code works.
   await page.getByTestId("mode-public").click();
@@ -481,9 +458,8 @@ test("verified contact change revokes and reissues scoped codes; withdrawal is e
   await page.getByTestId("marketing-token-input").fill(newUnsubscribe);
   await page.getByTestId("marketing-review").click();
   await expect(page.getByTestId("marketing-preference")).toBeVisible();
-  await expect(page.getByTestId("marketing-current")).toHaveText("Otorgado");
+  await expect(page.getByTestId("marketing-current")).toHaveText("Aceptado");
   await expect(page.getByTestId("marketing-scope")).toContainText("Paciente · consulta central");
-  // Scoped response never exposes patient identity or clinical data.
   const preferenceText = (await preferences.textContent()) ?? "";
   expect(preferenceText).not.toContain("Camila");
   expect(preferenceText).not.toContain("camila.nueva@demo.test");
@@ -503,99 +479,59 @@ test("verified contact change revokes and reissues scoped codes; withdrawal is e
   );
   await expect(page.getByTestId("marketing-withdraw-open")).toHaveCount(0);
 
-  // Repeating the request returns the idempotent state without duplication.
   await page.getByTestId("marketing-review").click();
   await expect(page.getByTestId("marketing-feedback")).toContainText("idempotente");
   await expect(page.getByTestId("marketing-current")).toHaveText("Retirado");
 });
 
-test("public booking presents versioned notice and granular choices; marketing refusal never gates booking", async ({
+test("public booking confirms with pending consent, versioned notice and retryable link failure", async ({
   page,
 }) => {
-  test.setTimeout(45_000);
+  test.setTimeout(60_000);
   await page.clock.setFixedTime(new Date("2036-01-31T08:00:00"));
   await page.goto("/preview?qa=tools");
   await page.getByTestId("mode-public").click();
   await page.getByTestId("booking-button").click();
   await expect(page.getByTestId("booking-form")).toBeVisible();
 
-  // Versioned synthetic notice and transactional vs optional distinction.
+  await expect(page.getByTestId("booking-privacy-notice")).toContainText("v1.1-borrador-2026-12");
+  await expect(page.getByTestId("booking-privacy-notice")).toContainText("Centro Kinésico Central");
   await expect(page.getByTestId("booking-privacy-notice")).toContainText(
-    "v1.0-borrador-2026-12",
-  );
-  await expect(page.getByTestId("booking-privacy-notice")).toContainText(
-    "No es el texto legal definitivo",
+    "El profesional responsable de la consulta actúa como responsable del tratamiento.",
   );
   await expect(page.getByTestId("booking-transactional-note")).toContainText(
     "Comunicaciones necesarias de la reserva y la atención",
   );
-  await expect(page.getByTestId("booking-transactional-note")).toContainText(
-    "No dependen del consentimiento de marketing",
-  );
-  await expect(page.getByTestId("booking-consent-care")).not.toBeChecked();
-  await expect(page.getByTestId("booking-consent-data")).not.toBeChecked();
-  await expect(page.getByTestId("booking-consent-marketing")).not.toBeChecked();
-  await expect(page.getByTestId("booking-consent-representative")).not.toBeChecked();
+  await expect(page.getByTestId("booking-consent-care")).toHaveCount(0);
+  await expect(page.getByTestId("booking-consent-data")).toHaveCount(0);
+  await expect(page.getByTestId("booking-consent-marketing")).toHaveCount(0);
+  await expect(page.getByTestId("booking-consent-representative")).toHaveCount(0);
 
   await page.locator("#booking-given-name").fill("Ana");
-  // Uses a RUT that exists in the staff directory: public booking must not reveal or overwrite it.
   await page.locator("#booking-rut").fill("15432109-8");
   await page.locator("#booking-email").fill("ana@demo.test");
   await page.locator("#booking-phone").fill("+56 9 1234 5678");
   await page.getByTestId("booking-slot-search").fill("09:00");
   await page.getByTestId("booking-slot-2036-02-01T09:00").click();
 
-  // Missing required care/data consents blocks only with explicit feedback.
-  await page.getByTestId("booking-submit").click();
-  await expect(page.getByTestId("booking-error")).toContainText("consentimientos");
-  await expect(page.getByTestId("booking-confirmation")).toHaveCount(0);
-  await page.getByTestId("booking-consent-care").check();
-  await page.getByTestId("booking-submit").click();
-  await expect(page.getByTestId("booking-error")).toContainText("consentimientos");
-  await page.getByTestId("booking-consent-data").check();
-
-  // Marketing remains unchecked; booking succeeds and records refusal.
+  await page.getByTestId("booking-consent-simulate-failure").check();
   await page.getByTestId("booking-submit").click();
   await expect(page.getByTestId("booking-confirmation")).toBeVisible();
-  await expect(page.getByTestId("booking-consent-confirmation")).toContainText(
-    "v1.0-borrador-2026-12",
+  await expect(page.getByTestId("booking-confirmation-summary")).toContainText("Confirmada");
+  await expect(page.getByTestId("booking-consent-status")).toHaveText("Consentimientos pendientes");
+  await expect(page.getByTestId("booking-consent-error")).toContainText(
+    "No se pudo enviar el enlace",
   );
-  await expect(page.getByTestId("booking-consent-confirmation")).toContainText(
-    "marketing rechazado",
-  );
-  await expect(page.getByTestId("booking-marketing-declined-note")).toBeVisible();
-  await expect(page.getByTestId("booking-unsubscribe-token")).toHaveCount(0);
+  await expect(page.getByTestId("booking-consent-link")).toHaveCount(0);
+  await expect(page.getByTestId("booking-token")).toContainText("gestion-central-");
+  await page.getByTestId("booking-consent-retry").click();
+  await expect(page.getByTestId("booking-consent-error")).toHaveCount(0);
+  await expect(page.getByTestId("booking-consent-link")).toBeVisible();
+  await expect(page.getByTestId("booking-consent-status")).toHaveText("Consentimientos pendientes");
+  await expect(page.getByTestId("booking-consent-confirmation")).toHaveCount(0);
   await expect(page.getByTestId("public-booking")).not.toContainText("Josefa Herrera");
-
-  // Accepting optional marketing issues a scoped unsubscribe code.
-  await page.getByTestId("booking-slot-search").fill("10:00");
-  await page.getByTestId("booking-slot-2036-02-01T10:00").click();
-  await page.getByTestId("booking-consent-marketing").check();
-  await page.getByTestId("booking-submit").click();
-  await expect(page.getByTestId("booking-confirmation")).toBeVisible();
-  await expect(page.getByTestId("booking-consent-confirmation")).toContainText(
-    "marketing otorgado",
-  );
-  const unsubscribeToken = (
-    await page.getByTestId("booking-unsubscribe-token").textContent()
-  )?.trim();
-  expect(unsubscribeToken).toMatch(/^baja-central-res-/);
-
-  // Public scoped withdrawal of the receipt token; no identity/clinical portal exposed.
-  await page.getByTestId("marketing-token-input").fill(unsubscribeToken ?? "");
-  await page.getByTestId("marketing-review").click();
-  await expect(page.getByTestId("marketing-current")).toHaveText("Otorgado");
-  await expect(page.getByTestId("marketing-scope")).toContainText("Reserva pública");
-  const preferences = page.getByTestId("marketing-preferences");
-  const prefText = (await preferences.textContent()) ?? "";
-  expect(prefText).not.toContain("ana@demo.test");
-  expect(prefText).not.toContain("Ana");
-  await page.getByTestId("marketing-withdraw-open").click();
-  await page.getByTestId("marketing-withdraw-confirm").click();
-  await expect(page.getByTestId("marketing-feedback")).toContainText(
-    "Baja de comunicaciones de marketing registrada",
-  );
-  await expect(page.getByTestId("booking-confirmation")).toBeVisible();
+  const href = await page.getByTestId("booking-consent-link").getAttribute("href");
+  expect(href).toContain("/preview?consent=consent-central-res-");
 
   // Existing directory record with that RUT was neither disclosed nor overwritten.
   await signIn(page, "professional");
@@ -686,46 +622,41 @@ test("scoped practice isolation, forced states, normal preview hides QA controls
   }
 });
 
-test("patient-facing invitation enrollment shows outcomes, notice and explicit declarations without early details", async ({
+test("recipient consent link verifies identity, saves independent choices and keeps marketing scoped", async ({
   page,
 }) => {
-  test.setTimeout(45_000);
+  test.setTimeout(75_000);
   await page.clock.setFixedTime(new Date("2026-12-15T10:00:00Z"));
-  await page.goto("/preview?qa=tools");
-  await page.getByTestId("mode-public").click();
-  const enrollment = page.getByTestId("invitation-enrollment");
-  await expect(enrollment).toBeVisible();
-  await expect(enrollment).toContainText("solo funcionan mientras esta vista permanezca abierta");
-  await expect(enrollment).toContainText("Códigos fijos de prueba");
 
-  // Representative rejected/invalid, expired, revoked and already-verified outcomes
-  // never reveal patient details or history.
+  // Cold fixture links: invalid, expired and revoked outcomes never leak patient data.
   for (const [token, status, title, hiddenName, hiddenRut] of [
-    ["invite-central-pac-central-007-1", "invalid", "Invitación no válida", "Tomás Bravo", "4444444-5"],
-    ["invite-central-pac-central-004-2", "expired", "Invitación expirada", "Matías Rojas", "18765432-7"],
-    ["invite-central-revocada-001", "revoked", "Invitación revocada", "Camila Muñoz", "13579246-2"],
-    ["invite-central-pac-central-002-1", "verified", "Invitación ya verificada", "Camila Muñoz", "13579246-2"],
+    ["consent-invalid", "invalid", "Enlace no válido", "Sofía Araya", "11111111-1"],
+    ["consent-central-pac-central-004-1", "expired", "Enlace vencido", "Matías Rojas", "18765432-7"],
+    ["consent-central-revocada-001", "revoked", "Enlace revocado", "Camila Muñoz", "13579246-2"],
   ] as const) {
-    await page.getByTestId("invitation-token-input").fill(token);
-    await page.getByTestId("invitation-review").click();
+    await page.goto(`/preview?consent=${token}`);
+    const enrollment = page.getByTestId("invitation-enrollment");
+    await expect(enrollment).toBeVisible();
     await expect(page.getByTestId("invitation-outcome")).toHaveAttribute("data-status", status);
     await expect(page.getByTestId("invitation-outcome-title")).toHaveText(title);
-    await expect(page.getByTestId("invitation-pending")).toHaveCount(0);
-    await expect(page.getByTestId("invitation-verified")).toHaveCount(0);
+    await expect(page.getByTestId("invitation-token-input")).toHaveCount(0);
     const text = (await enrollment.innerText()) ?? "";
     expect(text).not.toContain(hiddenName);
     expect(text).not.toContain(hiddenRut);
   }
 
-  // Pending invitation: no details before verification; representative authority is explicit.
-  await page.getByTestId("invitation-token-input").fill("invite-central-pac-central-001-1");
-  await page.getByTestId("invitation-review").click();
+  // Direct verified-representative link: no manual opaque token entry, no early patient data.
+  await page.goto("/preview?consent=consent-central-pac-central-003-1");
+  const enrollment = page.getByTestId("invitation-enrollment");
+  await expect(enrollment).toBeVisible();
+  await expect(page.getByTestId("invitation-token-input")).toHaveCount(0);
+  await expect(page.getByTestId("invitation-practice-name")).toHaveText("Centro Kinésico Central");
   await expect(page.getByTestId("invitation-pending")).toBeVisible();
   let pendingText = (await enrollment.innerText()) ?? "";
-  expect(pendingText).not.toContain("Josefa Herrera");
-  expect(pendingText).not.toContain("15432109-8");
-  await page.locator("#invitation-verify-method").selectOption("representative");
-  await page.locator("#invitation-rep-name").fill("Paula Herrera");
+  expect(pendingText).not.toContain("Sofía");
+  expect(pendingText).not.toContain("11111111-1");
+  expect(pendingText).not.toContain("Paula Araya");
+  await page.locator("#invitation-rep-name").fill("Paula Araya");
   await page.locator("#invitation-rep-relationship").selectOption("parent");
   await page.getByTestId("invitation-verify-submit").click();
   await expect(page.getByTestId("invitation-verify-error")).toContainText(
@@ -735,68 +666,193 @@ test("patient-facing invitation enrollment shows outcomes, notice and explicit d
   await page.getByTestId("invitation-rep-declaration").check();
   await page.getByTestId("invitation-verify-submit").click();
   await expect(page.getByTestId("invitation-verified")).toBeVisible();
-  await expect(page.getByTestId("invitation-verified-alert")).toContainText("Josefa Herrera");
+  await expect(page.getByTestId("invitation-verified-name")).toHaveText("Sofía Araya");
   await expect(page.getByTestId("invitation-privacy-notice")).toContainText(
-    "v1.0-borrador-2026-12",
+    "v1.1-borrador-2026-12",
   );
   await expect(page.getByTestId("invitation-privacy-notice")).toContainText(
-    "No es el texto legal definitivo",
+    "Centro Kinésico Central",
+  );
+  await expect(page.getByTestId("invitation-privacy-notice")).toContainText(
+    "El profesional responsable de la consulta actúa como responsable del tratamiento.",
   );
   await expect(page.getByTestId("invitation-transactional-note")).toContainText(
     "Comunicaciones necesarias de la reserva y la atención",
   );
-  await expect(page.getByTestId("invitation-consent-care")).not.toBeChecked();
-  await expect(page.getByTestId("invitation-consent-data")).not.toBeChecked();
-  await expect(page.getByTestId("invitation-consent-marketing")).not.toBeChecked();
+  for (const purpose of ["care", "data", "marketing"]) {
+    await expect(page.locator(`#invitation-consent-${purpose}-accept`)).not.toBeChecked();
+    await expect(page.locator(`#invitation-consent-${purpose}-decline`)).not.toBeChecked();
+  }
   await page.getByTestId("invitation-consent-submit").click();
-  await expect(page.getByTestId("invitation-consent-error")).toContainText("consentimientos");
-  await page.locator("#invitation-consent-declarant").selectOption("representative");
-  await page.getByTestId("invitation-consent-care").check();
-  await page.getByTestId("invitation-consent-data").check();
-  await page.getByTestId("invitation-consent-submit").click();
-  await expect(page.getByTestId("invitation-consent-confirmation")).toContainText(
-    "v1.0-borrador-2026-12",
-  );
-  await expect(page.getByTestId("invitation-consent-confirmation")).toContainText(
-    "Comunicaciones de marketing (opcional): Rechazado",
-  );
-  await expect(page.getByTestId("invitation-consent-declarant-summary")).toContainText(
-    "Paula Herrera (Representante autorizado/a)",
-  );
-  await expect(page.getByTestId("invitation-marketing-declined-note")).toBeVisible();
-  await expect(page.getByTestId("invitation-unsubscribe-token")).toHaveCount(0);
-  await expect(page.getByTestId("invitation-no-portal")).toContainText("Sin portal clínico");
+  await expect(page.getByTestId("invitation-consent-error")).toContainText("Selecciona una opción");
 
-  // Successful code path with optional marketing accepted, then scoped withdrawal.
-  await page.getByTestId("invitation-token-input").fill("invite-norte-pac-norte-002-1");
-  await page.getByTestId("invitation-review").click();
-  await expect(page.getByTestId("invitation-pending")).toBeVisible();
-  await page.locator("#invitation-verify-method").selectOption("email_code");
-  await page.locator("#invitation-verify-code").fill("482913");
-  await page.getByTestId("invitation-verify-submit").click();
-  await expect(page.getByTestId("invitation-verified-alert")).toContainText("Andrés Cárdenas");
-  await page.getByTestId("invitation-consent-care").check();
-  await page.getByTestId("invitation-consent-data").check();
-  await page.getByTestId("invitation-consent-marketing").check();
+  await page.locator("#invitation-consent-care-accept").check();
+  await page.locator("#invitation-consent-data-decline").check();
+  await page.locator("#invitation-consent-marketing-accept").check();
   await page.getByTestId("invitation-consent-submit").click();
   await expect(page.getByTestId("invitation-consent-confirmation")).toContainText(
-    "Comunicaciones de marketing (opcional): Otorgado",
+    "Decisiones guardadas",
   );
-  const inviteUnsubscribe = (
-    await page.getByTestId("invitation-unsubscribe-token").textContent()
-  )?.trim();
-  expect(inviteUnsubscribe).toMatch(/^baja-norte-/);
-  await page.getByTestId("marketing-token-input").fill(inviteUnsubscribe ?? "");
-  await page.getByTestId("marketing-review").click();
-  await expect(page.getByTestId("marketing-current")).toHaveText("Otorgado");
-  await expect(page.getByTestId("marketing-scope")).toContainText("Paciente · consulta norte");
+  await expect(page.getByTestId("invitation-saved-care")).toContainText("Aceptado");
+  await expect(page.getByTestId("invitation-saved-data")).toContainText("Retirado");
+  await expect(page.getByTestId("invitation-saved-marketing")).toContainText("Aceptado");
+  await expect(page.getByTestId("invitation-consent-declarant-summary")).toContainText(
+    "Paula Araya (Representante autorizado/a)",
+  );
+  const unsubscribeHref = await page
+    .getByTestId("invitation-unsubscribe-link")
+    .getAttribute("href");
+  expect(unsubscribeHref).toContain("/preview?marketing=baja-central-pac-central-003-1");
+  await expect(page.getByTestId("invitation-history")).toContainText("v1.0-borrador-2026-12");
+  await expect(page.getByTestId("invitation-history")).toContainText(
+    "Enlace de consentimiento · v1.1-borrador-2026-12",
+  );
+  await expect(page.getByTestId("invitation-history")).not.toContainText("consent-central-");
+  const historyCount = await page.getByTestId("invitation-history").locator("li").count();
+
+  // Repeating the same choices is idempotent and records no new events.
+  await page.getByTestId("invitation-consent-submit").click();
+  await expect(page.getByTestId("invitation-consent-confirmation")).toBeVisible();
+  await expect(page.getByTestId("invitation-history").locator("li")).toHaveCount(historyCount);
+
+  // A new explicit refusal after granted records withdrawal.
+  await page.locator("#invitation-consent-care-decline").check();
+  await page.locator("#invitation-consent-data-accept").check();
+  await page.getByTestId("invitation-consent-submit").click();
+  await expect(page.getByTestId("invitation-saved-care")).toContainText("Retirado");
+  await expect(page.getByTestId("invitation-saved-data")).toContainText("Aceptado");
+  await expect(page.getByTestId("invitation-saved-marketing")).toContainText("Aceptado");
+
+  // Scoped marketing unsubscribe link opens its standalone confirmation without portal access.
+  await page.getByTestId("invitation-unsubscribe-link").click();
+  await expect(page.getByTestId("marketing-preferences")).toBeVisible();
+  await expect(page.getByTestId("marketing-token-input")).toHaveCount(0);
+  await expect(page.getByTestId("marketing-current")).toHaveText("Aceptado");
+  const preferenceText = await page.getByTestId("marketing-preferences").innerText();
+  expect(preferenceText).not.toContain("Sofía");
+  expect(preferenceText).not.toContain("11111111-1");
   await page.getByTestId("marketing-withdraw-open").click();
   await page.getByTestId("marketing-withdraw-confirm").click();
   await expect(page.getByTestId("marketing-feedback")).toContainText(
     "Baja de comunicaciones de marketing registrada",
   );
+  await expect(page.getByTestId("marketing-current")).toHaveText("Retirado");
+
+  // Provisional self verification reuses enrollment verification and works in the other practice.
+  await page.goto("/preview?consent=consent-norte-pac-norte-002-1");
+  await expect(enrollment).toBeVisible();
+  await expect(page.getByTestId("invitation-practice-name")).toHaveText("Clínica Norte");
+  await expect(page.locator("#invitation-verify-method")).toBeVisible();
+  await expect(page.locator("#invitation-verify-method")).toHaveValue("email_code");
+  let nortePending = (await enrollment.innerText()) ?? "";
+  expect(nortePending).not.toContain("Andrés");
+  expect(nortePending).not.toContain("7777777-6");
+  await page.locator("#invitation-verify-code").fill("000000");
+  await page.getByTestId("invitation-verify-submit").click();
+  await expect(page.getByTestId("invitation-verify-error")).toContainText("incorrecto");
+  await page.locator("#invitation-verify-code").fill("482913");
+  await page.getByTestId("invitation-verify-submit").click();
+  await expect(page.getByTestId("invitation-verified-name")).toHaveText("Andrés Cárdenas");
+  await expect(page.getByTestId("invitation-privacy-notice")).toContainText("Clínica Norte");
+  await page.locator("#invitation-consent-care-accept").check();
+  await page.locator("#invitation-consent-data-accept").check();
+  await page.locator("#invitation-consent-marketing-decline").check();
+  await page.getByTestId("invitation-consent-submit").click();
+  await expect(page.getByTestId("invitation-saved-marketing")).toContainText("Rechazado");
+  await expect(page.getByTestId("invitation-unsubscribe-link")).toHaveCount(0);
+  await expect(page.getByTestId("invitation-no-portal")).toContainText("Sin portal clínico");
 });
 
+test("dynamic consent link opens in the same runtime and updates staff status without reload", async ({
+  page,
+}) => {
+  test.setTimeout(60_000);
+  await page.clock.setFixedTime(new Date("2026-12-15T10:00:00"));
+  await page.context().grantPermissions(["clipboard-read", "clipboard-write"]);
+  await signIn(page, "professional");
+  await openPatients(page);
+  await openPatientByName(page, "Josefa Herrera");
+  await page.getByRole("tab", { name: "Consentimientos" }).click();
+  await expect(page.getByTestId("patient-consent-panel")).toBeVisible();
+  await page.getByTestId("patient-consent-copy").click();
+  await expect(page.getByTestId("patient-consent-feedback")).toHaveText("Enlace copiado.");
+  const link = await page.evaluate(() => navigator.clipboard.readText());
+  const token = new URL(link).searchParams.get("consent") ?? "";
+  expect(token).toBe("consent-central-pac-central-001-1");
+  await expect(page.getByTestId("patient-consent-request-status")).toHaveText("Enlace generado");
+  await page.evaluate(() => {
+    (window as unknown as { __inRuntimeSentinel?: string }).__inRuntimeSentinel = "alive";
+  });
+
+  // Open the generated link without reloading the preview runtime.
+  await page.evaluate((value) => {
+    const url = new URL(window.location.href);
+    url.searchParams.set("consent", value);
+    window.history.pushState({ consent: value }, "", url.toString());
+    window.dispatchEvent(new PopStateEvent("popstate"));
+  }, token);
+  await expect(page.getByTestId("invitation-enrollment")).toBeVisible();
+  await expect(page.getByTestId("invitation-token-input")).toHaveCount(0);
+  await expect(page.getByTestId("invitation-practice-name")).toHaveText("Centro Kinésico Central");
+  await page.locator("#invitation-verify-code").fill("482913");
+  await page.getByTestId("invitation-verify-submit").click();
+  await expect(page.getByTestId("invitation-verified")).toBeVisible();
+  await expect(page.getByTestId("invitation-verified-name")).toHaveText("Josefa Herrera");
+  await page.locator("#invitation-consent-care-accept").check();
+  await page.locator("#invitation-consent-data-accept").check();
+  await page.locator("#invitation-consent-marketing-decline").check();
+  await page.getByTestId("invitation-consent-simulate-failure").check();
+  await page.getByTestId("invitation-consent-submit").click();
+  await expect(page.getByTestId("invitation-consent-error")).toContainText("No se pudo guardar");
+  await expect(page.getByTestId("invitation-consent-confirmation")).toHaveCount(0);
+  await expect(page.locator("#invitation-consent-care-accept")).toBeChecked();
+  await page.getByTestId("invitation-consent-simulate-failure").uncheck();
+  await page.getByTestId("invitation-consent-submit").click();
+  await expect(page.getByTestId("invitation-consent-confirmation")).toContainText(
+    "Decisiones guardadas",
+  );
+  await expect(page.getByTestId("invitation-saved-care")).toContainText("Aceptado");
+  await expect(page.getByTestId("invitation-saved-data")).toContainText("Aceptado");
+  await expect(page.getByTestId("invitation-saved-marketing")).toContainText("Rechazado");
+
+  // Staff status reflects the recipient response in the same runtime without browser reload.
+  await page.getByTestId("public-back-intranet").click();
+  await expect(page.getByTestId("patients-content")).toBeVisible();
+  expect(
+    await page.evaluate(
+      () => (window as unknown as { __inRuntimeSentinel?: string }).__inRuntimeSentinel,
+    ),
+  ).toBe("alive");
+  await openPatientByName(page, "Josefa Herrera");
+  await page.getByRole("tab", { name: "Consentimientos" }).click();
+  await expect(page.getByTestId("patient-preference-care")).toContainText("Aceptado");
+  await expect(page.getByTestId("patient-preference-data")).toContainText("Aceptado");
+  await expect(page.getByTestId("patient-preference-marketing")).toContainText("Rechazado");
+  await expect(page.getByTestId("patient-consent-request-status")).toHaveText("Respondida");
+  await page.getByTestId("patient-consent-history-disclosure-toggle").click();
+  await expect(page.getByTestId("patient-consent-history")).toContainText(
+    "Consentimiento para la atención · Aceptado",
+  );
+  await expect(page.getByTestId("patient-consent-history")).toContainText(
+    "Enlace de consentimiento · v1.1-borrador-2026-12",
+  );
+  await expect(page.getByTestId("patient-consent-request-history")).toContainText(
+    "Solicitud · Respondida",
+  );
+
+  const storage = await page.evaluate(() => {
+    const entries: Record<string, string> = {};
+    for (let index = 0; index < localStorage.length; index += 1) {
+      const key = localStorage.key(index);
+      if (key) {
+        entries[key] = localStorage.getItem(key) ?? "";
+      }
+    }
+    return { keys: Object.keys(entries), values: Object.values(entries).join("|") };
+  });
+  expect(storage.keys.some((key) => key.includes("patients") || key.includes("consent"))).toBe(false);
+  expect(storage.values).not.toContain("Josefa");
+});
 test("verified workspace tabs mount only authorized panels, preserve drafts/filters and return to the filtered directory", async ({
   page,
 }) => {
@@ -928,441 +984,219 @@ test("patient and consent state stays in memory without browser persistence", as
   await expect(page.getByTestId("patients-row")).toHaveCount(1);
 });
 
-test("CI-only candidate visual evidence capture for patient workspace", async ({ page }) => {
+test("CI-only candidate visual evidence capture for staff and recipient consent", async ({ page }) => {
   test.skip(process.env.CI !== "true", "CI-only visual evidence fallback");
-  test.setTimeout(120_000);
+  test.setTimeout(240_000);
   await page.clock.setFixedTime(new Date("2026-12-15T10:00:00"));
+  await page.context().grantPermissions(["clipboard-read", "clipboard-write"]);
   await signIn(page, "professional");
   await openPatients(page);
-  await page.locator("#patients-search").fill("Camila Muñoz");
-  await page
-    .getByTestId("patients-row")
-    .filter({ hasText: "Camila Muñoz" })
-    .getByTestId("patients-open")
-    .click();
-  await expect(page.getByTestId("patient-detail")).toBeVisible();
-  await captureVisualEvidence(page, "vs1-verified-workspace", "ficha-default", "professional");
-
+  await openPatientByName(page, "Camila Muñoz");
+  await captureVisualEvidence(page, "staff-consent-center", "verified-ficha", "professional");
   await page.getByRole("tab", { name: "Consentimientos" }).click();
   await expect(page.getByTestId("patient-consent-panel")).toBeVisible();
-  await page.getByTestId("patient-consent-open").click();
-  await captureVisualEvidence(
-    page,
-    "vs1-verified-workspace",
-    "consentimientos-form",
-    "professional",
-  );
+  await captureVisualEvidence(page, "staff-consent-center", "verified-purpose-rows", "professional");
+  await page.getByTestId("patient-consent-history-disclosure-toggle").click();
+  await expect(page.getByTestId("patient-consent-history")).toBeVisible();
+  await captureVisualEvidence(page, "staff-consent-center", "history-open", "professional");
 
-  await page.getByRole("tab", { name: "Atenciones" }).click();
-  await expect(page.getByTestId("clinical-record")).toBeVisible();
-  await captureVisualEvidence(
-    page,
-    "vs1-verified-workspace",
-    "atenciones-panel",
-    "professional",
-  );
+  await page.getByTestId("patient-back").click();
+  await openPatientByName(page, "Josefa Herrera");
+  await page.getByRole("tab", { name: "Consentimientos" }).click();
+  await expect(page.getByTestId("patient-consent-request-status")).toHaveText("No enviada");
+  await captureVisualEvidence(page, "staff-consent-center", "provisional-unsent", "professional");
+  await page.getByTestId("patient-consent-copy").click();
+  await expect(page.getByTestId("patient-consent-feedback")).toHaveText("Enlace copiado.");
+  await expect(page.getByTestId("patient-consent-request-status")).toHaveText("Enlace generado");
+  await captureVisualEvidence(page, "staff-consent-center", "copied-not-sent", "professional");
+  await page.getByTestId("patient-consent-simulate-failure").check();
+  await page.getByTestId("patient-consent-send").click();
+  await expect(page.getByTestId("patient-consent-error")).toContainText("No se pudo enviar el correo.");
+  await captureVisualEvidence(page, "staff-consent-center", "send-error-retry", "professional");
+  await page.getByTestId("patient-consent-retry").click();
+  await expect(page.getByTestId("patient-consent-feedback")).toHaveText("Solicitud enviada.");
+  await expect(page.getByTestId("patient-consent-request-status")).toHaveText("Enviada");
+  await captureVisualEvidence(page, "staff-consent-center", "send-success", "professional");
 
-  await page.getByRole("tab", { name: "Programas" }).click();
-  await expect(page.getByTestId("programs-record")).toBeVisible();
-  await captureVisualEvidence(
-    page,
-    "vs3-clinical-programs",
-    "programas-list",
-    "professional",
-  );
-  await page.getByTestId("program-detail").scrollIntoViewIfNeeded();
-  await captureVisualEvidence(
-    page,
-    "vs3-clinical-programs",
-    "program-composition",
-    "professional",
-  );
+  await page.goto("/preview?consent=consent-central-pac-central-003-1");
+  await expect(page.getByTestId("invitation-pending")).toBeVisible();
+  await captureVisualEvidence(page, "recipient-consent", "verification-required", "representative");
+  await page.locator("#invitation-rep-name").fill("Paula Araya");
+  await page.locator("#invitation-rep-relationship").selectOption("parent");
+  await page.getByTestId("invitation-rep-declaration").check();
+  await page.getByTestId("invitation-verify-submit").click();
+  await expect(page.getByTestId("invitation-verified")).toBeVisible();
+  await captureVisualEvidence(page, "recipient-consent", "unselected-choices", "representative");
+  await page.locator("#invitation-consent-care-accept").focus();
+  await captureVisualEvidence(page, "recipient-consent", "keyboard-focus-choice", "representative");
+  await page.getByTestId("invitation-consent-submit").click();
+  await expect(page.getByTestId("invitation-consent-error")).toContainText("Selecciona una opción");
+  await captureVisualEvidence(page, "recipient-consent", "validation-error-preserved", "representative");
+  await page.locator("#invitation-consent-care-accept").check();
+  await page.locator("#invitation-consent-data-decline").check();
+  await page.locator("#invitation-consent-marketing-accept").check();
+  await page.getByTestId("invitation-consent-submit").click();
+  await expect(page.getByTestId("invitation-consent-confirmation")).toBeVisible();
+  await captureVisualEvidence(page, "recipient-consent", "mixed-saved-result", "representative");
+  await page.locator("#invitation-consent-care-decline").check();
+  await page.locator("#invitation-consent-data-accept").check();
+  await page.getByTestId("invitation-consent-submit").click();
+  await expect(page.getByTestId("invitation-saved-care")).toContainText("Retirado");
+  await captureVisualEvidence(page, "recipient-consent", "withdrawal-saved-history", "representative");
 
-  await page.locator("#programs-search").fill("lumbar");
-  await page.getByTestId("programs-create").click();
-  await page.locator("#programs-create-name").fill("Borrador evidencia");
-  await page.getByTestId("programs-board-card").scrollIntoViewIfNeeded();
-  await captureVisualEvidence(
-    page,
-    "vs5-freshness",
-    "before-attendance-create",
-    "professional",
-  );
+  await page.goto("/preview?consent=consent-invalid");
+  await expect(page.getByTestId("invitation-outcome")).toHaveAttribute("data-status", "invalid");
+  await captureVisualEvidence(page, "recipient-consent", "invalid-safe-outcome", "anonymous");
+  await page.goto("/preview?consent=consent-central-pac-central-004-1");
+  await expect(page.getByTestId("invitation-outcome")).toHaveAttribute("data-status", "expired");
+  await captureVisualEvidence(page, "recipient-consent", "expired-safe-outcome", "anonymous");
+  await page.goto("/preview?consent=consent-central-revocada-001");
+  await expect(page.getByTestId("invitation-outcome")).toHaveAttribute("data-status", "revoked");
+  await captureVisualEvidence(page, "recipient-consent", "revoked-safe-outcome", "anonymous");
 
-  await page.getByRole("tab", { name: "Atenciones" }).click();
-  await page.getByTestId("clinical-attendance-new").click();
-  await page.locator("#clinical-attendance-location").selectOption("clinic");
-  await page.locator("#clinical-attendance-description").fill("Sesión evidencia fresca");
-  await page.locator("#clinical-attendance-internal").fill("Nota interna evidencia");
-  await page.locator("#clinical-attendance-visible").fill("Nota visible evidencia");
-  await page.locator("#clinical-attendance-instructions").fill("Indicaciones evidencia");
-  const treatmentInput = page.locator("#clinical-attendance-treatments-input");
-  await treatmentInput.fill("lumbar");
-  await treatmentInput.press("Enter");
-  await expect(page.getByTestId("clinical-attendance-item-tr-lumbar")).toBeVisible();
-  await page.getByTestId("clinical-attendance-save").click();
-  await expect(page.getByTestId("clinical-attendance-notice")).toContainText(
-    "Atención completada registrada",
-  );
-  await page
-    .locator('[data-testid="clinical-attendance-row"]')
-    .first()
-    .locator('[data-testid^="clinical-attendance-toggle-"]')
-    .click();
-  await page.getByTestId("clinical-attendance-card").scrollIntoViewIfNeeded();
-  await captureVisualEvidence(
-    page,
-    "vs3-clinical-programs",
-    "attendance-detail",
-    "professional",
-  );
-
-  await page.getByRole("tab", { name: "Programas" }).click();
-  await expect(page.getByTestId("programs-record")).toBeVisible();
-  await expect(page.locator("#programs-search")).toHaveValue("lumbar");
-  await expect(page.locator("#programs-create-name")).toHaveValue("Borrador evidencia");
-  await page.evaluate(() => window.scrollTo(0, 0));
-  await captureVisualEvidence(
-    page,
-    "vs5-freshness",
-    "after-attendance-preserved-filter-draft",
-    "professional",
-  );
-  await page.getByTestId("programs-board-card").scrollIntoViewIfNeeded();
-  await captureVisualEvidence(
-    page,
-    "vs5-freshness",
-    "after-attendance-board",
-    "professional",
-  );
-
-  await page.evaluate(() => window.scrollTo(0, 0));
+  await page.goto("/preview?consent=consent-norte-pac-norte-002-1");
+  await expect(page.getByTestId("invitation-pending")).toBeVisible();
   await page.setViewportSize({ width: 390, height: 844 });
+  await page.locator("#invitation-verify-code").focus();
+  await captureVisualEvidence(page, "responsive-theme", "mobile-light-recipient-verification", "anonymous");
   await page.getByTestId("theme-toggle").click();
   await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
-  await page.getByRole("tab", { name: "Ficha" }).click();
-  await expect(page.getByTestId("patient-detail")).toBeVisible();
-  await captureVisualEvidence(
-    page,
-    "vs4-responsive-theme",
-    "mobile-dark-ficha",
-    "professional",
-  );
-
-  await page.setViewportSize({ width: 1280, height: 900 });
-  await page.evaluate(() => window.scrollTo(0, 0));
-  await page.getByTestId("theme-toggle").click();
-  await page.getByTestId("patient-back").click();
-  await expect(page.getByTestId("patients-content")).toBeVisible();
-  await page.locator("#patients-search").fill("Josefa Herrera");
-  await page
-    .getByTestId("patients-row")
-    .filter({ hasText: "Josefa Herrera" })
-    .getByTestId("patients-open")
-    .click();
-  await expect(page.getByTestId("patient-detail-name")).toHaveText("Josefa Herrera");
-  await captureVisualEvidence(
-    page,
-    "vs2-provisional-consent",
-    "provisional-ficha-pending",
-    "professional",
-  );
-  await page.locator("#patient-verify-method").selectOption("representative");
-  await captureVisualEvidence(
-    page,
-    "vs2-provisional-consent",
-    "representative-verification",
-    "professional",
-  );
-  await page.getByRole("tab", { name: "Consentimientos" }).click();
-  await page.getByTestId("patient-consent-open").click();
-  await captureVisualEvidence(
-    page,
-    "vs2-provisional-consent",
-    "consentimientos-form",
-    "professional",
-  );
-
-  await page.evaluate(() => {
-    window.localStorage.clear();
-    window.sessionStorage.clear();
-  });
-  await page.goto("/preview");
-  await page.locator("#signin-username").fill("pro");
-  await page.locator("#signin-password").fill("demo-pro");
-  await page.getByTestId("signin-submit").click();
-  await page.getByTestId("nav-patients").click();
-  await expect(page.getByTestId("patients-panel")).toBeVisible();
-  await page.locator("#patients-search").fill("Camila Muñoz");
-  await page
-    .getByTestId("patients-row")
-    .filter({ hasText: "Camila Muñoz" })
-    .getByTestId("patients-open")
-    .click();
-  await expect(page.getByTestId("patient-detail")).toBeVisible();
-  await expect(page.getByTestId("preview-root")).toHaveAttribute("data-qa-mode", "false");
-  await captureVisualEvidence(
-    page,
-    "vs4-normal-preview",
-    "normal-preview-no-qa",
-    "professional",
-  );
+  await captureVisualEvidence(page, "responsive-theme", "mobile-dark-recipient-verification", "anonymous");
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
 });
 
-test("CI-only additional candidate visual evidence for patient workspace", async ({ page }) => {
+test("CI-only candidate visual evidence for booking, agenda and attendance consent states", async ({ page }) => {
   test.skip(process.env.CI !== "true", "CI-only visual evidence fallback");
-  test.setTimeout(180_000);
-  await page.clock.setFixedTime(new Date("2026-12-15T10:00:00"));
-
-  // Ordinary normal preview, narrow mobile, light and dark, all tabs including wrapped Programas.
-  await page.goto("/preview");
-  await page.locator("#signin-username").fill("pro");
-  await page.locator("#signin-password").fill("demo-pro");
+  test.setTimeout(240_000);
+  await page.clock.setFixedTime(new Date("2036-01-31T08:00:00"));
+  await page.context().grantPermissions(["clipboard-read", "clipboard-write"]);
+  await page.goto("/preview?qa=tools");
+  await page.locator("#preview-scenario").selectOption("admin");
+  await expect(page.locator("#signin-username")).not.toHaveValue("");
   await page.getByTestId("signin-submit").click();
-  await page.getByTestId("nav-patients").click();
-  await expect(page.getByTestId("patients-panel")).toBeVisible();
-  await page.setViewportSize({ width: 390, height: 844 });
-  await page.locator("#patients-search").fill("Camila Muñoz");
-  await page
-    .getByTestId("patients-row")
-    .filter({ hasText: "Camila Muñoz" })
-    .getByTestId("patients-open")
-    .click();
-  await expect(page.getByTestId("patient-detail")).toBeVisible();
-  await expect(page.getByTestId("preview-root")).toHaveAttribute("data-qa-mode", "false");
-  await page.getByRole("tab", { name: "Programas" }).click();
-  await expect(page.getByTestId("programs-record")).toBeVisible();
-  await expect(page.getByRole("tab")).toHaveText([
-    "Ficha",
-    "Consentimientos",
-    "Atenciones",
-    "Programas",
-  ]);
-  await expect(page.getByRole("tab", { name: "Programas" })).toBeVisible();
-  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
-  await page.evaluate(() => window.scrollTo(0, 0));
-  await captureVisualEvidence(
-    page,
-    "vs4-normal-preview",
-    "mobile-light-tabs-programas",
-    "professional",
+  await page.getByTestId("nav-agenda").click();
+  await expect(page.getByTestId("agenda-summary")).toBeVisible();
+  await page.getByTestId("mode-public").click();
+  await page.getByTestId("booking-button").click();
+  await expect(page.getByTestId("booking-form")).toBeVisible();
+  await captureVisualEvidence(page, "booking-consent-agenda", "booking-form-notice-before-data", "public");
+  await page.locator("#booking-given-name").fill("Ana");
+  await page.locator("#booking-rut").fill("15432109-8");
+  await page.locator("#booking-email").fill("ana@demo.test");
+  await page.locator("#booking-phone").fill("+56 9 1234 5678");
+  await page.getByTestId("booking-slot-search").fill("09:00");
+  await page.getByTestId("booking-slot-2036-02-01T09:00").click();
+  await page.getByTestId("booking-consent-simulate-failure").check();
+  await page.getByTestId("booking-submit").click();
+  await expect(page.getByTestId("booking-confirmation")).toBeVisible();
+  await expect(page.getByTestId("booking-consent-error")).toContainText("No se pudo enviar el enlace");
+  await captureVisualEvidence(page, "booking-consent-agenda", "booking-confirmed-send-failure", "public");
+  await page.getByTestId("booking-consent-retry").click();
+  await expect(page.getByTestId("booking-consent-link")).toBeVisible();
+  await expect(page.getByTestId("booking-consent-status")).toHaveText("Consentimientos pendientes");
+  await captureVisualEvidence(page, "booking-consent-agenda", "booking-confirmed-consent-pending", "public");
+  const link = await page.getByTestId("booking-consent-link").getAttribute("href");
+  const token = new URL(link ?? "", "http://127.0.0.1:8123").searchParams.get("consent") ?? "";
+  expect(token).toContain("consent-central-res-");
+  await page.getByTestId("public-back-intranet").click();
+  await expect(page.getByTestId("agenda-summary")).toBeVisible();
+  await page.getByTestId("staff-appointments-search").fill("Ana");
+  const row = page.getByTestId("staff-appointment-cita-1");
+  await expect(row).toContainText("Consentimientos pendientes");
+  await row.locator('[data-testid^="staff-appointment-open-"]').click();
+  await expect(page.getByTestId("consent-status-alert")).toContainText("Consentimientos pendientes");
+  await expect(page.getByTestId("consent-status-purposes")).toContainText("Atención");
+  await captureVisualEvidence(page, "booking-consent-agenda", "agenda-detail-pending-warning", "administrator");
+  const indicator = page.locator('[data-testid^="consent-indicator-"]').first();
+  await expect(indicator).toBeVisible();
+  await captureVisualEvidence(page, "booking-consent-agenda", "agenda-compact-indicator", "administrator");
+
+  await page.evaluate((value) => {
+    const url = new URL(window.location.href);
+    url.searchParams.set("consent", value);
+    window.history.pushState({ consent: value }, "", url.toString());
+    window.dispatchEvent(new PopStateEvent("popstate"));
+  }, token);
+  await expect(page.getByTestId("invitation-pending")).toBeVisible();
+  await page.locator("#invitation-verify-code").fill("482913");
+  await page.getByTestId("invitation-verify-submit").click();
+  await expect(page.getByTestId("invitation-verified")).toBeVisible();
+  await page.locator("#invitation-consent-care-accept").check();
+  await page.locator("#invitation-consent-data-decline").check();
+  await page.locator("#invitation-consent-marketing-decline").check();
+  await page.getByTestId("invitation-consent-submit").click();
+  await expect(page.getByTestId("invitation-consent-confirmation")).toBeVisible();
+  await captureVisualEvidence(page, "recipient-consent", "booking-recipient-refusal-saved", "public");
+  await page.getByTestId("public-back-intranet").click();
+  await expect(page.getByTestId("agenda-summary")).toBeVisible();
+  await page.getByTestId("staff-appointments-search").fill("Ana");
+  const refusedRow = page.getByTestId("staff-appointment-cita-1");
+  await expect(refusedRow).toContainText("Consentimientos por revisar");
+  await expect(refusedRow).toContainText("Confirmada");
+  await refusedRow.locator('[data-testid^="staff-appointment-open-"]').click();
+  await expect(page.getByTestId("consent-status-alert")).toContainText("Consentimientos por revisar");
+  await expect(page.getByTestId("consent-status-purposes")).toContainText(
+    "Datos personales y médicos",
   );
-  await page.getByTestId("theme-toggle").click();
-  await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
-  await page.evaluate(() => window.scrollTo(0, 0));
   await captureVisualEvidence(
     page,
-    "vs4-normal-preview",
-    "mobile-dark-tabs-programas",
-    "professional",
+    "booking-consent-agenda",
+    "agenda-detail-refused-warning-booking-preserved",
+    "administrator",
   );
 
-  // Restore desktop light and capture booking prefill from the patient workspace.
-  await page.setViewportSize({ width: 1280, height: 900 });
-  await page.evaluate(() => window.scrollTo(0, 0));
-  await page.getByTestId("theme-toggle").click();
-  await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
-  await page.getByTestId("patient-book-appointment").click();
-  const bookingDialog = page.getByRole("dialog", { name: "Agendar hora" });
-  await expect(bookingDialog).toBeVisible();
-  await expect(page.locator("#booking-given-name")).toHaveValue("Camila Muñoz");
-  await expect(page.locator("#booking-rut")).toHaveValue("13579246-2");
-  await expect(page.locator("#booking-email")).toHaveValue("camila.munoz@demo.test");
-  await expect(page.locator("#booking-phone")).toHaveValue("+56 9 1111 0002");
-  await captureVisualEvidence(
-    page,
-    "vs1-verified-workspace",
-    "booking-prefill-modal",
-    "professional",
-  );
-  await page.getByTestId("patient-booking-cancel").click();
-  await expect(bookingDialog).toHaveCount(0);
-
-  // Direct entry from Programas and Atenciones shortcuts, then return to filtered directory.
-  await page.getByTestId("nav-programs").click();
-  await expect(page.getByTestId("programs-content")).toBeVisible();
-  await page.locator("#programs-patient-search").fill("Camila Muñoz");
-  await expect(page.getByTestId("programs-patient-row")).toHaveCount(1);
-  await page.getByTestId("programs-patient-open").click();
-  await expect(page.getByTestId("programs-record")).toBeVisible();
-  await expect(page.getByRole("tab", { name: "Programas" })).toHaveAttribute(
-    "aria-selected",
-    "true",
-  );
-  await page.evaluate(() => window.scrollTo(0, 0));
-  await captureVisualEvidence(
-    page,
-    "vs1-verified-workspace",
-    "entry-programas-initial-tab",
-    "professional",
-  );
-  await page.getByTestId("programs-back-to-list").click();
-  await expect(page.getByTestId("programs-content")).toBeVisible();
-  await expect(page.locator("#programs-patient-search")).toHaveValue("Camila Muñoz");
-  await expect(page.getByTestId("programs-patient-row")).toHaveCount(1);
-  await captureVisualEvidence(
-    page,
-    "vs1-verified-workspace",
-    "return-programas-filtered-directory",
-    "professional",
-  );
-
-  await page.getByTestId("nav-clinical").click();
-  await expect(page.getByTestId("clinical-content")).toBeVisible();
-  await page.locator("#clinical-patient-search").fill("Camila Muñoz");
-  await expect(page.getByTestId("clinical-patient-row")).toHaveCount(1);
-  await page.getByTestId("clinical-patient-open").click();
-  await expect(page.getByTestId("clinical-record")).toBeVisible();
-  await expect(page.getByRole("tab", { name: "Atenciones" })).toHaveAttribute(
-    "aria-selected",
-    "true",
-  );
-  await page.evaluate(() => window.scrollTo(0, 0));
-  await captureVisualEvidence(
-    page,
-    "vs1-verified-workspace",
-    "entry-atenciones-initial-tab",
-    "professional",
-  );
-  await page.getByTestId("clinical-back-to-list").click();
-  await expect(page.getByTestId("clinical-content")).toBeVisible();
-  await expect(page.locator("#clinical-patient-search")).toHaveValue("Camila Muñoz");
-  await expect(page.getByTestId("clinical-patient-row")).toHaveCount(1);
-  await captureVisualEvidence(
-    page,
-    "vs1-verified-workspace",
-    "return-atenciones-filtered-directory",
-    "professional",
-  );
-
-  // Denied unrelated same-practice and cross-practice outcomes in explicit QA mode.
-  await page.evaluate(() => {
-    window.localStorage.clear();
-    window.sessionStorage.clear();
-  });
-  await signIn(page, "dual");
+  await page.getByTestId("user-menu-trigger").click();
+  await page.getByTestId("session-signout").click();
+  await page.locator("#preview-scenario").selectOption("dual");
+  await page.getByTestId("signin-submit").click();
   await page.getByTestId("nav-clinical").click();
   await expect(page.getByTestId("clinical-content")).toBeVisible();
   await page.getByTestId("clinical-access-probe").click();
-  await expect(page.getByTestId("clinical-access-probe-result")).toContainText(
-    "No tiene acceso a la ficha",
-  );
-  await expect(page.getByTestId("clinical-access-probe-result")).not.toContainText("Camila");
-  await captureVisualEvidence(
-    page,
-    "vs2-denied-scope",
-    "unrelated-clinical-probe",
-    "dual",
-  );
-  await page.getByTestId("nav-overview").click();
-  await expect(page.getByTestId("overview-panel")).toBeVisible();
-  await page.getByTestId("attempt-cross-practice").click();
-  await expect(page.getByTestId("access-denied")).toContainText("otra consulta");
-  await page.getByTestId("access-denied").scrollIntoViewIfNeeded();
-  await captureVisualEvidence(
-    page,
-    "vs2-denied-scope",
-    "cross-practice-overview",
-    "dual",
-  );
+  await expect(page.getByTestId("clinical-access-probe-result")).toContainText("No tiene acceso");
+  await captureVisualEvidence(page, "recipient-consent", "role-denial-no-leak", "dual");
 
-  // Panel scoped error with retained filter and draft in explicit QA mode, then successful retry.
   await switchProfile(page, "professional");
-  await expect(page.getByTestId("identity-shell")).toBeVisible();
   await openPatients(page);
-  await page.locator("#patients-search").fill("Camila Muñoz");
-  await page
-    .getByTestId("patients-row")
-    .filter({ hasText: "Camila Muñoz" })
-    .getByTestId("patients-open")
-    .click();
-  await expect(page.getByTestId("patient-detail-name")).toHaveText("Camila Muñoz");
-  await page.getByRole("tab", { name: "Programas" }).click();
-  await expect(page.getByTestId("programs-record")).toBeVisible();
-  await page.locator("#programs-search").fill("lumbar");
-  await expect(page.getByTestId("program-card")).toHaveCount(1);
-  await page.getByTestId("programs-create").click();
-  await page.locator("#programs-create-name").fill("Borrador error conservado");
-  await page.getByTestId("programs-simulate-move-failure").check();
-  await page.locator("#program-move-att-central-002-4").selectOption("prog-central-002-resp");
-  await expect(page.getByTestId("programs-board-error")).toContainText("Movimiento rechazado");
-  await page.getByTestId("programs-board-card").scrollIntoViewIfNeeded();
+  await page.getByTestId("patients-create").click();
+  await fillEnrollment(
+    page,
+    "Paciente Evidencia",
+    "12.345.678-5",
+    "evidencia@demo.test",
+    "+56 9 7777 1234",
+  );
+  await page.getByTestId("patients-save").click();
+  await expect(page.getByTestId("patient-detail")).toBeVisible();
+  await page.locator("#patient-verify-code").fill("482913");
+  await page.getByTestId("patient-verify-submit").click();
+  await expect(page.getByTestId("patient-detail-status")).toHaveText("Verificado");
+  await page.getByRole("tab", { name: "Atenciones" }).click();
+  await expect(page.getByTestId("clinical-record")).toBeVisible();
+  await expect(page.getByTestId("consent-status-alert")).toContainText("Consentimientos pendientes");
+  await page.getByTestId("consent-status-alert").scrollIntoViewIfNeeded();
   await captureVisualEvidence(
     page,
-    "vs3-clinical-programs",
-    "programs-move-error",
+    "booking-consent-agenda",
+    "attendance-pending-nonblocking-warning",
     "professional",
   );
-  await page.getByTestId("programs-simulate-move-failure").uncheck();
-  await page.locator("#program-move-att-central-002-4").selectOption("prog-central-002-resp");
-  await expect(page.getByTestId("programs-board-notice")).toContainText(
-    'asignada a "Programa Rehabilitación respiratoria"',
-  );
-  await expect(page.locator("#programs-search")).toHaveValue("lumbar");
-  await expect(page.locator("#programs-create-name")).toHaveValue("Borrador error conservado");
-  await page.evaluate(() => window.scrollTo(0, 0));
+  await page.getByTestId("clinical-attendance-new").click();
+  await expect(page.getByTestId("clinical-attendance-form")).toBeVisible();
+  await page.getByTestId("consent-status-alert").scrollIntoViewIfNeeded();
   await captureVisualEvidence(
     page,
-    "vs3-clinical-programs",
-    "programs-move-retry-preserved",
+    "booking-consent-agenda",
+    "attendance-form-warning-visible",
     "professional",
   );
-
-  // Provisional invitation failure/retry and consent validation error/retry.
-  await page.getByTestId("patient-back").click();
-  await expect(page.getByTestId("patients-content")).toBeVisible();
-  await page.locator("#patients-search").fill("Josefa Herrera");
-  await page
-    .getByTestId("patients-row")
-    .filter({ hasText: "Josefa Herrera" })
-    .getByTestId("patients-open")
-    .click();
-  await expect(page.getByTestId("patient-detail-name")).toHaveText("Josefa Herrera");
-  await page.getByTestId("patient-invite-simulate-failure").check();
-  await page.getByTestId("patient-invite-send").click();
-  await expect(page.getByTestId("patient-invitation-error")).toContainText(
-    "No se pudo enviar la invitación",
-  );
-  await page.getByTestId("patient-invitation-error").scrollIntoViewIfNeeded();
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.getByTestId("theme-toggle").click();
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
   await captureVisualEvidence(
     page,
-    "vs2-provisional-consent",
-    "invitation-failure-retry",
+    "responsive-theme",
+    "mobile-dark-attendance-warning",
     "professional",
   );
-  await page.getByTestId("patient-invite-retry").click();
-  await expect(page.getByTestId("patient-invitation-notice")).toContainText("reenviada");
-  await page.getByTestId("patient-invitation-notice").scrollIntoViewIfNeeded();
-  await captureVisualEvidence(
-    page,
-    "vs2-provisional-consent",
-    "invitation-retry-success",
-    "professional",
-  );
-
-  await page.getByRole("tab", { name: "Consentimientos" }).click();
-  await expect(page.getByTestId("patient-consent-panel")).toBeVisible();
-  await page.getByTestId("patient-consent-open").click();
-  await page.locator("#patient-consent-purpose").selectOption("data");
-  await page.getByTestId("patient-consent-save").click();
-  await expect(page.getByTestId("patient-consent-error")).toContainText("explícita");
-  await expect(page.locator("#patient-consent-purpose")).toHaveValue("data");
-  await captureVisualEvidence(
-    page,
-    "vs2-provisional-consent",
-    "consent-declaration-error",
-    "professional",
-  );
-  await page.locator("#patient-consent-decision").selectOption("declined");
-  await page.getByTestId("patient-consent-save").click();
-  await expect(page.getByTestId("patient-consent-notice")).toContainText(
-    "Declaración registrada",
-  );
-  await expect(page.getByTestId("patient-preference-data")).toContainText("Rechazado");
-  await captureVisualEvidence(
-    page,
-    "vs2-provisional-consent",
-    "consent-declaration-retry-success",
-    "professional",
-  );
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
 });

@@ -1,3 +1,4 @@
+import { ref } from "vue";
 import type { PatientsState } from "../Shared/patients";
 import { defaultPatientsState } from "./fixtures";
 
@@ -9,6 +10,9 @@ import { defaultPatientsState } from "./fixtures";
  */
 
 const states = new Map<string, PatientsState>();
+
+/** Reactive revision lets mounted views refresh after same-runtime responses. */
+export const patientsRevision = ref(0);
 
 function clone<T>(value: T): T {
   return JSON.parse(JSON.stringify(value)) as T;
@@ -24,6 +28,7 @@ export function readPatientsState(practiceId: string): PatientsState {
 
 export function writePatientsState(state: PatientsState): void {
   states.set(state.practiceId, clone(state));
+  patientsRevision.value += 1;
 }
 
 /** Read every known practice state for scoped token lookups. */

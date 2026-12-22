@@ -1,5 +1,10 @@
-import type { ConsentEvent, Patient, PatientsState } from "../Shared/patients";
-import { NOTICE_VERSION } from "../Shared/patients";
+import type {
+  ConsentEvent,
+  ConsentRequest,
+  Patient,
+  PatientsState,
+} from "../Shared/patients";
+import { LEGACY_NOTICE_VERSION } from "../Shared/patients";
 
 /**
  * Deterministic synthetic patient fixtures. Demo-only records with .test
@@ -25,13 +30,16 @@ export const PATIENT_SCOPE_FIXTURES: Record<
   "pac-norte-002": { practiceId: "norte", professionalIds: ["u-norte"] },
 };
 
-type FixturePatient = Omit<Patient, "authorizedProfessionalIds">;
+type FixturePatient = Omit<Patient, "authorizedProfessionalIds" | "consentRequests"> & {
+  consentRequests?: ConsentRequest[];
+};
 
 function withScope(patient: FixturePatient): Patient {
   const scope = PATIENT_SCOPE_FIXTURES[patient.id];
   return {
     ...patient,
     authorizedProfessionalIds: scope ? [...scope.professionalIds] : [],
+    consentRequests: patient.consentRequests ?? [],
   };
 }
 
@@ -45,7 +53,7 @@ function consentEvent(
 ): ConsentEvent {
   return {
     id: eventKey(patientId, partial),
-    noticeVersion: NOTICE_VERSION,
+    noticeVersion: LEGACY_NOTICE_VERSION,
     ...partial,
   };
 }
@@ -186,6 +194,25 @@ function central(): PatientsState {
       ],
       createdAt: "2026-12-02T13:40:00.000Z",
       updatedAt: "2026-12-03T15:26:00.000Z",
+      consentRequests: [
+        {
+          id: "consentreq-central-pac-central-003-1",
+          token: "consent-central-pac-central-003-1",
+          status: "link_generated",
+          recipient: "representative",
+          recipientName: "Paula Araya",
+          recipientEmail: "sofia.araya@demo.test",
+          createdAt: "2026-12-10T10:00:00.000Z",
+          updatedAt: "2026-12-10T10:00:00.000Z",
+          sentAt: null,
+          lastAttemptAt: null,
+          attempts: 0,
+          lastError: null,
+          expiresAt: "2027-12-31T23:59:59.000Z",
+          respondedAt: null,
+          deliveryChannel: null,
+        },
+      ],
     },
     {
       id: "pac-central-004",
@@ -210,6 +237,25 @@ function central(): PatientsState {
       consent: [],
       createdAt: "2026-11-19T11:00:00.000Z",
       updatedAt: "2026-11-27T12:00:00.000Z",
+      consentRequests: [
+        {
+          id: "consentreq-central-pac-central-004-1",
+          token: "consent-central-pac-central-004-1",
+          status: "expired",
+          recipient: "patient",
+          recipientName: "Matías Rojas",
+          recipientEmail: "matias.rojas@demo.test",
+          createdAt: "2026-11-20T12:00:00.000Z",
+          updatedAt: "2026-11-20T12:00:00.000Z",
+          sentAt: "2026-11-20T12:00:00.000Z",
+          lastAttemptAt: "2026-11-20T12:00:00.000Z",
+          attempts: 1,
+          lastError: null,
+          expiresAt: "2026-11-27T12:00:00.000Z",
+          respondedAt: null,
+          deliveryChannel: "email",
+        },
+      ],
     },
     {
       id: "pac-central-005",
@@ -342,6 +388,25 @@ function central(): PatientsState {
       consent: [],
       createdAt: "2026-12-06T09:40:00.000Z",
       updatedAt: "2026-12-06T10:00:00.000Z",
+      consentRequests: [
+        {
+          id: "consentreq-central-pac-central-007-1",
+          token: "consent-central-pac-central-007-1",
+          status: "send_error",
+          recipient: "patient",
+          recipientName: "Tomás Bravo",
+          recipientEmail: "tomas.bravo@demo.test",
+          createdAt: "2026-12-06T10:00:00.000Z",
+          updatedAt: "2026-12-06T10:00:00.000Z",
+          sentAt: null,
+          lastAttemptAt: "2026-12-06T10:00:00.000Z",
+          attempts: 1,
+          lastError: "No se pudo enviar el correo.",
+          expiresAt: "2027-12-31T23:59:59.000Z",
+          respondedAt: null,
+          deliveryChannel: null,
+        },
+      ],
     },
     {
       id: "pac-central-008",
@@ -367,7 +432,8 @@ function central(): PatientsState {
     practiceId: "central",
     patients: patients.map(withScope),
     receipts: [],
-    revokedTokens: ["invite-central-revocada-001"],
+    bookingConsentRecords: [],
+    revokedTokens: ["invite-central-revocada-001", "consent-central-revocada-001"],
   };
 }
 
@@ -451,6 +517,25 @@ function norte(): PatientsState {
       consent: [],
       createdAt: "2026-12-09T09:45:00.000Z",
       updatedAt: "2026-12-09T10:00:00.000Z",
+      consentRequests: [
+        {
+          id: "consentreq-norte-pac-norte-002-1",
+          token: "consent-norte-pac-norte-002-1",
+          status: "sent",
+          recipient: "patient",
+          recipientName: "Andrés Cárdenas",
+          recipientEmail: "andres.cardenas@demo.test",
+          createdAt: "2026-12-09T10:00:00.000Z",
+          updatedAt: "2026-12-09T10:00:00.000Z",
+          sentAt: "2026-12-09T10:00:00.000Z",
+          lastAttemptAt: "2026-12-09T10:00:00.000Z",
+          attempts: 1,
+          lastError: null,
+          expiresAt: "2027-12-31T23:59:59.000Z",
+          respondedAt: null,
+          deliveryChannel: "email",
+        },
+      ],
     },
   ];
 
@@ -459,6 +544,7 @@ function norte(): PatientsState {
     practiceId: "norte",
     patients: patients.map(withScope),
     receipts: [],
+    bookingConsentRecords: [],
     revokedTokens: [],
   };
 }
@@ -473,6 +559,7 @@ export function emptyPatientsState(practiceId: string): PatientsState {
     practiceId,
     patients: [],
     receipts: [],
+    bookingConsentRecords: [],
     revokedTokens: [],
   };
 }

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { nextTick, ref } from "vue";
+import { computed, nextTick, ref } from "vue";
 import { Clock, Mail, Phone } from "lucide-vue-next";
 import AppButton from "../../Components/AppButton.vue";
 import AppCard from "../../Components/AppCard.vue";
@@ -8,11 +8,17 @@ import ThemeToggle from "../../Components/ThemeToggle.vue";
 import PublicBooking from "../Agenda/PublicBooking.vue";
 import InvitationEnrollment from "../Patients/InvitationEnrollment.vue";
 import MarketingPreferences from "../Patients/MarketingPreferences.vue";
+import { closePublicRoutes, consentRouteToken, marketingRouteToken } from "../Patients/navigation";
+import { isQaMode } from "./qa";
 import LogoMark from "./LogoMark.vue";
 import { useIdentityPreview } from "./useIdentityPreview";
 
 const preview = useIdentityPreview();
 const { activePractice, setMode } = preview;
+const qaMode = isQaMode();
+const focusedConsent = computed(() => consentRouteToken.value);
+const focusedMarketing = computed(() => marketingRouteToken.value);
+const focusedRoute = computed(() => Boolean(focusedConsent.value || focusedMarketing.value));
 
 const bookingOpen = ref(false);
 
@@ -28,6 +34,11 @@ function openBooking(): void {
 function closeBooking(): void {
   bookingOpen.value = false;
   void nextTick(() => document.getElementById("public-booking-button")?.focus());
+}
+
+function leavePublic(): void {
+  closePublicRoutes();
+  setMode("intranet");
 }
 </script>
 
@@ -51,12 +62,17 @@ function closeBooking(): void {
           </div>
         </div>
         <div class="flex items-center gap-2">
-          <nav aria-label="Navegación pública de la consulta" class="hidden items-center gap-3 text-sm sm:flex">
+          <nav v-if="!focusedRoute" aria-label="Navegación pública de la consulta" class="hidden items-center gap-3 text-sm sm:flex">
             <a href="#public-main" class="font-medium text-primary" aria-current="page">Inicio</a>
             <a href="#public-contact" class="text-muted hover:text-ink">Contacto</a>
           </nav>
           <ThemeToggle />
-          <AppButton data-testid="public-back-intranet" variant="ghost" size="sm" @click="setMode('intranet')">
+          <AppButton
+            data-testid="public-back-intranet"
+            variant="ghost"
+            size="sm"
+            @click="leavePublic"
+          >
             Ir a la intranet
           </AppButton>
         </div>
@@ -64,6 +80,20 @@ function closeBooking(): void {
     </header>
 
     <main id="public-main" tabindex="-1" class="mx-auto max-w-5xl space-y-6 px-4 py-8 outline-none sm:px-7">
+      <template v-if="focusedRoute">
+        <section class="mx-auto max-w-2xl">
+          <InvitationEnrollment
+            v-if="focusedConsent"
+            :direct-token="focusedConsent"
+          />
+          <MarketingPreferences
+            v-else
+            :direct-token="focusedMarketing"
+          />
+        </section>
+      </template>
+
+      <template v-else>
       <section class="grid gap-5 lg:grid-cols-[1.3fr_1fr]">
         <div class="rounded-xl border border-line bg-surface p-5 shadow-sm practice-accent-top">
           <h1 class="text-3xl font-bold tracking-tight text-ink">
@@ -128,13 +158,18 @@ function closeBooking(): void {
         <PublicBooking :practice-id="activePractice.id" @close="closeBooking" />
       </section>
 
-      <section id="public-enrollment" aria-label="Enrolamiento de paciente">
+      <section
+        v-if="qaMode"
+        id="public-enrollment"
+        aria-label="Enrolamiento de paciente"
+      >
         <InvitationEnrollment />
       </section>
 
       <section id="public-marketing" aria-label="Preferencias de marketing y baja">
         <MarketingPreferences />
       </section>
+      </template>
     </main>
 
     <footer class="border-t border-line bg-surface px-4 py-4 text-center text-xs text-muted sm:px-7">
