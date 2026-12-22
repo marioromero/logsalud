@@ -3,7 +3,7 @@
   "status": "APPROVED",
   "actor": "OWNER",
   "observed_at": "2026-12-22",
-  "receipt": "Owner's rendered preview checklist: verified patient, navigation, provisional patient, booking, mobile and visual consistency OK; consent, attendance, programs and mutation synchronization require correction. Owner then approved link-only recipient consent (no staff/presential registration), sessions both completed and future with subtle color differentiation (future not completed), consultation-wide measurement dictionary editable/creatable by authorized professionals during attendance and administrator, all session photos and measurements automatically patient-visible, separate private professional notes, photos for every session; 'procede'. Explicitly requested strengthening both Harness repositories.",
+  "receipt": "Owner's rendered preview checklist: verified patient, navigation, provisional patient, booking, mobile and visual consistency OK; consent, attendance, programs and mutation synchronization require correction. Owner then approved link-only recipient consent (no staff/presential registration), sessions both completed and future with subtle color differentiation (future not completed), consultation-wide measurement dictionary editable/creatable by authorized professionals during attendance and administrator, all session photos and measurements automatically patient-visible, separate private professional notes, photos for every session; 'procede'. Explicitly requested strengthening both Harness repositories. Owner clarified: public booking proceeds even with pending consent; distinctive pending label; professional manages consent before session and decision remains with professional, no software consent blockade. Marketing remains optional, actual informed refusal and lawful processing always respected.",
   "reason": "Correct task hierarchy and actual user workflows; authorize specific material scope changes without replacing existing care or pricing rules or relaxing phase barriers.",
   "affected_requirements": [
     "R-002",
@@ -54,5 +54,5 @@
     "D-072",
     "D-077"
   ],
-  "selection": "docs/project/architecture/UX-LEVELING-D078.md is canonical for the newly authorized scope where previous descriptions conflict. No other scope changes. Historical evidence stays immutable; preserve partial approvals, repeat affected workflows. No new roadmap group before leveling is accepted. The separate existing public self-booking mandatory consent/gate is preserved until explicit owner clarification; no change to it from staff-link decision alone."
+  "selection": "docs/project/architecture/UX-LEVELING-D078.md is canonical for the newly authorized scope where previous descriptions conflict. No other scope changes. Historical evidence stays immutable; preserve partial approvals, repeat affected workflows. No new roadmap group before leveling is accepted. Public booking confirms without three-purpose acceptance; separate verified link and nonblocking care/data status warnings, without authorizing treatment/data collection contrary to law. Final booking-data basis and treatment-specific consent reviewed before production."
 }
