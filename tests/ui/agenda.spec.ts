@@ -1881,6 +1881,7 @@ test("multi-treatment overlap checks the whole summed interval and preserves dra
 
 test("public booking supports multiple treatments, one home fee and collapsed breakdown", async ({ page }) => {
   test.setTimeout(60_000);
+  page.setDefaultTimeout(10_000);
   await page.clock.setFixedTime(new Date("2036-01-31T08:00:00"));
   await page.goto("/preview?qa=tools");
   await openPublicBooking(page);
@@ -1946,6 +1947,7 @@ test("public booking supports multiple treatments, one home fee and collapsed br
   await expect(page.getByTestId("booking-slot-2036-02-01T16:15")).toHaveCount(0);
   await expect(page.getByTestId("booking-slot-search")).toHaveCount(0);
   await expect(page.getByTestId("booking-slots-next")).toHaveCount(0);
+  await expect(page.getByTestId("booking-slot-2036-02-01T09:00")).toBeVisible();
   await page.getByTestId("booking-slot-2036-02-01T09:00").click();
   await fillPatient(page, "Ana Multi", "12.345.678-5", "ana.multi@demo.test", "+56 9 1234 5678");
   await acceptPublicConsent(page);
@@ -1965,6 +1967,7 @@ test("public booking supports multiple treatments, one home fee and collapsed br
   await expect(page.getByTestId("confirmation-breakdown-item-tr-lumbar")).toContainText("$45.000");
   await expect(page.getByTestId("confirmation-breakdown-item-tr-deportiva")).toContainText("$50.000");
 
+  await expect(page.getByTestId("booking-manage")).toBeVisible();
   await page.getByTestId("booking-manage").click();
   await expect(page.getByRole("dialog", { name: "Gestionar mi reserva" })).toBeVisible();
   await expect(page.getByTestId("manage-total")).toHaveText("$100.000");
@@ -1973,6 +1976,7 @@ test("public booking supports multiple treatments, one home fee and collapsed br
   );
   await expect(page.getByTestId("manage-breakdown-toggle")).toContainText("Ver desglose");
   await expect(page.getByTestId("manage-breakdown-content")).toBeHidden();
+  await expect(page.getByTestId("manage-breakdown-toggle")).toBeVisible();
   await page.getByTestId("manage-breakdown-toggle").click();
   await expect(page.getByTestId("manage-breakdown-item-tr-lumbar")).toContainText("$45.000");
   await expect(page.getByTestId("manage-breakdown-item-tr-deportiva")).toContainText("$50.000");
