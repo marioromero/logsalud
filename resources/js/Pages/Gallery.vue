@@ -74,6 +74,12 @@ const form = reactive({
   consent: false,
   reminders: false,
   contact: "",
+  segmentedNeutral: "",
+  segmentedAccepted: "accept",
+  segmentedRejected: "decline",
+  segmentedFocus: "",
+  segmentedDisabled: "",
+  segmentedError: "",
   date: "",
   time: "",
   rangeStart: "",
@@ -557,6 +563,50 @@ const remaining = computed(() =>
             </fieldset>
             <AppChoice id="choice-disabled" :model-value="false" label="Opción deshabilitada" disabled />
             <AppChoice id="choice-error" :model-value="false" label="Debe aceptar para continuar" error="Campo obligatorio (demostración)" />
+            <div class="grid gap-3 border-t border-line pt-3 sm:grid-cols-2" data-testid="choice-segmented-gallery">
+              <fieldset class="grid gap-1.5">
+                <legend class="text-sm text-muted">Segmentado neutral</legend>
+                <div class="grid grid-cols-2 gap-2">
+                  <AppChoice id="choice-segmented-neutral-accept" v-model="form.segmentedNeutral" kind="radio" variant="segmented" name="segmented-neutral" value="accept" label="Acepto" />
+                  <AppChoice id="choice-segmented-neutral-decline" v-model="form.segmentedNeutral" kind="radio" variant="segmented" name="segmented-neutral" value="decline" label="No acepto" />
+                </div>
+              </fieldset>
+              <fieldset class="grid gap-1.5">
+                <legend class="text-sm text-muted">Segmentado aceptado</legend>
+                <div class="grid grid-cols-2 gap-2">
+                  <AppChoice id="choice-segmented-accepted-accept" v-model="form.segmentedAccepted" kind="radio" variant="segmented" name="segmented-accepted" value="accept" label="Acepto" />
+                  <AppChoice id="choice-segmented-accepted-decline" v-model="form.segmentedAccepted" kind="radio" variant="segmented" name="segmented-accepted" value="decline" label="No acepto" />
+                </div>
+              </fieldset>
+              <fieldset class="grid gap-1.5">
+                <legend class="text-sm text-muted">Segmentado rechazado</legend>
+                <div class="grid grid-cols-2 gap-2">
+                  <AppChoice id="choice-segmented-rejected-accept" v-model="form.segmentedRejected" kind="radio" variant="segmented" name="segmented-rejected" value="accept" label="Acepto" />
+                  <AppChoice id="choice-segmented-rejected-decline" v-model="form.segmentedRejected" kind="radio" variant="segmented" name="segmented-rejected" value="decline" label="No acepto" />
+                </div>
+              </fieldset>
+              <fieldset class="grid gap-1.5">
+                <legend class="text-sm text-muted">Segmentado foco</legend>
+                <div class="grid grid-cols-2 gap-2">
+                  <AppChoice id="choice-segmented-focus-accept" v-model="form.segmentedFocus" kind="radio" variant="segmented" name="segmented-focus" value="accept" label="Acepto" />
+                  <AppChoice id="choice-segmented-focus-decline" v-model="form.segmentedFocus" kind="radio" variant="segmented" name="segmented-focus" value="decline" label="No acepto" />
+                </div>
+              </fieldset>
+              <fieldset class="grid gap-1.5">
+                <legend class="text-sm text-muted">Segmentado deshabilitado</legend>
+                <div class="grid grid-cols-2 gap-2">
+                  <AppChoice id="choice-segmented-disabled-accept" v-model="form.segmentedDisabled" kind="radio" variant="segmented" name="segmented-disabled" value="accept" label="Acepto" disabled />
+                  <AppChoice id="choice-segmented-disabled-decline" v-model="form.segmentedDisabled" kind="radio" variant="segmented" name="segmented-disabled" value="decline" label="No acepto" disabled />
+                </div>
+              </fieldset>
+              <fieldset class="grid gap-1.5">
+                <legend class="text-sm text-muted">Segmentado con error</legend>
+                <div class="grid grid-cols-2 gap-2">
+                  <AppChoice id="choice-segmented-error-accept" v-model="form.segmentedError" kind="radio" variant="segmented" name="segmented-error" value="accept" label="Acepto" error="Selecciona una opción" />
+                  <AppChoice id="choice-segmented-error-decline" v-model="form.segmentedError" kind="radio" variant="segmented" name="segmented-error" value="decline" label="No acepto" error="Selecciona una opción" />
+                </div>
+              </fieldset>
+            </div>
           </div>
         </AppCard>
       </SectionPanel>

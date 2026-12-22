@@ -414,9 +414,18 @@ function ensurePatientConsentRequest(
     requestedRecipient === "representative" && patient.representative
       ? patient.representative.name
       : patient.fullName;
+  const directEligible =
+    requestedRecipient === "representative"
+      ? Boolean(patient.representative) &&
+        verifiedRepresentativeContact === recipientEmail
+      : patient.status === "verified" &&
+        Boolean(patient.identityVerifiedAt) &&
+        recipientEmail === patient.email.trim().toLowerCase();
   const request: ConsentRequest = {
     id: `consentreq-${patient.id}-${serial}`,
     token: `consent-${practiceId}-${patient.id}-${serial}`,
+    directToken: `direct-${practiceId}-${patient.id}-${serial}`,
+    directEligible,
     status: "link_generated",
     recipient: requestedRecipient,
     recipientName,
@@ -434,6 +443,7 @@ function ensurePatientConsentRequest(
   };
   for (const previous of patient.consentRequests) {
     verifiedConsentSessions.delete(previous.token);
+    verifiedConsentSessions.delete(previous.directToken);
   }
   patient.consentRequests.push(request);
   return { request };
@@ -454,6 +464,8 @@ function ensureBookingConsentRequest(
   const request: ConsentRequest = {
     id: `consentreq-${practiceId}-res-${booking.bookingId}-${serial}`,
     token: `consent-${practiceId}-res-${booking.bookingId}-${serial}`,
+    directToken: `direct-${practiceId}-res-${booking.bookingId}-${serial}`,
+    directEligible: false,
     status: "link_generated",
     recipient: "patient",
     recipientName: booking.givenName,
@@ -471,6 +483,7 @@ function ensureBookingConsentRequest(
   };
   for (const previous of booking.requests) {
     verifiedConsentSessions.delete(previous.token);
+    verifiedConsentSessions.delete(previous.directToken);
   }
   booking.requests.push(request);
   return request;
@@ -506,6 +519,49 @@ function applySendAttempt(
   request.lastError = null;
   request.deliveryChannel = "email";
   return true;
+}
+
+function hasSuccessfulEmailDelivery(request: ConsentRequest): boolean {
+  return (
+    Boolean(request.sentAt) &&
+    request.deliveryChannel === "email" &&
+    request.deliveryAttempts.some(
+      (attempt) =>
+        attempt.success &&
+        attempt.channel === "email" &&
+        attempt.target === request.recipientEmail,
+    )
+  );
+}
+
+function directEmailRecipientVerified(
+  request: ConsentRequest,
+  patient: Patient | undefined,
+): boolean {
+  if (!patient || patient.status !== "verified" || !patient.identityVerifiedAt) {
+    return false;
+  }
+  if (request.recipient === "patient") {
+    return request.recipientEmail === patient.email.trim().toLowerCase();
+  }
+  return (
+    request.recipient === "representative" &&
+    Boolean(patient.representative) &&
+    representativeVerifiedContact(patient) === request.recipientEmail
+  );
+}
+
+function requestDirectCapable(
+  request: ConsentRequest,
+  owner: "patient" | "booking",
+  patient: Patient | undefined,
+): boolean {
+  return (
+    owner === "patient" &&
+    request.directEligible &&
+    hasSuccessfulEmailDelivery(request) &&
+    directEmailRecipientVerified(request, patient)
+  );
 }
 
 function findBookingRecord(
@@ -572,57 +628,65 @@ interface LocatedConsentRequest {
   owner?: "patient" | "booking";
   patient?: Patient;
   booking?: BookingConsentRecord;
+  direct: boolean;
 }
 
 function locateConsentRequest(raw: string, now: Date = new Date()): LocatedConsentRequest {
   const token = raw.trim();
   if (!token) {
-    return { status: "invalid" };
+    return { status: "invalid", direct: false };
   }
   for (const state of readAllPatientsStates()) {
     if (state.revokedTokens.includes(token)) {
-      return { status: "revoked" };
+      return { status: "revoked", direct: false };
     }
     for (const patient of state.patients) {
-      const request = patient.consentRequests.find((item) => item.token === token);
+      const request = patient.consentRequests.find(
+        (item) => item.token === token || item.directToken === token,
+      );
       if (request) {
         if (request !== patient.consentRequests[patient.consentRequests.length - 1]) {
-          return { status: "invalid" };
+          return { status: "invalid", direct: false };
         }
         if (
           request.recipient === "representative" &&
           !representativeVerifiedContact(patient)
         ) {
-          return { status: "invalid" };
+          return { status: "invalid", direct: false };
         }
+        const direct =
+          request.directToken === token &&
+          requestDirectCapable(request, "patient", patient);
         const status = effectiveConsentRequestStatus(request, now);
         if (status === "expired") {
-          return { status: "expired", state, request, owner: "patient", patient };
+          return { status: "expired", state, request, owner: "patient", patient, direct: false };
         }
         if (status === "responded") {
-          return { status: "responded", state, request, owner: "patient", patient };
+          return { status: "responded", state, request, owner: "patient", patient, direct: false };
         }
-        return { status: "ok", state, request, owner: "patient", patient };
+        return { status: "ok", state, request, owner: "patient", patient, direct };
       }
     }
     for (const booking of state.bookingConsentRecords) {
-      const request = booking.requests.find((item) => item.token === token);
+      const request = booking.requests.find(
+        (item) => item.token === token || item.directToken === token,
+      );
       if (request) {
         if (request !== booking.requests[booking.requests.length - 1]) {
-          return { status: "invalid" };
+          return { status: "invalid", direct: false };
         }
         const status = effectiveConsentRequestStatus(request, now);
         if (status === "expired") {
-          return { status: "expired", state, request, owner: "booking", booking };
+          return { status: "expired", state, request, owner: "booking", booking, direct: false };
         }
         if (status === "responded") {
-          return { status: "responded", state, request, owner: "booking", booking };
+          return { status: "responded", state, request, owner: "booking", booking, direct: false };
         }
-        return { status: "ok", state, request, owner: "booking", booking };
+        return { status: "ok", state, request, owner: "booking", booking, direct: false };
       }
     }
   }
-  return { status: "invalid" };
+  return { status: "invalid", direct: false };
 }
 
 function publicStatus(status: ConsentLocateStatus): PublicConsentRequestStatus {
@@ -778,6 +842,9 @@ export function createMockPatientsAdapter(): PatientsAdapter {
       pushUnique(state.revokedTokens, patient.unsubscribeToken);
       for (const request of patient.consentRequests) {
         pushUnique(state.revokedTokens, request.token);
+        pushUnique(state.revokedTokens, request.directToken);
+        verifiedConsentSessions.delete(request.token);
+        verifiedConsentSessions.delete(request.directToken);
         if (request.status !== "responded" && request.status !== "expired") {
           request.status = "expired";
           request.updatedAt = at;
@@ -1066,6 +1133,19 @@ export function createMockPatientsAdapter(): PatientsAdapter {
           data: {
             status: publicStatus(located.status),
             methods: [],
+            direct: false,
+            noticeVersion: NOTICE_VERSION,
+            practiceName,
+          },
+        };
+      }
+      if (located.direct) {
+        return {
+          status: "valid",
+          data: {
+            status: "verification_required",
+            methods: [],
+            direct: true,
             noticeVersion: NOTICE_VERSION,
             practiceName,
           },
@@ -1082,6 +1162,7 @@ export function createMockPatientsAdapter(): PatientsAdapter {
           data: {
             status: "invalid",
             methods: [],
+            direct: false,
             noticeVersion: NOTICE_VERSION,
             practiceName,
           },
@@ -1092,6 +1173,7 @@ export function createMockPatientsAdapter(): PatientsAdapter {
         data: {
           status: "verification_required",
           methods,
+          direct: false,
           noticeVersion: NOTICE_VERSION,
           practiceName,
         },
@@ -1107,7 +1189,9 @@ export function createMockPatientsAdapter(): PatientsAdapter {
         return safeLocateError(located.status);
       }
       const request = located.request!;
-      const methods = consentMethodList(request, located.patient, located.owner!);
+      const methods: string[] = located.direct
+        ? ["direct_email"]
+        : consentMethodList(request, located.patient, located.owner!);
       if (!methods.includes(input.method)) {
         return invalid(
           "Método de verificación no disponible para este enlace.",
@@ -1116,6 +1200,45 @@ export function createMockPatientsAdapter(): PatientsAdapter {
       }
       const at = new Date().toISOString();
       const key = token.trim();
+      if (located.direct && input.method === "direct_email" && located.patient) {
+        const patient = located.patient;
+        const representative = patient.representative;
+        const declarant: ConsentDeclarant =
+          request.recipient === "representative" ? "representative" : "patient";
+        const declarantName =
+          declarant === "representative" && representative
+            ? representative.name
+            : patient.fullName;
+        const relationship =
+          declarant === "representative" ? representative?.relationship : undefined;
+        verifiedConsentSessions.set(key, {
+          declarant,
+          declarantName,
+          relationship,
+        });
+        const assignedProfessionals = assignedProfessionalNames(
+          located.state!.practiceId,
+          patient.authorizedProfessionalIds,
+        );
+        return {
+          status: "valid",
+          data: {
+            patientName: patient.fullName,
+            practiceName:
+              PRACTICE_FIXTURES[located.state!.practiceId]?.displayName ?? "",
+            noticeVersion: NOTICE_VERSION,
+            declarant,
+            declarantName,
+            representativeName:
+              declarant === "representative" ? declarantName : null,
+            representativeRelationship:
+              declarant === "representative" ? (relationship ?? null) : null,
+            current: currentMap(patient.consent),
+            history: clone(patient.consent),
+            assignedProfessionals,
+          },
+        };
+      }
       if (located.owner === "booking" && located.booking) {
         if ((input.code ?? "").trim() !== VERIFICATION_CODE) {
           return invalid(
@@ -1175,6 +1298,7 @@ export function createMockPatientsAdapter(): PatientsAdapter {
         declarantName = patient.fullName;
       } else {
         if (
+          input.method !== "representative" ||
           request.recipient !== "representative" ||
           !patient.representative ||
           !representativeVerifiedContact(patient)
@@ -1190,30 +1314,7 @@ export function createMockPatientsAdapter(): PatientsAdapter {
             "code",
           );
         }
-        if (!input.declaration) {
-          return invalid(
-            "Confirme la declaración de autoridad del representante.",
-            "declaration",
-          );
-        }
-        const rep = normalizeRepresentative(
-          "representative",
-          input.representativeName ?? "",
-          input.representativeRelationship ?? "",
-        );
-        if ("error" in rep) {
-          return rep.error;
-        }
         const existing = patient.representative;
-        if (
-          rep.name.toLocaleLowerCase("es-CL") !==
-            existing.name.toLocaleLowerCase("es-CL") ||
-          rep.relationship !== existing.relationship
-        ) {
-          return invalid(
-            "Los datos no coinciden con el representante verificado.",
-          );
-        }
         declarant = "representative";
         declarantName = existing.name;
         relationship = existing.relationship;
@@ -1299,6 +1400,46 @@ export function createMockPatientsAdapter(): PatientsAdapter {
           ? located.patient!.consent
           : located.booking!.consent;
       const practiceId = state.practiceId;
+      if (request.status === "responded") {
+        const current = currentMap(ownerEvents);
+        const matches = CONSENT_PURPOSES.every((purpose) =>
+          input[purpose] === "accept"
+            ? current[purpose] === "granted"
+            : current[purpose] === "declined" || current[purpose] === "withdrawn",
+        );
+        if (!matches) {
+          return invalid(
+            "Esta solicitud ya fue respondida. Solicita un nuevo enlace a la consulta.",
+          );
+        }
+        const choices: Record<ConsentEvent["purpose"], ConsentEvent["decision"]> = {
+          care: current.care === "undeclared" ? "declined" : current.care,
+          data: current.data === "undeclared" ? "declined" : current.data,
+          marketing:
+            current.marketing === "undeclared" ? "declined" : current.marketing,
+        };
+        const unsubscribeToken =
+          current.marketing === "granted"
+            ? located.owner === "patient"
+              ? located.patient!.unsubscribeToken
+              : located.booking!.unsubscribeToken
+            : null;
+        return {
+          status: "valid",
+          data: {
+            noticeVersion: NOTICE_VERSION,
+            declarant: verified.declarant,
+            declarantName: verified.declarantName,
+            representativeRelationship: verified.relationship,
+            choices,
+            current,
+            unsubscribeToken,
+            events: [],
+            unchanged: true,
+            respondedAt: request.respondedAt ?? at,
+          },
+        };
+      }
       const ownerKey =
         located.owner === "patient"
           ? located.patient!.id
@@ -1340,36 +1481,33 @@ export function createMockPatientsAdapter(): PatientsAdapter {
           ),
         );
       }
-      const changed = newEvents.length > 0 || request.status !== "responded";
       if (newEvents.length) {
         ownerEvents.push(...newEvents);
       }
-      if (changed) {
-        if (located.owner === "patient") {
-          const patient = located.patient!;
-          if (
-            currentConsentPreference(ownerEvents, "marketing") === "granted" &&
-            !patient.unsubscribeToken
-          ) {
-            patient.unsubscribeToken = issueUnsubscribeToken(practiceId, patient);
-          }
-          patient.updatedAt = at;
-        } else {
-          const booking = located.booking!;
-          if (
-            currentConsentPreference(ownerEvents, "marketing") === "granted" &&
-            !booking.unsubscribeToken
-          ) {
-            booking.unsubscribeToken = issueBookingUnsubscribeToken(practiceId, booking);
-          }
-          booking.updatedAt = at;
+      if (located.owner === "patient") {
+        const patient = located.patient!;
+        if (
+          currentConsentPreference(ownerEvents, "marketing") === "granted" &&
+          !patient.unsubscribeToken
+        ) {
+          patient.unsubscribeToken = issueUnsubscribeToken(practiceId, patient);
         }
-        request.status = "responded";
-        request.respondedAt = at;
-        request.updatedAt = at;
-        request.lastError = null;
-        writePatientsState(state);
+        patient.updatedAt = at;
+      } else {
+        const booking = located.booking!;
+        if (
+          currentConsentPreference(ownerEvents, "marketing") === "granted" &&
+          !booking.unsubscribeToken
+        ) {
+          booking.unsubscribeToken = issueBookingUnsubscribeToken(practiceId, booking);
+        }
+        booking.updatedAt = at;
       }
+      request.status = "responded";
+      request.respondedAt = at;
+      request.updatedAt = at;
+      request.lastError = null;
+      writePatientsState(state);
       const current = currentMap(ownerEvents);
       const choices: Record<ConsentEvent["purpose"], ConsentEvent["decision"]> = {
         care: current.care === "undeclared" ? "declined" : current.care,

@@ -544,6 +544,12 @@ test("public booking confirms with pending consent, versioned notice and retryab
   await expect(page.getByTestId("public-booking")).not.toContainText("Josefa Herrera");
   const href = await page.getByTestId("booking-consent-link").getAttribute("href");
   expect(href).toContain("/preview?consent=consent-central-res-");
+  expect(href).not.toContain("direct-");
+  expect(await page.getByTestId("public-booking").innerText()).not.toContain("direct-");
+  await page.getByTestId("booking-consent-link").click();
+  await expect(page.getByTestId("invitation-pending")).toBeVisible();
+  await expect(page.locator("#invitation-verify-code")).toBeVisible();
+  await expect(page.getByTestId("invitation-verified")).toHaveCount(0);
 
   // Existing directory record with that RUT was neither disclosed nor overwritten.
   await signIn(page, "professional");
@@ -657,7 +663,7 @@ test("recipient consent link verifies identity, saves independent choices and ke
     expect(text).not.toContain(hiddenRut);
   }
 
-  // Direct verified-representative link: no manual opaque token entry, no early patient data.
+  // Manually shared verified-representative link: proof code only, no early patient data.
   await page.goto("/preview?qa=tools&consent=consent-central-pac-central-003-1");
   const enrollment = page.getByTestId("invitation-enrollment");
   await expect(enrollment).toBeVisible();
@@ -669,22 +675,15 @@ test("recipient consent link verifies identity, saves independent choices and ke
   expect(pendingText).not.toContain("11111111-1");
   expect(pendingText).not.toContain("Paula Araya");
   await expect(page.locator("#invitation-verify-method")).toHaveCount(0);
+  await expect(page.locator("#invitation-rep-name")).toHaveCount(0);
+  await expect(page.locator("#invitation-rep-relationship")).toHaveCount(0);
+  await expect(page.locator("#invitation-rep-declaration")).toHaveCount(0);
   await expect(page.getByTestId("invitation-rep-code-hint")).toContainText("739148");
-  await page.locator("#invitation-rep-name").fill("Paula Araya");
-  await page.locator("#invitation-rep-relationship").selectOption("parent");
   await page.locator("#invitation-rep-code").fill("000000");
-  await page.getByTestId("invitation-rep-declaration").check();
   await page.getByTestId("invitation-verify-submit").click();
   await expect(page.getByTestId("invitation-verify-error")).toContainText("incorrecto");
   await expect(page.getByTestId("invitation-verified")).toHaveCount(0);
   await page.locator("#invitation-rep-code").fill("739148");
-  await page.getByTestId("invitation-rep-declaration").uncheck();
-  await page.getByTestId("invitation-verify-submit").click();
-  await expect(page.getByTestId("invitation-verify-error")).toContainText(
-    "declaración de autoridad",
-  );
-  await expect(page.getByTestId("invitation-verified")).toHaveCount(0);
-  await page.getByTestId("invitation-rep-declaration").check();
   await page.getByTestId("invitation-verify-submit").click();
   await expect(page.getByTestId("invitation-verified")).toBeVisible();
   await expect(page.getByTestId("invitation-verified-name")).toHaveText("Sofía Araya");
@@ -709,8 +708,7 @@ test("recipient consent link verifies identity, saves independent choices and ke
     await expect(page.locator(`#invitation-consent-${purpose}-accept`)).not.toBeChecked();
     await expect(page.locator(`#invitation-consent-${purpose}-decline`)).not.toBeChecked();
   }
-  await page.getByTestId("invitation-consent-submit").click();
-  await expect(page.getByTestId("invitation-consent-error")).toContainText("Selecciona una opción");
+  await expect(page.getByTestId("invitation-consent-submit")).toBeDisabled();
 
   await page.locator("#invitation-consent-care-accept").check();
   await page.locator("#invitation-consent-data-decline").check();
@@ -725,6 +723,7 @@ test("recipient consent link verifies identity, saves independent choices and ke
   await expect(page.getByTestId("invitation-consent-declarant-summary")).toContainText(
     "Paula Araya (Representante autorizado/a)",
   );
+  await expect(page.getByTestId("invitation-consent-date")).toContainText("15/12/2026");
   const unsubscribeHref = await page
     .getByTestId("invitation-unsubscribe-link")
     .getAttribute("href");
@@ -740,20 +739,8 @@ test("recipient consent link verifies identity, saves independent choices and ke
   await expect(careHistory).toHaveCount(2);
   await expect(careHistory.filter({ hasText: "v1.1-borrador-2026-12" })).toHaveCount(1);
   await expect(page.getByTestId("invitation-history")).not.toContainText("consent-central-");
-  const historyCount = await page.getByTestId("invitation-history").locator("li").count();
-
-  // Repeating the same choices is idempotent and records no new events.
-  await page.getByTestId("invitation-consent-submit").click();
-  await expect(page.getByTestId("invitation-consent-confirmation")).toBeVisible();
-  await expect(page.getByTestId("invitation-history").locator("li")).toHaveCount(historyCount);
-
-  // A new explicit refusal after granted records withdrawal.
-  await page.locator("#invitation-consent-care-decline").check();
-  await page.locator("#invitation-consent-data-accept").check();
-  await page.getByTestId("invitation-consent-submit").click();
-  await expect(page.getByTestId("invitation-saved-care")).toContainText("Retirado");
-  await expect(page.getByTestId("invitation-saved-data")).toContainText("Aceptado");
-  await expect(page.getByTestId("invitation-saved-marketing")).toContainText("Aceptado");
+  await expect(page.getByTestId("invitation-consent-submit")).toHaveCount(0);
+  await expect(page.locator("#invitation-consent-care-accept")).toHaveCount(0);
 
   // Scoped marketing unsubscribe link opens its standalone confirmation without portal access.
   await page.getByTestId("invitation-unsubscribe-link").click();
@@ -885,6 +872,109 @@ test("dynamic consent link opens in the same runtime and updates staff status wi
   expect(storage.keys.some((key) => key.includes("patients") || key.includes("consent"))).toBe(false);
   expect(storage.values).not.toContain("Josefa");
 });
+test("D-079 direct delivered links open decisions only for verified recipients; manual links require proof and consume once", async ({
+  page,
+}) => {
+  test.setTimeout(90_000);
+  await page.clock.setFixedTime(new Date("2026-12-15T10:00:00Z"));
+
+  // Direct email link for a previously verified patient.
+  await page.goto("/preview?consent=direct-central-pac-central-002-1");
+  await expect(page.getByTestId("invitation-verified")).toBeVisible();
+  await expect(page.getByTestId("invitation-pending")).toHaveCount(0);
+  await expect(page.locator("#invitation-verify-code")).toHaveCount(0);
+  await expect(page.locator("#invitation-rep-code")).toHaveCount(0);
+  await expect(page.getByTestId("invitation-verified-name")).toHaveText("Camila Muñoz");
+  for (const purpose of ["care", "data", "marketing"]) {
+    await expect(page.locator(`#invitation-consent-${purpose}-accept`)).not.toBeChecked();
+    await expect(page.locator(`#invitation-consent-${purpose}-decline`)).not.toBeChecked();
+  }
+  await expect(page.getByTestId("invitation-consent-submit")).toBeDisabled();
+  await page.locator("#invitation-consent-care-accept").check();
+  await page.locator("#invitation-consent-data-accept").check();
+  await page.locator("#invitation-consent-marketing-decline").check();
+  await expect(page.getByTestId("invitation-consent-submit")).toBeEnabled();
+  await page.getByTestId("invitation-consent-submit").evaluate((element: HTMLElement) => {
+    element.click();
+    element.click();
+  });
+  await expect(page.getByTestId("invitation-consent-confirmation")).toContainText(
+    "Decisiones guardadas",
+  );
+  await expect(page.getByTestId("invitation-saved-care")).toContainText("Aceptado");
+  await expect(page.getByTestId("invitation-saved-data")).toContainText("Aceptado");
+  await expect(page.getByTestId("invitation-saved-marketing")).toContainText("Retirado");
+  await expect(page.getByTestId("invitation-consent-error")).toHaveCount(0);
+  await expect(page.getByTestId("invitation-consent-submit")).toHaveCount(0);
+  await expect(page.locator("#invitation-consent-care-accept")).toHaveCount(0);
+  await expect(page.getByTestId("invitation-consent-date")).toContainText("15/12/2026");
+  await expect(page.getByTestId("invitation-no-portal")).toContainText("Sin portal clínico");
+
+  // Used direct link is bounded on a later open and cannot overwrite the receipt.
+  await page.evaluate(() => {
+    const url = new URL(window.location.href);
+    url.searchParams.set("consent", "consent-invalid");
+    window.history.pushState({ consent: "consent-invalid" }, "", url.toString());
+    window.dispatchEvent(new PopStateEvent("popstate"));
+  });
+  await expect(page.getByTestId("invitation-outcome")).toHaveAttribute("data-status", "invalid");
+  await page.evaluate(() => {
+    const url = new URL(window.location.href);
+    url.searchParams.set("consent", "direct-central-pac-central-002-1");
+    window.history.pushState({ consent: "direct-central-pac-central-002-1" }, "", url.toString());
+    window.dispatchEvent(new PopStateEvent("popstate"));
+  });
+  await expect(page.getByTestId("invitation-outcome")).toHaveAttribute("data-status", "responded");
+  await expect(page.getByTestId("invitation-outcome-title")).toHaveText("Enlace ya utilizado");
+
+  // Direct email link for an existing authorized representative opens without repeated fields.
+  await page.goto("/preview?consent=direct-central-pac-central-003-1");
+  await expect(page.getByTestId("invitation-verified")).toBeVisible();
+  await expect(page.getByTestId("invitation-pending")).toHaveCount(0);
+  await expect(page.locator("#invitation-rep-name")).toHaveCount(0);
+  await expect(page.locator("#invitation-rep-relationship")).toHaveCount(0);
+  await expect(page.locator("#invitation-rep-declaration")).toHaveCount(0);
+  await expect(page.locator("#invitation-rep-code")).toHaveCount(0);
+  await page.locator("#invitation-consent-care-accept").check();
+  await page.locator("#invitation-consent-data-accept").check();
+  await page.locator("#invitation-consent-marketing-decline").check();
+  await page.getByTestId("invitation-consent-submit").click();
+  await expect(page.getByTestId("invitation-consent-declarant-summary")).toContainText(
+    "Paula Araya (Representante autorizado/a)",
+  );
+  await expect(page.getByTestId("invitation-saved-care")).toContainText("Aceptado");
+  await expect(page.getByTestId("invitation-consent-submit")).toHaveCount(0);
+
+  // A manual token on the same sent request never upgrades into direct proof.
+  await page.goto("/preview?qa=tools&consent=consent-central-pac-central-003-1");
+  await expect(page.getByTestId("invitation-pending")).toBeVisible();
+  await expect(page.getByTestId("invitation-verified")).toHaveCount(0);
+  await expect(page.locator("#invitation-rep-name")).toHaveCount(0);
+  await expect(page.locator("#invitation-rep-relationship")).toHaveCount(0);
+  await expect(page.locator("#invitation-rep-declaration")).toHaveCount(0);
+  await page.locator("#invitation-rep-code").fill("739148");
+  await page.getByTestId("invitation-verify-submit").click();
+  await expect(page.getByTestId("invitation-verified")).toBeVisible();
+
+  // Provisional/unverified contact and booking-only records require independent verification.
+  await page.goto("/preview?consent=direct-norte-pac-norte-002-1");
+  await expect(page.getByTestId("invitation-pending")).toBeVisible();
+  await expect(page.getByTestId("invitation-verified")).toHaveCount(0);
+  await expect(page.locator("#invitation-verify-code")).toBeVisible();
+  await page.locator("#invitation-verify-code").fill("482913");
+  await page.getByTestId("invitation-verify-submit").click();
+  await expect(page.getByTestId("invitation-verified")).toBeVisible();
+
+  await page.goto("/preview?qa=tools&consent=direct-central-pac-central-007-1");
+  await expect(page.getByTestId("invitation-pending")).toBeVisible();
+  await expect(page.getByTestId("invitation-verified")).toHaveCount(0);
+  await expect(page.locator("#invitation-verify-code-hint")).toContainText("482913");
+
+  await page.goto("/preview?consent=consent-central-pac-central-002-1");
+  await expect(page.getByTestId("invitation-pending")).toBeVisible();
+  await expect(page.locator("#invitation-verify-code")).toBeVisible();
+});
+
 test("verified representative recipient uses its own contact and code; staff selector and statuses stay bound", async ({
   page,
 }) => {
@@ -925,19 +1015,14 @@ test("verified representative recipient uses its own contact and code; staff sel
   await expect(page.getByTestId("invitation-pending")).toBeVisible();
   await expect(page.locator("#invitation-verify-method")).toHaveCount(0);
   await expect(page.getByTestId("invitation-rep-code-hint")).toContainText("739148");
-  await page.locator("#invitation-rep-name").fill("Paula Araya");
-  await page.locator("#invitation-rep-relationship").selectOption("parent");
+  await expect(page.locator("#invitation-rep-name")).toHaveCount(0);
+  await expect(page.locator("#invitation-rep-relationship")).toHaveCount(0);
+  await expect(page.locator("#invitation-rep-declaration")).toHaveCount(0);
   await page.locator("#invitation-rep-code").fill("000000");
-  await page.getByTestId("invitation-rep-declaration").check();
   await page.getByTestId("invitation-verify-submit").click();
   await expect(page.getByTestId("invitation-verify-error")).toContainText("incorrecto");
   await expect(page.getByTestId("invitation-verified")).toHaveCount(0);
   await page.locator("#invitation-rep-code").fill("739148");
-  await page.locator("#invitation-rep-name").fill("Otra Persona");
-  await page.getByTestId("invitation-verify-submit").click();
-  await expect(page.getByTestId("invitation-verify-error")).toContainText("no coinciden");
-  await expect(page.getByTestId("invitation-verified")).toHaveCount(0);
-  await page.locator("#invitation-rep-name").fill("Paula Araya");
   await page.getByTestId("invitation-verify-submit").click();
   await expect(page.getByTestId("invitation-verified")).toBeVisible();
   await expect(page.getByTestId("invitation-privacy-summary")).toBeVisible();
@@ -953,12 +1038,11 @@ test("verified representative recipient uses its own contact and code; staff sel
   await expect(page.getByTestId("invitation-saved-data")).toContainText("Aceptado");
   await expect(page.getByTestId("invitation-saved-marketing")).toContainText("Rechazado");
   await page.getByTestId("invitation-history-toggle").click();
-  const historyCount = await page.getByTestId("invitation-history").locator("li").count();
   await expect(page.getByTestId("invitation-history")).toContainText(
     "Paula Araya (Representante autorizado/a",
   );
-  await page.getByTestId("invitation-consent-submit").click();
-  await expect(page.getByTestId("invitation-history").locator("li")).toHaveCount(historyCount);
+  await expect(page.getByTestId("invitation-consent-submit")).toHaveCount(0);
+  await expect(page.locator("#invitation-consent-care-accept")).toHaveCount(0);
 
   await page.getByTestId("public-back-intranet").click();
   await expect(page.getByTestId("patients-content")).toBeVisible();
@@ -1043,11 +1127,9 @@ test("failed resend keeps prior delivery, new notice response updates, and super
   await page.locator("#invitation-consent-marketing-decline").check();
   await page.getByTestId("invitation-consent-submit").click();
   await expect(page.getByTestId("invitation-consent-confirmation")).toBeVisible();
+  await expect(page.getByTestId("invitation-consent-submit")).toHaveCount(0);
   await page.getByTestId("invitation-history-toggle").click();
-  const firstCount = await page.getByTestId("invitation-history").locator("li").count();
   await expect(page.getByTestId("invitation-history")).toContainText("v1.1-borrador-2026-12");
-  await page.getByTestId("invitation-consent-submit").click();
-  await expect(page.getByTestId("invitation-history").locator("li")).toHaveCount(firstCount);
   await page.getByTestId("public-back-intranet").click();
   await expect(page.getByTestId("patients-content")).toBeVisible();
   await openPatientByName(page, "Josefa Herrera");
@@ -1313,13 +1395,61 @@ test("CI-only candidate visual evidence capture for staff and recipient consent"
   await page.getByTestId("patient-consent-decisions").scrollIntoViewIfNeeded();
   await captureVisualEvidence(page, "staff-consent-center", "response-reflected", "professional");
 
-  await page.goto("/preview?consent=consent-central-pac-central-003-1");
+  // Direct delivered email link for a previously verified patient (no verification form).
+  await page.goto("/preview?consent=direct-central-pac-central-002-1");
+  await expect(page.getByTestId("invitation-verified")).toBeVisible();
+  await expect(page.getByTestId("invitation-pending")).toHaveCount(0);
+  await expect(page.locator("#invitation-verify-code")).toHaveCount(0);
+  await page.getByTestId("invitation-privacy-summary").scrollIntoViewIfNeeded();
+  await expect(page.getByTestId("invitation-choice-group-care")).toBeInViewport();
+  await setTheme(page, "light");
+  await captureVisualEvidence(page, "recipient-consent", "direct-patient-neutral-choices", "patient");
+  await setTheme(page, "dark");
+  await captureVisualEvidence(page, "recipient-consent", "direct-patient-neutral-choices-dark", "patient");
+  await setTheme(page, "light");
+  await page.locator("#invitation-consent-care-accept").focus();
+  if (
+    !(await page
+      .locator("#invitation-consent-care-accept")
+      .evaluate((element) => element.matches(":focus-visible")))
+  ) {
+    await page.keyboard.press("Tab");
+    await page.keyboard.press("Shift+Tab");
+  }
+  await expect(page.locator("#invitation-consent-care-accept")).toBeFocused();
+  await captureVisualEvidence(page, "recipient-consent", "direct-keyboard-focus-choice", "patient");
+  await page.locator("#invitation-consent-care-accept").check();
+  await page.locator("#invitation-consent-data-decline").check();
+  await page.locator("#invitation-consent-marketing-decline").check();
+  await page.getByTestId("invitation-consent-submit").click();
+  await expect(page.getByTestId("invitation-consent-confirmation")).toBeVisible();
+  await expect(page.getByTestId("invitation-consent-submit")).toHaveCount(0);
+  await captureVisualEvidence(page, "recipient-consent", "direct-patient-receipt", "patient");
+
+  // Direct delivered email link for an existing authorized representative.
+  await page.goto("/preview?consent=direct-central-pac-central-003-1");
+  await expect(page.getByTestId("invitation-verified")).toBeVisible();
+  await expect(page.getByTestId("invitation-pending")).toHaveCount(0);
+  await expect(page.locator("#invitation-rep-name")).toHaveCount(0);
+  await expect(page.locator("#invitation-rep-code")).toHaveCount(0);
+  await page.getByTestId("invitation-privacy-summary").scrollIntoViewIfNeeded();
+  await expect(page.getByTestId("invitation-choice-group-care")).toBeInViewport();
+  await captureVisualEvidence(page, "recipient-consent", "direct-representative-neutral-choices", "representative");
+  await page.locator("#invitation-consent-care-accept").check();
+  await page.locator("#invitation-consent-data-accept").check();
+  await page.locator("#invitation-consent-marketing-decline").check();
+  await page.getByTestId("invitation-consent-submit").click();
+  await expect(page.getByTestId("invitation-saved-care")).toContainText("Aceptado");
+  await captureVisualEvidence(page, "recipient-consent", "direct-representative-receipt", "representative");
+
+  // Manual shared link requires proof without repeating known representative fields.
+  await page.goto("/preview?qa=tools&consent=consent-central-pac-central-003-1");
   await expect(page.getByTestId("invitation-pending")).toBeVisible();
+  await expect(page.locator("#invitation-rep-name")).toHaveCount(0);
+  await expect(page.locator("#invitation-rep-relationship")).toHaveCount(0);
+  await expect(page.locator("#invitation-rep-declaration")).toHaveCount(0);
   await captureVisualEvidence(page, "recipient-consent", "verification-required", "representative");
-  await page.locator("#invitation-rep-name").fill("Paula Araya");
-  await page.locator("#invitation-rep-relationship").selectOption("parent");
   await page.locator("#invitation-rep-code").fill("000000");
-  await page.getByTestId("invitation-rep-declaration").check();
   await page.getByTestId("invitation-verify-submit").click();
   await expect(page.getByTestId("invitation-verify-error")).toContainText("incorrecto");
   await expect(page.getByTestId("invitation-verified")).toHaveCount(0);
@@ -1345,20 +1475,14 @@ test("CI-only candidate visual evidence capture for staff and recipient consent"
   }
   await expect(page.locator("#invitation-consent-care-accept")).toBeFocused();
   await captureVisualEvidence(page, "recipient-consent", "keyboard-focus-choice", "representative");
-  await page.getByTestId("invitation-consent-submit").click();
-  await expect(page.getByTestId("invitation-consent-error")).toContainText("Selecciona una opción");
-  await captureVisualEvidence(page, "recipient-consent", "validation-error-preserved", "representative");
+  await expect(page.getByTestId("invitation-consent-submit")).toBeDisabled();
   await page.locator("#invitation-consent-care-accept").check();
   await page.locator("#invitation-consent-data-decline").check();
   await page.locator("#invitation-consent-marketing-accept").check();
   await page.getByTestId("invitation-consent-submit").click();
   await expect(page.getByTestId("invitation-consent-confirmation")).toBeVisible();
+  await expect(page.getByTestId("invitation-consent-submit")).toHaveCount(0);
   await captureVisualEvidence(page, "recipient-consent", "mixed-saved-result", "representative");
-  await page.locator("#invitation-consent-care-decline").check();
-  await page.locator("#invitation-consent-data-accept").check();
-  await page.getByTestId("invitation-consent-submit").click();
-  await expect(page.getByTestId("invitation-saved-care")).toContainText("Retirado");
-  await captureVisualEvidence(page, "recipient-consent", "withdrawal-saved-history", "representative");
 
   await page.goto("/preview?consent=consent-invalid");
   await expect(page.getByTestId("invitation-outcome")).toHaveAttribute("data-status", "invalid");
@@ -1414,15 +1538,9 @@ test("CI-only candidate visual evidence capture for staff and recipient consent"
   );
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
 
-  await page.goto("/preview?consent=consent-central-pac-central-003-1");
-  await expect(page.getByTestId("invitation-pending")).toBeVisible();
-  await setTheme(page, "light");
-  await page.locator("#invitation-rep-name").fill("Paula Araya");
-  await page.locator("#invitation-rep-relationship").selectOption("parent");
-  await page.locator("#invitation-rep-code").fill("739148");
-  await page.getByTestId("invitation-rep-declaration").check();
-  await page.getByTestId("invitation-verify-submit").click();
+  await page.goto("/preview?consent=direct-central-pac-central-003-1");
   await expect(page.getByTestId("invitation-verified")).toBeVisible();
+  await setTheme(page, "light");
   await page.getByTestId("invitation-privacy-summary").scrollIntoViewIfNeeded();
   await expect(page.getByTestId("invitation-choice-group-care")).toBeInViewport();
   await captureVisualEvidence(
@@ -1460,6 +1578,26 @@ test("CI-only candidate visual evidence capture for staff and recipient consent"
     "representative",
   );
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
+
+  // Approved choice kit gallery: segmented neutral/accepted/rejected/focus/disabled/error.
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.goto("/gallery");
+  await setTheme(page, "light");
+  await page.getByTestId("choice-segmented-gallery").scrollIntoViewIfNeeded();
+  await expect(page.getByTestId("choice-segmented-gallery")).toBeInViewport();
+  await page.locator("#choice-segmented-focus-accept").focus();
+  if (
+    !(await page
+      .locator("#choice-segmented-focus-accept")
+      .evaluate((element) => element.matches(":focus-visible")))
+  ) {
+    await page.keyboard.press("Tab");
+    await page.keyboard.press("Shift+Tab");
+  }
+  await expect(page.locator("#choice-segmented-focus-accept")).toBeFocused();
+  await captureVisualEvidence(page, "choice-kit", "segmented-states-light", "anonymous");
+  await setTheme(page, "dark");
+  await captureVisualEvidence(page, "choice-kit", "segmented-states-dark", "anonymous");
 });
 
 test("CI-only candidate visual evidence for booking, agenda and attendance consent states", async ({ page }) => {

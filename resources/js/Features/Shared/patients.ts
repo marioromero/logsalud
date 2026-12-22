@@ -209,7 +209,12 @@ export interface ConsentDeliveryAttempt {
 
 export interface ConsentRequest {
   id: string;
+  /** Manual scoped link token; never grants direct email proof. */
   token: string;
+  /** Email-delivery capability token; never returned by staff copy/public confirmation. */
+  directToken: string;
+  /** Recipient contact was already independently verified when the request was created. */
+  directEligible: boolean;
   status: ConsentRequestStatus;
   recipient: ConsentRecipientKind;
   recipientName: string;
@@ -326,7 +331,7 @@ export interface ConsentRequestOptions {
 }
 
 export interface VerifyPatientInput {
-  method: "email_code" | "representative";
+  method: "email_code" | "representative" | "direct_email";
   code?: string;
   representativeName?: string;
   representativeRelationship?: string;
@@ -422,6 +427,8 @@ export type ConsentVerificationMethod = "email_code" | "representative";
 export interface PublicConsentRequestView {
   status: PublicConsentRequestStatus;
   methods: ConsentVerificationMethod[];
+  /** True only for a current request sent to a previously verified recipient contact. */
+  direct: boolean;
   noticeVersion: string;
   practiceName: string;
 }

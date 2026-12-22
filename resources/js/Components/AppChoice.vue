@@ -4,21 +4,59 @@ withDefaults(
     id: string;
     label: string;
     kind?: "checkbox" | "radio" | "switch";
+    variant?: "default" | "segmented";
     value?: string;
     name?: string;
     help?: string;
     error?: string;
     disabled?: boolean;
   }>(),
-  { kind: "checkbox", value: "", name: "", help: "", error: "", disabled: false },
+  {
+    kind: "checkbox",
+    variant: "default",
+    value: "",
+    name: "",
+    help: "",
+    error: "",
+    disabled: false,
+  },
 );
 
 const model = defineModel<string | boolean>({ default: false });
 </script>
 
 <template>
-  <div class="space-y-1">
-    <label :for="id" class="flex cursor-pointer items-start gap-2 text-sm text-ink">
+  <div :class="kind === 'radio' && variant === 'segmented' ? '' : 'space-y-1'">
+    <template v-if="kind === 'radio' && variant === 'segmented'">
+      <label
+        :for="id"
+        class="segmented-label relative flex min-h-9 cursor-pointer items-center justify-center rounded-lg border px-2 py-1.5 text-center text-sm font-medium transition"
+        :class="[
+          model === value
+            ? 'border-brand bg-brand text-[var(--ls-primary-ink)]'
+            : 'border-line bg-surface text-ink hover:tint-primary',
+          disabled ? 'cursor-not-allowed opacity-50' : '',
+          error ? 'border-[var(--color-danger)]' : '',
+        ]"
+      >
+        <input
+          :id="id"
+          :data-testid="id"
+          type="radio"
+          :name="name"
+          :value="value"
+          :checked="model === value"
+          :disabled="disabled"
+          :aria-invalid="error ? 'true' : undefined"
+          class="absolute inset-0 size-full cursor-pointer opacity-0 disabled:cursor-not-allowed"
+          @change="model = value"
+        />
+        <span>{{ label }}</span>
+      </label>
+      <span v-if="help" class="block text-xs text-muted">{{ help }}</span>
+      <span v-if="error" class="block text-xs text-[var(--color-danger)]">{{ error }}</span>
+    </template>
+    <label v-else :for="id" class="flex cursor-pointer items-start gap-2 text-sm text-ink">
       <input
         v-if="kind === 'checkbox'"
         :id="id"
@@ -70,3 +108,10 @@ const model = defineModel<string | boolean>({ default: false });
     </label>
   </div>
 </template>
+
+<style scoped>
+.segmented-label:has(input:focus-visible) {
+  outline: 2px solid var(--ls-focus);
+  outline-offset: 2px;
+}
+</style>
