@@ -11,9 +11,13 @@
   "visual_required": true,
   "correction_budget": {
     "epoch": 0,
-    "failures": []
+    "failures": [
+      "F-003-C11:2396f1e8730bf13d1577e1dbbcddf389be321fd5:CI",
+      "F-003-C11:59f9a6e4553c9d9922330ecfbed3091c2ba3d4d8:CI",
+      "F-003-C11:d70e1282c741d4d347e54ce29670e39b31e53260:CI"
+    ]
   },
-  "status": "APPROVED",
+  "status": "BLOCKED",
   "planning_decision_refs": [
     "D-054",
     "D-064",
@@ -45,7 +49,8 @@
     "D-075 price breakdown collapsed by default, current total always visible. Replace outstanding unpublished C08 dispatch 013 with C09, retain old packet and preserve any local work; no extra task. F-007 paused.",
     "RESULT 014 PR #31 C09 exact full CI SUCCESS 49928959307/49928959465. ARCH source review finds same-practice admin cancel/reschedule still own-only, unchanged home edit re-resolves current surcharge, reversal of discount to original lacks reason, patient projection exposes internal metadata/notes and history edited action mislabeled, both forms silently switch explicit incompatible modality. C10 focused corrections under existing D-073/074/075, carry exact C09 candidate; preserve earlier evidence, no merge/owner acceptance, no new feature. F-007 paused.",
     "RESULT 016 exact C10 candidate and merged main full CI SUCCESS, PR #32, receipt docs/work/evidence/F-003/VISUAL-PENDING-C10.json. ARCH reviewed compatible AppModal width extension, updated source hash/index; actual owner reacceptance pending. Preserve C04 and earlier receipts, no new group credit. Superseded PRs #30/#31 closed, remote refs preserved pending archival/retirement. F-007 paused.",
-    "D-080 owner-approved public booking leveling and post-confirmation consent modal; C11 from exact integrated C08 hosted main. Preserve C10/F-004 C08 receipts and partial owner feedback; no acceptance inferred. F-005/F-006 paused until affected workflow reviewed."
+    "D-080 owner-approved public booking leveling and post-confirmation consent modal; C11 from exact integrated C08 hosted main. Preserve C10/F-004 C08 receipts and partial owner feedback; no acceptance inferred. F-005/F-006 paused until affected workflow reviewed.",
+    "BLOCK 018 issue #14 comment 7972055595: OC real epoch 0 budget three distinct CI heads; PR #53 retained at 2396f1e8730bf13d1577e1dbbcddf389be321fd5. Latest Project CI 51169785330 job 158036326010 failed in agenda.spec.ts public multi-treatment scenario (open treatment option intercepts modality click); 137 UI tests passed, one failed per OC report. Local test fix reported preserved, unverified. No product or owner acceptance. Harness relay correction PR #54 integrated separately."
   ],
   "visual_pending_ref": "docs/work/evidence/F-003/VISUAL-PENDING-C10.json"
 }
