@@ -1,0 +1,31 @@
+{
+  "id": "D-080",
+  "status": "APPROVED",
+  "actor": "OWNER",
+  "observed_at": "2026-12-22",
+  "receipt": "Owner approves the proposed public booking UX leveling and reinforcement of Harness strict necessity and task-appropriate component selection; asks for a consent modal at online booking with clear notice regarding consent needed for care, then proceed with OpenCode.",
+  "reason": "Simplify booking task, remove unnecessary elements, make finite daily times directly selectable, and make required consent follow-up immediately visible without weakening D-078/D-079 recipient proof or voluntary decisions.",
+  "affected_requirements": [
+    "R-003",
+    "R-004"
+  ],
+  "affected_groups": [
+    "F-003",
+    "F-004",
+    "B-003",
+    "B-004",
+    "I-003",
+    "I-004"
+  ],
+  "changes": {},
+  "refs": [
+    "D-039",
+    "D-052",
+    "D-054",
+    "D-073",
+    "D-075",
+    "D-078",
+    "D-079"
+  ],
+  "selection": "Focused public landing/booking/management/consent follow-up UX only, per approved public-booking-d080 view. Explicit after-success modal: reservation confirmed independently, review applicable care/data authorizations before attendance, marketing optional; verify recipient before three neutral decisions using existing D-079 flow, defer/close without cancellation, sent link remains valid. No blanket acceptance or mandatory marketing, no booking block, no automatic permission to treat. Final legal basis and procedure-specific informed consent remain B/I/preproduction. Preserve historical acceptances and all unaffected staff flows."
+}

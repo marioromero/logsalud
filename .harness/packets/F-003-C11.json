@@ -1,0 +1,90 @@
+{
+  "id": "F-003-C11",
+  "group_id": "F-003",
+  "title": "D-080 — nivelación integral de reserva pública y modal de consentimientos",
+  "status": "APPROVED",
+  "stage": "FRONTEND",
+  "approval_basis": "Explicit OWNER approval after live public /preview rendered review on integrated C08 main 4ccd2b2ba827e77e29080c8198e991ec084939d6 (HH-OPS #52 verified, full CI 51125238815/51125238770). New approved D-080 design. Preserve existing C10/C08 historical acceptance evidence and unresolved owner acceptance. No carry from prior branches.",
+  "requirements": [
+    "R-003"
+  ],
+  "depends_on": [
+    "F-002"
+  ],
+  "allowed_paths": [
+    "resources/js/Features/Identity/PracticeLanding.vue",
+    "resources/js/Features/Agenda/BookingForm.vue",
+    "resources/js/Features/Agenda/PublicBooking.vue",
+    "resources/js/Features/Agenda/PatientAppointmentManager.vue",
+    "resources/js/Features/Patients/MarketingPreferences.vue",
+    "resources/js/Features/Patients/InvitationEnrollment.vue",
+    "resources/js/Features/Patients/ConsentNotice.vue",
+    "resources/js/Features/Patients/navigation.ts",
+    "resources/js/Pages/Identity/Preview.vue",
+    "tests/ui/agenda.spec.ts",
+    "tests/ui/patients.spec.ts",
+    "tests/ui/identity.spec.ts"
+  ],
+  "start_files": [
+    "resources/js/Features/Identity/PracticeLanding.vue",
+    "resources/js/Features/Agenda/BookingForm.vue",
+    "resources/js/Features/Agenda/PublicBooking.vue",
+    "resources/js/Features/Patients/InvitationEnrollment.vue",
+    "resources/js/Features/Patients/MarketingPreferences.vue",
+    "tests/ui/agenda.spec.ts"
+  ],
+  "acceptance": [
+    "Implement exact approved public-booking-d080 view only. Landing concise, booking-focused surface, independent contextual management/marketing, no redundant content. Reuse kit and existing scoped token routes; actual contact/configured hours or omit unavailable, no hardcoded schedule; preserve any permitted historical flows.",
+    "Natural reservation sequence and shared controls: multi-treatment predictive, segmented common modality, one professional predictive, no automatic arbitrary first treatment/professional if multiple, date and all finite daily eligible starts grouped chronologically, no time search/pager; preserve eligibility, required home coverage, quote arithmetic and D-075 disclosure, conflict/draft, four fields and privacy notice before fields. No new domain or payment logic.",
+    "After actual valid reservation opens consent modal; mandatory-applicable care/data notice without coercion, marketing optional, confirmed booking unchanged on later/close/decline/failed delivery. Reuse current D-079/C08 recipient verification and three neutral choices after proof, same request, no direct token public/staff exposure, no unverified consent or repeated fields, save/receipt/response and warning state consistent, existing send/retry/management. No backend/real email; preserve C08 distinct mailbox proof, all existing internal/agenda/consent behavior.",
+    "Full exact CI and candidate-bound evidence for approved scenarios; update only obsolete test assertions to match new design without weakening invariants. No new dependencies/components or kit changes unless separately approved; report infeasible existing kit/authorized path via BLOCK, do not improvise. No F-005/F-006/F-007 dispatch."
+  ],
+  "gate_ids": [],
+  "file_checks": [
+    {
+      "id": "AGENDA-UI",
+      "path": "tests/ui/agenda.spec.ts",
+      "operation": "exists",
+      "mandatory": true
+    }
+  ],
+  "visual_scenarios": [
+    "Public landing desktop/mobile light/dark; one clear booking CTA, separate manage action, marketing footer link, no filler or permanent forms; contact and no fake hours; focused reservation close/return and draft behavior.",
+    "Public reservation default has no arbitrary treatment/professional, accessible predictive/segmented controls, multiple treatments, compatible/incompatible choices, date, full grouped daily slots and empty day, home coverage, price/duration and collapsed/expanded breakdown, privacy notice and four fields, conflict preserves draft.",
+    "Successful booking modal on sent and failed email outcomes; review now verifies required contact first then three neutral choices and saved receipt, later/close/decline never cancels booking; actual pending/rejected/granted staff indicators, marketing independent; direct/manual proof and existing recipient safeguards remain.",
+    "Independent private management and marketing unsubscribe direct/manual paths, role/token redaction, no overlapping unrelated form or duplicate UI; narrow mobile keyboard/focus and light/dark."
+  ],
+  "publication": "PR",
+  "components": [
+    "brand",
+    "layout",
+    "button",
+    "field",
+    "select",
+    "choice",
+    "date_time",
+    "form_structure",
+    "card",
+    "status",
+    "overlay",
+    "feedback",
+    "autocomplete_multi",
+    "collapsible_section",
+    "link_code"
+  ],
+  "design_changes": [],
+  "new_components": [],
+  "architecture_refs": [
+    "docs/project/architecture/views/public-booking-d080.md",
+    "docs/project/architecture/BOOKING-UX.md",
+    "docs/project/architecture/views/consent-center-d078.md",
+    "docs/project/architecture/FRONTEND-CORE.md"
+  ],
+  "risk_floor": 3,
+  "risks": [
+    "Public recipient proof, privacy and booking state must remain independent; frontend synthetic only, no legal assurance. No leakage of direct tokens, no new backend, no booking block; exact full CI and ARCH evidence."
+  ],
+  "review_required": false,
+  "replacements": [],
+  "ui_scope": "DESIGN"
+}

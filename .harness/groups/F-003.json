@@ -13,7 +13,7 @@
     "epoch": 0,
     "failures": []
   },
-  "status": "VISUAL_PENDING",
+  "status": "APPROVED",
   "planning_decision_refs": [
     "D-054",
     "D-064",
@@ -26,7 +26,8 @@
     "D-072",
     "D-073",
     "D-074",
-    "D-075"
+    "D-075",
+    "D-080"
   ],
   "planning_notes": [
     "R-003: paginate growing list/agenda-list views of appointments, availability rules and exceptions when needed; keep day/week/month calendar navigation and slot selection intact. Apply D-054 general rule; carry approved list contracts into corresponding B/I.",
@@ -43,7 +44,8 @@
     "D-074 extends unpublished C07 dispatch 013 at 3121cb012993a3eadc215adfe9f61f8d55d1020f; no remote candidate/RESULT, replace same pending header with C08 after validation, preserve local work and immutable old packet. Admin price and practice agenda management, collaborator own-only with read-only prices. Real payment/advance tracking stays deferred FINANCE. F-007 paused.",
     "D-075 price breakdown collapsed by default, current total always visible. Replace outstanding unpublished C08 dispatch 013 with C09, retain old packet and preserve any local work; no extra task. F-007 paused.",
     "RESULT 014 PR #31 C09 exact full CI SUCCESS 49928959307/49928959465. ARCH source review finds same-practice admin cancel/reschedule still own-only, unchanged home edit re-resolves current surcharge, reversal of discount to original lacks reason, patient projection exposes internal metadata/notes and history edited action mislabeled, both forms silently switch explicit incompatible modality. C10 focused corrections under existing D-073/074/075, carry exact C09 candidate; preserve earlier evidence, no merge/owner acceptance, no new feature. F-007 paused.",
-    "RESULT 016 exact C10 candidate and merged main full CI SUCCESS, PR #32, receipt docs/work/evidence/F-003/VISUAL-PENDING-C10.json. ARCH reviewed compatible AppModal width extension, updated source hash/index; actual owner reacceptance pending. Preserve C04 and earlier receipts, no new group credit. Superseded PRs #30/#31 closed, remote refs preserved pending archival/retirement. F-007 paused."
+    "RESULT 016 exact C10 candidate and merged main full CI SUCCESS, PR #32, receipt docs/work/evidence/F-003/VISUAL-PENDING-C10.json. ARCH reviewed compatible AppModal width extension, updated source hash/index; actual owner reacceptance pending. Preserve C04 and earlier receipts, no new group credit. Superseded PRs #30/#31 closed, remote refs preserved pending archival/retirement. F-007 paused.",
+    "D-080 owner-approved public booking leveling and post-confirmation consent modal; C11 from exact integrated C08 hosted main. Preserve C10/F-004 C08 receipts and partial owner feedback; no acceptance inferred. F-005/F-006 paused until affected workflow reviewed."
   ],
   "visual_pending_ref": "docs/work/evidence/F-003/VISUAL-PENDING-C10.json"
 }

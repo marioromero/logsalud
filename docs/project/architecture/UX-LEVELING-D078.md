@@ -7,6 +7,7 @@ Owner explicitly approved the changes recorded in D-078. Earlier visual receipts
 | Dispatch order | Group / correction scope | Exact design authority |
 | --- | --- | --- |
 | 1 | F-004 consent center and recipient verified link, public booking nonblocking pending consent and agenda/attendance alert (only this scoped affected F-003/F-005 change) | views/consent-center-d078.md |
+| 1a | F-003 public booking leveling and consent follow-up (D-080); reaccept affected F-003/F-004 public scenarios | views/public-booking-d080.md |
 | 2 | F-005 Atenciones task-first entry, shared Sesiones/Programas navigation, session detail and evaluations; preserve all program functionality while moving it into the same workspace | views/attendances-d078.md |
 | 3 | F-006 grouped program detail, moves, program evaluation and photo/measurement evolution; re-use the same compact session representation and scoped source, no second destination | views/programs-d078.md |
 | 4 | F-002/F-003 scoped treatment color and transversally consistent mutation feedback, using kit; reaccept only materially affected F-001–F-006 interactions; no separate unrelated rework | views/feedback-color-d078.md |
