@@ -10,7 +10,8 @@
     "Versioned privacy notice, purpose-specific consent evidence and optional marketing off by default; authorized withdrawal including scoped unsubscribe; no staff-implied consent or marketing campaigns; transactional mail independent.",
     "Verified contact changes revoke old links/codes; no history access before verification.",
     "D-072: qualified administrator is not categorically excluded from patient care. Same-practice administrative booking-only identity/contact lookup, care-authorized clinical patient access, four-field predictive lookup and no implicit identity/consent verification; preserve public isolation.",
-    "D-078 supersedes assisted/presential staff-issued and unverified public booking consent capture: only patient or verified authorized representative responds independently through scoped secure recipient link, sent by email or copied for authorized sharing; booking remains confirmed without acceptance of the three purposes, show independent pending status; do not fabricate consent or collect unnecessary sensitive data before lawful basis; recipient verifies identity using existing D-001 verified-contact flow; link possession/copy/sending is not acceptance. For each of three existing purposes show current explicit accepted/declined/withdrawn/no response separately from delivery status, dates/version; retain history. No staff declaration action or raw unsubscribe code in staff panel; recipient unsubscribe link remains functional. Privacy notice names consultation's responsible qualified professional, assigned treating professional and restricted medical/personal access as D-072; exact production notice requires review before real use. Keep earlier attributable consent events as history, never fabricate new ones."
+    "D-078 supersedes assisted/presential staff-issued and unverified public booking consent capture: only patient or verified authorized representative responds independently through scoped secure recipient link, sent by email or copied for authorized sharing; booking remains confirmed without acceptance of the three purposes, show independent pending status; do not fabricate consent or collect unnecessary sensitive data before lawful basis; recipient verifies identity using existing D-001 verified-contact flow; link possession/copy/sending is not acceptance. For each of three existing purposes show current explicit accepted/declined/withdrawn/no response separately from delivery status, dates/version; retain history. No staff declaration action or raw unsubscribe code in staff panel; recipient unsubscribe link remains functional. Privacy notice names consultation's responsible qualified professional, assigned treating professional and restricted medical/personal access as D-072; exact production notice requires review before real use. Keep earlier attributable consent events as history, never fabricate new ones.",
+    "D-079 revises D-078 recipient verification only: successful direct email to previously independently verified personal contact opens consent-only decisions, manually shared or unverified requires additional scoped proof. No repeated already verified representative fields or RUT password. Three compact independently explicit choices with no preselection. Later deliberate care/data withdrawal via authorized patient portal; existing scoped marketing unsubscribe, negative response to fresh request and link invalidation retained. See consent-center-d078; real assurance and token implementation B/I."
   ],
   "spec_refs": [
     "docs/project/PRODUCT.md",
@@ -28,6 +29,7 @@
     "D-038",
     "D-039",
     "D-072",
-    "D-078"
+    "D-078",
+    "D-079"
   ]
 }

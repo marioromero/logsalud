@@ -1,0 +1,26 @@
+{
+  "id": "D-079",
+  "status": "APPROVED",
+  "actor": "OWNER",
+  "observed_at": "2026-12-22",
+  "receipt": "OWNER reviewed published preview and questioned redundant representative fields, code after link, and binary controls. Asked to apply direct verified-email link approach; confirmed withdrawal of previously accepted consent via future patient portal (not link invalidation). Earlier request to strengthen both Harness repositories and compact decision control. 'ok, apliquemos eso, la revocación por el momento manejémosla manualmente desde el portal, para evitar sobredesarrollar en esta etapa'.",
+  "reason": "Avoid duplicate verification on same verified mail channel and redundant fields; simplify recipient choices while preserving evidence, scoped links, neutral state and security boundaries.",
+  "affected_requirements": [
+    "R-004"
+  ],
+  "affected_groups": [
+    "F-004",
+    "B-004",
+    "I-004",
+    "F-007",
+    "B-007",
+    "I-007"
+  ],
+  "changes": {},
+  "refs": [
+    "D-039",
+    "D-072",
+    "D-078"
+  ],
+  "selection": "D-079 overrides conflicting consent-only requirements of D-078/C06. Previously independently verified personal email and actual successful direct delivery allow restricted consent-only link; copied/unverified requires separate proof. Compact explicit choices with neither selected. Later intentional withdrawal via authorized patient portal; preserve scoped marketing unsubscribe and explicit refusal of new request. No new portal implementation or broad access."
+}

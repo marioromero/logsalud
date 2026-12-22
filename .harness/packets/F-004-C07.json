@@ -1,0 +1,105 @@
+{
+  "id": "F-004-C07",
+  "group_id": "F-004",
+  "title": "Nivelación D-079 — consentimiento por enlace de correo y decisión compacta",
+  "status": "APPROVED",
+  "stage": "FRONTEND",
+  "approval_basis": "Explicit OWNER follow-up after C06 integrated preview: approve direct consent link to previously verified personal email (no additional code sent to same email); keep extra verification for copied/unverified channels, simplify already verified representative; compact two-option decision without preselection; intentional withdrawal of previously accepted consent from future patient portal, not developed now. C06 exact PR #48, merge 5b79c74568d49031c68921ffa9fd08f769a92487, full CI 51066994477/51066994509 and control baseline cb35c383d8c516d4b5c40753291b0fdd6db7cd31 full CI 51067767986/51067767756 passed. HH-OPS #49 receipt verified. Preserve C06 technical/historical evidence; OWNER visual acceptance not obtained.",
+  "requirements": [
+    "R-004"
+  ],
+  "depends_on": [
+    "F-002"
+  ],
+  "allowed_paths": [
+    "resources/js/Features/Patients/",
+    "resources/js/Features/Shared/patients.ts",
+    "resources/js/Features/Identity/PracticeLanding.vue",
+    "resources/js/Pages/Identity/Preview.vue",
+    "tests/ui/patients.spec.ts",
+    "tests/ui/agenda.spec.ts",
+    "tests/ui/identity.spec.ts",
+    "resources/js/Features/Agenda/PublicBooking.vue",
+    "resources/js/Features/Agenda/BookingForm.vue",
+    "resources/js/Features/Agenda/appointments.ts",
+    "resources/js/Features/Shared/agenda.ts",
+    "resources/js/Features/Agenda/AgendaPanel.vue",
+    "resources/js/Features/Agenda/AdminAgendaPanel.vue",
+    "resources/js/Features/Agenda/StaffAppointments.vue",
+    "resources/js/Features/Clinical/ClinicalPanel.vue",
+    "resources/js/Features/Clinical/ClinicalRecord.vue",
+    "tests/ui/clinical.spec.ts",
+    "resources/js/Features/Agenda/RangeCalendar.vue",
+    "resources/js/Features/Clinical/AttendanceForm.vue",
+    "resources/js/Components/AppChoice.vue",
+    "resources/js/Pages/Gallery.vue",
+    "tests/ui/gallery.spec.ts"
+  ],
+  "start_files": [
+    "resources/js/Features/Patients/InvitationEnrollment.vue",
+    "resources/js/Features/Patients/PatientConsentPanel.vue",
+    "resources/js/Features/Patients/adapters.ts",
+    "resources/js/Features/Patients/fixtures.ts",
+    "resources/js/Features/Shared/patients.ts",
+    "resources/js/Components/AppChoice.vue",
+    "resources/js/Pages/Gallery.vue",
+    "tests/ui/patients.spec.ts"
+  ],
+  "acceptance": [
+    "Build from verified integrated main, not old topic. Only D-079 changes specified by updated consent-center-d078 view. All unaffected C06 safeguards and UX, booking rules, staff summary/history, role/practice scope and warnings remain. No backend/mail/database/portal release or unrelated enrollment/regression. No new roadmap functionality.",
+    "Direct link: only a valid current scoped request actually sent successfully to an independently previously verified personal email of patient or existing authorized representative opens straight into consent decisions with restricted synthetic recipient proof. A copied/manually shared link, provisional/unverified contact or booking-only record requires existing separate verification before response (no RUT digits, fixed passwords or increased access). Copy, link issuance, failed send or mere staff action never confers direct proof or consent; do not expose a direct sent token via staff copy or public booking confirmation on a shared surface, use distinct manual token/clear authorization, never upgrade a manually copied token into direct proof. Keep prior valid send/decisions on failed resend and history. Expired/revoked/superseded/used direct link cannot create or overwrite events; open alone never consumes or records decision, first successful submit consumes request for mutations, receipt may be viewed in same restricted session and identical retry idempotent. No medical/history access before/after; only minimal verified recipient/patient context and privacy/consent history. Frontend synthetic fixtures deterministic and demonstrable cold entry, actual token/account assurance B/I; no claim identity solely from mailbox or legal sufficiency.",
+    "Representative: only already authorized representative with distinct independently verified contact is eligible. Direct email link no name, relationship, authority declaration or code reentry. Manual share or unverified channel requires existing separate recipient proof against existing authority, but do not ask known name/vínculo again or authorize new representative by self declaration. Keep unrelated initial enrollment verifying representative authority intact. Staff selector stays scoped.",
+    "Three explicit independent decisions displayed as two adjacent compact equal options “Acepto” / “No acepto” per purpose with none selected initially, one choice at most per group. Reuse AppChoice radio semantics with optional segmented presentation variant in approved kit, no replacement/regression of checkbox/switch/radio, visible focus/labels and keyboard, readable light/dark/mobile; avoid wider card wrapping and repeated headings. Preserve full privacy notice, version, history, scope, warnings; explicit save only when all responded (accessible validation or disabled until complete), then receipt without editable form. Tests and gallery show neutral, accepted, rejected, focus, disabled/error. Do not disguise an unanswered consent as an off switch.",
+    "Withdrawal: no new portal or standalone care/data revocation flow in this frontend correction; intentional later withdrawal via future authorized patient portal. Preserve existing scoped standalone marketing unsubscribe under D-039, existing historical withdrawals, and explicit negative response to a legitimate new version/request (retain appropriate current refusal/withdrawal history). No staff withdrawal/acceptance; submitted request read-only, fresh request only when appropriate. Link expiry/supersession/revocation and contact-change invalidation are distinct from consent withdrawal and still required; no new manual staff revoke UI unless existing and already approved.",
+    "Regression tests: direct email to previously verified patient and representative opens choices with no code or extra fields; copied/unverified/booking-only target requires proof, failed send no direct capability, invalid/expired/old/used/unauthorized denied, link-open no decision, request consumed/idempotency, status/history date/version, current refusal and marketing withdrawal unaffected, agenda and attendance warnings nonblocking, booking unchanged and marketing-only never warns, no persisted clinical data. Candidate-bound visual screenshots for normal desktop/mobile light/dark direct recipient/representative, manual verification, all neutral choices, mixed choice receipt, staff send/copy status and postresponse, bad link and gallery. Full exact CI; use CI browser only. Report deferred B/I and retain all C06 evidence."
+  ],
+  "gate_ids": [],
+  "file_checks": [
+    {
+      "id": "PATIENTS-UI",
+      "path": "tests/ui/patients.spec.ts",
+      "operation": "exists",
+      "mandatory": true
+    }
+  ],
+  "visual_scenarios": [
+    "Previously verified patient's successful emailed link opens immediately to three neutral compact segmented consent choices; save mixed result then receipt, no password/code prompt, no clinical/portal access, staff states and versions update.",
+    "Existing authorized representative's own verified email link opens same consent layout without repeated fields, correct identity attribution; copied or provisional/unverified link demands scoped verification and never grants direct capability; invalid, expired, used or superseded safe outcomes.",
+    "Compact segmented neutral/selected/keyboard/focus/disabled/error states in approved choice kit and normal recipient at narrow mobile light/dark. No preselection, no extra repeated fields or explanation, clear save/receipt.",
+    "Staff send/copy action, failure/retry and history retained, booking nonblocking pending/actual response and attendance warning preserved. D-039 scoped marketing unsubscribe remains; later care/data withdrawal portal not implemented."
+  ],
+  "publication": "PR",
+  "components": [
+    "button",
+    "card",
+    "status",
+    "table",
+    "choice",
+    "feedback",
+    "timeline",
+    "collapsible_section",
+    "link_code",
+    "field",
+    "select",
+    "overlay"
+  ],
+  "design_changes": [
+    "resources/js/Components/AppChoice.vue",
+    "resources/js/Pages/Gallery.vue"
+  ],
+  "new_components": [],
+  "architecture_refs": [
+    "docs/project/architecture/FRONTEND-CORE.md",
+    "docs/project/architecture/BOOKING-UX.md",
+    "docs/project/architecture/views/consent-center-d078.md",
+    "docs/project/architecture/UX-LEVELING-D078.md"
+  ],
+  "risk_floor": 3,
+  "risks": [
+    "Sensitive consent attribution and direct-email versus manual link security capability; frontend synthetic only. Do not infer identity/permission to treat, real token security or compliance from mailbox control.",
+    "Optional segmented choice variant must preserve existing approved kit, focus/theme and neutral state, and previously accepted flows. Exact full CI and ARCH visual review."
+  ],
+  "review_required": false,
+  "replacements": [],
+  "ui_scope": "DESIGN"
+}
