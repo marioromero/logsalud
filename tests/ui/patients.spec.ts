@@ -658,7 +658,7 @@ test("recipient consent link verifies identity, saves independent choices and ke
   }
 
   // Direct verified-representative link: no manual opaque token entry, no early patient data.
-  await page.goto("/preview?consent=consent-central-pac-central-003-1");
+  await page.goto("/preview?qa=tools&consent=consent-central-pac-central-003-1");
   const enrollment = page.getByTestId("invitation-enrollment");
   await expect(enrollment).toBeVisible();
   await expect(page.getByTestId("invitation-token-input")).toHaveCount(0);
@@ -1382,6 +1382,10 @@ test("CI-only candidate visual evidence capture for staff and recipient consent"
 
   // Normal preview (no QA chrome) mobile staff and recipient consent surfaces.
   await page.setViewportSize({ width: 1280, height: 900 });
+  await page.evaluate(() => {
+    window.localStorage.clear();
+    window.sessionStorage.clear();
+  });
   await page.goto("/preview");
   await page.locator("#signin-username").fill("pro");
   await page.locator("#signin-password").fill("demo-pro");
