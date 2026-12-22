@@ -669,7 +669,7 @@ test("recipient consent link verifies identity, saves independent choices and ke
   expect(pendingText).not.toContain("11111111-1");
   expect(pendingText).not.toContain("Paula Araya");
   await expect(page.locator("#invitation-verify-method")).toHaveCount(0);
-  await expect(page.locator("#invitation-rep-code-hint")).toContainText("739148");
+  await expect(page.getByTestId("invitation-rep-code-hint")).toContainText("739148");
   await page.locator("#invitation-rep-name").fill("Paula Araya");
   await page.locator("#invitation-rep-relationship").selectOption("parent");
   await page.locator("#invitation-rep-code").fill("000000");
