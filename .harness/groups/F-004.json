@@ -11,7 +11,9 @@
   "visual_required": true,
   "correction_budget": {
     "epoch": 2,
-    "failures": [],
+    "failures": [
+      "F-004-C07:316d7a18311a69817f5471224e1f464b885a32ab:CI"
+    ],
     "reconciliation": "RESULT 014 integrated C06 exact candidate, prior 2 CI failures preserved in RESULT 014/previous group snapshot and resolved by full CI 50985255150/50985255196 and post-merge 51066994477/51066994509. D-079 is materially new OWNER UX decision, not failure retry. New epoch 2."
   },
   "status": "APPROVED",
@@ -34,7 +36,8 @@
     "D-078 owner approved F-004-C05: consent request/recipient response, nonblocking booking and care warning only; no broad patient/session/program redesign, preserve previous partial visual feedback and exact C04 evidence. Reconcile prior epoch 0 only after exact C04 technical completion; owner visual acceptance for affected workflows remains pending.",
     "RESULT 012 F-004-C05 PR #47 exact head 6da26d944858cd8cbab7506b59da997b06094922 full CI 50978902742/50978902359 success. ARCH reviewed candidate code and validated 29 capture hashes; representative self-declaration without recipient verification, recipient contact, new notice response and stale request/attempt history defects and insufficient visual proof require targeted C06. Preserve exact candidate diff and previous evidence; no integration or OWNER acceptance yet. Epoch 1 technical budget unchanged.",
     "RESULT 014 F-004-C06 PR #48 candidate cd3320a405b5b7ae712ae617ce3a60a804d147ec full CI 50985255196/50985255150 success; merged 5b79c74568d49031c68921ffa9fd08f769a92487 with identical contents, full post-merge CI 51066994509/51066994477 success. ARCH reviewed 39 digest-verified captures and focused rendered states, D-078 consent scope approved; OWNER and hosted preview pending. Mirror exact HH1-BUDGET epoch 1 with two resolved CI failures; no F-007 dispatch. F-005/F-006 leveling remains outstanding.",
-    "D-079 owner feedback on exact hosted C06 preview: no duplicate verification for actual email to already verified recipient, no redundant representative fields, compact neutral accept/reject controls, voluntary later withdrawal in future portal. Existing standalone marketing unsubscribe and security invalidation retained. Focused C07; no owner acceptance inferred; no F-007."
+    "D-079 owner feedback on exact hosted C06 preview: no duplicate verification for actual email to already verified recipient, no redundant representative fields, compact neutral accept/reject controls, voluntary later withdrawal in future portal. Existing standalone marketing unsubscribe and security invalidation retained. Focused C07; no owner acceptance inferred; no F-007.",
+    "RESULT 016: PR #50 exact a54856c0cb3b089423446c2840b1de33d19a87b4 full CI 51091740457/51091741034 PASS. ARCH reviewed representative/patient direct, receipt, mobile, dark, manual proof and staff visuals; layout passes. Source review found identityVerifiedAt is set by representative-only verification as well as email; C07 incorrectly uses generic verified identity to confer direct patient-email capability. C08 focused fix under D-079, preserve #50 exact scoped changes/evidence, no merge/owner acceptance; mirror epoch 2 HH1-BUDGET one CI failure."
   ],
   "technical_depends_on": [
     {
