@@ -7,18 +7,21 @@
   "backend": true,
   "acceptance": [
     "Confirmation, 24-hour reminder, cancel/reschedule, enrollment and verification emails, with scoped copy-link/resend controls; synthetic delivery/error/retry states.",
-    "Reschedule/cancel removes stale reminder; logical event deduplication, failure does not undo valid appointment/patient, no clinical content, codes or credentials in logs."
+    "Reschedule/cancel removes stale reminder; logical event deduplication, failure does not undo valid appointment/patient, no clinical content, codes or credentials in logs.",
+    "D-078: recipient consent request email and authorized copy full link, retry/resend/expiry/revocation and verified-recipient evidence; delivery distinct from response, copy is not evidence of delivery; no clinical content/secrets in mail/logs. Actual mail/token enforcement in B/I; no real sending during FRONTEND."
   ],
   "spec_refs": [
     "docs/project/PRODUCT.md",
     "docs/project/DOMAIN.md",
-    "docs/project/ARCHITECTURE.md"
+    "docs/project/ARCHITECTURE.md",
+    "docs/project/architecture/UX-LEVELING-D078.md"
   ],
   "decision_refs": [
     "D-001",
     "D-011",
     "D-037",
     "D-038",
-    "D-039"
+    "D-039",
+    "D-078"
   ]
 }
