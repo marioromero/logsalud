@@ -701,3 +701,111 @@ test("completed appointment opens linked clinical context; forced states, respon
     await expect(page.getByTestId("clinical-access-probe")).toHaveCount(0);
   }
 });
+
+test("attendance consent warning is nonblocking, reflects refusal and clears after verified response; marketing alone never warns", async ({
+  page,
+}) => {
+  test.setTimeout(120_000);
+  await page.clock.setFixedTime(new Date("2026-12-15T10:00:00"));
+  await page.context().grantPermissions(["clipboard-read", "clipboard-write"]);
+  await signIn(page, "professional");
+  await openPatients(page);
+  await page.getByTestId("patients-create").click();
+  await page.locator("#patient-full-name").fill("Paciente Alerta");
+  await page.locator("#patient-rut").fill("12.345.678-5");
+  await page.locator("#patient-email").fill("alerta@demo.test");
+  await page.locator("#patient-phone").fill("+56 9 5555 7777");
+  await page.getByTestId("patients-save").click();
+  await expect(page.getByTestId("patient-detail")).toBeVisible();
+  await page.locator("#patient-verify-code").fill("482913");
+  await page.getByTestId("patient-verify-submit").click();
+  await expect(page.getByTestId("patient-detail-status")).toHaveText("Verificado");
+  await page.getByRole("tab", { name: "Atenciones" }).click();
+  await expect(page.getByTestId("clinical-record")).toBeVisible();
+  await expect(page.getByTestId("consent-status-alert")).toContainText("Consentimientos pendientes");
+  await expect(page.getByTestId("consent-status-purposes")).toContainText(
+    "Pendiente: Atención, Datos personales y médicos",
+  );
+
+  // Pending warning never blocks recording an attendance.
+  await page.getByTestId("clinical-attendance-new").click();
+  await expect(page.getByTestId("clinical-attendance-form")).toBeVisible();
+  await page.locator("#clinical-attendance-location").selectOption("clinic");
+  await page.locator("#clinical-attendance-description").fill("Atención con consentimiento pendiente");
+  const treatmentInput = page.locator("#clinical-attendance-treatments-input");
+  await treatmentInput.fill("lumbar");
+  await treatmentInput.press("Enter");
+  await expect(page.getByTestId("clinical-attendance-item-tr-lumbar")).toBeVisible();
+  await page.getByTestId("clinical-attendance-save").click();
+  await expect(page.getByTestId("clinical-attendance-notice")).toContainText(
+    "Atención completada registrada",
+  );
+  await expect(page.getByTestId("consent-status-alert")).toContainText("Consentimientos pendientes");
+
+  // Recipient refuses personal data: warning changes to review and remains nonblocking.
+  await page.getByTestId("consent-status-copy").click();
+  await expect(page.getByTestId("consent-status-feedback")).toHaveText("Enlace copiado.");
+  const refusalLink = await page.evaluate(() => navigator.clipboard.readText());
+  const refusalToken = new URL(refusalLink).searchParams.get("consent") ?? "";
+  expect(refusalToken).toContain("consent-central-pac-custom-1-");
+  await page.evaluate((value) => {
+    const url = new URL(window.location.href);
+    url.searchParams.set("consent", value);
+    window.history.pushState({ consent: value }, "", url.toString());
+    window.dispatchEvent(new PopStateEvent("popstate"));
+  }, refusalToken);
+  await expect(page.getByTestId("invitation-pending")).toBeVisible();
+  await page.locator("#invitation-verify-code").fill("482913");
+  await page.getByTestId("invitation-verify-submit").click();
+  await expect(page.getByTestId("invitation-verified")).toBeVisible();
+  await page.locator("#invitation-consent-care-accept").check();
+  await page.locator("#invitation-consent-data-decline").check();
+  await page.locator("#invitation-consent-marketing-decline").check();
+  await page.getByTestId("invitation-consent-submit").click();
+  await expect(page.getByTestId("invitation-saved-data")).toContainText("Rechazado");
+  await page.getByTestId("public-back-intranet").click();
+  await expect(page.getByTestId("patients-content")).toBeVisible();
+  await openPatientByName(page, "Paciente Alerta");
+  await page.getByRole("tab", { name: "Atenciones" }).click();
+  await expect(page.getByTestId("clinical-record")).toBeVisible();
+  await expect(page.getByTestId("consent-status-alert")).toContainText("Consentimientos por revisar");
+  await expect(page.getByTestId("consent-status-purposes")).toContainText(
+    "Por revisar: Datos personales y médicos",
+  );
+  await page.getByTestId("clinical-attendance-new").click();
+  await expect(page.getByTestId("clinical-attendance-form")).toBeVisible();
+  await page.getByTestId("clinical-attendance-cancel").click();
+
+  // A new verified response accepting care/data clears the warning; marketing refusal alone stays silent.
+  await page.getByTestId("consent-status-copy").click();
+  await expect(page.getByTestId("consent-status-feedback")).toHaveText("Enlace copiado.");
+  const acceptLink = await page.evaluate(() => navigator.clipboard.readText());
+  const acceptToken = new URL(acceptLink).searchParams.get("consent") ?? "";
+  expect(acceptToken).not.toBe(refusalToken);
+  await page.evaluate((value) => {
+    const url = new URL(window.location.href);
+    url.searchParams.set("consent", value);
+    window.history.pushState({ consent: value }, "", url.toString());
+    window.dispatchEvent(new PopStateEvent("popstate"));
+  }, acceptToken);
+  await expect(page.getByTestId("invitation-pending")).toBeVisible();
+  await page.locator("#invitation-verify-code").fill("482913");
+  await page.getByTestId("invitation-verify-submit").click();
+  await expect(page.getByTestId("invitation-verified")).toBeVisible();
+  await expect(page.locator("#invitation-consent-care-accept")).not.toBeChecked();
+  await expect(page.locator("#invitation-consent-data-accept")).not.toBeChecked();
+  await page.locator("#invitation-consent-care-accept").check();
+  await page.locator("#invitation-consent-data-accept").check();
+  await page.locator("#invitation-consent-marketing-decline").check();
+  await page.getByTestId("invitation-consent-submit").click();
+  await expect(page.getByTestId("invitation-saved-data")).toContainText("Aceptado");
+  await expect(page.getByTestId("invitation-saved-marketing")).toContainText("Rechazado");
+  await page.getByTestId("public-back-intranet").click();
+  await expect(page.getByTestId("patients-content")).toBeVisible();
+  await openPatientByName(page, "Paciente Alerta");
+  await page.getByRole("tab", { name: "Atenciones" }).click();
+  await expect(page.getByTestId("clinical-record")).toBeVisible();
+  await expect(page.getByTestId("consent-status-alert")).toHaveCount(0);
+  await page.getByTestId("clinical-attendance-new").click();
+  await expect(page.getByTestId("clinical-attendance-form")).toBeVisible();
+});

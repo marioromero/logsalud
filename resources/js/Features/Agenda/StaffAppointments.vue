@@ -25,6 +25,8 @@ import { requestClinicalOpen } from "../Clinical/navigation";
 import BookingPriceBreakdown from "./BookingPriceBreakdown.vue";
 import ListPager from "./ListPager.vue";
 import StaffBookingForm from "./StaffBookingForm.vue";
+import ConsentStatusAlert from "../Patients/ConsentStatusAlert.vue";
+import { resolveAppointmentConsent } from "../Patients/consentStatus";
 
 const props = defineProps<{ practiceId: string; session: MockSession }>();
 const adapter = createMockAgendaAdapter();
@@ -97,6 +99,19 @@ const listResult = computed(() => adapter.listForStaff(props.session, props.prac
 const appointments = computed(() =>
   listResult.value.status === "valid" ? listResult.value.data : [],
 );
+const consentIndicators = computed(() => {
+  const map: Record<string, { label: string; tone: "warning" | "danger" }> = {};
+  for (const appointment of appointments.value) {
+    const view = resolveAppointmentConsent(props.session, props.practiceId, appointment);
+    if (view && view.summary.status !== "none") {
+      map[appointment.id] = {
+        label: view.summary.label,
+        tone: view.summary.status === "review" ? "danger" : "warning",
+      };
+    }
+  }
+  return map;
+});
 const loadError = computed(() =>
   listResult.value.status !== "valid" ? listResult.value.message : "",
 );
@@ -462,10 +477,18 @@ function openClinicalForAppointment(appointment: Appointment): void {
                 {{ formatClp(appointment.price.totalClp) }} · {{ appointment.price.durationMinutes }} min
               </span>
             </span>
-            <StatusBadge
-              :label="APPOINTMENT_STATUS_LABELS[appointment.status]"
-              :tone="APPOINTMENT_STATUS_TONES[appointment.status]"
-            />
+            <span class="flex flex-wrap items-center gap-2">
+              <StatusBadge
+                v-if="consentIndicators[appointment.id]"
+                :data-testid="'staff-appointment-consent-' + appointment.id"
+                :label="consentIndicators[appointment.id]!.label"
+                :tone="consentIndicators[appointment.id]!.tone"
+              />
+              <StatusBadge
+                :label="APPOINTMENT_STATUS_LABELS[appointment.status]"
+                :tone="APPOINTMENT_STATUS_TONES[appointment.status]"
+              />
+            </span>
           </button>
 
           <div
@@ -495,6 +518,12 @@ function openClinicalForAppointment(appointment: Appointment): void {
                 <dd class="break-words text-right text-ink">{{ appointment.price.address }}</dd>
               </template>
             </dl>
+
+            <ConsentStatusAlert
+              :practice-id="practiceId"
+              :session="session"
+              :appointment="appointment"
+            />
 
             <BookingPriceBreakdown
               v-model:open="detailBreakdownOpen"
