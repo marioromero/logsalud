@@ -1,0 +1,99 @@
+{
+  "id": "F-004-C05",
+  "group_id": "F-004",
+  "title": "Nivelación D-078 — centro de consentimientos y respuesta por enlace verificado",
+  "status": "APPROVED",
+  "stage": "FRONTEND",
+  "approval_basis": "D-078 explicit owner feedback and confirmations, exact designs merged PR #46; supersedes staff-assisted consent and public booking consent gate only as specified. RESULT 010 integrated full CI and previous partial owner visual review preserved; scoped DESIGN correction, not C04 reimplementation. No F-007 dispatch.",
+  "requirements": [
+    "R-004"
+  ],
+  "depends_on": [
+    "F-002"
+  ],
+  "allowed_paths": [
+    "resources/js/Features/Patients/",
+    "resources/js/Features/Shared/patients.ts",
+    "resources/js/Features/Identity/PracticeLanding.vue",
+    "resources/js/Pages/Identity/Preview.vue",
+    "tests/ui/patients.spec.ts",
+    "tests/ui/agenda.spec.ts",
+    "tests/ui/identity.spec.ts",
+    "resources/js/Features/Agenda/PublicBooking.vue",
+    "resources/js/Features/Agenda/BookingForm.vue",
+    "resources/js/Features/Agenda/appointments.ts",
+    "resources/js/Features/Shared/agenda.ts",
+    "resources/js/Features/Agenda/AgendaPanel.vue",
+    "resources/js/Features/Agenda/AdminAgendaPanel.vue",
+    "resources/js/Features/Agenda/StaffAppointments.vue",
+    "resources/js/Features/Clinical/ClinicalPanel.vue",
+    "resources/js/Features/Clinical/ClinicalRecord.vue",
+    "tests/ui/clinical.spec.ts",
+    "resources/js/Features/Agenda/RangeCalendar.vue",
+    "resources/js/Features/Clinical/AttendanceForm.vue"
+  ],
+  "start_files": [
+    "resources/js/Features/Patients/PatientConsentPanel.vue",
+    "resources/js/Features/Patients/InvitationEnrollment.vue",
+    "resources/js/Features/Patients/adapters.ts",
+    "resources/js/Features/Shared/patients.ts",
+    "resources/js/Features/Patients/PatientProfilePanel.vue",
+    "tests/ui/patients.spec.ts",
+    "resources/js/Features/Agenda/BookingForm.vue",
+    "resources/js/Features/Agenda/PublicBooking.vue",
+    "resources/js/Features/Agenda/StaffAppointments.vue",
+    "resources/js/Features/Clinical/ClinicalRecord.vue"
+  ],
+  "acceptance": [
+    "Implement exact approved consent-center-d078 view specification. In staff Consentimientos tab, separate send/copy full link, request delivery/attempt status and current decision per purpose with dates/version. Remove staff declaration action and any new staff declaration adapter mutation; preserve historical events, no raw marketing code in staff portal. Keep existing identity/representative/role/practice scopes and other tabs unchanged.",
+    "Use only recipient-verified self/authorized representative response, not staff, link generation, copy or send. Reuse invitation verification where possible; actual clickable link enters the consent flow without manual token entry, synthetic verification states only, no clinical disclosure, no storage of patient data; use deterministic synthetic fixture link for cold entry and in-runtime route for dynamically generated requests, clearly report mock cross-device limitation. Show all three independent initially unselected choices and current versioned notice, mixed outcomes, history, withdrawal, expiry/revocation, error/retry and idempotency. Keep scoped marketing unsubscribe link and transactional independence. Staff current status updates from actual mock recipient response within same runtime without reload; failures preserve prior state.",
+    "Implement owner-approved booking consent boundary per current view spec: otherwise valid public booking confirms with independent consent pending status; issue request link after confirmation, no three-purpose gate and no unverified consent acceptance, send failure never cancels booking; preserve minimum data, notice, timing, price, validity, scope and conflict behavior. Show compact badge in authorized agenda and nonblocking warning before attendance for care/data pending/refused, with direct consent request/center action, update on actual verified response. Marketing alone never warns/blocks. No new software consent gate or automatic permission to treat; no existing identity/care access changes. All real booking-data lawful basis (and narrow authorization if required), procedure-specific legal consent, actual mail/link/token/evidence, server enforcement deferred to B/I and review before production; no API/DB/backend/persistence/real sending. Show indicators only to existing consent/care-authorized actors; omit them from redacted or booking-only calendars and unrelated/cross-practice records. Compact indicator must not distort calendar grid or overflow; preserve approved agenda behavior. Clinical changes limited to warning and contextual link, no session/program redesign in this packet.",
+    "Use existing kit and D-078 plain labels, compact status table/rows, accessible choice/overlay/feedback, no duplicate success prose. Only relevant changes, preserve clinical/program workflows, old accepted checks except explicit replaced behavior. Update affected existing tests rather than deleting coverage; test new staff response denial, requested/copy not response, verified recipient mixed decisions, failure/retry/expired, existing unsubscribe and consent boundary, stale state guard, no persistence, responsive keyboard/theme. Exact CI candidate and candidate-bound HH-VISUAL captures for each scenario; use existing CI browser tooling, no cPanel local Playwright, no new dependency or harness/workflow edits. Report deferred B/I enforcement."
+  ],
+  "gate_ids": [],
+  "file_checks": [
+    {
+      "id": "PATIENTS-UI",
+      "path": "tests/ui/patients.spec.ts",
+      "operation": "exists",
+      "mandatory": true
+    }
+  ],
+  "visual_scenarios": [
+    "Staff verified and provisional patient: unsent, copy full link, send success/error/retry, each purpose current status, date/version and history; copied link is not delivery/acceptance; no staff declaration or raw unsubscribe code.",
+    "Recipient link opens directly, verified identity or representative, not possession alone; three separate unselected decisions, mix accept/decline, saved result, marketing withdrawal, invalid/expired/revoked/denied and no private content leak. Staff status reflects recipient response within same synthetic runtime.",
+    "Public booking succeeds with consent pending, failed email leaves confirmed; agenda indicator and attendance warning for care/data pending/refusal (nonblocking), sends or copies link; verified response updates badge without mutating booking. Marketing-only refusal/silence never impedes care. Preserve previously approved booking mechanics, price, patient navigation, provisional verification and remaining tabs.",
+    "Desktop and ordinary narrow mobile light/dark; actual rendered initial, primary flow, failure/retry, history, role denial and keyboard focus; no duplicate visible prose or overflow. Exact candidate evidence, no backend or real messages."
+  ],
+  "publication": "PR",
+  "components": [
+    "button",
+    "card",
+    "status",
+    "table",
+    "choice",
+    "feedback",
+    "timeline",
+    "collapsible_section",
+    "link_code",
+    "field",
+    "select",
+    "overlay"
+  ],
+  "design_changes": [],
+  "new_components": [],
+  "architecture_refs": [
+    "docs/project/architecture/FRONTEND-CORE.md",
+    "docs/project/architecture/BOOKING-UX.md",
+    "docs/project/architecture/views/consent-center-d078.md",
+    "docs/project/architecture/UX-LEVELING-D078.md"
+  ],
+  "risk_floor": 3,
+  "risks": [
+    "Sensitive purpose-specific consent and verification boundaries, historical attribution and scoped link; no real authorization/cryptography or data persistence in FRONTEND.",
+    "Booking, agenda and attendance affected only by owner-approved consent timing and nonblocking warning; preserve other approved UX/business rules and existing care authorization. Legal basis not claimed from synthetic flow. Exact full CI and visual review required."
+  ],
+  "review_required": false,
+  "replacements": [],
+  "ui_scope": "DESIGN"
+}
