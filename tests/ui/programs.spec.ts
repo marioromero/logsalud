@@ -18,8 +18,9 @@ async function openProgramsPatient(page: Page, name: string): Promise<void> {
   const row = page.getByTestId("programs-patient-row").filter({ hasText: name });
   await expect(row).toHaveCount(1);
   await row.getByTestId("programs-patient-open").click();
+  await expect(page.getByTestId("patient-detail")).toBeVisible();
+  await expect(page.getByTestId("patient-detail-name")).toHaveText(name);
   await expect(page.getByTestId("programs-record")).toBeVisible();
-  await expect(page.getByTestId("programs-patient-name")).toHaveText(name);
 }
 
 async function openClinicalNav(page: Page): Promise<void> {
@@ -33,8 +34,9 @@ async function openClinicalPatientFromList(page: Page, name: string): Promise<vo
   const row = page.getByTestId("clinical-patient-row").filter({ hasText: name });
   await expect(row).toHaveCount(1);
   await row.getByTestId("clinical-patient-open").click();
+  await expect(page.getByTestId("patient-detail")).toBeVisible();
+  await expect(page.getByTestId("patient-detail-name")).toHaveText(name);
   await expect(page.getByTestId("clinical-record")).toBeVisible();
-  await expect(page.getByTestId("clinical-record-patient-name")).toHaveText(name);
 }
 
 async function dragAttendanceToLane(
@@ -532,9 +534,9 @@ test("connects new F-005 attendance to grouping without duplicating clinical rec
   );
 
   await page.getByTestId("clinical-open-programs").click();
-  await expect(page.getByTestId("programs-panel")).toBeVisible();
+  await expect(page.getByTestId("patient-detail")).toBeVisible();
   await expect(page.getByTestId("programs-record")).toBeVisible();
-  await expect(page.getByTestId("programs-patient-name")).toHaveText("Camila Muñoz");
+  await expect(page.getByTestId("patient-detail-name")).toHaveText("Camila Muñoz");
   await expect(page.locator('[data-testid^="program-attendance-"]')).toHaveCount(7);
   const newCard = page
     .locator('[data-testid^="program-attendance-"]')
@@ -561,8 +563,8 @@ test("connects new F-005 attendance to grouping without duplicating clinical rec
     page.getByTestId("program-card-counts-prog-central-002-lumbar"),
   ).toContainText("5 completadas · 1 restantes · 6 planificadas");
 
-  await openClinicalNav(page);
-  await openClinicalPatientFromList(page, "Camila Muñoz");
+  await page.getByRole("tab", { name: "Atenciones" }).click();
+  await expect(page.getByTestId("clinical-record")).toBeVisible();
   await expect(page.getByTestId("clinical-attendance-count")).toContainText(
     "Atenciones completadas: 7",
   );
@@ -573,4 +575,104 @@ test("connects new F-005 attendance to grouping without duplicating clinical rec
   await newRow.locator('[data-testid^="clinical-attendance-toggle-"]').click();
   await expect(newRow).toContainText("Nota interna nueva agrupable");
   await expect(newRow).toContainText("Total registrado: $30.000");
+});
+
+test("cached Programas reloads after clinical attendance create/correction while preserving filter and draft", async ({
+  page,
+}) => {
+  test.setTimeout(120_000);
+  await page.clock.setFixedTime(new Date("2026-12-15T10:00:00Z"));
+  await signIn(page, "professional");
+  await openProgramsNav(page);
+  await openProgramsPatient(page, "Camila Muñoz");
+  await expect(page.locator('[data-testid^="program-attendance-"]')).toHaveCount(6);
+
+  await page.locator("#programs-search").fill("lumbar");
+  await expect(page.getByTestId("program-card")).toHaveCount(1);
+  await page.getByTestId("programs-create").click();
+  await page.locator("#programs-create-name").fill("Borrador filtro conservado");
+  await expect(page.getByTestId("program-attendance-att-central-002-4")).toBeVisible();
+
+  await page.getByRole("tab", { name: "Atenciones" }).click();
+  await expect(page.getByTestId("clinical-record")).toBeVisible();
+  await page.getByTestId("clinical-attendance-new").click();
+  const form = page.getByTestId("clinical-attendance-form");
+  await page.locator("#clinical-attendance-location").selectOption("clinic");
+  await page.locator("#clinical-attendance-description").fill("Sesión fresca desde Atenciones");
+  await page.locator("#clinical-attendance-internal").fill("Nota interna fresca");
+  await page.locator("#clinical-attendance-visible").fill("Nota visible fresca");
+  await page.locator("#clinical-attendance-instructions").fill("Indicaciones frescas");
+  const treatmentInput = page.locator("#clinical-attendance-treatments-input");
+  await treatmentInput.fill("lumbar");
+  await treatmentInput.press("Enter");
+  await expect(page.getByTestId("clinical-attendance-item-tr-lumbar")).toBeVisible();
+
+  // Failure preserves the draft and leaves cached Programas untouched.
+  await page.getByTestId("clinical-attendance-simulate-failure").check();
+  await page.getByTestId("clinical-attendance-save").click();
+  await expect(page.getByTestId("clinical-attendance-error")).toContainText(
+    "No se pudo guardar la atención",
+  );
+  await expect(form).toBeVisible();
+  await expect(page.locator("#clinical-attendance-description")).toHaveValue(
+    "Sesión fresca desde Atenciones",
+  );
+  await expect(page.getByTestId("clinical-attendance-count")).toContainText(
+    "Atenciones completadas: 6",
+  );
+  await page.getByTestId("clinical-attendance-simulate-failure").uncheck();
+  await page.getByTestId("clinical-attendance-save").click();
+  await expect(page.getByTestId("clinical-attendance-notice")).toContainText(
+    "Atención completada registrada",
+  );
+  await expect(page.getByTestId("clinical-attendance-count")).toContainText(
+    "Atenciones completadas: 7",
+  );
+
+  await page.getByRole("tab", { name: "Programas" }).click();
+  await expect(page.getByTestId("programs-record")).toBeVisible();
+  await expect(page.locator("#programs-search")).toHaveValue("lumbar");
+  await expect(page.getByTestId("program-card")).toHaveCount(1);
+  await expect(page.locator("#programs-create-name")).toHaveValue("Borrador filtro conservado");
+  await expect(page.locator('[data-testid^="program-attendance-"]')).toHaveCount(7);
+  await expect(
+    page.locator('[data-testid^="program-attendance-"]').filter({
+      hasText: "Sesión fresca desde Atenciones",
+    }),
+  ).toHaveCount(1);
+  await expect(
+    page
+      .getByTestId("program-lane-unassigned")
+      .getByText("Sesión fresca desde Atenciones"),
+  ).toBeVisible();
+
+  await page.getByRole("tab", { name: "Atenciones" }).click();
+  const freshRow = page
+    .getByTestId("clinical-attendance-row")
+    .filter({ hasText: "Sesión fresca desde Atenciones" });
+  await expect(freshRow).toHaveCount(1);
+  await freshRow.locator('[data-testid^="clinical-attendance-toggle-"]').click();
+  await freshRow.locator('[data-testid^="clinical-attendance-correct-"]').click();
+  await expect(page.getByTestId("clinical-correction-form")).toBeVisible();
+  await page.locator("#clinical-correction-reason").fill("Actualizar descripción fresca");
+  await page.locator("#clinical-correction-description").fill("Sesión fresca corregida");
+  await page.getByTestId("clinical-correction-save").click();
+  await expect(page.getByTestId("clinical-attendance-notice")).toContainText(
+    "Corrección registrada",
+  );
+
+  await page.getByRole("tab", { name: "Programas" }).click();
+  await expect(page.getByTestId("programs-record")).toBeVisible();
+  await expect(page.locator("#programs-search")).toHaveValue("lumbar");
+  await expect(page.locator("#programs-create-name")).toHaveValue("Borrador filtro conservado");
+  await expect(
+    page.locator('[data-testid^="program-attendance-"]').filter({
+      hasText: "Sesión fresca corregida",
+    }),
+  ).toHaveCount(1);
+  await expect(
+    page.locator('[data-testid^="program-attendance-"]').filter({
+      hasText: "Sesión fresca desde Atenciones",
+    }),
+  ).toHaveCount(0);
 });

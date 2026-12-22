@@ -12,7 +12,7 @@ import { isQaMode } from "../Identity/qa";
 import { useIdentityPreview } from "../Identity/useIdentityPreview";
 import { createMockProgramsAdapter } from "./adapters";
 import type { ProgramOpenRequest } from "./navigation";
-import ProgramsRecord from "./ProgramsRecord.vue";
+import PatientDetail from "../Patients/PatientDetail.vue";
 
 const props = withDefaults(
   defineProps<{
@@ -88,12 +88,19 @@ watch(
 function openFromContext(context: ProgramOpenRequest): void {
   contextError.value = "";
   contextAttendanceId.value = context.attendanceId ?? null;
-  if (context.patientId) {
-    selectedPatientId.value = context.patientId;
+  const match = context.patientId
+    ? patients.value.find((patient) => patient.id === context.patientId)
+    : undefined;
+  if (match) {
+    selectedPatientId.value = match.id;
     contextNonce.value += 1;
     return;
   }
-  contextError.value = "No se indicó un paciente autorizado para abrir Programas.";
+  selectedPatientId.value = null;
+  contextError.value =
+    context.patientId
+      ? "No tiene acceso a los Programas solicitados o el paciente no está disponible para su rol."
+      : "No se indicó un paciente autorizado para abrir Programas.";
 }
 
 const filtered = computed(() => {
@@ -133,6 +140,16 @@ function openPatient(patient: Patient): void {
   contextAttendanceId.value = null;
   selectedPatientId.value = patient.id;
   contextNonce.value += 1;
+}
+
+const selectedPatient = computed<Patient | null>(
+  () => patients.value.find((patient) => patient.id === selectedPatientId.value) ?? null,
+);
+
+function applyPatient(patient: Patient): void {
+  patients.value = patients.value.map((item) =>
+    item.id === patient.id ? patient : item,
+  );
 }
 
 function backToList(): void {
@@ -249,18 +266,18 @@ function runAccessProbe(): void {
         {{ contextError }}
       </AppAlert>
 
-      <template v-if="selectedPatientId && session">
-        <div class="flex flex-wrap items-center justify-between gap-2">
-          <AppButton data-testid="programs-back-to-list" variant="ghost" size="sm" @click="backToList">
-            ← Volver a pacientes autorizados
-          </AppButton>
-        </div>
-        <ProgramsRecord
-          :key="selectedPatientId + '/' + contextNonce"
+      <template v-if="selectedPatient && session">
+        <PatientDetail
+          :key="selectedPatient.id + '/' + contextNonce"
           :practice-id="practiceId"
-          :patient-id="selectedPatientId"
-          :auth-session="session"
+          :session="session"
+          :patient="selectedPatient"
+          initial-tab="programas"
           :initial-attendance-id="contextAttendanceId"
+          source="programs"
+          back-test-id="programs-back-to-list"
+          @changed="applyPatient"
+          @close="backToList"
         />
       </template>
 

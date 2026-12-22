@@ -244,10 +244,6 @@ function onSessionUpdated(program: Program, notice: string): void {
         >
           <div class="h-full bg-brand" :style="{ width: progress.percentage + '%' }" />
         </div>
-        <p class="text-xs text-muted">
-          Progreso independiente: cada atención completada cuenta una vez, sin importar la cantidad
-          de Tratamientos. Las sesiones planificadas y su composición no crean atenciones clínicas.
-        </p>
       </div>
 
       <section class="grid gap-2 rounded-lg border border-line bg-canvas p-3">
@@ -290,11 +286,6 @@ function onSessionUpdated(program: Program, notice: string): void {
 
       <section class="grid gap-2 rounded-lg border border-line bg-canvas p-3">
         <p class="text-sm font-semibold text-ink">Capacidad de sesiones planificadas</p>
-        <p class="text-xs text-muted">
-          La capacidad debe ser al menos igual a las atenciones completadas. Amplíela de forma
-          explícita para recibir nuevas atenciones; reducir por debajo de lo completado o de una
-          sesión con composición se rechaza sin alterar el programa.
-        </p>
         <div class="flex flex-wrap items-end gap-2">
           <div class="w-48">
             <AppField
