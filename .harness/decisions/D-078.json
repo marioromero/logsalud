@@ -54,5 +54,5 @@
     "D-072",
     "D-077"
   ],
-  "selection": "docs/project/architecture/UX-LEVELING-D078.md is canonical for the newly authorized scope where previous descriptions conflict. No other scope changes. Historical evidence stays immutable; preserve partial approvals, repeat affected workflows. No new roadmap group before leveling is accepted."
+  "selection": "docs/project/architecture/UX-LEVELING-D078.md is canonical for the newly authorized scope where previous descriptions conflict. No other scope changes. Historical evidence stays immutable; preserve partial approvals, repeat affected workflows. No new roadmap group before leveling is accepted. The separate existing public self-booking mandatory consent/gate is preserved until explicit owner clarification; no change to it from staff-link decision alone."
 }
