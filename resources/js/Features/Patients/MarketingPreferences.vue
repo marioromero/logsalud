@@ -13,8 +13,9 @@ import {
 } from "../Shared/patients";
 import { createMockPatientsAdapter } from "./adapters";
 
-const props = withDefaults(defineProps<{ directToken?: string }>(), {
+const props = withDefaults(defineProps<{ directToken?: string; embedded?: boolean }>(), {
   directToken: "",
+  embedded: false,
 });
 
 const adapter = createMockPatientsAdapter();
@@ -137,7 +138,12 @@ function preferenceTone(decision: MarketingPreferenceView["marketing"]): "succes
 </script>
 
 <template>
-  <AppCard title="Preferencias de marketing y baja" data-testid="marketing-preferences">
+  <component
+    :is="props.embedded ? 'div' : AppCard"
+    :title="props.embedded ? '' : 'Preferencias de marketing y baja'"
+    data-testid="marketing-preferences"
+    :class="props.embedded ? 'grid gap-4' : ''"
+  >
     <div class="grid gap-4">
       <form
         v-if="!props.directToken"
@@ -238,7 +244,7 @@ function preferenceTone(decision: MarketingPreferenceView["marketing"]): "succes
       </AppModal>
 
     </div>
-  </AppCard>
+  </component>
 </template>
 
 <style scoped>

@@ -3,6 +3,7 @@ import { computed, reactive, ref, watch } from "vue";
 import AppAlert from "../../Components/AppAlert.vue";
 import AppAutocomplete from "../../Components/AppAutocomplete.vue";
 import AppButton from "../../Components/AppButton.vue";
+import AppChoice from "../../Components/AppChoice.vue";
 import AppField from "../../Components/AppField.vue";
 import AppSelect from "../../Components/AppSelect.vue";
 import { formatClp } from "../../Composables/formatClp";
@@ -17,11 +18,7 @@ import {
   type TreatmentVariant,
 } from "../Shared/catalog";
 import type { BookingInput, BookingPatientInput, PublicBookingView } from "../Shared/agenda";
-import {
-  TRANSACTIONAL_DETAIL,
-  TRANSACTIONAL_LABEL,
-  type BookingConsentIssue,
-} from "../Shared/patients";
+import type { BookingConsentIssue } from "../Shared/patients";
 import { createMockPatientsAdapter } from "../Patients/adapters";
 import ConsentNotice from "../Patients/ConsentNotice.vue";
 import { createMockAgendaAdapter } from "./appointments";
@@ -29,7 +26,6 @@ import { bookingHorizon } from "./availability";
 import { isQaMode } from "../Identity/qa";
 import { useIdentityPreview } from "../Identity/useIdentityPreview";
 import BookingPriceBreakdown from "./BookingPriceBreakdown.vue";
-import ListPager from "./ListPager.vue";
 
 const props = withDefaults(
   defineProps<{
@@ -54,10 +50,9 @@ const practiceName = computed(() => preview.activePractice.value.displayName);
 const qaMode = isQaMode();
 const catalog = ref<CatalogState>(readCatalogState(props.practiceId));
 const today = dateKey(new Date());
-const PAGE_SIZE = 5;
 
 const selectedItemIds = ref<string[]>([]);
-const variant = ref<TreatmentVariant | "">("clinic");
+const variant = ref<TreatmentVariant | "">("");
 const professionalId = ref("");
 const date = ref("");
 const selectedStart = ref("");
@@ -65,8 +60,6 @@ const address = ref("");
 const sectorId = ref("");
 const coverageConfirmed = ref(false);
 const simulateConflict = ref(false);
-const slotQuery = ref("");
-const slotPage = ref(1);
 const submitError = ref("");
 const simulateConsentFailure = ref(false);
 const breakdownOpen = ref(false);
@@ -90,15 +83,6 @@ function allowedVariantsFor(items: string[]): TreatmentVariant[] {
     return [];
   }
   return TREATMENT_VARIANTS.filter((item) => candidatesFor(items, item).length > 0);
-}
-
-function variantsForTreatment(treatmentIdValue: string, professionalIdValue: string): TreatmentVariant[] {
-  if (!treatmentIdValue || !professionalIdValue) {
-    return [];
-  }
-  return TREATMENT_VARIANTS.filter((item) =>
-    isEligible(catalog.value, treatmentIdValue, professionalIdValue, item),
-  );
 }
 
 function treatmentDurationLabel(treatment: Treatment): string {
@@ -152,19 +136,12 @@ const treatmentOptions = computed(() => {
 
 const allowedVariants = computed(() => allowedVariantsFor(selectedItemIds.value));
 
-const variantOptions = computed(() => {
-  const options = allowedVariants.value.map((item) => ({
+const variantOptions = computed(() =>
+  allowedVariants.value.map((item) => ({
     value: item,
     label: VARIANT_LABELS[item],
-  }));
-  if (variant.value && !allowedVariants.value.includes(variant.value)) {
-    options.push({
-      value: variant.value,
-      label: `${VARIANT_LABELS[variant.value]} · No disponible`,
-    });
-  }
-  return options;
-});
+  })),
+);
 
 const professionalOptions = computed(() => {
   const candidates = candidatesFor(selectedItemIds.value, variant.value);
@@ -179,6 +156,13 @@ const professionalOptions = computed(() => {
     }
   }
   return options;
+});
+
+const professionalSelection = computed<string[]>({
+  get: () => (professionalId.value ? [professionalId.value] : []),
+  set: (ids) => {
+    professionalId.value = ids[0] ?? "";
+  },
 });
 
 const incompatibleTreatmentIds = computed(() => {
@@ -208,13 +192,6 @@ const compatibilityError = computed(() => {
   return "";
 });
 
-const variantModel = computed({
-  get: () => variant.value,
-  set: (value: string) => {
-    variant.value = value === "clinic" || value === "home" ? value : "";
-  },
-});
-
 const treatmentSelection = computed<string[]>({
   get: () => selectedItemIds.value,
   set: (ids) => {
@@ -224,10 +201,27 @@ const treatmentSelection = computed<string[]>({
     }
     selectedItemIds.value = unique;
     submitError.value = "";
-    slotQuery.value = "";
-    slotPage.value = 1;
   },
 });
+
+function setVariant(value: string | boolean): void {
+  const next = value === "clinic" || value === "home" ? value : "";
+  if (next && !allowedVariants.value.includes(next)) {
+    return;
+  }
+  variant.value = next;
+}
+
+function syncAutoSelections(): void {
+  const variants = allowedVariants.value;
+  if (!variant.value && variants.length === 1) {
+    variant.value = variants[0]!;
+  }
+  const candidates = candidatesFor(selectedItemIds.value, variant.value);
+  if (!professionalId.value && candidates.length === 1) {
+    professionalId.value = candidates[0]!.id;
+  }
+}
 
 const sectors = computed(() => catalog.value.homeCoverage.sectors);
 const sectorOptions = computed(() => [
@@ -293,14 +287,16 @@ const quoteError = computed(() => {
   return quoteResult.value.message;
 });
 
+const hasPrerequisites = computed(
+  () =>
+    !compatibilityError.value &&
+    selectedItemIds.value.length > 0 &&
+    Boolean(variant.value) &&
+    Boolean(professionalId.value),
+);
+
 const slotsResult = computed(() => {
-  if (
-    compatibilityError.value ||
-    !selectedItemIds.value.length ||
-    !variant.value ||
-    !professionalId.value ||
-    !date.value
-  ) {
+  if (!hasPrerequisites.value || !date.value) {
     return null;
   }
   return adapter.availableSlots(
@@ -309,34 +305,38 @@ const slotsResult = computed(() => {
       date: date.value,
       treatmentId: selectedItemIds.value[0]!,
       items: selectedItemIds.value.map((id) => ({ treatmentId: id })),
-      variant: variant.value,
+      variant: variant.value as TreatmentVariant,
       professionalId: professionalId.value,
     },
     new Date(),
   );
 });
-const allSlots = computed(() => (slotsResult.value?.status === "valid" ? slotsResult.value.data : []));
+const allSlots = computed(() => {
+  if (slotsResult.value?.status !== "valid") {
+    return [];
+  }
+  return [...slotsResult.value.data].sort((a, b) => a.start.localeCompare(b.start));
+});
+const morningSlots = computed(() => allSlots.value.filter((slot) => slot.start < "12:00"));
+const afternoonSlots = computed(() => allSlots.value.filter((slot) => slot.start >= "12:00"));
 const slotsError = computed(() =>
   slotsResult.value && slotsResult.value.status !== "valid" ? slotsResult.value.message : "",
 );
-
-const filteredSlots = computed(() => {
-  const term = slotQuery.value.trim();
-  if (!term) {
-    return allSlots.value;
+const slotsHint = computed(() => {
+  if (compatibilityError.value) {
+    return "";
   }
-  return allSlots.value.filter((slot) => slot.start.includes(term));
+  if (!selectedItemIds.value.length) {
+    return "Selecciona un tratamiento.";
+  }
+  if (!variant.value) {
+    return "Selecciona una modalidad.";
+  }
+  if (!professionalId.value) {
+    return "Selecciona un profesional.";
+  }
+  return "";
 });
-const slotPageCount = computed(() => Math.max(1, Math.ceil(filteredSlots.value.length / PAGE_SIZE)));
-const pagedSlots = computed(() =>
-  filteredSlots.value.slice((slotPage.value - 1) * PAGE_SIZE, slotPage.value * PAGE_SIZE),
-);
-
-function tomorrowKey(): string {
-  const base = new Date(`${today}T12:00:00`);
-  base.setDate(base.getDate() + 1);
-  return dateKey(base);
-}
 
 function clampDate(): void {
   if (!date.value || date.value < today) {
@@ -355,31 +355,15 @@ function initialize(): void {
     patient.email = props.initialPatient.email;
     patient.phone = props.initialPatient.phone;
   }
-  const activeTreatments = catalog.value.treatments.filter((treatment) => treatment.active);
-  const first = activeTreatments.find((treatment) =>
-    TREATMENT_VARIANTS.some((item) =>
-      activeProfessionals().some((person) =>
-        isEligible(catalog.value, treatment.id, person.id, item),
-      ),
-    ),
+  const eligibleTreatments = catalog.value.treatments.filter(
+    (treatment) => treatment.active && allowedVariantsFor([treatment.id]).length > 0,
   );
-  if (first) {
-    selectedItemIds.value = [first.id];
-    const firstVariant =
-      TREATMENT_VARIANTS.find((item) =>
-        activeProfessionals().some((person) =>
-          isEligible(catalog.value, first.id, person.id, item),
-        ),
-      ) ?? "clinic";
-    variant.value = firstVariant;
-    const firstProfessional = activeProfessionals().find((person) =>
-      isEligible(catalog.value, first.id, person.id, firstVariant),
-    );
-    professionalId.value = firstProfessional?.id ?? "";
+  if (eligibleTreatments.length === 1) {
+    selectedItemIds.value = [eligibleTreatments[0]!.id];
   }
+  syncAutoSelections();
   if (!date.value) {
-    const initial = tomorrowKey();
-    date.value = initial >= today && (!maxDate.value || initial <= maxDate.value) ? initial : today;
+    date.value = today;
   }
   clampDate();
 }
@@ -393,41 +377,39 @@ watch(
     variant.value = "";
     professionalId.value = "";
     date.value = "";
+    selectedStart.value = "";
+    address.value = "";
+    sectorId.value = "";
+    coverageConfirmed.value = false;
+    submitError.value = "";
     initialize();
   },
 );
+
+watch([selectedItemIds, variant], () => {
+  syncAutoSelections();
+});
 
 watch(variant, () => {
   sectorId.value = "";
   coverageConfirmed.value = false;
   submitError.value = "";
-  const people = candidatesFor(selectedItemIds.value, variant.value);
-  if (!people.some((person) => person.id === professionalId.value)) {
-    professionalId.value = people[0]?.id ?? "";
-  }
-  slotPage.value = 1;
 });
 
 watch(professionalId, () => {
-  slotPage.value = 1;
   clampDate();
 });
 
-watch(date, () => {
-  slotPage.value = 1;
-});
-
-watch(slotQuery, () => {
-  slotPage.value = 1;
-});
-watch(slotPageCount, (count) => {
-  if (slotPage.value > count) {
-    slotPage.value = count;
+watch(slotsResult, (result) => {
+  if (!result || result.status !== "valid") {
+    selectedStart.value = "";
+    return;
   }
-});
-watch(filteredSlots, () => {
-  if (slotPage.value > slotPageCount.value) {
-    slotPage.value = slotPageCount.value;
+  if (
+    selectedStart.value &&
+    !result.data.some((slot) => slot.date === date.value && slot.start === selectedStart.value)
+  ) {
+    selectedStart.value = "";
   }
 });
 
@@ -496,46 +478,48 @@ function submit(): void {
     novalidate
     @submit.prevent="submit"
   >
-    <div class="grid gap-3 sm:grid-cols-2">
-      <AppAutocomplete
-        id="booking-treatment"
-        v-model="treatmentSelection"
-        label="Tratamientos"
-        :options="treatmentOptions"
-        :multiple="true"
-        placeholder="Buscar tratamiento"
-      />
-      <AppSelect
-        id="booking-variant"
-        v-model="variantModel"
-        label="Modalidad"
-        :options="variantOptions"
-        placeholder="Seleccionar modalidad"
-        required
-      />
-      <AppSelect
-        id="booking-professional"
-        v-model="professionalId"
-        label="Profesional"
-        :options="professionalOptions"
-        placeholder="Seleccionar profesional"
-        required
-      />
-      <label class="block text-sm font-medium text-ink">
-        Fecha
-        <input
-          id="booking-date"
-          v-model="date"
-          data-testid="booking-date"
-          type="date"
-          required
-          :min="today"
-          :max="maxDate"
-          class="field mt-1.5"
-          @change="clampDate"
+    <AppAutocomplete
+      id="booking-treatment"
+      v-model="treatmentSelection"
+      label="Tratamientos"
+      :options="treatmentOptions"
+      :multiple="true"
+      placeholder="Buscar tratamiento"
+    />
+
+    <fieldset data-testid="booking-variant" class="grid min-w-0 gap-1.5">
+      <legend class="text-sm font-medium text-ink">Modalidad</legend>
+      <div v-if="variantOptions.length" class="grid grid-cols-2 gap-2">
+        <AppChoice
+          v-for="option in variantOptions"
+          :id="'booking-variant-' + option.value"
+          :key="option.value"
+          kind="radio"
+          variant="segmented"
+          name="booking-variant"
+          :value="option.value"
+          :model-value="variant"
+          :label="option.label"
+          @update:model-value="setVariant"
         />
-      </label>
-    </div>
+      </div>
+      <p
+        v-else-if="selectedItemIds.length"
+        data-testid="booking-no-modalities"
+        class="text-xs text-muted"
+      >
+        Sin modalidades disponibles.
+      </p>
+    </fieldset>
+
+    <AppAutocomplete
+      id="booking-professional"
+      v-model="professionalSelection"
+      label="Profesional"
+      :options="professionalOptions"
+      :multiple="false"
+      placeholder="Buscar profesional"
+    />
 
     <p
       v-if="compatibilityError"
@@ -544,10 +528,6 @@ function submit(): void {
       class="text-xs text-[var(--color-danger)]"
     >
       {{ compatibilityError }}
-    </p>
-
-    <p v-if="durationMinutes" class="text-xs text-muted">
-      Duración <span data-testid="booking-duration">{{ durationMinutes }} min</span>
     </p>
 
     <div
@@ -588,6 +568,94 @@ function submit(): void {
       </AppAlert>
     </div>
 
+    <label class="block text-sm font-medium text-ink">
+      Fecha
+      <input
+        id="booking-date"
+        v-model="date"
+        data-testid="booking-date"
+        type="date"
+        required
+        :min="today"
+        :max="maxDate"
+        class="field mt-1.5"
+        @change="clampDate"
+      />
+    </label>
+
+    <section data-testid="booking-slots" class="grid gap-2">
+      <h2 class="text-sm font-semibold text-ink">Horarios disponibles</h2>
+      <AppAlert
+        v-if="slotsError"
+        data-testid="booking-slots-error"
+        title="No se pudieron cargar horarios"
+        tone="danger"
+        role="alert"
+      >
+        {{ slotsError }}
+      </AppAlert>
+      <p
+        v-else-if="slotsHint"
+        data-testid="booking-slots-hint"
+        class="rounded-lg border border-line bg-canvas p-3 text-xs text-muted"
+      >
+        {{ slotsHint }}
+      </p>
+      <p
+        v-else-if="slotsResult && slotsResult.status === 'valid' && allSlots.length === 0"
+        data-testid="booking-no-slots"
+        class="rounded-lg border border-line bg-canvas p-3 text-xs text-muted"
+      >
+        No hay horarios disponibles.
+      </p>
+      <fieldset v-if="morningSlots.length" class="grid min-w-0 gap-2">
+        <legend class="text-xs font-medium text-muted">Mañana</legend>
+        <div class="grid grid-cols-3 gap-2 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-6">
+          <button
+            v-for="slot in morningSlots"
+            :key="slot.date + 'T' + slot.start"
+            type="button"
+            :data-testid="'booking-slot-' + slot.date + 'T' + slot.start"
+            :aria-pressed="selectedStart === slot.start"
+            class="rounded-lg border px-2 py-2 text-sm font-medium transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ls-focus)]"
+            :class="
+              selectedStart === slot.start
+                ? 'border-transparent bg-brand text-[var(--ls-primary-ink)]'
+                : 'border-line bg-surface text-ink hover:tint-primary'
+            "
+            @click="selectedStart = slot.start"
+          >
+            {{ slot.start }}
+          </button>
+        </div>
+      </fieldset>
+      <fieldset v-if="afternoonSlots.length" class="grid min-w-0 gap-2">
+        <legend class="text-xs font-medium text-muted">Tarde</legend>
+        <div class="grid grid-cols-3 gap-2 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-6">
+          <button
+            v-for="slot in afternoonSlots"
+            :key="slot.date + 'T' + slot.start"
+            type="button"
+            :data-testid="'booking-slot-' + slot.date + 'T' + slot.start"
+            :aria-pressed="selectedStart === slot.start"
+            class="rounded-lg border px-2 py-2 text-sm font-medium transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ls-focus)]"
+            :class="
+              selectedStart === slot.start
+                ? 'border-transparent bg-brand text-[var(--ls-primary-ink)]'
+                : 'border-line bg-surface text-ink hover:tint-primary'
+            "
+            @click="selectedStart = slot.start"
+          >
+            {{ slot.start }}
+          </button>
+        </div>
+      </fieldset>
+    </section>
+
+    <p v-if="durationMinutes" class="text-xs text-muted">
+      Duración <span data-testid="booking-duration">{{ durationMinutes }} min</span>
+    </p>
+
     <div v-if="quote" data-testid="booking-quote" class="grid gap-2">
       <BookingPriceBreakdown
         v-model:open="breakdownOpen"
@@ -605,76 +673,43 @@ function submit(): void {
       />
     </div>
 
-    <div class="grid gap-2">
-      <div class="flex flex-wrap items-end justify-between gap-2">
-        <p class="text-sm font-semibold text-ink">Horarios disponibles</p>
-        <label class="text-xs text-muted">
-          Buscar hora
-          <input
-            v-model="slotQuery"
-            data-testid="booking-slot-search"
-            type="search"
-            inputmode="search"
-            placeholder="Ej. 09:00"
-            class="field mt-1"
-          />
-        </label>
-      </div>
-      <AppAlert
-        v-if="slotsError"
-        data-testid="booking-slots-error"
-        title="No se pudieron cargar horarios"
-        tone="danger"
-        role="alert"
-      >
-        {{ slotsError }}
-      </AppAlert>
-      <p
-        v-else-if="slotsResult && slotsResult.status === 'valid' && filteredSlots.length === 0"
-        data-testid="booking-no-slots"
-        class="rounded-lg border border-line bg-canvas p-3 text-xs text-muted"
-      >
-        No hay horarios disponibles.
-      </p>
-      <div v-if="pagedSlots.length" class="grid grid-cols-3 gap-2 sm:grid-cols-5">
-        <button
-          v-for="slot in pagedSlots"
-          :key="slot.date + 'T' + slot.start"
-          type="button"
-          :data-testid="'booking-slot-' + slot.date + 'T' + slot.start"
-          :aria-pressed="selectedStart === slot.start"
-          class="rounded-lg border px-2 py-2 text-sm font-medium transition"
-          :class="
-            selectedStart === slot.start
-              ? 'border-transparent bg-brand text-[var(--ls-primary-ink)]'
-              : 'border-line bg-surface text-ink hover:tint-primary'
-          "
-          @click="selectedStart = slot.start"
-        >
-          {{ slot.start }}
-        </button>
-      </div>
-      <ListPager
-        v-if="filteredSlots.length > 0"
-        prefix="booking-slots"
-        :page="slotPage"
-        :page-count="slotPageCount"
-        :total="filteredSlots.length"
-        :page-size="PAGE_SIZE"
-        label="horarios"
-        @update:page="slotPage = $event"
-      />
-    </div>
-
     <section
       data-testid="booking-consent"
       class="grid gap-3 rounded-lg border border-line bg-canvas p-3"
     >
+      <h2 class="text-sm font-semibold text-ink">Tus datos</h2>
       <ConsentNotice id="booking-privacy" :practice-name="practiceName" />
-      <p data-testid="booking-transactional-note" class="text-xs text-muted">
-        <span class="font-medium text-ink">{{ TRANSACTIONAL_LABEL }}.</span>
-        {{ TRANSACTIONAL_DETAIL }}
-      </p>
+      <div class="grid gap-3 sm:grid-cols-2">
+        <AppField
+          id="booking-given-name"
+          v-model="patient.givenName"
+          label="Nombre"
+          required
+          autocomplete="given-name"
+        />
+        <AppField
+          id="booking-rut"
+          v-model="patient.rut"
+          label="RUT"
+          required
+        />
+        <AppField
+          id="booking-email"
+          v-model="patient.email"
+          label="Correo electrónico"
+          type="email"
+          required
+          autocomplete="email"
+        />
+        <AppField
+          id="booking-phone"
+          v-model="patient.phone"
+          label="Teléfono"
+          type="tel"
+          required
+          autocomplete="tel"
+        />
+      </div>
     </section>
 
     <label
@@ -689,38 +724,6 @@ function submit(): void {
       />
       <span>Simular fallo de envío del enlace de consentimiento (QA)</span>
     </label>
-
-    <div class="grid gap-3 sm:grid-cols-2">
-      <AppField
-        id="booking-given-name"
-        v-model="patient.givenName"
-        label="Nombre o nombre de pila"
-        required
-        autocomplete="given-name"
-      />
-      <AppField
-        id="booking-rut"
-        v-model="patient.rut"
-        label="RUT"
-        required
-      />
-      <AppField
-        id="booking-email"
-        v-model="patient.email"
-        label="Correo electrónico"
-        type="email"
-        required
-        autocomplete="email"
-      />
-      <AppField
-        id="booking-phone"
-        v-model="patient.phone"
-        label="Teléfono"
-        type="tel"
-        required
-        autocomplete="tel"
-      />
-    </div>
 
     <label
       v-if="qaMode"
