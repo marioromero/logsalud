@@ -7,12 +7,14 @@
   "backend": true,
   "acceptance": [
     "Revocable opaque private portal link and short-lived single-use six-digit email code to verified address; resend/attempt limits, expired/invalid/revoked states; no RUT authentication or public record disclosure.",
-    "Patient sees own next appointment, visible history, instructions, shared photos and plan progress only; no finance in V1; private appointment change link obeys cutoff, contact professional if ineligible."
+    "Patient sees own next appointment, visible history, instructions, authorized photos/measurements and program progress only; no finance in V1; private appointment change link obeys cutoff, contact professional if ineligible.",
+    "D-078: authenticated/authorized patient sees their own newly recorded session photos and measurements automatically, all program session dates/photos and patient-visible comments/evolution, private professional notes excluded and documents only if explicitly shared. No unauthenticated photo/content disclosure, no historical private photo auto-publication. Implement portal consumer in scheduled F-007/B-007/I-007 only after leveling acceptance; existing FRONTEND staff evidence can show patient-visible preview using synthetic data, not a new portal."
   ],
   "spec_refs": [
     "docs/project/PRODUCT.md",
     "docs/project/DOMAIN.md",
-    "docs/project/ARCHITECTURE.md"
+    "docs/project/ARCHITECTURE.md",
+    "docs/project/architecture/UX-LEVELING-D078.md"
   ],
   "decision_refs": [
     "D-001",
@@ -21,6 +23,7 @@
     "D-012",
     "D-026",
     "D-028",
-    "D-039"
+    "D-039",
+    "D-078"
   ]
 }

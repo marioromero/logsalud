@@ -10,6 +10,9 @@ See approved .harness/design.json triage (D-044). Staff desktop/tablet, patient 
 ## Entity navigation and consistency (D-077)
 Follow the current shared LogSalud UX contract in [FRONTEND-CORE.md](architecture/FRONTEND-CORE.md) and the ARCH design standard in [ARCH-UX.md](../harness/ARCH-UX.md). The owner approved category-based entity navigation and consistent treatment of equivalent needs; exact tabs and content remain subject to approved scope and view specifications.
 
+## D-078 task-first correction
+See [UX leveling contract](architecture/UX-LEVELING-D078.md) and referenced approved view specs. Preserve previously accepted unaffected controls; distinguish views of one collection from separate navigation destinations, keep actions and information where the task needs them, use plain es-CL terminology, actionable mutation confirmation and synchronized cross-view state.
+
 ## Complete workflows and interaction states
 Use PRODUCT.md approved V1 acceptance map and business defaults. Cover loading, empty, error, forbidden, validation and relevant success states in each workflow. No actual feature screens in the master kit. Finance, ARCO+P and extra compliance excluded from V1.
 

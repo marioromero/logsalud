@@ -12,12 +12,14 @@
     "D-071: internal appointment may reference an eligible active patient program from booking; planned booking does not count as completed attendance or mutate program progress/price. Preserve single-treatment public booking and D-009; B/I implement scoped relationship integrity.",
     "D-072: clinical administrator can read and manage programs for patients for whom they actually participate in care, without switching role. Same patient/practice and verified identity safeguards apply to all clinicians. A booking association does not count completed attendance or change price. Preserve actual treating clinician and actor attribution; no unrelated patient access.",
     "D-073 supersedes single-treatment public booking limitation; internal multi-treatment appointment may link one active program without changing progress or agreed price. Completed attendance counts once regardless of treatment count.",
-    "D-074 explicit admin negotiated appointment pricing must preserve original catalog/agreed snapshots and existing completed clinical/program terms. No payment status or program progress inferred from booking or intended prepayment; actual advances and payment reconciliation deferred FINANCE. No retroactive clinical rewrite."
+    "D-074 explicit admin negotiated appointment pricing must preserve original catalog/agreed snapshots and existing completed clinical/program terms. No payment status or program progress inferred from booking or intended prepayment; actual advances and payment reconciliation deferred FINANCE. No retroactive clinical rewrite.",
+    "D-078: Programas is a view inside Atenciones, grouped compact session summaries; modal detail and Ver evolución chronological per-session photos, patient-visible comments and comparable quantitative measurements with dates/units, all actual sessions not merely first/last; optionally independent program-level evaluation; modality belongs to each session/item, not program header. Keep drag and accessible movement to/from ungrouped, capacity/lifecycle/pricing, meaningful progress independent of future bookings. History hidden from routine flow but retained in existing traceability; no new audit suite."
   ],
   "spec_refs": [
     "docs/project/PRODUCT.md",
     "docs/project/DOMAIN.md",
-    "docs/project/ARCHITECTURE.md"
+    "docs/project/ARCHITECTURE.md",
+    "docs/project/architecture/UX-LEVELING-D078.md"
   ],
   "decision_refs": [
     "D-006",
@@ -29,6 +31,7 @@
     "D-071",
     "D-072",
     "D-073",
-    "D-074"
+    "D-074",
+    "D-078"
   ]
 }
