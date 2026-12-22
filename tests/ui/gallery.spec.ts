@@ -433,6 +433,19 @@ test("groups the agenda, moves plans locally, and keeps choice states independen
   await page.getByRole("radio", { name: "Teléfono" }).check();
   await page.getByLabel("Servicio").selectOption("kinesiologia");
   await expect(page.getByRole("radio", { name: "Teléfono" })).toBeChecked();
+
+  const segmented = page.getByTestId("choice-segmented-gallery");
+  await expect(segmented).toBeVisible();
+  await expect(page.getByTestId("choice-segmented-neutral-accept")).not.toBeChecked();
+  await expect(page.getByTestId("choice-segmented-neutral-decline")).not.toBeChecked();
+  await expect(page.getByTestId("choice-segmented-accepted-accept")).toBeChecked();
+  await expect(page.getByTestId("choice-segmented-rejected-decline")).toBeChecked();
+  await expect(page.getByTestId("choice-segmented-disabled-accept")).toBeDisabled();
+  await expect(page.getByTestId("choice-segmented-disabled-decline")).toBeDisabled();
+  await expect(segmented).toContainText("Selecciona una opción");
+  await page.getByTestId("choice-segmented-neutral-decline").check();
+  await expect(page.getByTestId("choice-segmented-neutral-decline")).toBeChecked();
+  await expect(page.getByTestId("choice-segmented-neutral-accept")).not.toBeChecked();
 });
 
 test("keeps semantic status tones distinct and independent from the brand", async ({ page }) => {
