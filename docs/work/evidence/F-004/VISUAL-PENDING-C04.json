@@ -1,0 +1,80 @@
+{
+  "group_id": "F-004",
+  "status": "VISUAL_PENDING",
+  "packet_id": "F-004-C04",
+  "packet_blob": "29f7fa6cf22d494e2378846cff7e9cdc15b92a2f",
+  "published_sha": "e1e90c6290d863dbc7b8308413ea995210316992",
+  "base": "c637573a446e050acdaddba791df3829f7d6a91a",
+  "tree": "7d8e4f1df8dec5d1297bd9ccc4ed9f1f09864a74",
+  "integrated_sha": "b7fe1dd483ce8c3d6cba4b3a396c70b4d71e8950",
+  "pr": 43,
+  "risk": 3,
+  "gates": "REMOTE",
+  "ci": "SUCCESS",
+  "qa": "NOT_REQUIRED",
+  "review_ref": null,
+  "verify_ref": "https://github.com/marioromero/logsalud/issues/19#issuecomment-7931256169",
+  "ci_runs": {
+    "harness.yml": {
+      "sha": "e1e90c6290d863dbc7b8308413ea995210316992",
+      "run_id": 50931319143,
+      "attempt": 1,
+      "status": "SUCCESS",
+      "basis": "EXECUTED"
+    },
+    "project-ci.yml": {
+      "sha": "e1e90c6290d863dbc7b8308413ea995210316992",
+      "run_id": 50931319120,
+      "attempt": 1,
+      "status": "SUCCESS",
+      "basis": "EXECUTED"
+    }
+  },
+  "integration_receipt": {
+    "sha": "b7fe1dd483ce8c3d6cba4b3a396c70b4d71e8950",
+    "branch": "main",
+    "event": "push",
+    "status": "SUCCESS",
+    "workflows": [
+      {
+        "workflow": "harness.yml",
+        "run_id": 50933089165,
+        "attempt": 1,
+        "status": "SUCCESS",
+        "basis": "EXECUTED"
+      },
+      {
+        "workflow": "project-ci.yml",
+        "run_id": 50933089156,
+        "attempt": 1,
+        "status": "SUCCESS",
+        "basis": "EXECUTED"
+      }
+    ]
+  },
+  "owner_acceptance": null,
+  "visual_deferral": {
+    "decision_ref": "D-067",
+    "observed_at": "2026-12-21",
+    "reason": "Integrated and ARCH-reviewed; await verified hosted main refresh, then OWNER inspection. No F-007 dispatch. Reaccept affected F-003/F-005/F-006 workflows; preserve earlier receipts.",
+    "issue": 19,
+    "scenarios": [
+      "Verified care-authorized patient from Pacientes: persistent unique header, Ficha/Consentimientos/Atenciones/Programas tabs, selected panel only, meaningful statuses, correct return to filtered directory; same context from Atenciones/Programas shortcuts and appointment-linked entry.",
+      "Provisional patient, representative verification, invitation pending/expired/failure/retry/copy, contact edit and explicit consent declaration, no clinical/program access or preloading; authorized verified representative and separate purpose decisions, privacy notice/history disclosure; denied unrelated and cross-consultation scope.",
+      "Clinical intake, completed attendance and media/price/history workflow in Atenciones; Programas existing composition/progress/board drag and keyboard alternative; switching categories preserves draft or asks before discard; denied/error/loading/retry preserves state and does not leak another patient.",
+      "Desktop and narrow mobile, ordinary normal preview versus opt-in QA, both light/dark; heading/action consistency, all tabs reachable and keyboard navigation, no overflow or duplicate copy, preserve booking from patient and historical F-003/F-005/F-006 visual scenarios.",
+      "Freshness: visit Programas, then Atenciones, register a completed attendance, return through category tab and see new eligible attendance on board without losing a retained valid filter or dirty draft; show actual rendered before/after and error/retry if applicable."
+    ],
+    "preview_required": true
+  },
+  "supersedes": "docs/work/evidence/F-004/VISUAL-PENDING.json",
+  "design_review": {
+    "actor": "ARCH",
+    "status": "APPROVED",
+    "receipt": "https://github.com/marioromero/logsalud/issues/19#issuecomment-7931371910",
+    "candidate_sha": "e1e90c6290d863dbc7b8308413ea995210316992",
+    "visual_job": 157224139692,
+    "visual_count": 29,
+    "scope": "Candidate-bound screenshots reconstructed and digest/byte count verified; 15 new states visually reviewed and C03 source blob identity verified, 14 earlier visual states previously reviewed. Mobile, scoped denial, error/retry, entry/return, prefill and freshness acceptable for correction. Minor density issues remain cross-product leveling, not owner acceptance."
+  }
+}

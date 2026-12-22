@@ -16,7 +16,7 @@
       "F-004-C03:c616295b0993ec3c55831af81e8afe5850ccdbd7:CI"
     ]
   },
-  "status": "APPROVED",
+  "status": "VISUAL_PENDING",
   "planning_decision_refs": [
     "D-054",
     "D-066",
@@ -29,7 +29,8 @@
     "RESULT 004 technical verification complete: PR #21 merged 453be4bfe2693db589ec0b940370a0e7d19191e8; exact full post-merge CI successful. D-067 visual acceptance pending; issue #19 stays open. F-004 touches booking and public landing; recheck affected F-003 scenarios in consolidated review.",
     "ARCH UX leveling D-077: F-004-C02 patient workspace, scoped tabs/panel activation, preserve prior F-004/F-005/F-006 and F-003 evidence and care permissions. No F-007 until affected owner visual acceptance. HH-OPS #40 exact baseline; candidate evidence required.",
     "RESULT 006 exact C02 PR #41 passed full CI (ce252f8cec337cbe3a1e534786bc0ba92a1ee7e8); ARCH source review requires correction C03 for dependent cached Programas board freshness and missing retrievable candidate visual evidence. Preserve C02 product-only diff and historical receipts; no integration or acceptance until corrected.",
-    "RESULT 008 PR #42 exact head 47faf7734ffa8832f51a9be0a62350294f032b26 passed full CI 50914809978/50914809738. ARCH inspected 14 reconstructed screenshots from job 157168446275: desktop hierarchy and freshness pass; mobile QA screenshot truncates workspace content and fourth tab; no rendered denial/error/retry or direct-entry/return evidence. C04 fills evidence gaps only, no new feature or reimplementation; preserve prior proof. Owner acceptance still pending."
+    "RESULT 008 PR #42 exact head 47faf7734ffa8832f51a9be0a62350294f032b26 passed full CI 50914809978/50914809738. ARCH inspected 14 reconstructed screenshots from job 157168446275: desktop hierarchy and freshness pass; mobile QA screenshot truncates workspace content and fourth tab; no rendered denial/error/retry or direct-entry/return evidence. C04 fills evidence gaps only, no new feature or reimplementation; preserve prior proof. Owner acceptance still pending.",
+    "RESULT 010 F-004-C04 PR #43 exact candidate e1e90c6290d863dbc7b8308413ea995210316992, merged b7fe1dd483ce8c3d6cba4b3a396c70b4d71e8950; identical tree and both post-merge CI workflows successful 50933089165/50933089156. ARCH level-2 visual review passed; 29 candidate captures, no functional change from C03, owner visual review pending. D-067/D-076 READY pointer only for hosted preview; no F-007 dispatch. Preserve previous evidence."
   ],
   "technical_depends_on": [
     {
@@ -39,5 +40,5 @@
       "decision_ref": "D-067"
     }
   ],
-  "visual_pending_ref": "docs/work/evidence/F-004/VISUAL-PENDING.json"
+  "visual_pending_ref": "docs/work/evidence/F-004/VISUAL-PENDING-C04.json"
 }
