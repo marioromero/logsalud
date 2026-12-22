@@ -59,7 +59,7 @@
     },
     {
       "path": "resources/js/Components/AppChoice.vue",
-      "sha256": "772e095f746897a21f239b8d2229113344546771f30bcb98a2b5e10aca8d0dc2"
+      "sha256": "16b6755cd411bfb222d7efc3709a087e9384d09fedbb59e729e5bcada3223cd7"
     },
     {
       "path": "resources/js/Components/AppDate.vue",
@@ -163,7 +163,7 @@
     },
     {
       "path": "resources/js/Pages/Gallery.vue",
-      "sha256": "5a4d3b8ab29c8653413342d1e1ab72fda3f0961ed95c64a1d7e60152a33befe7"
+      "sha256": "4ccc56c2f4124f9d90703b5209dbab1eb804ceb30738d707dff5fb20b7dce62f"
     },
     {
       "path": "resources/js/Types/index.ts",
@@ -241,7 +241,8 @@
       "source": "resources/js/Components/AppChoice.vue",
       "variants": [
         "checkbox/switch/radio",
-        "help/error/disabled"
+        "help/error/disabled",
+        "segmented radio: neutral/accept/decline/focus/disabled/error"
       ],
       "gallery_locator": "#control-choice"
     },

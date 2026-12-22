@@ -1,0 +1,79 @@
+{
+  "group_id": "F-004",
+  "status": "VISUAL_PENDING",
+  "packet_id": "F-004-C08",
+  "packet_blob": "f7fad04a8dd187d83f2ea69d08d845d39365345a",
+  "published_sha": "fd66114d9c950351875e16294424371cb9d5624c",
+  "base": "4e421e70ec370e1a457cdc32a200649e3920327d",
+  "tree": "b07cd73d3f6aa098d8ad516dddbaa8a62f291804",
+  "integrated_sha": "befe9ce2674825f5a7932d5764783b452f165e0d",
+  "pr": 51,
+  "risk": 3,
+  "gates": "REMOTE",
+  "ci": "SUCCESS",
+  "qa": "NOT_REQUIRED",
+  "review_ref": null,
+  "verify_ref": "https://github.com/marioromero/logsalud/issues/19#issuecomment-7960548094",
+  "ci_runs": {
+    "harness.yml": {
+      "sha": "fd66114d9c950351875e16294424371cb9d5624c",
+      "run_id": 51120635384,
+      "attempt": 1,
+      "status": "SUCCESS",
+      "basis": "EXECUTED"
+    },
+    "project-ci.yml": {
+      "sha": "fd66114d9c950351875e16294424371cb9d5624c",
+      "run_id": 51120635554,
+      "attempt": 1,
+      "status": "SUCCESS",
+      "basis": "EXECUTED"
+    }
+  },
+  "integration_receipt": {
+    "sha": "befe9ce2674825f5a7932d5764783b452f165e0d",
+    "branch": "main",
+    "event": "push",
+    "status": "SUCCESS",
+    "workflows": [
+      {
+        "workflow": "harness.yml",
+        "run_id": 51124429776,
+        "attempt": 1,
+        "status": "SUCCESS",
+        "basis": "EXECUTED"
+      },
+      {
+        "workflow": "project-ci.yml",
+        "run_id": 51124429848,
+        "attempt": 1,
+        "status": "SUCCESS",
+        "basis": "EXECUTED"
+      }
+    ]
+  },
+  "owner_acceptance": null,
+  "visual_deferral": {
+    "decision_ref": "D-067",
+    "observed_at": "2026-12-22",
+    "reason": "D-079 recipient consent UX and independent patient mailbox proof passed ARCH review; hosted preview and OWNER inspection outstanding. F-005/F-006 leveling remains outstanding, F-007 not dispatched.",
+    "issue": 19,
+    "scenarios": [
+      "Previously verified patient's successful emailed link opens immediately to three neutral compact segmented consent choices; save mixed result then receipt, no password/code prompt, no clinical/portal access, staff states and versions update.",
+      "Existing authorized representative's own verified email link opens same consent layout without repeated fields, correct identity attribution; copied or provisional/unverified link demands scoped verification and never grants direct capability; invalid, expired, used or superseded safe outcomes.",
+      "Compact segmented neutral/selected/keyboard/focus/disabled/error states in approved choice kit and normal recipient at narrow mobile light/dark. No preselection, no extra repeated fields or explanation, clear save/receipt.",
+      "Staff send/copy action, failure/retry and history retained, booking nonblocking pending/actual response and attendance warning preserved. D-039 scoped marketing unsubscribe remains; later care/data withdrawal portal not implemented."
+    ],
+    "preview_required": true
+  },
+  "supersedes": "docs/work/evidence/F-004/VISUAL-PENDING-C06.json",
+  "design_review": {
+    "actor": "ARCH",
+    "status": "APPROVED",
+    "receipt": "https://github.com/marioromero/logsalud/issues/19#issuecomment-7960991544",
+    "candidate_sha": "fd66114d9c950351875e16294424371cb9d5624c",
+    "visual_job": 157864999196,
+    "visual_count": 45,
+    "scope": "45 exact-candidate screenshots reconstructed, all byte counts and hashes verified; inspected representative and patient, receipt, normal mobile dark, staff reflected state, manual proof and gallery segmented states. Layout identical to reviewed C07; new mailbox verification and representative-only edge case reviewed from exact source and full CI regression. Owner acceptance still required."
+  }
+}
