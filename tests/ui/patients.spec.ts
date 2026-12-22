@@ -968,7 +968,7 @@ test("D-079 direct delivered links open decisions only for verified recipients; 
   await page.goto("/preview?qa=tools&consent=direct-central-pac-central-007-1");
   await expect(page.getByTestId("invitation-pending")).toBeVisible();
   await expect(page.getByTestId("invitation-verified")).toHaveCount(0);
-  await expect(page.locator("#invitation-verify-code-hint")).toContainText("482913");
+  await expect(page.getByTestId("invitation-verify-code-hint")).toContainText("482913");
 
   await page.goto("/preview?consent=consent-central-pac-central-002-1");
   await expect(page.getByTestId("invitation-pending")).toBeVisible();
