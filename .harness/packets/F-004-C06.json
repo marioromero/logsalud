@@ -1,0 +1,100 @@
+{
+  "id": "F-004-C06",
+  "group_id": "F-004",
+  "title": "Nivelación D-078 — verificación del destinatario, trazabilidad y evidencia focalizada",
+  "status": "APPROVED",
+  "stage": "FRONTEND",
+  "approval_basis": "ARCH RESULT 012, PR #47 exact candidate 6da26d944858cd8cbab7506b59da997b06094922, tree b55119b717d0533e8c41f79b19c5a3c6ec58c7df; exact structural/full project CI 50978902742/50978902359 successful. ARCH validated 29 JPEG hashes and inspected relevant renders. Staff send/copy/status hierarchy and basic booking pending/refusal flow are promising; representative self-declaration without recipient code, patient email reused as representative email, versioned repeat response and stale links/history defects, plus incomplete/mislabeled visual evidence, prevent Level-2 approval. Focused correction, not reimplementation. Preserve previous PR/evidence and epoch 1 empty technical-failure snapshot.",
+  "requirements": [
+    "R-004"
+  ],
+  "depends_on": [
+    "F-002"
+  ],
+  "allowed_paths": [
+    "resources/js/Features/Patients/",
+    "resources/js/Features/Shared/patients.ts",
+    "resources/js/Features/Identity/PracticeLanding.vue",
+    "resources/js/Pages/Identity/Preview.vue",
+    "tests/ui/patients.spec.ts",
+    "tests/ui/agenda.spec.ts",
+    "tests/ui/identity.spec.ts",
+    "resources/js/Features/Agenda/PublicBooking.vue",
+    "resources/js/Features/Agenda/BookingForm.vue",
+    "resources/js/Features/Agenda/appointments.ts",
+    "resources/js/Features/Shared/agenda.ts",
+    "resources/js/Features/Agenda/AgendaPanel.vue",
+    "resources/js/Features/Agenda/AdminAgendaPanel.vue",
+    "resources/js/Features/Agenda/StaffAppointments.vue",
+    "resources/js/Features/Clinical/ClinicalPanel.vue",
+    "resources/js/Features/Clinical/ClinicalRecord.vue",
+    "tests/ui/clinical.spec.ts",
+    "resources/js/Features/Agenda/RangeCalendar.vue",
+    "resources/js/Features/Clinical/AttendanceForm.vue"
+  ],
+  "start_files": [
+    "resources/js/Features/Patients/PatientConsentPanel.vue",
+    "resources/js/Features/Patients/InvitationEnrollment.vue",
+    "resources/js/Features/Patients/adapters.ts",
+    "resources/js/Features/Shared/patients.ts",
+    "resources/js/Features/Patients/PatientProfilePanel.vue",
+    "tests/ui/patients.spec.ts",
+    "resources/js/Features/Agenda/BookingForm.vue",
+    "resources/js/Features/Agenda/PublicBooking.vue",
+    "resources/js/Features/Agenda/StaffAppointments.vue",
+    "resources/js/Features/Clinical/ClinicalRecord.vue"
+  ],
+  "acceptance": [
+    "Carry exact product-only C05 diff 6da26d944858cd8cbab7506b59da997b06094922 against 7a335ba0ae2826f388627e2e9dcc7933dc72f511 (23 paths; preserve implementation and corresponding existing tests). Do not merge #47, rebuild the module or reread broadly. Execute only the following scoped correction; retain C05 and earlier historical evidence. All C05 acceptance requirements remain in force except the clarified representative verification and layout below.",
+    "Consent recipient verification: even for representative, require synthetic code associated with the intended recipient's own verified contact/account, in addition to name/vinculo/authority; merely typing name, relationship and checking declaration, even for existing representative, cannot verify this flow. No automatic authorization of a new representative on mere self-declaration. Staff selector exposes only existing authorized representative with independently verified synthetic contact; patient remains default. Do not send to patient email while labeling recipient representative. If verified representative contact is not available, omit the selector/disable that target, provide safe short explanation only when relevant; use explicit synthetic fixture for a verified representative and its own contact/code; real identity/token/mail/authority enforcement deferred B/I; no changes to unrelated enrollment or permissions. Link possession and staff actions never record consent. Incorrect code/contact/name/authority and cross-target denial do not disclose private details or mutate consent.",
+    "Version and stale request correctness: actual verified explicit re-acceptance of same purpose under a new notice version records a fresh event with that version and verified attribution (same-version unchanged repeat stays idempotent). Preserve existing historical evidence and do not silently invalidate historical grants by version alone. Superseded/revoked/expired links and old verified sessions must not overwrite the newer request/decision; allow explicit changes in current valid verified response flow and idempotent repeats, not replay after a newer request. Keep request status separate from delivery attempts: failed resend after success keeps prior successful delivery and decision, labels most recent failed attempt truthfully with date/retry. History preserves sent, failed/retry, link generation and actual response timestamps independently, no token displayed. Staff receives new current results on return without reload; no false send/copy success.",
+    "Use approved view consent-center-d078 including focused correction appendix. Recipient: no redundant version line, duplicate explanations or nested boxes solely for wrapping; directly visible concise privacy/responsibility summary and full versioned notice expandable, three independent radio groups before primary save; preserve full notice and mandatory disclosure, no preselection. Staff: concise status rows and feedback, no permanent duplicate success prose; narrow width semantic reading order and controls fit. Care/data alert stays before attendance creation controls; visible actionable warning on mobile; no change to intake or session/program layout now (separate authorized packet). No new consent gate, permissions, actual sending or backend.",
+    "Complete candidate-bound visual proof through existing CI capture only: actual staff full-purpose rows (scroll until all three visible), history expanded, actual response reflected on staff return, representative verification with code, mobile normal preview staff Consentimientos rows/actions and recipient choices/results light/dark, actual visibly keyboard-focused choice, real compact indicator in occupied calendar slot (not duplicate agenda/list shot), agenda warning and warning cleared after verified care/data grant with marketing declined and booking unchanged, mobile warning in frame. Include denied/expired, safe response, send failure/retry evidence from previous flow as applicable. Crop/scroll/viewport controlled so critical control is readable; no mislabeled screenshots or duplicates claimed as different proof. Add regression for correct recipient, repeat/new notice, old token, failed resend history, staff update, marketing-only no warning, authorization/redaction/no persistence. Run full exact candidate CI including affected existing tests; no cPanel Playwright, new dependency, workflow/harness changes or future F-005/F-006 functionality. Preserve previously accepted booking, identity and provisional behavior."
+  ],
+  "gate_ids": [],
+  "file_checks": [
+    {
+      "id": "PATIENTS-UI",
+      "path": "tests/ui/patients.spec.ts",
+      "operation": "exists",
+      "mandatory": true
+    }
+  ],
+  "visual_scenarios": [
+    "Staff Consentimientos: full three rows, distinct send/copy, failure/retry, request attempt/status history and updated actual recipient response with current date/version. Representative target only verified own contact; no staff declaration or raw marketing token.",
+    "Recipient: verified recipient/direct link for patient and existing authorized representative with independent code and authority, wrong code/unauthorized/expired/revoked safe, no private content. Visible privacy disclosure, unselected choices, focus, mixed result, idempotent repeat and new notice response; stale link cannot change decisions.",
+    "Public booking confirmed while consent pending even on send failure. Real occupied calendar compact pending/refused indicator and detail/attendance action; when care/data truly granted and marketing declined, warning clears without changing booking. Existing redaction, permissions and booking mechanics preserved.",
+    "Normal narrow mobile light/dark for staff statuses/actions, recipient choices/results and attendance warning, visible and readable; no overflow or QA chrome obstruction. Preserve all C05 verified screenshots/functional evidence historically."
+  ],
+  "publication": "PR",
+  "components": [
+    "button",
+    "card",
+    "status",
+    "table",
+    "choice",
+    "feedback",
+    "timeline",
+    "collapsible_section",
+    "link_code",
+    "field",
+    "select",
+    "overlay"
+  ],
+  "design_changes": [],
+  "new_components": [],
+  "architecture_refs": [
+    "docs/project/architecture/FRONTEND-CORE.md",
+    "docs/project/architecture/BOOKING-UX.md",
+    "docs/project/architecture/views/consent-center-d078.md",
+    "docs/project/architecture/UX-LEVELING-D078.md"
+  ],
+  "risk_floor": 3,
+  "risks": [
+    "Sensitive purpose-specific consent and verification boundaries, historical attribution and scoped link; no real authorization/cryptography or data persistence in FRONTEND.",
+    "Booking, agenda and attendance affected only by owner-approved consent timing and nonblocking warning; preserve other approved UX/business rules and existing care authorization. Legal basis not claimed from synthetic flow. Exact full CI and visual review required."
+  ],
+  "review_required": false,
+  "replacements": [],
+  "ui_scope": "DESIGN"
+}
