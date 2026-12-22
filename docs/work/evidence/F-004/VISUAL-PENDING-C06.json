@@ -1,0 +1,79 @@
+{
+  "group_id": "F-004",
+  "status": "VISUAL_PENDING",
+  "packet_id": "F-004-C06",
+  "packet_blob": "75a09d6521dcf7104b5aaa0aea246ca0ada4ae86",
+  "published_sha": "cd3320a405b5b7ae712ae617ce3a60a804d147ec",
+  "base": "a2678469be7f798c14e5420f995d47e23e3da047",
+  "tree": "e81e86a89e17abdb224c993538d61cdb16d7bb66",
+  "integrated_sha": "5b79c74568d49031c68921ffa9fd08f769a92487",
+  "pr": 48,
+  "risk": 3,
+  "gates": "REMOTE",
+  "ci": "SUCCESS",
+  "qa": "NOT_REQUIRED",
+  "review_ref": null,
+  "verify_ref": "https://github.com/marioromero/logsalud/issues/19#issuecomment-7939053124",
+  "ci_runs": {
+    "harness.yml": {
+      "sha": "cd3320a405b5b7ae712ae617ce3a60a804d147ec",
+      "run_id": 50985255196,
+      "attempt": 1,
+      "status": "SUCCESS",
+      "basis": "EXECUTED"
+    },
+    "project-ci.yml": {
+      "sha": "cd3320a405b5b7ae712ae617ce3a60a804d147ec",
+      "run_id": 50985255150,
+      "attempt": 1,
+      "status": "SUCCESS",
+      "basis": "EXECUTED"
+    }
+  },
+  "integration_receipt": {
+    "sha": "5b79c74568d49031c68921ffa9fd08f769a92487",
+    "branch": "main",
+    "event": "push",
+    "status": "SUCCESS",
+    "workflows": [
+      {
+        "workflow": "harness.yml",
+        "run_id": 51066994509,
+        "attempt": 1,
+        "status": "SUCCESS",
+        "basis": "EXECUTED"
+      },
+      {
+        "workflow": "project-ci.yml",
+        "run_id": 51066994477,
+        "attempt": 1,
+        "status": "SUCCESS",
+        "basis": "EXECUTED"
+      }
+    ]
+  },
+  "owner_acceptance": null,
+  "visual_deferral": {
+    "decision_ref": "D-067",
+    "observed_at": "2026-12-22",
+    "reason": "D-078 consent leveling passed technical and ARCH visual review; hosted main refresh and explicit OWNER consent workflow inspection pending. F-005/F-006 leveling remains outstanding; no F-007 roadmap dispatch. Preserve partial C04 feedback and prior receipts.",
+    "issue": 19,
+    "scenarios": [
+      "Staff Consentimientos: full three rows, distinct send/copy, failure/retry, request attempt/status history and updated actual recipient response with current date/version. Representative target only verified own contact; no staff declaration or raw marketing token.",
+      "Recipient: verified recipient/direct link for patient and existing authorized representative with independent code and authority, wrong code/unauthorized/expired/revoked safe, no private content. Visible privacy disclosure, unselected choices, focus, mixed result, idempotent repeat and new notice response; stale link cannot change decisions.",
+      "Public booking confirmed while consent pending even on send failure. Real occupied calendar compact pending/refused indicator and detail/attendance action; when care/data truly granted and marketing declined, warning clears without changing booking. Existing redaction, permissions and booking mechanics preserved.",
+      "Normal narrow mobile light/dark for staff statuses/actions, recipient choices/results and attendance warning, visible and readable; no overflow or QA chrome obstruction. Preserve all C05 verified screenshots/functional evidence historically."
+    ],
+    "preview_required": true
+  },
+  "supersedes": "docs/work/evidence/F-004/VISUAL-PENDING-C04.json",
+  "design_review": {
+    "actor": "ARCH",
+    "status": "APPROVED",
+    "receipt": "https://github.com/marioromero/logsalud/issues/19#issuecomment-7952374559",
+    "candidate_sha": "cd3320a405b5b7ae712ae617ce3a60a804d147ec",
+    "visual_job": 157402634037,
+    "visual_count": 39,
+    "scope": "39 exact-candidate screenshots reconstructed; all hashes and byte counts verified; inspected focused rendered states for full three-purpose rows, same-runtime updated response, history, representative wrong code denial, focus, mobile staff and recipient choices/results, actual occupied calendar indicator, warning with booking preserved and cleared, mobile attendance warning; D-078 consent UX scope approved. Clinical/session/program layout explicitly deferred."
+  }
+}

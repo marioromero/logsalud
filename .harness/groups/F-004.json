@@ -11,10 +11,13 @@
   "visual_required": true,
   "correction_budget": {
     "epoch": 1,
-    "failures": [],
+    "failures": [
+      "F-004-C06:7dfe3132cdf9096a3e3bc007eb68d43095ad0550:CI",
+      "F-004-C06:b2e6c4df445abb434fb118ed80b1804652598b77:CI"
+    ],
     "reconciliation": "ARCH reconciliation after exact RESULT 010, PR #43 candidate e1e90c6290d863dbc7b8308413ea995210316992 integrated b7fe1dd483ce8c3d6cba4b3a396c70b4d71e8950 and full post-merge CI 50933089165/50933089156 success; previous C02/C03 technical failures resolved, epoch 0 snapshot retained in RESULT 010 and prior group record. D-078 is a new materially authorized owner feedback correction; not an unresolved CI retry. New epoch 1 starts without failures."
   },
-  "status": "APPROVED",
+  "status": "VISUAL_PENDING",
   "planning_decision_refs": [
     "D-054",
     "D-066",
@@ -31,7 +34,8 @@
     "RESULT 008 PR #42 exact head 47faf7734ffa8832f51a9be0a62350294f032b26 passed full CI 50914809978/50914809738. ARCH inspected 14 reconstructed screenshots from job 157168446275: desktop hierarchy and freshness pass; mobile QA screenshot truncates workspace content and fourth tab; no rendered denial/error/retry or direct-entry/return evidence. C04 fills evidence gaps only, no new feature or reimplementation; preserve prior proof. Owner acceptance still pending.",
     "RESULT 010 F-004-C04 PR #43 exact candidate e1e90c6290d863dbc7b8308413ea995210316992, merged b7fe1dd483ce8c3d6cba4b3a396c70b4d71e8950; identical tree and both post-merge CI workflows successful 50933089165/50933089156. ARCH level-2 visual review passed; 29 candidate captures, no functional change from C03, owner visual review pending. D-067/D-076 READY pointer only for hosted preview; no F-007 dispatch. Preserve previous evidence.",
     "D-078 owner approved F-004-C05: consent request/recipient response, nonblocking booking and care warning only; no broad patient/session/program redesign, preserve previous partial visual feedback and exact C04 evidence. Reconcile prior epoch 0 only after exact C04 technical completion; owner visual acceptance for affected workflows remains pending.",
-    "RESULT 012 F-004-C05 PR #47 exact head 6da26d944858cd8cbab7506b59da997b06094922 full CI 50978902742/50978902359 success. ARCH reviewed candidate code and validated 29 capture hashes; representative self-declaration without recipient verification, recipient contact, new notice response and stale request/attempt history defects and insufficient visual proof require targeted C06. Preserve exact candidate diff and previous evidence; no integration or OWNER acceptance yet. Epoch 1 technical budget unchanged."
+    "RESULT 012 F-004-C05 PR #47 exact head 6da26d944858cd8cbab7506b59da997b06094922 full CI 50978902742/50978902359 success. ARCH reviewed candidate code and validated 29 capture hashes; representative self-declaration without recipient verification, recipient contact, new notice response and stale request/attempt history defects and insufficient visual proof require targeted C06. Preserve exact candidate diff and previous evidence; no integration or OWNER acceptance yet. Epoch 1 technical budget unchanged.",
+    "RESULT 014 F-004-C06 PR #48 candidate cd3320a405b5b7ae712ae617ce3a60a804d147ec full CI 50985255196/50985255150 success; merged 5b79c74568d49031c68921ffa9fd08f769a92487 with identical contents, full post-merge CI 51066994509/51066994477 success. ARCH reviewed 39 digest-verified captures and focused rendered states, D-078 consent scope approved; OWNER and hosted preview pending. Mirror exact HH1-BUDGET epoch 1 with two resolved CI failures; no F-007 dispatch. F-005/F-006 leveling remains outstanding."
   ],
   "technical_depends_on": [
     {
@@ -41,5 +45,5 @@
       "decision_ref": "D-067"
     }
   ],
-  "visual_pending_ref": "docs/work/evidence/F-004/VISUAL-PENDING-C04.json"
+  "visual_pending_ref": "docs/work/evidence/F-004/VISUAL-PENDING-C06.json"
 }
