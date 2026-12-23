@@ -64,7 +64,18 @@ export function bookingConsentSummary(
   const record = state.bookingConsentRecords.find(
     (item) => item.bookingId === bookingId && item.practiceId === practiceId,
   );
-  return record ? summarizeConsent(record.consent) : null;
+  if (!record) {
+    return null;
+  }
+  if (record.patientId) {
+    const patient = state.patients.find(
+      (item) => item.id === record.patientId && item.practiceId === practiceId,
+    );
+    if (patient) {
+      return summarizeConsent(patient.consent);
+    }
+  }
+  return summarizeConsent(record.consent);
 }
 
 export function resolvePatientConsentView(
@@ -128,6 +139,19 @@ export function resolveAppointmentConsent(
   const booking = state.bookingConsentRecords.find(
     (item) => item.bookingId === appointment.id && item.practiceId === practiceId,
   );
+  if (booking?.patientId) {
+    const patient = state.patients.find(
+      (item) => item.id === booking.patientId && item.practiceId === practiceId,
+    );
+    if (!patient || !patient.authorizedProfessionalIds.includes(session.userId)) {
+      return null;
+    }
+    return {
+      summary: summarizeConsent(patient.consent),
+      owner: "patient",
+      patientId: patient.id,
+    };
+  }
   if (!booking) {
     return null;
   }
