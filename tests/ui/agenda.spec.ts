@@ -1951,12 +1951,8 @@ test("public booking supports multiple treatments, one home fee and collapsed br
   await expect(page.getByTestId("booking-slot-2036-02-01T09:00")).toBeVisible();
   await page.getByTestId("booking-slot-2036-02-01T09:00").click();
   await fillPatient(page, "Ana Multi", "12.345.678-5", "ana.multi@demo.test", "+56 9 1234 5678");
-  await acceptPublicConsent(page);
   await page.getByTestId("booking-submit").click();
-  await expect(page.getByTestId("booking-consent-modal-copy")).toContainText(
-    "Tu reserva está confirmada.",
-  );
-  await dismissConsentModal(page);
+  await completePublicBookingConsent(page);
   await expect(page.getByTestId("booking-confirmation")).toBeVisible();
   await expect(page.getByTestId("booking-confirmation-summary")).toContainText(
     "Rehabilitación lumbar + Kinesiología deportiva",
@@ -2314,12 +2310,40 @@ async function selectPublicProfessional(page: Page, query: string, value: string
   await choosePredictive(page, "booking-professional", query, value);
 }
 
-async function dismissConsentModal(page: Page): Promise<void> {
-  const dialog = page.getByRole("dialog", { name: "Consentimientos pendientes" });
-  if (await dialog.count()) {
-    await page.getByTestId("booking-consent-later").click();
-    await expect(dialog).toHaveCount(0);
+async function verifyPublicConsentCode(page: Page, code = "482913"): Promise<void> {
+  if (await page.getByTestId("invitation-pending").count()) {
+    await page.locator("#invitation-verify-code").fill(code);
+    await page.getByTestId("invitation-verify-submit").click();
   }
+  await expect(page.getByTestId("invitation-verified")).toBeVisible();
+}
+
+/** Completes the single pre-confirmation proof/consent modal for public booking. */
+async function completePublicBookingConsent(
+  page: Page,
+  marketing: "accept" | "decline" | "" = "decline",
+): Promise<void> {
+  const dialog = page.getByRole("dialog", { name: "Consentimientos" });
+  if (!(await dialog.count())) {
+    return;
+  }
+  await verifyPublicConsentCode(page);
+  if (await page.getByTestId("booking-consent-confirm").count()) {
+    for (const purpose of ["care", "data"] as const) {
+      const accept = page.locator(`#invitation-consent-${purpose}-accept`);
+      if ((await accept.count()) && !(await accept.isChecked())) {
+        await accept.check();
+      }
+    }
+    if (marketing) {
+      const option = page.locator(`#invitation-consent-marketing-${marketing}`);
+      if ((await option.count()) && !(await option.isChecked())) {
+        await option.check();
+      }
+    }
+    await page.getByTestId("booking-consent-confirm").click();
+  }
+  await expect(dialog).toHaveCount(0);
 }
 
 async function openManageFromLanding(page: Page): Promise<void> {
@@ -2363,10 +2387,7 @@ const ABSENT_BOOKING_COPY = [
   "Cobertura en sectores urbanos cercanos a la consulta",
 ];
 
-/** D-078: public booking confirms with consent pending; no three-purpose gate. */
-async function acceptPublicConsent(_page: Page): Promise<void> {
-  // Retained so existing booking flows do not repeat explicit consent checks.
-}
+
 
 test("public booking validates data, enforces home coverage, quotes CLP and keeps an immutable snapshot", async ({
   page,
@@ -2448,10 +2469,8 @@ test("public booking validates data, enforces home coverage, quotes CLP and keep
   await expect(page.getByTestId("booking-base")).toHaveText("$45.000");
   await expect(page.getByTestId("booking-surcharge")).toHaveText("$5.000");
   await expect(page.getByTestId("booking-total")).toHaveText("$50.000");
-  await acceptPublicConsent(page);
   await page.getByTestId("booking-submit").click();
-  await expect(page.getByRole("dialog", { name: "Consentimientos pendientes" })).toBeVisible();
-  await dismissConsentModal(page);
+  await completePublicBookingConsent(page);
   await expect(page.getByTestId("booking-confirmation")).toBeVisible();
   await expect(page.getByTestId("booking-confirmation-summary")).toContainText(
     "01/02/2036 09:00",
@@ -2533,10 +2552,10 @@ test("booking respects blocks, breaks, conflict simulation and patient cutoff/re
   await expect(page.getByTestId("booking-slot-2036-01-31T14:00")).toBeVisible();
 
   await fillPatient(page, "Paciente Flujo", "12.345.678-5", "flujo@demo.test", "+56 9 5555 0000");
-  await acceptPublicConsent(page);
   await page.getByTestId("booking-slot-2036-01-31T14:00").click();
   await page.getByTestId("booking-simulate-conflict").check();
   await page.getByTestId("booking-submit").click();
+  await completePublicBookingConsent(page);
   await expect(page.getByTestId("booking-error")).toContainText("ya no está disponible");
   await expect(page.getByTestId("booking-confirmation")).toHaveCount(0);
   await expect(page.getByTestId("booking-slot-2036-01-31T14:00")).toHaveCount(0);
@@ -2545,8 +2564,7 @@ test("booking respects blocks, breaks, conflict simulation and patient cutoff/re
   await page.getByTestId("booking-simulate-conflict").uncheck();
   await page.getByTestId("booking-slot-2036-01-31T14:45").click();
   await page.getByTestId("booking-submit").click();
-  await expect(page.getByRole("dialog", { name: "Consentimientos pendientes" })).toBeVisible();
-  await dismissConsentModal(page);
+  await completePublicBookingConsent(page);
   await expect(page.getByTestId("booking-confirmation")).toBeVisible();
   await expect(page.getByTestId("booking-confirmation-summary")).toContainText(
     "31/01/2036 14:45",
@@ -2597,8 +2615,7 @@ test("booking respects blocks, breaks, conflict simulation and patient cutoff/re
   // A booking within the default three-hour cutoff cannot be modified by the patient.
   await page.getByTestId("booking-slot-2036-01-31T09:00").click();
   await page.getByTestId("booking-submit").click();
-  await expect(page.getByRole("dialog", { name: "Consentimientos pendientes" })).toBeVisible();
-  await dismissConsentModal(page);
+  await completePublicBookingConsent(page);
   await expect(page.getByTestId("booking-confirmation-summary")).toContainText(
     "31/01/2036 09:00",
   );
@@ -2821,10 +2838,8 @@ test("ordinary previews hide synthetic conflict switches outside explicit QA mod
       "publico@demo.test",
       "+56 9 4444 6666",
     );
-    await acceptPublicConsent(page);
     await page.getByTestId("booking-submit").click();
-    await expect(page.getByRole("dialog", { name: "Consentimientos pendientes" })).toBeVisible();
-    await dismissConsentModal(page);
+    await completePublicBookingConsent(page);
     await expect(page.getByTestId("booking-confirmation")).toBeVisible();
     await page.getByTestId("booking-manage").click();
     await expect(page.getByRole("dialog", { name: "Gestionar mi reserva" })).toBeVisible();
@@ -2832,6 +2847,53 @@ test("ordinary previews hide synthetic conflict switches outside explicit QA mod
     await expect(page.getByTestId("manage-reschedule-panel")).toBeVisible();
     await expect(page.getByTestId("manage-simulate-conflict")).toHaveCount(0);
   }
+});
+
+test("D-082 staff booking stays independent of consent and explicit booking-only link updates status", async ({
+  page,
+}) => {
+  test.setTimeout(90_000);
+  await page.clock.setFixedTime(new Date("2036-01-31T08:00:00"));
+  await page.context().grantPermissions(["clipboard-read", "clipboard-write"]);
+  await openAgenda(page, "professional");
+  await page.getByTestId("staff-booking-open").click();
+  await expect(page.getByRole("dialog", { name: "Nueva reserva" })).toBeVisible();
+  await page.getByTestId("staff-booking-time").fill("09:30");
+  await fillPatient(page, "Paciente Agenda", "12.345.678-5", "agenda@demo.test", "+56 9 4444 0000");
+  await page.getByTestId("booking-submit").click();
+  await expect(page.getByTestId("staff-booking-feedback")).toContainText("Paciente Agenda");
+
+  const row = page.getByTestId("staff-appointment-cita-1");
+  await expect(row).toContainText("Confirmada");
+  await expect(row).toContainText("Consentimientos pendientes");
+  await row.getByTestId("staff-appointment-open-cita-1").click();
+  await expect(page.getByTestId("consent-status-alert")).toContainText("Consentimientos pendientes");
+  await page.getByTestId("consent-status-copy").click();
+  await expect(page.getByTestId("consent-status-feedback")).toHaveText("Enlace copiado.");
+  const link = await page.evaluate(() => navigator.clipboard.readText());
+  const token = new URL(link).searchParams.get("consent") ?? "";
+  expect(token).toMatch(/^consent-central-res-cita-1-/);
+
+  await page.evaluate((value) => {
+    const url = new URL(window.location.href);
+    url.searchParams.set("consent", value);
+    window.history.pushState({ consent: value }, "", url.toString());
+    window.dispatchEvent(new PopStateEvent("popstate"));
+  }, token);
+  await expect(page.getByTestId("invitation-pending")).toBeVisible();
+  await page.locator("#invitation-verify-code").fill("482913");
+  await page.getByTestId("invitation-verify-submit").click();
+  await expect(page.getByTestId("invitation-verified")).toBeVisible();
+  await page.locator("#invitation-consent-care-accept").check();
+  await page.locator("#invitation-consent-data-decline").check();
+  await page.locator("#invitation-consent-marketing-decline").check();
+  await page.getByTestId("invitation-consent-submit").click();
+  await expect(page.getByTestId("invitation-saved-data")).toContainText("Rechazado");
+  await page.getByTestId("public-back-intranet").click();
+  await expect(page.getByTestId("agenda-summary")).toBeVisible();
+  const refusedRow = page.getByTestId("staff-appointment-cita-1");
+  await expect(refusedRow).toContainText("Consentimientos por revisar");
+  await expect(refusedRow).toContainText("Confirmada");
 });
 
 test("admin booking settings govern interval, cutoff and required in-progress; clinical administrator keeps own scope", async ({
@@ -2876,10 +2938,8 @@ test("admin booking settings govern interval, cutoff and required in-progress; c
   await page.getByTestId("booking-date").fill("2036-01-31");
   await page.getByTestId("booking-slot-2036-01-31T09:00").click();
   await fillPatient(page, "Paciente Corte", "12.345.678-5", "corte@demo.test", "+56 9 3333 0000");
-  await acceptPublicConsent(page);
   await page.getByTestId("booking-submit").click();
-  await expect(page.getByRole("dialog", { name: "Consentimientos pendientes" })).toBeVisible();
-  await dismissConsentModal(page);
+  await completePublicBookingConsent(page);
   await expect(page.getByTestId("booking-confirmation-summary")).toContainText(
     "31/01/2036 09:00",
   );

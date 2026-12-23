@@ -29,6 +29,7 @@ import {
   type ConsentVerificationMethod,
   type PublicConsentRequestStatus,
   type PublicConsentRequestView,
+  type SelfBookingConsentContext,
   type VerifyPatientInput,
 } from "../Shared/patients";
 import { createMockPatientsAdapter } from "./adapters";
@@ -39,17 +40,82 @@ const props = withDefaults(
   defineProps<{
     directToken?: string;
     embedded?: boolean;
+    selfBookingProofToken?: string;
+    selfBookingPracticeName?: string;
   }>(),
-  { directToken: "", embedded: false },
+  {
+    directToken: "",
+    embedded: false,
+    selfBookingProofToken: "",
+    selfBookingPracticeName: "",
+  },
 );
+
+const selfContext = defineModel<SelfBookingConsentContext | null>("selfContext", {
+  default: null,
+});
+const selfChoices = defineModel<Record<ConsentPurpose, ConsentChoice>>("selfChoices", {
+  default: () => ({ care: "", data: "", marketing: "" }),
+});
 
 const adapter = createMockPatientsAdapter();
 const qaMode = isQaMode();
-const practiceName = computed(
-  () =>
-    verified.value?.practiceName ||
-    (view.value?.status === "verification_required" ? view.value.practiceName : ""),
+const selfMode = computed(() => Boolean(props.selfBookingProofToken));
+const hasVerified = computed(() =>
+  Boolean(verified.value || (selfMode.value && selfContext.value)),
 );
+const verificationVisible = computed(() =>
+  selfMode.value
+    ? Boolean(props.selfBookingProofToken && !selfContext.value)
+    : Boolean(view.value && view.value.status === "verification_required"),
+);
+const visiblePurposes = computed<ConsentPurpose[]>(() => {
+  if (!selfMode.value) {
+    return CONSENT_PURPOSES;
+  }
+  const current = selfContext.value;
+  if (!current) {
+    return [];
+  }
+  const needed = new Set<ConsentPurpose>(current.requiredPurposes);
+  if (current.optionalMarketing) {
+    needed.add("marketing");
+  }
+  return CONSENT_PURPOSES.filter((purpose) => needed.has(purpose));
+});
+const noticeAssignedNames = computed(() =>
+  selfMode.value
+    ? (selfContext.value?.assignedProfessionals ?? [])
+    : (verified.value?.assignedProfessionals ?? []),
+);
+const verifiedName = computed(() =>
+  selfMode.value ? (selfContext.value?.patientName ?? "") : (verified.value?.patientName ?? ""),
+);
+const selfDeclarantLabel = computed(() => {
+  const context = selfContext.value;
+  if (!context) {
+    return "";
+  }
+  return (
+    `Declarante: ${context.declarantName} (${CONSENT_DECLARANT_LABELS[context.declarant]}` +
+    (context.representativeRelationship
+      ? ` · ${representativeRelationshipLabel(context.representativeRelationship)}`
+      : "") +
+    ")"
+  );
+});
+const practiceName = computed(() => {
+  if (verified.value?.practiceName) {
+    return verified.value.practiceName;
+  }
+  if (selfContext.value?.practiceName) {
+    return selfContext.value.practiceName;
+  }
+  if (props.selfBookingPracticeName) {
+    return props.selfBookingPracticeName;
+  }
+  return view.value?.status === "verification_required" ? view.value.practiceName : "";
+});
 const privacySummary = computed(() => {
   const consultation = practiceName.value.trim();
   if (!consultation) {
@@ -204,6 +270,24 @@ watch(
 
 function submitVerification(): void {
   verifyError.value = "";
+  if (selfMode.value) {
+    const result = adapter.verifySelfBookingRecipient(
+      props.selfBookingProofToken,
+      verifyCode.value,
+    );
+    if (result.status !== "valid") {
+      verifyError.value = result.message;
+      return;
+    }
+    verifyCode.value = "";
+    selfContext.value = result.data;
+    selfChoices.value = {
+      care: selfChoices.value?.care ?? "",
+      data: selfChoices.value?.data ?? "",
+      marketing: selfChoices.value?.marketing ?? "",
+    };
+    return;
+  }
   const input: VerifyPatientInput =
     verifyMethod.value === "email_code"
       ? { method: "email_code", code: verifyCode.value }
@@ -215,6 +299,26 @@ function submitVerification(): void {
   }
   applyVerified(result.data);
 }
+
+function choiceValue(purpose: ConsentPurpose): ConsentChoice {
+  return selfMode.value ? selfChoices.value[purpose] : choices[purpose];
+}
+
+function setChoice(purpose: ConsentPurpose, value: ConsentChoice): void {
+  if (selfMode.value) {
+    selfChoices.value = { ...selfChoices.value, [purpose]: value };
+    return;
+  }
+  choices[purpose] = value;
+}
+
+watch(
+  () => props.selfBookingProofToken,
+  () => {
+    verifyError.value = "";
+    verifyCode.value = "";
+  },
+);
 
 function submitConsent(): void {
   consentError.value = "";
@@ -245,7 +349,9 @@ function submitConsent(): void {
 }
 
 const historyTimeline = computed<TimelineItem[]>(() => {
-  const events = verified.value?.history ?? [];
+  const events = selfMode.value
+    ? (selfContext.value?.history ?? [])
+    : (verified.value?.history ?? []);
   return events.map((event) => ({
     id: event.id,
     action: `${CONSENT_PURPOSE_LABELS[event.purpose]} · ${CONSENT_DECISION_LABELS[event.decision]}`,
@@ -284,15 +390,15 @@ const sortedPurposes = CONSENT_PURPOSES;
         </p>
         <ConsentNotice
           v-if="practiceName"
-          :id="verified ? 'invitation-privacy' : 'invitation-privacy-pre'"
+          :id="hasVerified ? 'invitation-privacy' : 'invitation-privacy-pre'"
           :practice-name="practiceName"
-          :assigned-names="verified?.assignedProfessionals ?? []"
+          :assigned-names="noticeAssignedNames"
           :initially-open="false"
         />
       </div>
 
       <form
-        v-if="qaMode && !directToken"
+        v-if="qaMode && !directToken && !selfMode"
         class="flex flex-wrap items-end gap-2"
         @submit.prevent="review"
       >
@@ -313,7 +419,7 @@ const sortedPurposes = CONSENT_PURPOSES;
       </form>
 
       <AppDisclosure
-        v-if="qaMode && !directToken"
+        v-if="qaMode && !directToken && !selfMode"
         id="invitation-examples"
         title="Enlaces fijos de prueba"
         :initially-open="false"
@@ -357,7 +463,7 @@ const sortedPurposes = CONSENT_PURPOSES;
       </AppAlert>
 
       <section
-        v-if="view && view.status !== 'verification_required'"
+        v-if="!selfMode && view && view.status !== 'verification_required'"
         data-testid="invitation-outcome"
         :data-status="view.status"
         class="grid gap-2"
@@ -374,19 +480,19 @@ const sortedPurposes = CONSENT_PURPOSES;
       </section>
 
       <section
-        v-if="view && view.status === 'verification_required'"
+        v-if="verificationVisible"
         data-testid="invitation-pending"
         data-status="verification_required"
         class="grid gap-3"
       >
         <AppSelect
-          v-if="view.methods.length > 1"
+          v-if="!selfMode && view && view.methods.length > 1"
           id="invitation-verify-method"
           v-model="verifyMethodModel"
           label="Método de verificación"
           :options="verificationOptions"
         />
-        <template v-if="verifyMethod === 'email_code'">
+        <template v-if="selfMode || verifyMethod === 'email_code'">
           <AppField
             id="invitation-verify-code"
             v-model="verifyCode"
@@ -418,17 +524,24 @@ const sortedPurposes = CONSENT_PURPOSES;
       </section>
 
       <section
-        v-if="verified"
+        v-if="hasVerified"
         data-testid="invitation-verified"
         class="grid gap-3"
       >
         <p data-testid="invitation-verified-name" class="text-sm font-medium text-ink">
-          {{ verified.patientName }}
+          {{ verifiedName }}
+        </p>
+        <p
+          v-if="selfMode"
+          data-testid="invitation-self-declarant"
+          class="text-xs text-muted"
+        >
+          {{ selfDeclarantLabel }}
         </p>
 
-        <div v-if="!consentReceipt" class="grid gap-3">
+        <div v-if="selfMode || !consentReceipt" class="grid gap-3">
           <fieldset
-            v-for="purpose in sortedPurposes"
+            v-for="purpose in visiblePurposes"
             :key="purpose"
             :data-testid="'invitation-choice-group-' + purpose"
             class="grid gap-1.5"
@@ -443,9 +556,9 @@ const sortedPurposes = CONSENT_PURPOSES;
                 variant="segmented"
                 :name="'invitation-consent-' + purpose"
                 value="accept"
-                :model-value="choices[purpose]"
+                :model-value="choiceValue(purpose)"
                 label="Acepto"
-                @update:model-value="choices[purpose] = $event as ConsentChoice"
+                @update:model-value="setChoice(purpose, $event as ConsentChoice)"
               />
               <AppChoice
                 :id="'invitation-consent-' + purpose + '-decline'"
@@ -453,25 +566,25 @@ const sortedPurposes = CONSENT_PURPOSES;
                 variant="segmented"
                 :name="'invitation-consent-' + purpose"
                 value="decline"
-                :model-value="choices[purpose]"
+                :model-value="choiceValue(purpose)"
                 label="No acepto"
-                @update:model-value="choices[purpose] = $event as ConsentChoice"
+                @update:model-value="setChoice(purpose, $event as ConsentChoice)"
               />
             </div>
           </fieldset>
         </div>
 
         <AppChoice
-          v-if="qaMode && !consentReceipt"
+          v-if="!selfMode && qaMode && !consentReceipt"
           id="invitation-consent-simulate-failure"
           v-model="simulateFailure"
           label="Simular fallo al guardar (solo QA)"
         />
 
-        <p v-if="consentError" data-testid="invitation-consent-error" class="text-xs text-[var(--color-danger)]" role="alert">
+        <p v-if="!selfMode && consentError" data-testid="invitation-consent-error" class="text-xs text-[var(--color-danger)]" role="alert">
           {{ consentError }}
         </p>
-        <div v-if="!consentReceipt">
+        <div v-if="!selfMode && !consentReceipt">
           <AppButton
             data-testid="invitation-consent-submit"
             size="sm"
@@ -483,7 +596,7 @@ const sortedPurposes = CONSENT_PURPOSES;
         </div>
 
         <div
-          v-if="consentReceipt"
+          v-if="!selfMode && consentReceipt"
           data-testid="invitation-consent-confirmation"
           class="grid gap-2 text-xs text-muted"
         >
