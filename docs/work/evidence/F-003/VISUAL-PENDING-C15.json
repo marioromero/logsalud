@@ -1,0 +1,78 @@
+{
+  "group_id": "F-003",
+  "status": "VISUAL_PENDING",
+  "packet_id": "F-003-C15",
+  "packet_blob": "c0cd639e47f50db09010a25c9e17cbe85552cf0d",
+  "published_sha": "ac4e5c65621f7ae6dc7de5f422ce76cc9e6eab37",
+  "base": "a66ea49a18dd07769d87fc2777f34ef9572d1d87",
+  "tree": "950fc336ad3a568e227fde45a61f607a1a9ba8a0",
+  "integrated_sha": "90c48e21c7ccb73215911dceb6ef13cafc367821",
+  "pr": 61,
+  "risk": 3,
+  "gates": "REMOTE",
+  "ci": "SUCCESS",
+  "qa": "NOT_REQUIRED",
+  "review_ref": null,
+  "verify_ref": "https://github.com/marioromero/logsalud/issues/14#issuecomment-7997942273",
+  "ci_runs": {
+    "harness.yml": {
+      "sha": "ac4e5c65621f7ae6dc7de5f422ce76cc9e6eab37",
+      "run_id": 51364860471,
+      "attempt": 1,
+      "status": "SUCCESS",
+      "basis": "EXECUTED"
+    },
+    "project-ci.yml": {
+      "sha": "ac4e5c65621f7ae6dc7de5f422ce76cc9e6eab37",
+      "run_id": 51364860502,
+      "attempt": 1,
+      "status": "SUCCESS",
+      "basis": "EXECUTED"
+    }
+  },
+  "integration_receipt": {
+    "sha": "90c48e21c7ccb73215911dceb6ef13cafc367821",
+    "branch": "main",
+    "event": "push",
+    "status": "SUCCESS",
+    "workflows": [
+      {
+        "workflow": "harness.yml",
+        "run_id": 51366027257,
+        "attempt": 1,
+        "status": "SUCCESS",
+        "basis": "EXECUTED"
+      },
+      {
+        "workflow": "project-ci.yml",
+        "run_id": 51366027182,
+        "attempt": 1,
+        "status": "SUCCESS",
+        "basis": "EXECUTED"
+      }
+    ]
+  },
+  "owner_acceptance": null,
+  "visual_deferral": {
+    "decision_ref": "D-081",
+    "observed_at": "2026-12-23",
+    "reason": "Exact candidate and identical integrated main full CI passed, source/design review no known concrete blocker. Rendered review not independently completed; deferred to authorized stable synthetic preview. No OWNER acceptance; related historical visual scenarios remain pending.",
+    "issue": 14,
+    "scenarios": [
+      "Public booking in normal desktop/mobile light/dark: unchanged D-080 sequence, valid draft opens one pre-confirmation proof/consent modal, no preselected choices, required refusal closes or corrects draft, marketing decline/blank confirms, current valid consent skips solicitation, partial or renewed choices only as needed. Keyboard and focus, exact copy, notice and alternate contact on refusal.",
+      "Confirmed self-booking no automatic consent email or second consent/result modal. Failed booking/availability conflict, invalid proof or close preserve draft and do not fabricate consent/reservation; repeat confirm safe. Private management and pricing unchanged.",
+      "Professional booking without automatic consent request. Authorized agenda, consent center and attendance show current independent statuses, prior valid grant no repeat and manual link send/copy only; verify direct/manual link, receipt/refusal/marketing independent, role and token redaction, shared state reflection. Mobile and desktop light/dark.",
+      "Returning booking-only patient after another distinct successful booking: legitimate proof resolves same current consent; no repeated choices, no duplicate events; staff sees consistent status. Consent persistence failure leaves intact draft, no booked slot, no consent event; retry succeeds once.",
+      "After patient contact update, old linked reservation cannot provide public access to patient history by regenerating a link to obsolete contact; authorized professional retains historical context and uses current legitimate recipient route. Verified representative linked response identifies actual representative and preserves attribution."
+    ],
+    "preview_required": true
+  },
+  "supersedes": "docs/work/evidence/F-003/VISUAL-PENDING-C12.json",
+  "design_review": {
+    "actor": "ARCH",
+    "status": "SOURCE_REVIEWED_RENDERED_PENDING",
+    "candidate_sha": "ac4e5c65621f7ae6dc7de5f422ce76cc9e6eab37",
+    "receipt": "https://github.com/marioromero/logsalud/issues/14#issuecomment-7997942273",
+    "scope": "Approved D-082/D-079 sequence, shared consent history, reuse for verified booking-only and patient contexts, staff discretionary links, refusal/optional marketing, draft/rollback, current-recipient invalidation and representative attribution. C15 UI unchanged from reviewed C14; source only, no claim of full visual inspection. Exact CI and identical tree."
+  }
+}
