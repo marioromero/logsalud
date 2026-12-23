@@ -1,0 +1,111 @@
+{
+  "id": "F-003-C15",
+  "group_id": "F-003",
+  "title": "D-082 — protección del historial vinculado ante cambio de contacto y representación",
+  "status": "APPROVED",
+  "stage": "FRONTEND",
+  "approval_basis": "ARCH focused security/privacy correction of RESULT 024 within D-082, D-079 and existing C14 acceptance. No new category, feature or owner acceptance.",
+  "requirements": [
+    "R-003"
+  ],
+  "depends_on": [
+    "F-002"
+  ],
+  "allowed_paths": [
+    "resources/js/Features/Agenda/BookingForm.vue",
+    "resources/js/Features/Agenda/PublicBooking.vue",
+    "resources/js/Features/Agenda/appointments.ts",
+    "resources/js/Features/Agenda/StaffBookingForm.vue",
+    "resources/js/Features/Agenda/AgendaPanel.vue",
+    "resources/js/Features/Agenda/AdminAgendaPanel.vue",
+    "resources/js/Features/Agenda/StaffAppointments.vue",
+    "resources/js/Features/Patients/InvitationEnrollment.vue",
+    "resources/js/Features/Patients/ConsentNotice.vue",
+    "resources/js/Features/Patients/ConsentStatusAlert.vue",
+    "resources/js/Features/Patients/PatientConsentPanel.vue",
+    "resources/js/Features/Patients/adapters.ts",
+    "resources/js/Features/Patients/consentStatus.ts",
+    "resources/js/Features/Patients/fixtures.ts",
+    "resources/js/Features/Patients/storage.ts",
+    "resources/js/Features/Shared/patients.ts",
+    "resources/js/Features/Shared/agenda.ts",
+    "resources/js/Features/Clinical/AttendanceForm.vue",
+    "resources/js/Features/Clinical/ClinicalPanel.vue",
+    "resources/js/Features/Clinical/ClinicalRecord.vue",
+    "tests/ui/agenda.spec.ts",
+    "tests/ui/patients.spec.ts",
+    "tests/ui/clinical.spec.ts"
+  ],
+  "start_files": [
+    "resources/js/Features/Agenda/BookingForm.vue",
+    "resources/js/Features/Agenda/PublicBooking.vue",
+    "resources/js/Features/Patients/InvitationEnrollment.vue",
+    "resources/js/Features/Patients/adapters.ts",
+    "resources/js/Features/Shared/patients.ts",
+    "resources/js/Features/Patients/ConsentStatusAlert.vue",
+    "tests/ui/agenda.spec.ts",
+    "tests/ui/patients.spec.ts"
+  ],
+  "acceptance": [
+    "Implement approved booking-consents-d082 exactly, preserving unaffected D-080 controls. Verify scoped self-booking recipient using existing proof; no unverified patient lookup or booking-only typed identity grant. Reuse valid current care/data decisions; no repeat prompt or event; only collect missing/renewal decisions in single pre-confirmation modal. Both required grants for self-booking; marketing reject/unanswered never gates, blank not a refusal event. No mandatory email link; remove automatic public send and old post-success modal/error/retry.",
+    "Single existing history and scope: attributable purpose/decision/notice version/date/recorder self/channel autoagenda or verified link; no automatic acceptance from staff or booking, no cross-patient/practice disclosure, no token leaks. Preserve valid historical grants, direct/manual recipient proof, idempotence/withdrawal/invalidation, marketing unsubscribe. Preserve unresolved/declined/withdrawn states and safe reauthorization. Confirm explicit valid booking and new decisions together in synthetic state; unsuccessful booking/conflict or stale proof preserves draft and no fabricated decisions. Carry real enforceability and atomicity/security to B/I.",
+    "Professional booking never gated or auto-sends. At authorized patient/agenda/attendance, existing status + explicit send/copy only when needed; preferably before progress entry, no forced send/clinical gate. Reflect actual response same-runtime, marketing alone never warns. Remove redundant optional-marketing copy, only label parenthetical in capture form, retain legally necessary notice and historical versions. No fourth consent or special module; legal scope wording validation before production.",
+    "Preserve public booking multi-treatment/modalities/eligibility, all day slots, pricing, management, contact, prior role/clinical boundaries, existing D-079 link and C08 mailbox safeguards. Update obsolete tests only by genuine expected rule changes, add focused new behavior and denial tests; no weakened prior independence/security, no force clicks. Full exact candidate CI. D-081 source/design review and actual owner review, no routine captures or repeated passing CI only for images. No F-005/F-006/F-007 dispatch or actual mail/data/deployment.",
+    "Recover exact PR #60 candidate 6938151dd202048d0892d39034c1af5fa06fa27d (tree affdb39506af5577093f5e196b1826cf59ccfcb0), which carried PR #59 on a new isolated topic based on this approved packet commit; preserve PRs #59/#60 and C13/C14 evidence, no force/reset. Preserve correction of concrete ARCH finding: matchSelfBookingRecipient/selfBookingContextFor ignore booking-only consent history, so same new person's next self-booking after independently verified same scoped contact asks care/data again and duplicates events. Establish one canonical verified consent owner/history per legitimate practice/recipient (including previously verified booking-only contexts, without promoting an unverified booking to a patient or linking merely typed matching RUT/email); preserve prior history, current decisions, withdrawal and expiry, and consistent authorized staff status/manual links. Do not reveal or mutate other recipients with different verified contacts or across practices. Regression: new no-ficha self-booking grants care/data with marketing blank; complete; a second distinct booking for same verified recipient (including fresh component/runtime proof) skips repeated care/data and appends no duplicate grants; existing booking contexts resolve same current status; different verified contact or unverified typed contact cannot reuse history. Include legacy manually sent verified link response and provisional-to-verified reconciliation where legitimate, preserving event attribution and revocation; no forced link or special consent.",
+    "Review concrete failure path BookingForm.finalizeBooking: adapter.book persists before commitSelfBookingConsent, and commit failure returns without rollback. Ensure synthetic success is all-or-nothing from user/agenda/consent perspectives for failed consent commit as well as failed booking, with retry/draft and no orphan reservation or fabricated event. Add focused deterministic failure check (QA-only if needed). Preserve exact current accepted source/design/CI scope and existing project tests; defer actual persistence transaction and security enforcement to B/I, not mock observable correctness. Verify marketing label is the only optional copy in capture UX, existing notice retained.",
+    "Close concrete linked booking public recipient bypass found in RESULT 024: updateContact revokes prior request tokens and clears booking.verifiedEmail but leaves booking.patientId (correct for historical staff association); ensureBookingConsentRequest subsequently issues a fresh request to stale booking.email; linkVerifiedBookingRecipient can fail current patient matching but does not clear/deny the old patient association, and verifyConsentRequest returns resolveBookingConsentOwner(state, booking).events. A newly generated link sent/copied for the obsolete address plus synthetic valid code can expose and authorize changes to patient history after contact change. Keep historical booking/patient association for authorized staff, but do NOT use it as public recipient authorization. Fail closed for stale/non-current recipient or route through legitimate current verified patient request and proof, without disclosing history, mutating patient consent, granting stale sessions or recreating unsubscribe authority. Recheck binding both on verification and submission; preserve correct current contact/representative, expiry, revocation, no cross-practice scope; preserve booking-only isolated history and staff workflow. Add deterministic regression: linked self-booking -> patient contact update -> explicit attempted fresh old-booking send/copy and/or fresh token verification denied/no history/no mutation, old token also revoked; legitimate newly verified contact can use current-scoped patient history. Where verified booking email maps to authorized representative, record actual representative name/relationship and declarant, not booking.givenName as patient (current verifyConsentRequest booking branch hardcodes patient). Test representative verified mailbox link attribution, no false declarations. Limit synthetic correction to these observable cases; enforce real security in B/I."
+  ],
+  "gate_ids": [],
+  "file_checks": [
+    {
+      "id": "AGENDA-UI",
+      "path": "tests/ui/agenda.spec.ts",
+      "operation": "exists",
+      "mandatory": true
+    }
+  ],
+  "visual_scenarios": [
+    "Public booking in normal desktop/mobile light/dark: unchanged D-080 sequence, valid draft opens one pre-confirmation proof/consent modal, no preselected choices, required refusal closes or corrects draft, marketing decline/blank confirms, current valid consent skips solicitation, partial or renewed choices only as needed. Keyboard and focus, exact copy, notice and alternate contact on refusal.",
+    "Confirmed self-booking no automatic consent email or second consent/result modal. Failed booking/availability conflict, invalid proof or close preserve draft and do not fabricate consent/reservation; repeat confirm safe. Private management and pricing unchanged.",
+    "Professional booking without automatic consent request. Authorized agenda, consent center and attendance show current independent statuses, prior valid grant no repeat and manual link send/copy only; verify direct/manual link, receipt/refusal/marketing independent, role and token redaction, shared state reflection. Mobile and desktop light/dark.",
+    "Returning booking-only patient after another distinct successful booking: legitimate proof resolves same current consent; no repeated choices, no duplicate events; staff sees consistent status. Consent persistence failure leaves intact draft, no booked slot, no consent event; retry succeeds once.",
+    "After patient contact update, old linked reservation cannot provide public access to patient history by regenerating a link to obsolete contact; authorized professional retains historical context and uses current legitimate recipient route. Verified representative linked response identifies actual representative and preserves attribution."
+  ],
+  "publication": "PR",
+  "components": [
+    "brand",
+    "layout",
+    "button",
+    "field",
+    "select",
+    "choice",
+    "date_time",
+    "form_structure",
+    "card",
+    "status",
+    "overlay",
+    "feedback",
+    "autocomplete_multi",
+    "collapsible_section",
+    "link_code"
+  ],
+  "design_changes": [],
+  "new_components": [],
+  "architecture_refs": [
+    "docs/project/architecture/views/booking-consents-d082.md",
+    "docs/project/architecture/views/public-booking-d080.md",
+    "docs/project/architecture/views/consent-center-d078.md",
+    "docs/project/architecture/views/attendances-d078.md",
+    "docs/project/architecture/BOOKING-UX.md",
+    "docs/project/architecture/FRONTEND-CORE.md"
+  ],
+  "risk_floor": 3,
+  "risks": [
+    "Risk 3: consent and identity, privacy, booking consistency. Mock only; real scoped proof, enforceable acceptance, lawful bases, withdrawal and atomic persistence in B/I. No blanket legal approval or actual health data.",
+    "ARCH RESULT 022 review: source evidence in PR #59 adapters.ts selfBookingContextFor/commitSelfBookingConsent and BookingForm.vue finalizeBooking, not a CI failure. No merge or preview until corrected. Existing budget epoch 1 unchanged.",
+    "RESULT 024 source review: linked booking stale contact reissue can disclose/mutate patient history after contact change; representative booking link hardcoded as patient. C14 exact CI passed and both prior correction outcomes retained; no merge until corrected. Actual backend security remains deferred."
+  ],
+  "review_required": false,
+  "replacements": [],
+  "ui_scope": "DESIGN"
+}
