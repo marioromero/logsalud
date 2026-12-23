@@ -1,5 +1,6 @@
 import type { MockSession } from "../Shared/identity";
 import {
+  resolveBookingConsentOwner,
   summarizeConsent,
   type ConsentEvent,
   type ConsentStatusSummary,
@@ -64,7 +65,10 @@ export function bookingConsentSummary(
   const record = state.bookingConsentRecords.find(
     (item) => item.bookingId === bookingId && item.practiceId === practiceId,
   );
-  return record ? summarizeConsent(record.consent) : null;
+  if (!record) {
+    return null;
+  }
+  return summarizeConsent(resolveBookingConsentOwner(state, record).events);
 }
 
 export function resolvePatientConsentView(
@@ -131,13 +135,24 @@ export function resolveAppointmentConsent(
   if (!booking) {
     return null;
   }
+  const owner = resolveBookingConsentOwner(state, booking);
+  if (owner.scope === "patient" && owner.patient) {
+    if (!owner.patient.authorizedProfessionalIds.includes(session.userId)) {
+      return null;
+    }
+    return {
+      summary: summarizeConsent(owner.events),
+      owner: "patient",
+      patientId: owner.patient.id,
+    };
+  }
   // Booking-only consent status is shown only on the treating professional's
   // own authorized agenda; redacted/colleague booking calendars omit it.
   if (ownProfile(session) !== appointment.professionalId) {
     return null;
   }
   return {
-    summary: summarizeConsent(booking.consent),
+    summary: summarizeConsent(owner.events),
     owner: "booking",
     bookingId: booking.bookingId,
   };

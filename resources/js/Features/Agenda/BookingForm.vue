@@ -5,6 +5,7 @@ import AppAutocomplete from "../../Components/AppAutocomplete.vue";
 import AppButton from "../../Components/AppButton.vue";
 import AppChoice from "../../Components/AppChoice.vue";
 import AppField from "../../Components/AppField.vue";
+import AppModal from "../../Components/AppModal.vue";
 import AppSelect from "../../Components/AppSelect.vue";
 import { formatClp } from "../../Composables/formatClp";
 import { dateKey } from "../../Data/agenda";
@@ -17,10 +18,23 @@ import {
   type Treatment,
   type TreatmentVariant,
 } from "../Shared/catalog";
-import type { BookingInput, BookingPatientInput, PublicBookingView } from "../Shared/agenda";
-import type { BookingConsentIssue } from "../Shared/patients";
+import {
+  isValidEmail,
+  isValidPhone,
+  normalizeRut,
+  type BookingInput,
+  type BookingPatientInput,
+  type PublicBookingView,
+} from "../Shared/agenda";
+import type {
+  BookingConsentContact,
+  ConsentChoice,
+  ConsentPurpose,
+  SelfBookingConsentContext,
+} from "../Shared/patients";
 import { createMockPatientsAdapter } from "../Patients/adapters";
 import ConsentNotice from "../Patients/ConsentNotice.vue";
+import InvitationEnrollment from "../Patients/InvitationEnrollment.vue";
 import { createMockAgendaAdapter } from "./appointments";
 import { bookingHorizon } from "./availability";
 import { isQaMode } from "../Identity/qa";
@@ -40,7 +54,7 @@ const props = withDefaults(
 );
 
 const emit = defineEmits<{
-  (event: "booked", appointment: PublicBookingView, consent: BookingConsentIssue | null): void;
+  (event: "booked", appointment: PublicBookingView): void;
 }>();
 
 const adapter = createMockAgendaAdapter();
@@ -61,9 +75,24 @@ const sectorId = ref("");
 const coverageConfirmed = ref(false);
 const simulateConflict = ref(false);
 const submitError = ref("");
-const simulateConsentFailure = ref(false);
 const breakdownOpen = ref(false);
 const patient = reactive({ givenName: "", rut: "", email: "", phone: "" });
+const consentOpen = ref(false);
+const proofToken = ref("");
+const proofPracticeName = ref("");
+const proofContactKey = ref("");
+const proofVerified = ref(false);
+const selfBookingContext = ref<SelfBookingConsentContext | null>(null);
+const selfBookingChoices = ref<Record<ConsentPurpose, ConsentChoice>>({
+  care: "",
+  data: "",
+  marketing: "",
+});
+const consentCommitError = ref("");
+const consentConfirming = ref(false);
+const simulateConsentFailure = ref(false);
+const CONSENT_REFUSAL_MESSAGE =
+  "Para reservar en línea, se requieren las autorizaciones de atención y datos. Puedes contactar a la consulta.";
 
 function activeProfessionals() {
   return catalog.value.professionals.filter((item) => item.active && !item.deleted);
@@ -382,6 +411,14 @@ watch(
     sectorId.value = "";
     coverageConfirmed.value = false;
     submitError.value = "";
+    consentOpen.value = false;
+    proofToken.value = "";
+    proofContactKey.value = "";
+    proofVerified.value = false;
+    selfBookingContext.value = null;
+    selfBookingChoices.value = { care: "", data: "", marketing: "" };
+    consentCommitError.value = "";
+    simulateConsentFailure.value = false;
     initialize();
   },
 );
@@ -413,28 +450,67 @@ watch(slotsResult, (result) => {
   }
 });
 
-function submit(): void {
+function normalizedContact(): BookingConsentContact {
+  return {
+    givenName: patient.givenName.trim(),
+    rut: normalizeRut(patient.rut) ?? patient.rut.trim().toUpperCase(),
+    email: patient.email.trim().toLowerCase(),
+    phone: patient.phone.trim(),
+  };
+}
+
+function contactKey(): string {
+  const contact = normalizedContact();
+  return [contact.givenName, contact.rut, contact.email, contact.phone].join("|");
+}
+
+function validateDraft(): boolean {
   submitError.value = "";
   if (!selectedItemIds.value.length || !variant.value || !professionalId.value) {
     submitError.value = "Selecciona tratamiento, modalidad y profesional.";
-    return;
+    return false;
   }
   if (compatibilityError.value) {
     submitError.value = compatibilityError.value;
-    return;
+    return false;
   }
   if (!date.value) {
     submitError.value = "Selecciona una fecha.";
-    return;
+    return false;
   }
   if (!selectedStart.value) {
     submitError.value = "Selecciona un horario disponible.";
-    return;
+    return false;
   }
-  const input: BookingInput = {
+  const contact = normalizedContact();
+  if (contact.givenName.length < 2) {
+    submitError.value = "Ingrese el nombre o nombre de pila.";
+    return false;
+  }
+  if (!normalizeRut(patient.rut)) {
+    submitError.value = "Ingrese un RUT chileno válido (por ejemplo 12.345.678-5).";
+    return false;
+  }
+  if (!isValidEmail(contact.email)) {
+    submitError.value = "Ingrese un correo electrónico válido.";
+    return false;
+  }
+  if (!isValidPhone(contact.phone)) {
+    submitError.value = "Ingrese un teléfono de contacto válido.";
+    return false;
+  }
+  if (quoteResult.value && quoteResult.value.status !== "valid") {
+    submitError.value = quoteResult.value.message;
+    return false;
+  }
+  return true;
+}
+
+function buildBookingInput(): BookingInput {
+  return {
     treatmentId: selectedItemIds.value[0]!,
     items: selectedItemIds.value.map((id) => ({ treatmentId: id })),
-    variant: variant.value,
+    variant: variant.value as TreatmentVariant,
     professionalId: professionalId.value,
     date: date.value,
     start: selectedStart.value,
@@ -444,30 +520,194 @@ function submit(): void {
     patient: { ...patient },
     simulateConflict: qaMode && simulateConflict.value,
   };
-  const result = adapter.book(props.practiceId, input, new Date());
-  if (result.status !== "valid") {
-    submitError.value = result.message;
+}
+
+const consentCanConfirm = computed(() => {
+  const context = selfBookingContext.value;
+  if (!context) {
+    return false;
+  }
+  if (!context.needsConsent) {
+    return true;
+  }
+  return context.requiredPurposes.every(
+    (purpose) => selfBookingChoices.value[purpose] === "accept",
+  );
+});
+
+const consentHasRefusal = computed(() => {
+  const context = selfBookingContext.value;
+  if (!context || !context.needsConsent) {
+    return false;
+  }
+  return context.requiredPurposes.some(
+    (purpose) => selfBookingChoices.value[purpose] === "decline",
+  );
+});
+
+function closeConsentModal(): void {
+  consentOpen.value = false;
+  consentCommitError.value = "";
+}
+
+function finalizeBooking(): void {
+  if (consentConfirming.value) {
     return;
   }
-  const consentResult = patientsAdapter.createBookingConsentRequest(
-    props.practiceId,
-    {
-      id: result.data.id,
-      privateToken: result.data.privateToken,
-      professionalId: result.data.professionalId,
-      patient: result.data.patient,
-    },
-    { simulateFailure: qaMode && simulateConsentFailure.value },
+  if (!proofToken.value || proofContactKey.value !== contactKey()) {
+    consentCommitError.value = "La verificación expiró. Intenta nuevamente.";
+    return;
+  }
+  consentConfirming.value = true;
+  consentCommitError.value = "";
+  const preflight = patientsAdapter.validateSelfBookingProof(
+    proofToken.value,
+    normalizedContact(),
   );
+  if (preflight.status !== "valid") {
+    consentConfirming.value = false;
+    consentCommitError.value = preflight.message;
+    selfBookingContext.value = null;
+    selfBookingChoices.value = { care: "", data: "", marketing: "" };
+    proofToken.value = "";
+    proofContactKey.value = "";
+    return;
+  }
+  if (preflight.data.needsConsent) {
+    const requiredAccepted = preflight.data.requiredPurposes.every(
+      (purpose) => selfBookingChoices.value[purpose] === "accept",
+    );
+    if (!requiredAccepted) {
+      selfBookingContext.value = preflight.data;
+      consentOpen.value = true;
+      consentConfirming.value = false;
+      return;
+    }
+  }
+  const result = adapter.book(props.practiceId, buildBookingInput(), new Date());
+  if (result.status !== "valid") {
+    consentConfirming.value = false;
+    selfBookingContext.value = preflight.data;
+    submitError.value = result.message;
+    consentCommitError.value = result.message;
+    consentOpen.value = false;
+    return;
+  }
+  const committed = patientsAdapter.commitSelfBookingConsent(proofToken.value, {
+    bookingId: result.data.id,
+    privateToken: result.data.privateToken,
+    professionalId: result.data.professionalId,
+    patient: normalizedContact(),
+    choices: { ...selfBookingChoices.value },
+    simulateFailure: qaMode && simulateConsentFailure.value,
+  });
+  if (committed.status !== "valid") {
+    adapter.rollbackBooking(
+      props.practiceId,
+      result.data.id,
+      result.data.privateToken,
+    );
+    consentConfirming.value = false;
+    submitError.value = committed.message;
+    consentCommitError.value = committed.message;
+    consentOpen.value = false;
+    return;
+  }
+  consentConfirming.value = false;
   simulateConflict.value = false;
   simulateConsentFailure.value = false;
   selectedStart.value = "";
-  emit(
-    "booked",
-    result.data,
-    consentResult.status === "valid" ? consentResult.data : null,
-  );
+  consentOpen.value = false;
+  consentCommitError.value = "";
+  selfBookingContext.value = null;
+  selfBookingChoices.value = { care: "", data: "", marketing: "" };
+  emit("booked", result.data);
 }
+
+function confirmConsent(): void {
+  if (!consentCanConfirm.value || consentConfirming.value) {
+    return;
+  }
+  finalizeBooking();
+}
+
+function submit(): void {
+  if (!validateDraft()) {
+    return;
+  }
+  const key = contactKey();
+  if (proofToken.value && proofContactKey.value === key) {
+    if (proofVerified.value) {
+      const validated = patientsAdapter.validateSelfBookingProof(
+        proofToken.value,
+        normalizedContact(),
+      );
+      if (validated.status === "valid") {
+        selfBookingContext.value = validated.data;
+        proofPracticeName.value = validated.data.practiceName;
+        consentCommitError.value = "";
+        if (validated.data.needsConsent) {
+          consentOpen.value = true;
+          return;
+        }
+        consentOpen.value = false;
+        finalizeBooking();
+        return;
+      }
+      proofToken.value = "";
+      proofContactKey.value = "";
+      proofVerified.value = false;
+      selfBookingContext.value = null;
+      selfBookingChoices.value = { care: "", data: "", marketing: "" };
+    } else {
+      consentOpen.value = true;
+      return;
+    }
+  }
+  const begun = patientsAdapter.beginSelfBookingVerification(props.practiceId, {
+    professionalId: professionalId.value,
+    patient: normalizedContact(),
+  });
+  if (begun.status !== "valid") {
+    submitError.value = begun.message;
+    return;
+  }
+  proofToken.value = begun.data.proofToken;
+  proofPracticeName.value = begun.data.practiceName;
+  proofContactKey.value = key;
+  proofVerified.value = Boolean(begun.data.verified);
+  selfBookingContext.value = null;
+  selfBookingChoices.value = { care: "", data: "", marketing: "" };
+  consentCommitError.value = "";
+  if (begun.data.verified) {
+    const validated = patientsAdapter.validateSelfBookingProof(
+      proofToken.value,
+      normalizedContact(),
+    );
+    if (validated.status === "valid") {
+      selfBookingContext.value = validated.data;
+      if (validated.data.needsConsent) {
+        consentOpen.value = true;
+        return;
+      }
+      consentOpen.value = false;
+      finalizeBooking();
+      return;
+    }
+    proofVerified.value = false;
+  }
+  consentOpen.value = true;
+}
+
+watch(selfBookingContext, (context) => {
+  if (!context) {
+    return;
+  }
+  proofVerified.value = true;
+  if (consentOpen.value && !context.needsConsent) {
+    finalizeBooking();
+  }
+});
 </script>
 
 <template>
@@ -717,19 +957,6 @@ function submit(): void {
       class="flex items-start gap-2 rounded-lg border border-line p-3 text-xs text-ink"
     >
       <input
-        v-model="simulateConsentFailure"
-        data-testid="booking-consent-simulate-failure"
-        type="checkbox"
-        class="mt-0.5 size-4 accent-[var(--ls-brand-primary)]"
-      />
-      <span>Simular fallo de envío del enlace de consentimiento (QA)</span>
-    </label>
-
-    <label
-      v-if="qaMode"
-      class="flex items-start gap-2 rounded-lg border border-line p-3 text-xs text-ink"
-    >
-      <input
         v-model="simulateConflict"
         data-testid="booking-simulate-conflict"
         type="checkbox"
@@ -747,6 +974,66 @@ function submit(): void {
       </AppButton>
     </div>
   </form>
+
+  <AppModal :open="consentOpen" title="Consentimientos" @close="closeConsentModal">
+    <div class="grid gap-3">
+      <InvitationEnrollment
+        v-if="consentOpen"
+        embedded
+        :self-booking-proof-token="proofToken"
+        :self-booking-practice-name="proofPracticeName"
+        v-model:self-context="selfBookingContext"
+        v-model:self-choices="selfBookingChoices"
+      />
+      <label
+        v-if="qaMode && selfBookingContext"
+        class="flex items-start gap-2 rounded-lg border border-line p-3 text-xs text-ink"
+      >
+        <input
+          v-model="simulateConsentFailure"
+          data-testid="booking-consent-simulate-failure"
+          type="checkbox"
+          class="mt-0.5 size-4 accent-[var(--ls-brand-primary)]"
+        />
+        <span>Simular fallo al guardar el consentimiento (QA)</span>
+      </label>
+      <p
+        v-if="consentHasRefusal"
+        data-testid="booking-consent-refusal"
+        class="text-xs text-[var(--color-danger)]"
+        role="alert"
+      >
+        {{ CONSENT_REFUSAL_MESSAGE }}
+      </p>
+      <AppAlert
+        v-if="consentCommitError"
+        data-testid="booking-consent-confirm-error"
+        title="No se pudo confirmar la reserva"
+        tone="danger"
+        role="alert"
+      >
+        {{ consentCommitError }}
+      </AppAlert>
+    </div>
+    <template #actions>
+      <AppButton
+        variant="secondary"
+        data-testid="booking-consent-cancel"
+        @click="closeConsentModal"
+      >
+        Cancelar
+      </AppButton>
+      <AppButton
+        v-if="selfBookingContext && selfBookingContext.needsConsent"
+        data-testid="booking-consent-confirm"
+        :disabled="!consentCanConfirm || consentConfirming"
+        :loading="consentConfirming"
+        @click="confirmConsent"
+      >
+        Confirmar reserva
+      </AppButton>
+    </template>
+  </AppModal>
 </template>
 
 <style scoped>

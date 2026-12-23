@@ -1163,6 +1163,30 @@ export function createMockAgendaAdapter(): AgendaAdapter {
       return { status: "valid", data: publicBookingView(result.data) };
     },
 
+    rollbackBooking(practiceId, bookingId, privateToken) {
+      const index = records.findIndex(
+        (record) => record.practiceId === practiceId && record.id === bookingId,
+      );
+      if (index < 0) {
+        return { status: "valid", data: true };
+      }
+      const record = records[index]!;
+      if (record.privateToken !== privateToken) {
+        return invalid("No se puede revertir esta reserva.");
+      }
+      const created = record.history.length === 1 ? record.history[0] : undefined;
+      if (
+        record.status !== "CONFIRMED" ||
+        !created ||
+        created.action !== "created" ||
+        created.actor !== "patient"
+      ) {
+        return invalid("La reserva ya fue modificada; no se puede revertir.");
+      }
+      records.splice(index, 1);
+      return { status: "valid", data: true };
+    },
+
     bookAsStaff(session, practiceId, input, now = new Date()) {
       const auth = authorizeStaff(session, practiceId);
       if ("error" in auth) {
