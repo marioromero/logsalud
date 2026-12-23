@@ -20,3 +20,5 @@ One OC session only; on resume check existing process/evidence and avoid repeati
 
 ## LogSalud owner preview policy D-070
 Follow the LogSalud hosted preview procedure in docs/project/OPERATIONS.md (D-076). The stable owner URL is https://logsalud.cl/preview; use ?qa=tools only for explicit QA. D-070 branch governance and staged visual pause remain in force. The retired local preview on port 8127 is historical only. No unmerged topic may alter the served main checkout. No production data, database or release.
+
+D-081 checkout recovery: the explicitly selected development worktree `~/projects/logsalud-dev-c12` is the canonical OC checkout for now (the `logsalud` launcher already points to it). Treat its name as a path, not a task: after PR #55 integration, sync it cleanly to main and use it for all normal OK/HH-OPS. Do not select the original dirty `~/projects/logsalud-dev`, reset it, move it, or create another clone. The served `~/projects/logsalud` remains separate. Only after separate verified reconciliation may ARCH authorize switching the launcher back to the original path; no owner prompts or automatic fallback on ordinary OK.

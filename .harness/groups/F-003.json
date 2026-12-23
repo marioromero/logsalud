@@ -14,7 +14,7 @@
     "failures": [],
     "reconciliation": "ARCH: issue #14 BLOCK 018 comment 7972055595; epoch-0 keys preserved in predecessor ea5a7d5b7b12729c24e4bc2128c64666d8830c66. Exact PR #53 retained. Latest actual CI failure is open multi-treatment autocomplete intercepting modality; OC reported local corrective test patch, not yet verified. Authorize one new bounded epoch for C12 on patched Harness, without weakening product or test invariants."
   },
-  "status": "APPROVED",
+  "status": "VISUAL_PENDING",
   "planning_decision_refs": [
     "D-054",
     "D-064",
@@ -28,7 +28,8 @@
     "D-073",
     "D-074",
     "D-075",
-    "D-080"
+    "D-080",
+    "D-081"
   ],
   "planning_notes": [
     "R-003: paginate growing list/agenda-list views of appointments, availability rules and exceptions when needed; keep day/week/month calendar navigation and slot selection intact. Apply D-054 general rule; carry approved list contracts into corresponding B/I.",
@@ -48,7 +49,8 @@
     "RESULT 016 exact C10 candidate and merged main full CI SUCCESS, PR #32, receipt docs/work/evidence/F-003/VISUAL-PENDING-C10.json. ARCH reviewed compatible AppModal width extension, updated source hash/index; actual owner reacceptance pending. Preserve C04 and earlier receipts, no new group credit. Superseded PRs #30/#31 closed, remote refs preserved pending archival/retirement. F-007 paused.",
     "D-080 owner-approved public booking leveling and post-confirmation consent modal; C11 from exact integrated C08 hosted main. Preserve C10/F-004 C08 receipts and partial owner feedback; no acceptance inferred. F-005/F-006 paused until affected workflow reviewed.",
     "BLOCK 018 issue #14 comment 7972055595: OC real epoch 0 budget three distinct CI heads; PR #53 retained at 2396f1e8730bf13d1577e1dbbcddf389be321fd5. Latest Project CI 51169785330 job 158036326010 failed in agenda.spec.ts public multi-treatment scenario (open treatment option intercepts modality click); 137 UI tests passed, one failed per OC report. Local test fix reported preserved, unverified. No product or owner acceptance. Harness relay correction PR #54 integrated separately.",
-    "ARCH reconciliation epoch 1: F-003-C12 carries exact rejected PR #53 candidate plus verified-scope local correction from C11 into a new isolated topic on patched main. Preserve original worktree and PR; never reset/force-push. Requalify all required gates and visual evidence. No new product scope or group credit."
+    "ARCH reconciliation epoch 1: F-003-C12 carries exact rejected PR #53 candidate plus verified-scope local correction from C11 into a new isolated topic on patched main. Preserve original worktree and PR; never reset/force-push. Requalify all required gates and visual evidence. No new product scope or group credit.",
+    "RESULT 020 issue #14 comment 7973292327: PR #55 exact head fb172835dcbd855a8125162a55fd1628e628818b; candidate full CI 51207102516/51207102535, merge 1451827a579aeb4b9612ab95895d81af9e0699f7 with no tree diff from candidate and exact full main CI 51223386942/51223387031. D-081 source/design review permits synthetic preview; rendered review limited/incomplete, explicitly pending alongside owner acceptance. Keep historical C10 and F-004 C08 receipts, no verified credit. READY F-007 is operational pointer only; D-078 staged pause retained."
   ],
-  "visual_pending_ref": "docs/work/evidence/F-003/VISUAL-PENDING-C10.json"
+  "visual_pending_ref": "docs/work/evidence/F-003/VISUAL-PENDING-C12.json"
 }
