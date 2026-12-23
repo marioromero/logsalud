@@ -388,6 +388,81 @@ test("default preview hides QA controls but supports normal sign-in, public view
   }
 });
 
+test("D-080 public landing is concise and keeps booking, management and marketing independent", async ({
+  page,
+}) => {
+  await page.goto("/preview");
+  await page.getByTestId("signin-public").click();
+  await expect(page.getByRole("heading", { name: "Reserva tu hora" })).toBeVisible();
+  await expect(page.getByTestId("public-practice-name")).toBeVisible();
+  await expect(page.getByTestId("public-back-intranet")).toHaveText("Acceso profesionales");
+  await expect(page.getByTestId("public-back-intranet")).toHaveAccessibleName("Acceso profesionales");
+  await expect(page.getByText("Atención profesional")).toHaveCount(0);
+  await expect(page.getByRole("link", { name: "Inicio" })).toHaveCount(0);
+  await expect(page.getByText("Atención presencial")).toHaveCount(0);
+  await expect(page.getByText("Reservas en línea")).toHaveCount(0);
+  await expect(page.getByText("Pagos en línea: próximamente")).toHaveCount(0);
+  await expect(page.getByText("Confirmación inmediata de la reserva.")).toHaveCount(0);
+  await expect(page.getByText("Lunes a viernes")).toHaveCount(0);
+  await expect(page.getByTestId("public-email")).toHaveAttribute("href", /^mailto:/);
+  await expect(page.getByTestId("public-phone")).toHaveAttribute("href", /^tel:/);
+  await expect(page.getByTestId("booking-button")).toBeVisible();
+  await expect(page.getByTestId("manage-booking-button")).toBeVisible();
+  await expect(page.getByTestId("marketing-open")).toHaveText("Preferencias de marketing");
+  await expect(page.getByTestId("booking-form")).toHaveCount(0);
+  await expect(page.getByTestId("marketing-token-input")).toHaveCount(0);
+
+  await page.setViewportSize({ width: 390, height: 844 });
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
+  await expect(page.getByTestId("booking-button")).toBeInViewport();
+  await expect(page.getByTestId("manage-booking-button")).toBeInViewport();
+
+  // Independent marketing preference modal keeps the manual code fallback.
+  await page.getByTestId("marketing-open").click();
+  const marketingDialog = page.getByRole("dialog", { name: "Preferencias de marketing y baja" });
+  await expect(marketingDialog).toBeVisible();
+  await expect(marketingDialog.getByTestId("marketing-token-input")).toBeVisible();
+  await expect(marketingDialog.getByTestId("marketing-review")).toBeVisible();
+  await expect(marketingDialog.getByTestId("booking-form")).toHaveCount(0);
+  await page.keyboard.press("Escape");
+  await expect(marketingDialog).toHaveCount(0);
+  await expect(page.getByTestId("marketing-open")).toBeFocused();
+
+  // Management opens separately with the full existing manager and no booking/marketing form.
+  await page.getByTestId("manage-booking-button").click();
+  const manageDialog = page.getByRole("dialog", { name: "Gestionar mi reserva" });
+  await expect(manageDialog).toBeVisible();
+  await expect(manageDialog.getByTestId("manage-token-input")).toBeVisible();
+  await expect(manageDialog.getByTestId("booking-form")).toHaveCount(0);
+  await expect(manageDialog.getByTestId("marketing-token-input")).toHaveCount(0);
+  await manageDialog.getByTestId("manage-token-open").click();
+  await expect(manageDialog.getByTestId("manage-token-error")).toContainText("código de gestión");
+  await page.keyboard.press("Escape");
+  await expect(manageDialog).toHaveCount(0);
+  await expect(page.getByTestId("manage-booking-button")).toBeFocused();
+
+  // Focused booking replaces landing content, closes back to the trigger and preserves the draft.
+  await page.getByTestId("booking-button").click();
+  await expect(page.getByRole("heading", { name: "Reservar hora" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Reserva tu hora" })).toHaveCount(0);
+  await expect(page.getByTestId("booking-form-tab")).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Nueva reserva" })).toHaveCount(0);
+  await page.locator("#booking-treatment-input").fill("lumbar");
+  await page.getByTestId("booking-treatment-option-tr-lumbar").click();
+  await page.locator("#booking-variant-clinic").check();
+  await expect(page.getByTestId("booking-treatment-chip-tr-lumbar")).toBeVisible();
+  await page.getByTestId("booking-close").click();
+  await expect(page.getByTestId("public-booking")).toHaveCount(0);
+  await expect(page.getByRole("heading", { name: "Reserva tu hora" })).toBeVisible();
+  await expect(page.getByTestId("booking-button")).toBeFocused();
+  await page.getByTestId("booking-button").click();
+  await expect(page.getByTestId("booking-treatment-chip-tr-lumbar")).toBeVisible();
+  await expect(page.locator("#booking-variant-clinic")).toBeChecked();
+  await expect(page.getByTestId("booking-close")).toBeVisible();
+  await page.getByTestId("booking-close").click();
+  await expect(page.getByRole("heading", { name: "Reserva tu hora" })).toBeVisible();
+});
+
 test("loads the approved brand fonts and theme-aware wordmark tokens", async ({ page }) => {
   await signIn(page, "admin");
 
@@ -643,8 +718,13 @@ test("persists admin identity, logo, colors and theme across reload", async ({ p
   await expect(page.getByTestId("public-practice-name")).toHaveText("Centro Kinésico Demo");
   await expect(page.getByTestId("public-logo-image")).toBeVisible();
   await expect(page.getByTestId("public-email")).toHaveText("equipo@demo.test");
+  await expect(page.getByTestId("public-email")).toHaveAttribute("href", "mailto:equipo@demo.test");
   await expect(page.getByTestId("public-wordmark")).toHaveText("logsalud");
-  await expect(page.getByTestId("booking-availability-note")).toContainText("reserva");
+  await expect(page.getByRole("heading", { name: "Reserva tu hora" })).toBeVisible();
+  await expect(page.getByTestId("manage-booking-button")).toBeVisible();
+  await expect(page.getByTestId("marketing-open")).toHaveText("Preferencias de marketing");
+  await expect(page.getByTestId("booking-availability-note")).toHaveCount(0);
+  await expect(page.getByText("Confirmación inmediata de la reserva.")).toHaveCount(0);
   await page.getByTestId("booking-button").click();
   await expect(page.getByTestId("public-booking")).toBeVisible();
   await expect(page.getByTestId("booking-form")).toBeVisible();
@@ -653,6 +733,7 @@ test("persists admin identity, logo, colors and theme across reload", async ({ p
   await expect(page.getByTestId("booking-consent")).toBeVisible();
   await page.getByTestId("booking-close").click();
   await expect(page.getByTestId("public-booking")).toHaveCount(0);
+  await expect(page.getByTestId("booking-button")).toBeFocused();
 
   await page.reload();
   await page.getByTestId("nav-practice_settings").click();
