@@ -38,8 +38,9 @@ import { openMarketingRoute } from "./navigation";
 const props = withDefaults(
   defineProps<{
     directToken?: string;
+    embedded?: boolean;
   }>(),
-  { directToken: "" },
+  { directToken: "", embedded: false },
 );
 
 const adapter = createMockPatientsAdapter();
@@ -263,10 +264,14 @@ const sortedPurposes = CONSENT_PURPOSES;
 </script>
 
 <template>
-  <AppCard data-testid="invitation-enrollment">
+  <component
+    :is="props.embedded ? 'div' : AppCard"
+    data-testid="invitation-enrollment"
+    :class="props.embedded ? 'grid gap-4' : ''"
+  >
     <div class="grid gap-4">
       <div class="grid gap-2">
-        <h2 class="text-lg font-semibold text-ink">Consentimientos</h2>
+        <h2 v-if="!props.embedded" class="text-lg font-semibold text-ink">Consentimientos</h2>
         <p v-if="practiceName" data-testid="invitation-practice-name" class="text-xs text-muted">
           {{ practiceName }}
         </p>
@@ -526,7 +531,7 @@ const sortedPurposes = CONSENT_PURPOSES;
         </AppDisclosure>
       </section>
     </div>
-  </AppCard>
+  </component>
 </template>
 
 <style scoped>

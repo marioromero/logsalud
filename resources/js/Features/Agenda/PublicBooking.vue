@@ -3,6 +3,7 @@ import { computed, ref } from "vue";
 import AppAlert from "../../Components/AppAlert.vue";
 import AppButton from "../../Components/AppButton.vue";
 import AppCard from "../../Components/AppCard.vue";
+import AppModal from "../../Components/AppModal.vue";
 import StatusBadge from "../../Components/StatusBadge.vue";
 import {
   APPOINTMENT_STATUS_LABELS,
@@ -14,9 +15,9 @@ import type { BookingConsentIssue } from "../Shared/patients";
 import { createMockPatientsAdapter } from "../Patients/adapters";
 import { bookingConsentSummary } from "../Patients/consentStatus";
 import { openConsentRoute } from "../Patients/navigation";
+import InvitationEnrollment from "../Patients/InvitationEnrollment.vue";
 import BookingForm from "./BookingForm.vue";
 import BookingPriceBreakdown from "./BookingPriceBreakdown.vue";
-import PatientAppointmentManager from "./PatientAppointmentManager.vue";
 
 const props = defineProps<{ practiceId: string }>();
 
@@ -24,12 +25,13 @@ const patientsAdapter = createMockPatientsAdapter();
 const created = ref<PublicBookingView | null>(null);
 const consent = ref<BookingConsentIssue | null>(null);
 const retryError = ref("");
-const manageToken = ref("");
-const tokenInput = ref("");
-const tokenError = ref("");
-const showForm = ref(true);
 const confirmationBreakdownOpen = ref(false);
-const emit = defineEmits<{ (event: "close"): void }>();
+const consentModalOpen = ref(false);
+const reviewingConsent = ref(false);
+const emit = defineEmits<{
+  (event: "close"): void;
+  (event: "manage", token: string): void;
+}>();
 
 function appointmentItems(appointment: PublicAppointment): PublicAppointmentPriceItem[] {
   const price = appointment.price;
@@ -59,15 +61,16 @@ function onBooked(appointment: PublicBookingView, issue: BookingConsentIssue | n
   created.value = appointment;
   consent.value = issue;
   retryError.value = "";
-  manageToken.value = appointment.privateToken;
-  tokenInput.value = appointment.privateToken;
-  tokenError.value = "";
   confirmationBreakdownOpen.value = false;
+  consentModalOpen.value = true;
+  reviewingConsent.value = false;
 }
 
 const consentSummary = computed(() =>
   created.value ? bookingConsentSummary(props.practiceId, created.value.id) : null,
 );
+
+const consentToken = computed(() => consent.value?.request.token ?? "");
 
 function retryConsentSend(): void {
   if (!created.value) {
@@ -93,24 +96,23 @@ function openConsent(link: string): void {
   }
 }
 
-function openToken(): void {
-  const token = tokenInput.value.trim();
-  if (!token) {
-    tokenError.value = "Ingresa el código de gestión de tu reserva.";
-    return;
-  }
-  tokenError.value = "";
-  manageToken.value = token;
+function closeConsentModal(): void {
+  consentModalOpen.value = false;
+  reviewingConsent.value = false;
 }
 
-function clearBooking(): void {
-  created.value = null;
-  consent.value = null;
+function startConsentReview(): void {
+  if (!consentToken.value) {
+    return;
+  }
   retryError.value = "";
-  manageToken.value = "";
-  tokenInput.value = "";
-  tokenError.value = "";
-  confirmationBreakdownOpen.value = false;
+  reviewingConsent.value = true;
+}
+
+function requestManage(): void {
+  if (created.value) {
+    emit("manage", created.value.privateToken);
+  }
 }
 
 function formatWhen(date: string, start: string): string {
@@ -119,29 +121,10 @@ function formatWhen(date: string, start: string): string {
 </script>
 
 <template>
-  <AppCard accent="primary" title="Reservar hora" data-testid="public-booking">
+  <AppCard data-testid="public-booking">
     <div class="grid gap-4">
       <div class="flex flex-wrap items-center justify-between gap-2">
-        <div class="flex flex-wrap gap-2">
-          <AppButton
-            size="sm"
-            :variant="showForm ? 'primary' : 'secondary'"
-            data-testid="booking-form-tab"
-            :aria-pressed="showForm"
-            @click="showForm = true"
-          >
-            Nueva reserva
-          </AppButton>
-          <AppButton
-            v-if="created"
-            size="sm"
-            variant="ghost"
-            data-testid="booking-clear"
-            @click="clearBooking"
-          >
-            Limpiar confirmación
-          </AppButton>
-        </div>
+        <h1 class="text-xl font-bold tracking-tight text-ink">Reservar hora</h1>
         <AppButton size="sm" variant="ghost" data-testid="booking-close" @click="emit('close')">
           Cerrar
         </AppButton>
@@ -184,11 +167,11 @@ function formatWhen(date: string, start: string): string {
             :tone="consentSummary.status === 'review' ? 'danger' : 'warning'"
           />
         </div>
-        <div v-if="consent" class="mt-2 grid gap-2">
+        <div v-if="consent && !consentModalOpen" class="mt-2 grid gap-2">
           <AppAlert
             v-if="!consent.sent"
             data-testid="booking-consent-error"
-            title="No se pudo enviar el enlace"
+            title="No pudimos enviar el enlace."
             tone="warning"
             role="alert"
           >
@@ -201,10 +184,10 @@ function formatWhen(date: string, start: string): string {
             >
               Reintentar envío
             </AppButton>
+            <p v-if="retryError" data-testid="booking-consent-retry-error" class="mt-1 text-xs" role="alert">
+              {{ retryError }}
+            </p>
           </AppAlert>
-          <p v-if="retryError" data-testid="booking-consent-retry-error" class="text-xs text-[var(--color-danger)]" role="alert">
-            {{ retryError }}
-          </p>
           <a
             v-if="consent.sent"
             :href="consent.link"
@@ -215,58 +198,103 @@ function formatWhen(date: string, start: string): string {
             Abrir enlace de consentimiento
           </a>
         </div>
-        <p class="mt-2">
-          Código privado de gestión:
-          <code data-testid="booking-token" class="break-all rounded bg-surface px-1 py-0.5 text-ink">{{ created.privateToken }}</code>
-        </p>
+        <div class="mt-2 flex flex-wrap items-center gap-2">
+          <p class="text-xs text-ink">
+            Código privado de gestión:
+            <code data-testid="booking-token" class="break-all rounded bg-surface px-1 py-0.5 text-ink">{{ created.privateToken }}</code>
+          </p>
+          <AppButton
+            data-testid="booking-manage"
+            size="sm"
+            variant="secondary"
+            @click="requestManage"
+          >
+            Gestionar mi reserva
+          </AppButton>
+        </div>
       </AppAlert>
 
       <BookingForm
-        v-if="showForm"
         :practice-id="props.practiceId"
         mode="public"
         @booked="onBooked"
       />
-
-      <section class="grid gap-3 rounded-lg border border-line bg-canvas p-3">
-        <div>
-          <h3 class="text-sm font-semibold text-ink">Gestionar una reserva</h3>
-        </div>
-        <div class="flex flex-wrap items-end gap-2">
-          <label class="min-w-0 flex-1 text-sm font-medium text-ink">
-            Código de gestión
-            <input
-              v-model="tokenInput"
-              data-testid="manage-token-input"
-              type="text"
-              autocomplete="off"
-              placeholder="gestion-…"
-              class="field mt-1.5"
-            />
-          </label>
-          <AppButton size="sm" variant="secondary" data-testid="manage-token-open" @click="openToken">
-            Abrir gestión
-          </AppButton>
-        </div>
-        <p v-if="tokenError" data-testid="manage-token-error" role="alert" class="text-xs text-[var(--color-danger)]">
-          {{ tokenError }}
-        </p>
-        <PatientAppointmentManager v-if="manageToken" :key="manageToken" :token="manageToken" />
-      </section>
     </div>
+
+    <AppModal
+      :open="consentModalOpen"
+      title="Consentimientos pendientes"
+      @close="closeConsentModal"
+    >
+      <div class="grid gap-3">
+        <template v-if="!reviewingConsent">
+          <p data-testid="booking-consent-modal-copy" class="text-sm text-ink">
+            Tu reserva está confirmada. Antes de realizar la atención, la consulta debe contar con las autorizaciones que correspondan para la atención y el tratamiento de datos. Puedes aceptar o rechazar cada solicitud. El marketing es opcional.
+          </p>
+          <p
+            v-if="consent && consent.sent"
+            data-testid="booking-consent-sent"
+            class="text-sm font-medium text-ink"
+          >
+            Te enviamos un enlace a tu correo.
+          </p>
+          <template v-else>
+            <AppAlert
+              data-testid="booking-consent-error"
+              title="No pudimos enviar el enlace."
+              tone="warning"
+              role="alert"
+            >
+              <AppButton
+                data-testid="booking-consent-retry"
+                size="sm"
+                variant="secondary"
+                class="mt-1"
+                @click="retryConsentSend"
+              >
+                Reintentar envío
+              </AppButton>
+              <p v-if="retryError" data-testid="booking-consent-retry-error" class="mt-1 text-xs" role="alert">
+                {{ retryError }}
+              </p>
+            </AppAlert>
+          </template>
+        </template>
+        <InvitationEnrollment
+          v-else
+          :direct-token="consentToken"
+          embedded
+        />
+      </div>
+      <template #actions>
+        <template v-if="!reviewingConsent">
+          <AppButton
+            data-testid="booking-consent-later"
+            variant="ghost"
+            size="sm"
+            @click="closeConsentModal"
+          >
+            Más tarde
+          </AppButton>
+          <AppButton
+            data-testid="booking-consent-review"
+            size="sm"
+            :disabled="!consentToken"
+            @click="startConsentReview"
+          >
+            Revisar ahora
+          </AppButton>
+        </template>
+        <AppButton
+          v-else
+          data-testid="booking-consent-back"
+          variant="ghost"
+          size="sm"
+          @click="closeConsentModal"
+        >
+          Volver a la reserva
+        </AppButton>
+      </template>
+    </AppModal>
   </AppCard>
 </template>
-
-<style scoped>
-.field {
-  display: block;
-  width: 100%;
-  min-width: 0;
-  border-radius: 0.5rem;
-  border: 1px solid var(--color-line);
-  background: var(--color-surface);
-  color: var(--color-ink);
-  padding: 0.5rem 0.65rem;
-  font-size: 0.875rem;
-}
-</style>

@@ -459,6 +459,9 @@ test("verified contact change revokes and reissues scoped codes; withdrawal is e
   // Scoped withdrawal surface: revoked old code is rejected, new code works.
   await page.getByTestId("mode-public").click();
   await expect(page.getByTestId("public-practice-name")).toBeVisible();
+  await expect(page.getByTestId("marketing-token-input")).toHaveCount(0);
+  await page.getByTestId("marketing-open").click();
+  await expect(page.getByRole("dialog", { name: "Preferencias de marketing y baja" })).toBeVisible();
   const preferences = page.getByTestId("marketing-preferences");
   await page.getByTestId("marketing-token-input").fill(oldUnsubscribe);
   await page.getByTestId("marketing-review").click();
@@ -511,36 +514,49 @@ test("public booking confirms with pending consent, versioned notice and retryab
   await expect(page.getByTestId("booking-privacy-notice")).toContainText(
     "El profesional responsable de la consulta actúa como responsable del tratamiento.",
   );
-  await expect(page.getByTestId("booking-transactional-note")).toContainText(
-    "Comunicaciones necesarias de la reserva y la atención",
-  );
+  await expect(page.getByTestId("booking-transactional-note")).toHaveCount(0);
   await expect(page.getByTestId("booking-consent-care")).toHaveCount(0);
   await expect(page.getByTestId("booking-consent-data")).toHaveCount(0);
   await expect(page.getByTestId("booking-consent-marketing")).toHaveCount(0);
   await expect(page.getByTestId("booking-consent-representative")).toHaveCount(0);
 
+  await page.locator("#booking-treatment-input").fill("lumbar");
+  await page.getByTestId("booking-treatment-option-tr-lumbar").click();
+  await page.locator("#booking-variant-clinic").check();
+  await page.locator("#booking-professional-input").fill("Camila");
+  await page.getByTestId("booking-professional-option-pro-camila").click();
   await page.locator("#booking-given-name").fill("Ana");
   await page.locator("#booking-rut").fill("15432109-8");
   await page.locator("#booking-email").fill("ana@demo.test");
   await page.locator("#booking-phone").fill("+56 9 1234 5678");
-  await page.getByTestId("booking-slot-search").fill("09:00");
+  await page.getByTestId("booking-date").fill("2036-02-01");
   await page.getByTestId("booking-slot-2036-02-01T09:00").click();
 
   await page.getByTestId("booking-consent-simulate-failure").check();
   await page.getByTestId("booking-submit").click();
+  const dialog = page.getByRole("dialog", { name: "Consentimientos pendientes" });
+  await expect(dialog).toBeVisible();
+  await expect(page.getByTestId("booking-consent-modal-copy")).toHaveText(
+    "Tu reserva está confirmada. Antes de realizar la atención, la consulta debe contar con las autorizaciones que correspondan para la atención y el tratamiento de datos. Puedes aceptar o rechazar cada solicitud. El marketing es opcional.",
+  );
   await expect(page.getByTestId("booking-confirmation")).toBeVisible();
   await expect(page.getByTestId("booking-confirmation-summary")).toContainText("Confirmada");
   await expect(page.getByTestId("booking-consent-status")).toHaveText("Consentimientos pendientes");
   await expect(page.getByTestId("booking-consent-error")).toContainText(
-    "No se pudo enviar el enlace",
+    "No pudimos enviar el enlace.",
   );
   await expect(page.getByTestId("booking-consent-link")).toHaveCount(0);
   await expect(page.getByTestId("booking-token")).toContainText("gestion-central-");
   await page.getByTestId("booking-consent-retry").click();
   await expect(page.getByTestId("booking-consent-error")).toHaveCount(0);
+  await expect(page.getByTestId("booking-consent-sent")).toHaveText(
+    "Te enviamos un enlace a tu correo.",
+  );
+  await page.getByTestId("booking-consent-later").click();
+  await expect(dialog).toHaveCount(0);
+  await expect(page.getByTestId("booking-confirmation")).toBeVisible();
   await expect(page.getByTestId("booking-consent-link")).toBeVisible();
   await expect(page.getByTestId("booking-consent-status")).toHaveText("Consentimientos pendientes");
-  await expect(page.getByTestId("booking-consent-confirmation")).toHaveCount(0);
   await expect(page.getByTestId("public-booking")).not.toContainText("Josefa Herrera");
   const href = await page.getByTestId("booking-consent-link").getAttribute("href");
   expect(href).toContain("/preview?consent=consent-central-res-");
@@ -561,6 +577,83 @@ test("public booking confirms with pending consent, versioned notice and retryab
     "josefa.herrera@demo.test",
   );
   await expect(page.getByTestId("patients-list")).not.toContainText("ana@demo.test");
+});
+
+test("public booking consent modal reviews with recipient proof and never changes the confirmed booking", async ({
+  page,
+}) => {
+  test.setTimeout(75_000);
+  await page.clock.setFixedTime(new Date("2036-01-31T08:00:00"));
+  await page.goto("/preview?qa=tools");
+  await page.getByTestId("mode-public").click();
+  await page.getByTestId("booking-button").click();
+  await page.locator("#booking-treatment-input").fill("lumbar");
+  await page.getByTestId("booking-treatment-option-tr-lumbar").click();
+  await page.locator("#booking-variant-clinic").check();
+  await page.locator("#booking-professional-input").fill("Camila");
+  await page.getByTestId("booking-professional-option-pro-camila").click();
+  await page.locator("#booking-given-name").fill("Ana");
+  await page.locator("#booking-rut").fill("15432109-8");
+  await page.locator("#booking-email").fill("ana@demo.test");
+  await page.locator("#booking-phone").fill("+56 9 1234 5678");
+  await page.getByTestId("booking-date").fill("2036-02-01");
+  await page.getByTestId("booking-slot-2036-02-01T09:00").click();
+  await page.getByTestId("booking-submit").click();
+
+  const dialog = page.getByRole("dialog", { name: "Consentimientos pendientes" });
+  await expect(dialog).toBeVisible();
+  await expect(page.getByTestId("booking-consent-sent")).toHaveText(
+    "Te enviamos un enlace a tu correo.",
+  );
+  await expect(page.getByTestId("booking-consent-modal-copy")).toBeVisible();
+  await page.getByTestId("booking-consent-review").click();
+  await expect(dialog).toBeVisible();
+  await expect(page.getByRole("dialog")).toHaveCount(1);
+  await expect(page.getByRole("heading", { name: "Consentimientos", exact: true })).toHaveCount(0);
+  await expect(page.getByTestId("invitation-enrollment")).toBeVisible();
+  await expect(page.getByTestId("invitation-pending")).toBeVisible();
+  const dialogText = await dialog.innerText();
+  expect(dialogText).not.toContain("direct-");
+  expect(dialogText).not.toContain("Josefa");
+  await page.locator("#invitation-verify-code").fill("000000");
+  await page.getByTestId("invitation-verify-submit").click();
+  await expect(page.getByTestId("invitation-verify-error")).toContainText("incorrecto");
+  await expect(page.getByTestId("invitation-verified")).toHaveCount(0);
+  await page.locator("#invitation-verify-code").fill("482913");
+  await page.getByTestId("invitation-verify-submit").click();
+  await expect(page.getByTestId("invitation-verified")).toBeVisible();
+  await expect(page.getByTestId("invitation-verified-name")).toHaveText("Ana");
+  await expect(page.getByTestId("invitation-privacy-notice")).toContainText("v1.1-borrador-2026-12");
+  for (const purpose of ["care", "data", "marketing"]) {
+    await expect(page.locator(`#invitation-consent-${purpose}-accept`)).not.toBeChecked();
+    await expect(page.locator(`#invitation-consent-${purpose}-decline`)).not.toBeChecked();
+  }
+  await expect(page.getByTestId("invitation-consent-submit")).toBeDisabled();
+  await page.locator("#invitation-consent-care-accept").check();
+  await page.locator("#invitation-consent-data-decline").check();
+  await page.locator("#invitation-consent-marketing-accept").check();
+  await page.getByTestId("invitation-consent-submit").click();
+  await expect(page.getByTestId("invitation-consent-confirmation")).toContainText(
+    "Decisiones guardadas",
+  );
+  await expect(page.getByTestId("invitation-saved-care")).toContainText("Aceptado");
+  await expect(page.getByTestId("invitation-saved-data")).toContainText("Rechazado");
+  await expect(page.getByTestId("invitation-saved-marketing")).toContainText("Aceptado");
+  await page.getByTestId("booking-consent-back").click();
+  await expect(dialog).toHaveCount(0);
+  await expect(page.getByTestId("booking-confirmation")).toBeVisible();
+  await expect(page.getByTestId("booking-confirmation-summary")).toContainText("Confirmada");
+  await expect(page.getByTestId("booking-confirmation-summary")).toContainText(
+    "01/02/2036 09:00",
+  );
+  await expect(page.getByTestId("booking-consent-status")).toHaveText(
+    "Consentimientos por revisar",
+  );
+  await expect(page.getByTestId("booking-token")).toContainText("gestion-central-");
+  await page.getByTestId("booking-manage").click();
+  await expect(page.getByRole("dialog", { name: "Gestionar mi reserva" })).toBeVisible();
+  await expect(page.getByTestId("manage-status")).toHaveText("Confirmada");
+  await expect(page.getByTestId("manage-summary")).toContainText("01/02/2036 09:00");
 });
 
 test("scoped practice isolation, forced states, normal preview hides QA controls, and responsive theme", async ({
@@ -1734,21 +1827,45 @@ test("CI-only candidate visual evidence for booking, agenda and attendance conse
   await page.getByTestId("nav-agenda").click();
   await expect(page.getByTestId("agenda-summary")).toBeVisible();
   await page.getByTestId("mode-public").click();
+  await expect(page.getByRole("heading", { name: "Reserva tu hora" })).toBeVisible();
+  await setTheme(page, "light");
+  await captureVisualEvidence(page, "booking-consent-agenda", "public-landing-desktop-light", "public");
+  await setTheme(page, "dark");
+  await captureVisualEvidence(page, "booking-consent-agenda", "public-landing-desktop-dark", "public");
+  await setTheme(page, "light");
   await page.getByTestId("booking-button").click();
   await expect(page.getByTestId("booking-form")).toBeVisible();
   await captureVisualEvidence(page, "booking-consent-agenda", "booking-form-notice-before-data", "public");
+  await page.locator("#booking-treatment-input").fill("lumbar");
+  await page.getByTestId("booking-treatment-option-tr-lumbar").click();
+  await page.locator("#booking-variant-clinic").check();
+  await page.locator("#booking-professional-input").fill("Camila");
+  await page.getByTestId("booking-professional-option-pro-camila").click();
   await page.locator("#booking-given-name").fill("Ana");
   await page.locator("#booking-rut").fill("15432109-8");
   await page.locator("#booking-email").fill("ana@demo.test");
   await page.locator("#booking-phone").fill("+56 9 1234 5678");
-  await page.getByTestId("booking-slot-search").fill("09:00");
+  await page.getByTestId("booking-date").fill("2036-02-01");
   await page.getByTestId("booking-slot-2036-02-01T09:00").click();
   await page.getByTestId("booking-consent-simulate-failure").check();
   await page.getByTestId("booking-submit").click();
+  await expect(page.getByRole("dialog", { name: "Consentimientos pendientes" })).toBeVisible();
   await expect(page.getByTestId("booking-confirmation")).toBeVisible();
-  await expect(page.getByTestId("booking-consent-error")).toContainText("No se pudo enviar el enlace");
+  await expect(page.getByTestId("booking-consent-error")).toContainText("No pudimos enviar el enlace.");
   await captureVisualEvidence(page, "booking-consent-agenda", "booking-confirmed-send-failure", "public");
   await page.getByTestId("booking-consent-retry").click();
+  await expect(page.getByTestId("booking-consent-sent")).toHaveText("Te enviamos un enlace a tu correo.");
+  await captureVisualEvidence(page, "booking-consent-agenda", "booking-consent-modal-sent", "public");
+  await page.getByTestId("booking-consent-review").click();
+  await expect(page.getByTestId("invitation-pending")).toBeVisible();
+  await captureVisualEvidence(
+    page,
+    "booking-consent-agenda",
+    "booking-consent-modal-verification-required",
+    "public",
+  );
+  await page.getByTestId("booking-consent-back").click();
+  await expect(page.getByRole("dialog", { name: "Consentimientos pendientes" })).toHaveCount(0);
   await expect(page.getByTestId("booking-consent-link")).toBeVisible();
   await expect(page.getByTestId("booking-consent-status")).toHaveText("Consentimientos pendientes");
   await captureVisualEvidence(page, "booking-consent-agenda", "booking-confirmed-consent-pending", "public");
