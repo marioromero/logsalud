@@ -1,0 +1,34 @@
+{
+  "id": "D-082",
+  "status": "APPROVED",
+  "actor": "OWNER",
+  "observed_at": "2026-12-23",
+  "receipt": "OWNER requested that self-booking capture the same three existing consents in a modal before reservation, require acceptance of care and data for online booking, label marketing only as optional beside its choice, and remove automatic consent-link email from booking; professional-triggered email at start of care is discretionary, preferably before clinical progress entry. OWNER approved reuse of current valid consent without repeated solicitation, one history with two channels, and said 'ok, procede.. olvidate de otros consentimientos especiasls.. los que tenemos deen englobar todo'.",
+  "reason": "One consent record, two acquisition channels, no duplicate decisions or unnecessary communications. Distinguish optional online scheduling from professional care and actual lawful processing.",
+  "affected_requirements": [
+    "R-003",
+    "R-004",
+    "R-005"
+  ],
+  "affected_groups": [
+    "F-003",
+    "F-004",
+    "F-005",
+    "B-003",
+    "B-004",
+    "B-005",
+    "I-003",
+    "I-004",
+    "I-005"
+  ],
+  "changes": {},
+  "refs": [
+    "D-039",
+    "D-066",
+    "D-078",
+    "D-079",
+    "D-080",
+    "D-081"
+  ],
+  "selection": "Approved scoped view docs/project/architecture/views/booking-consents-d082.md supersedes conflicting earlier booking/consent rules only. Three existing purpose-specific decisions; general scope covers current treatment/contact/clinical data purposes with relevant information; no fourth purpose or special consent module in scope. No claim that a blanket acceptance meets all legal duties or authorizes any procedure; validate actual notice, identity assurance, lawful bases and any legally required procedure-specific documentation outside this synthetic packet before real release. D-081 no routine screenshots. Preserve historical receipts; visual acceptance remains pending."
+}

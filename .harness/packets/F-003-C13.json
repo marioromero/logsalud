@@ -1,0 +1,104 @@
+{
+  "id": "F-003-C13",
+  "group_id": "F-003",
+  "title": "D-082 — pre-reserva y dos canales de consentimiento sin duplicación",
+  "status": "APPROVED",
+  "stage": "FRONTEND",
+  "approval_basis": "Explicit OWNER D-082 approval after integrated C12/hosted preview #58; same three purposes and one history, no new special module, no visual acceptance inferred.",
+  "requirements": [
+    "R-003"
+  ],
+  "depends_on": [
+    "F-002"
+  ],
+  "allowed_paths": [
+    "resources/js/Features/Agenda/BookingForm.vue",
+    "resources/js/Features/Agenda/PublicBooking.vue",
+    "resources/js/Features/Agenda/appointments.ts",
+    "resources/js/Features/Agenda/StaffBookingForm.vue",
+    "resources/js/Features/Agenda/AgendaPanel.vue",
+    "resources/js/Features/Agenda/AdminAgendaPanel.vue",
+    "resources/js/Features/Agenda/StaffAppointments.vue",
+    "resources/js/Features/Patients/InvitationEnrollment.vue",
+    "resources/js/Features/Patients/ConsentNotice.vue",
+    "resources/js/Features/Patients/ConsentStatusAlert.vue",
+    "resources/js/Features/Patients/PatientConsentPanel.vue",
+    "resources/js/Features/Patients/adapters.ts",
+    "resources/js/Features/Patients/consentStatus.ts",
+    "resources/js/Features/Patients/fixtures.ts",
+    "resources/js/Features/Patients/storage.ts",
+    "resources/js/Features/Shared/patients.ts",
+    "resources/js/Features/Shared/agenda.ts",
+    "resources/js/Features/Clinical/AttendanceForm.vue",
+    "resources/js/Features/Clinical/ClinicalPanel.vue",
+    "resources/js/Features/Clinical/ClinicalRecord.vue",
+    "tests/ui/agenda.spec.ts",
+    "tests/ui/patients.spec.ts",
+    "tests/ui/clinical.spec.ts"
+  ],
+  "start_files": [
+    "resources/js/Features/Agenda/BookingForm.vue",
+    "resources/js/Features/Agenda/PublicBooking.vue",
+    "resources/js/Features/Patients/InvitationEnrollment.vue",
+    "resources/js/Features/Patients/adapters.ts",
+    "resources/js/Features/Shared/patients.ts",
+    "resources/js/Features/Patients/ConsentStatusAlert.vue",
+    "tests/ui/agenda.spec.ts",
+    "tests/ui/patients.spec.ts"
+  ],
+  "acceptance": [
+    "Implement approved booking-consents-d082 exactly, preserving unaffected D-080 controls. Verify scoped self-booking recipient using existing proof; no unverified patient lookup or booking-only typed identity grant. Reuse valid current care/data decisions; no repeat prompt or event; only collect missing/renewal decisions in single pre-confirmation modal. Both required grants for self-booking; marketing reject/unanswered never gates, blank not a refusal event. No mandatory email link; remove automatic public send and old post-success modal/error/retry.",
+    "Single existing history and scope: attributable purpose/decision/notice version/date/recorder self/channel autoagenda or verified link; no automatic acceptance from staff or booking, no cross-patient/practice disclosure, no token leaks. Preserve valid historical grants, direct/manual recipient proof, idempotence/withdrawal/invalidation, marketing unsubscribe. Preserve unresolved/declined/withdrawn states and safe reauthorization. Confirm explicit valid booking and new decisions together in synthetic state; unsuccessful booking/conflict or stale proof preserves draft and no fabricated decisions. Carry real enforceability and atomicity/security to B/I.",
+    "Professional booking never gated or auto-sends. At authorized patient/agenda/attendance, existing status + explicit send/copy only when needed; preferably before progress entry, no forced send/clinical gate. Reflect actual response same-runtime, marketing alone never warns. Remove redundant optional-marketing copy, only label parenthetical in capture form, retain legally necessary notice and historical versions. No fourth consent or special module; legal scope wording validation before production.",
+    "Preserve public booking multi-treatment/modalities/eligibility, all day slots, pricing, management, contact, prior role/clinical boundaries, existing D-079 link and C08 mailbox safeguards. Update obsolete tests only by genuine expected rule changes, add focused new behavior and denial tests; no weakened prior independence/security, no force clicks. Full exact candidate CI. D-081 source/design review and actual owner review, no routine captures or repeated passing CI only for images. No F-005/F-006/F-007 dispatch or actual mail/data/deployment."
+  ],
+  "gate_ids": [],
+  "file_checks": [
+    {
+      "id": "AGENDA-UI",
+      "path": "tests/ui/agenda.spec.ts",
+      "operation": "exists",
+      "mandatory": true
+    }
+  ],
+  "visual_scenarios": [
+    "Public booking in normal desktop/mobile light/dark: unchanged D-080 sequence, valid draft opens one pre-confirmation proof/consent modal, no preselected choices, required refusal closes or corrects draft, marketing decline/blank confirms, current valid consent skips solicitation, partial or renewed choices only as needed. Keyboard and focus, exact copy, notice and alternate contact on refusal.",
+    "Confirmed self-booking no automatic consent email or second consent/result modal. Failed booking/availability conflict, invalid proof or close preserve draft and do not fabricate consent/reservation; repeat confirm safe. Private management and pricing unchanged.",
+    "Professional booking without automatic consent request. Authorized agenda, consent center and attendance show current independent statuses, prior valid grant no repeat and manual link send/copy only; verify direct/manual link, receipt/refusal/marketing independent, role and token redaction, shared state reflection. Mobile and desktop light/dark."
+  ],
+  "publication": "PR",
+  "components": [
+    "brand",
+    "layout",
+    "button",
+    "field",
+    "select",
+    "choice",
+    "date_time",
+    "form_structure",
+    "card",
+    "status",
+    "overlay",
+    "feedback",
+    "autocomplete_multi",
+    "collapsible_section",
+    "link_code"
+  ],
+  "design_changes": [],
+  "new_components": [],
+  "architecture_refs": [
+    "docs/project/architecture/views/booking-consents-d082.md",
+    "docs/project/architecture/views/public-booking-d080.md",
+    "docs/project/architecture/views/consent-center-d078.md",
+    "docs/project/architecture/views/attendances-d078.md",
+    "docs/project/architecture/BOOKING-UX.md",
+    "docs/project/architecture/FRONTEND-CORE.md"
+  ],
+  "risk_floor": 3,
+  "risks": [
+    "Risk 3: consent and identity, privacy, booking consistency. Mock only; real scoped proof, enforceable acceptance, lawful bases, withdrawal and atomic persistence in B/I. No blanket legal approval or actual health data."
+  ],
+  "review_required": false,
+  "replacements": [],
+  "ui_scope": "DESIGN"
+}

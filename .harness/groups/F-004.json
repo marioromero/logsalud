@@ -23,7 +23,8 @@
     "D-067",
     "D-078",
     "D-079",
-    "D-080"
+    "D-080",
+    "D-082"
   ],
   "planning_notes": [
     "R-004: paginate patient/user directory and invitations/verification records if shown as growing lists; filter only authorized patients, with full-collection search. Apply D-054 general rule; carry approved list contracts into corresponding B/I.",
@@ -40,7 +41,8 @@
     "D-079 owner feedback on exact hosted C06 preview: no duplicate verification for actual email to already verified recipient, no redundant representative fields, compact neutral accept/reject controls, voluntary later withdrawal in future portal. Existing standalone marketing unsubscribe and security invalidation retained. Focused C07; no owner acceptance inferred; no F-007.",
     "RESULT 016: PR #50 exact a54856c0cb3b089423446c2840b1de33d19a87b4 full CI 51091740457/51091741034 PASS. ARCH reviewed representative/patient direct, receipt, mobile, dark, manual proof and staff visuals; layout passes. Source review found identityVerifiedAt is set by representative-only verification as well as email; C07 incorrectly uses generic verified identity to confer direct patient-email capability. C08 focused fix under D-079, preserve #50 exact scoped changes/evidence, no merge/owner acceptance; mirror epoch 2 HH1-BUDGET one CI failure.",
     "RESULT 018 PR #51 exact fd66114d9c950351875e16294424371cb9d5624c full CI 51120635384/51120635554 PASS; C08 verified mailbox proof is separate from representative-only identity. ARCH approved same UX and 45 exact digest-verified candidate captures, integrated befe9ce2674825f5a7932d5764783b452f165e0d; owner preview and acceptance pending, no roadmap dispatch. D-079 supersedes C06 recipient UX. Full main CI 51124429776/51124429848 PASS; code identical to candidate.",
-    "D-080 cross-group public consent follow-up modal in F-003-C11; existing C08 recipient and staff center evidence retained, owner acceptance still pending. Reinspect affected public consent scenarios before closure."
+    "D-080 cross-group public consent follow-up modal in F-003-C11; existing C08 recipient and staff center evidence retained, owner acceptance still pending. Reinspect affected public consent scenarios before closure.",
+    "D-082 related F-003-C13 correction touches existing consent capture/status only. Preserve F-004 VISUAL_PENDING and receipt; recheck affected F-004 scope at consolidated owner review. B/I-004 enforce unified history and secure identity/consent binding."
   ],
   "technical_depends_on": [
     {
