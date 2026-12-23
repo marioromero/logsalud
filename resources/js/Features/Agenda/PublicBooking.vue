@@ -1,33 +1,21 @@
 <script setup lang="ts">
-import { computed, ref } from "vue";
+import { ref } from "vue";
 import AppAlert from "../../Components/AppAlert.vue";
 import AppButton from "../../Components/AppButton.vue";
 import AppCard from "../../Components/AppCard.vue";
-import AppModal from "../../Components/AppModal.vue";
-import StatusBadge from "../../Components/StatusBadge.vue";
 import {
   APPOINTMENT_STATUS_LABELS,
   type PublicAppointment,
   type PublicAppointmentPriceItem,
   type PublicBookingView,
 } from "../Shared/agenda";
-import type { BookingConsentIssue } from "../Shared/patients";
-import { createMockPatientsAdapter } from "../Patients/adapters";
-import { bookingConsentSummary } from "../Patients/consentStatus";
-import { openConsentRoute } from "../Patients/navigation";
-import InvitationEnrollment from "../Patients/InvitationEnrollment.vue";
 import BookingForm from "./BookingForm.vue";
 import BookingPriceBreakdown from "./BookingPriceBreakdown.vue";
 
 const props = defineProps<{ practiceId: string }>();
 
-const patientsAdapter = createMockPatientsAdapter();
 const created = ref<PublicBookingView | null>(null);
-const consent = ref<BookingConsentIssue | null>(null);
-const retryError = ref("");
 const confirmationBreakdownOpen = ref(false);
-const consentModalOpen = ref(false);
-const reviewingConsent = ref(false);
 const emit = defineEmits<{
   (event: "close"): void;
   (event: "manage", token: string): void;
@@ -57,56 +45,9 @@ function confirmationTitle(appointment: PublicAppointment): string {
     .join(" + ");
 }
 
-function onBooked(appointment: PublicBookingView, issue: BookingConsentIssue | null): void {
+function onBooked(appointment: PublicBookingView): void {
   created.value = appointment;
-  consent.value = issue;
-  retryError.value = "";
   confirmationBreakdownOpen.value = false;
-  consentModalOpen.value = true;
-  reviewingConsent.value = false;
-}
-
-const consentSummary = computed(() =>
-  created.value ? bookingConsentSummary(props.practiceId, created.value.id) : null,
-);
-
-const consentToken = computed(() => consent.value?.request.token ?? "");
-
-function retryConsentSend(): void {
-  if (!created.value) {
-    return;
-  }
-  retryError.value = "";
-  const result = patientsAdapter.retryBookingConsentSend(
-    props.practiceId,
-    created.value.id,
-    created.value.privateToken,
-  );
-  if (result.status !== "valid") {
-    retryError.value = result.message;
-    return;
-  }
-  consent.value = result.data;
-}
-
-function openConsent(link: string): void {
-  const token = new URL(link, window.location.origin).searchParams.get("consent") ?? "";
-  if (token) {
-    openConsentRoute(token);
-  }
-}
-
-function closeConsentModal(): void {
-  consentModalOpen.value = false;
-  reviewingConsent.value = false;
-}
-
-function startConsentReview(): void {
-  if (!consentToken.value) {
-    return;
-  }
-  retryError.value = "";
-  reviewingConsent.value = true;
 }
 
 function requestManage(): void {
@@ -157,47 +98,6 @@ function formatWhen(date: string, start: string): string {
             :show-surcharge="created.variant === 'home'"
           />
         </div>
-        <div
-          v-if="consentSummary && consentSummary.status !== 'none'"
-          class="mt-2 flex flex-wrap items-center gap-2"
-        >
-          <StatusBadge
-            data-testid="booking-consent-status"
-            :label="consentSummary.label"
-            :tone="consentSummary.status === 'review' ? 'danger' : 'warning'"
-          />
-        </div>
-        <div v-if="consent && !consentModalOpen" class="mt-2 grid gap-2">
-          <AppAlert
-            v-if="!consent.sent"
-            data-testid="booking-consent-error"
-            title="No pudimos enviar el enlace."
-            tone="warning"
-            role="alert"
-          >
-            <AppButton
-              data-testid="booking-consent-retry"
-              size="sm"
-              variant="secondary"
-              class="mt-1"
-              @click="retryConsentSend"
-            >
-              Reintentar envío
-            </AppButton>
-            <p v-if="retryError" data-testid="booking-consent-retry-error" class="mt-1 text-xs" role="alert">
-              {{ retryError }}
-            </p>
-          </AppAlert>
-          <a
-            v-if="consent.sent"
-            :href="consent.link"
-            data-testid="booking-consent-link"
-            class="text-xs font-medium text-primary underline underline-offset-2"
-            @click.prevent="openConsent(consent.link)"
-          >
-            Abrir enlace de consentimiento
-          </a>
-        </div>
         <div class="mt-2 flex flex-wrap items-center gap-2">
           <p class="text-xs text-ink">
             Código privado de gestión:
@@ -220,81 +120,5 @@ function formatWhen(date: string, start: string): string {
         @booked="onBooked"
       />
     </div>
-
-    <AppModal
-      :open="consentModalOpen"
-      title="Consentimientos pendientes"
-      @close="closeConsentModal"
-    >
-      <div class="grid gap-3">
-        <template v-if="!reviewingConsent">
-          <p data-testid="booking-consent-modal-copy" class="text-sm text-ink">
-            Tu reserva está confirmada. Antes de realizar la atención, la consulta debe contar con las autorizaciones que correspondan para la atención y el tratamiento de datos. Puedes aceptar o rechazar cada solicitud. El marketing es opcional.
-          </p>
-          <p
-            v-if="consent && consent.sent"
-            data-testid="booking-consent-sent"
-            class="text-sm font-medium text-ink"
-          >
-            Te enviamos un enlace a tu correo.
-          </p>
-          <template v-else>
-            <AppAlert
-              data-testid="booking-consent-error"
-              title="No pudimos enviar el enlace."
-              tone="warning"
-              role="alert"
-            >
-              <AppButton
-                data-testid="booking-consent-retry"
-                size="sm"
-                variant="secondary"
-                class="mt-1"
-                @click="retryConsentSend"
-              >
-                Reintentar envío
-              </AppButton>
-              <p v-if="retryError" data-testid="booking-consent-retry-error" class="mt-1 text-xs" role="alert">
-                {{ retryError }}
-              </p>
-            </AppAlert>
-          </template>
-        </template>
-        <InvitationEnrollment
-          v-else
-          :direct-token="consentToken"
-          embedded
-        />
-      </div>
-      <template #actions>
-        <template v-if="!reviewingConsent">
-          <AppButton
-            data-testid="booking-consent-later"
-            variant="ghost"
-            size="sm"
-            @click="closeConsentModal"
-          >
-            Más tarde
-          </AppButton>
-          <AppButton
-            data-testid="booking-consent-review"
-            size="sm"
-            :disabled="!consentToken"
-            @click="startConsentReview"
-          >
-            Revisar ahora
-          </AppButton>
-        </template>
-        <AppButton
-          v-else
-          data-testid="booking-consent-back"
-          variant="ghost"
-          size="sm"
-          @click="closeConsentModal"
-        >
-          Volver a la reserva
-        </AppButton>
-      </template>
-    </AppModal>
   </AppCard>
 </template>

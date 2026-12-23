@@ -341,6 +341,11 @@ export interface AgendaAdapter {
     now?: Date,
   ): AdapterResult<AvailableSlot[]>;
   book(practiceId: string, input: BookingInput, now?: Date): AdapterResult<PublicBookingView>;
+  rollbackBooking(
+    practiceId: string,
+    bookingId: string,
+    privateToken: string,
+  ): AdapterResult<true>;
   bookAsStaff(
     session: MockSession,
     practiceId: string,

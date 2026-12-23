@@ -29,6 +29,7 @@ import {
 } from "../Shared/agenda";
 import type { MockSession } from "../Shared/identity";
 import { isQaMode } from "../Identity/qa";
+import { createMockPatientsAdapter } from "../Patients/adapters";
 import { appointmentEventsFor, createMockAgendaAdapter } from "./appointments";
 import { bookingHorizon } from "./availability";
 import { agendaAccess, ownProfile, time } from "./blocks";
@@ -65,6 +66,7 @@ const emit = defineEmits<{
 }>();
 
 const adapter = createMockAgendaAdapter();
+const patientsAdapter = createMockPatientsAdapter();
 const access = agendaAccess(props.session, props.practiceId);
 const catalog = ref<CatalogState>(readCatalogState(props.practiceId));
 const today = dateKey(new Date());
@@ -1051,6 +1053,14 @@ async function submit(): Promise<void> {
   if (result.status !== "valid") {
     await handleSubmitError(result.field, result.message);
     return;
+  }
+  if (!result.data.patientId) {
+    patientsAdapter.registerBookingContext(props.practiceId, {
+      id: result.data.id,
+      privateToken: result.data.privateToken,
+      professionalId: result.data.professionalId,
+      patient: result.data.patient,
+    });
   }
   simulateConflict.value = false;
   emit("booked", result.data, isEditing.value);

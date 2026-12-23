@@ -77,6 +77,7 @@ export type ConsentRecorder = "self" | "staff" | "system";
 
 export type ConsentChannel =
   | "public_booking"
+  | "autoagenda"
   | "in_person"
   | "email_link"
   | "invitation_link"
@@ -138,6 +139,7 @@ export const CONSENT_DECISION_TONES: Record<
 
 export const CONSENT_CHANNEL_LABELS: Record<ConsentChannel, string> = {
   public_booking: "Reserva pública",
+  autoagenda: "Autoagenda",
   in_person: "Presencial (registro asistido)",
   email_link: "Enlace de baja",
   invitation_link: "Invitación de enrolamiento",
@@ -366,6 +368,12 @@ export interface BookingConsentRecord {
   bookingId: string;
   privateToken: string;
   professionalId: string;
+  /** Present only when a verified self-booking recipient mapped to an existing patient. */
+  patientId?: string;
+  /** Independently verified recipient email; absent while only typed contact values exist. */
+  verifiedEmail?: string | null;
+  /** Canonical verified booking-only consent owner reused by a distinct booking. */
+  consentOwnerBookingId?: string;
   givenName: string;
   rut: string;
   email: string;
@@ -376,6 +384,104 @@ export interface BookingConsentRecord {
   consent: ConsentEvent[];
   createdAt: string;
   updatedAt: string;
+}
+
+export interface ResolvedBookingConsentOwner {
+  scope: "patient" | "booking";
+  patient?: Patient;
+  booking: BookingConsentRecord;
+  events: ConsentEvent[];
+}
+
+/**
+ * Resolve the single canonical consent history for a booking record.
+ * A patient link or prior verified booking-only owner keeps the same history;
+ * unverified typed booking contacts are linked only after independent proof.
+ */
+export function resolveBookingConsentOwner(
+  state: PatientsState,
+  booking: BookingConsentRecord,
+): ResolvedBookingConsentOwner {
+  let current = booking;
+  const seen = new Set<string>();
+  while (!seen.has(current.bookingId)) {
+    seen.add(current.bookingId);
+    if (current.patientId) {
+      const patient = state.patients.find(
+        (item) => item.practiceId === current.practiceId && item.id === current.patientId,
+      );
+      if (patient) {
+        return { scope: "patient", patient, booking: current, events: patient.consent };
+      }
+    }
+    if (!current.consentOwnerBookingId) {
+      break;
+    }
+    const next = state.bookingConsentRecords.find(
+      (item) =>
+        item.practiceId === current.practiceId &&
+        item.bookingId === current.consentOwnerBookingId,
+    );
+    if (!next) {
+      break;
+    }
+    current = next;
+  }
+  return { scope: "booking", booking: current, events: current.consent };
+}
+
+export interface SelfBookingStartInput {
+  professionalId: string;
+  patient: BookingConsentContact;
+}
+
+export interface SelfBookingProofChallenge {
+  proofToken: string;
+  practiceName: string;
+  noticeVersion: string;
+  verified: boolean;
+}
+
+export interface SelfBookingConsentContext {
+  proofToken: string;
+  practiceName: string;
+  noticeVersion: string;
+  patientName: string;
+  declarant: ConsentDeclarant;
+  declarantName: string;
+  representativeRelationship?: string;
+  current: Record<ConsentPurpose, ConsentDecision | "undeclared">;
+  history: ConsentEvent[];
+  /** Required purposes missing, declined or withdrawn; valid old grants are omitted. */
+  requiredPurposes: ConsentPurpose[];
+  /** Marketing is offered only for first capture or unresolved optional decision. */
+  optionalMarketing: boolean;
+  needsConsent: boolean;
+  assignedProfessionals: string[];
+}
+
+export interface BookingContextInput {
+  id: string;
+  privateToken: string;
+  professionalId: string;
+  patient: BookingConsentContact;
+}
+
+export interface SelfBookingCommitInput {
+  bookingId: string;
+  privateToken: string;
+  professionalId: string;
+  patient: BookingConsentContact;
+  choices: Record<ConsentPurpose, ConsentChoice>;
+  /** QA-only deterministic consent persistence failure; booking/state remain untouched. */
+  simulateFailure?: boolean;
+}
+
+export interface SelfBookingCommitOutcome {
+  bookingId: string;
+  linkedPatientId: string | null;
+  events: ConsentEvent[];
+  current: Record<ConsentPurpose, ConsentDecision | "undeclared">;
 }
 
 export type PublicInvitationStatus =
@@ -573,6 +679,26 @@ export interface PatientsAdapter {
     patientId: string,
     options?: ConsentRequestOptions,
   ): AdapterResult<PatientConsentOutcome>;
+  beginSelfBookingVerification(
+    practiceId: string,
+    input: SelfBookingStartInput,
+  ): AdapterResult<SelfBookingProofChallenge>;
+  validateSelfBookingProof(
+    proofToken: string,
+    patient: BookingConsentContact,
+  ): AdapterResult<SelfBookingConsentContext>;
+  verifySelfBookingRecipient(
+    proofToken: string,
+    code: string,
+  ): AdapterResult<SelfBookingConsentContext>;
+  commitSelfBookingConsent(
+    proofToken: string,
+    input: SelfBookingCommitInput,
+  ): AdapterResult<SelfBookingCommitOutcome>;
+  registerBookingContext(
+    practiceId: string,
+    booking: BookingContextInput,
+  ): AdapterResult<true>;
   createBookingConsentRequest(
     practiceId: string,
     booking: {
