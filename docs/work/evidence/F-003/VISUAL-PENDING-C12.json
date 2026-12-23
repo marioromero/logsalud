@@ -1,0 +1,77 @@
+{
+  "group_id": "F-003",
+  "status": "VISUAL_PENDING",
+  "packet_id": "F-003-C12",
+  "packet_blob": "b1b3ca4e71671aed424c55f9e4466caed71d8690",
+  "published_sha": "fb172835dcbd855a8125162a55fd1628e628818b",
+  "base": "ce56c56a0a826d14d4f6ad72a01202b6f8bfe1ad",
+  "tree": "f176bf4608fee1a35ca99bf1a5c629d88409390c",
+  "integrated_sha": "1451827a579aeb4b9612ab95895d81af9e0699f7",
+  "pr": 55,
+  "risk": 3,
+  "gates": "REMOTE",
+  "ci": "SUCCESS",
+  "qa": "NOT_REQUIRED",
+  "review_ref": null,
+  "verify_ref": "https://github.com/marioromero/logsalud/issues/14#issuecomment-7975671544",
+  "ci_runs": {
+    "harness.yml": {
+      "sha": "fb172835dcbd855a8125162a55fd1628e628818b",
+      "run_id": 51207102516,
+      "attempt": 1,
+      "status": "SUCCESS",
+      "basis": "EXECUTED"
+    },
+    "project-ci.yml": {
+      "sha": "fb172835dcbd855a8125162a55fd1628e628818b",
+      "run_id": 51207102535,
+      "attempt": 1,
+      "status": "SUCCESS",
+      "basis": "EXECUTED"
+    }
+  },
+  "integration_receipt": {
+    "sha": "1451827a579aeb4b9612ab95895d81af9e0699f7",
+    "branch": "main",
+    "event": "push",
+    "status": "SUCCESS",
+    "workflows": [
+      {
+        "workflow": "harness.yml",
+        "run_id": 51223386942,
+        "attempt": 1,
+        "status": "SUCCESS",
+        "basis": "EXECUTED"
+      },
+      {
+        "workflow": "project-ci.yml",
+        "run_id": 51223387031,
+        "attempt": 1,
+        "status": "SUCCESS",
+        "basis": "EXECUTED"
+      }
+    ]
+  },
+  "owner_acceptance": null,
+  "visual_deferral": {
+    "decision_ref": "D-081",
+    "observed_at": "2026-12-22",
+    "reason": "Exact full CI and source/design review pass; no concrete blocking deviation found. Rendered coverage incomplete and explicitly deferred to stable synthetic preview; owner acceptance outstanding. Historical C10 and F-004 C08 scenarios remain pending.",
+    "issue": 14,
+    "scenarios": [
+      "Public landing desktop/mobile light/dark; one clear booking CTA, separate manage action, marketing footer link, no filler or permanent forms; contact and no fake hours; focused reservation close/return and draft behavior.",
+      "Public reservation default has no arbitrary treatment/professional, accessible predictive/segmented controls, multiple treatments, compatible/incompatible choices, date, full grouped daily slots and empty day, home coverage, price/duration and collapsed/expanded breakdown, privacy notice and four fields, conflict preserves draft.",
+      "Successful booking modal on sent and failed email outcomes; review now verifies required contact first then three neutral choices and saved receipt, later/close/decline never cancels booking; actual pending/rejected/granted staff indicators, marketing independent; direct/manual proof and existing recipient safeguards remain.",
+      "Independent private management and marketing unsubscribe direct/manual paths, role/token redaction, no overlapping unrelated form or duplicate UI; narrow mobile keyboard/focus and light/dark."
+    ],
+    "preview_required": true
+  },
+  "supersedes": "docs/work/evidence/F-003/VISUAL-PENDING-C10.json",
+  "design_review": {
+    "actor": "ARCH",
+    "status": "SOURCE_REVIEWED_RENDERED_PENDING",
+    "candidate_sha": "fb172835dcbd855a8125162a55fd1628e628818b",
+    "receipt": "https://github.com/marioromero/logsalud/issues/14#issuecomment-7975671544",
+    "scope": "D-080 source/workflow checks, CI and scope. No claim of complete rendered review or OWNER acceptance. Candidate-to-main comparison has zero changed files; no further screenshot retrieval."
+  }
+}

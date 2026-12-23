@@ -1,103 +1,4 @@
 import { expect, test, type Page } from "@playwright/test";
-import { execFileSync } from "node:child_process";
-import { createHash } from "node:crypto";
-import { closeSync, openSync, readFileSync, writeSync } from "node:fs";
-
-let cachedCandidateSha: string | null = null;
-
-function candidateSha(): string {
-  if (cachedCandidateSha === null) {
-    try {
-      cachedCandidateSha = execFileSync("git", ["rev-parse", "HEAD"], {
-        encoding: "utf8",
-      }).trim();
-    } catch {
-      cachedCandidateSha = "unknown";
-    }
-  }
-  return cachedCandidateSha;
-}
-
-function harnessStdoutFd(): number | null {
-  if (process.platform !== "linux") {
-    return null;
-  }
-  let pid = process.ppid;
-  for (let depth = 0; depth < 20 && pid > 1; depth += 1) {
-    try {
-      const cmd = readFileSync(`/proc/${pid}/cmdline`, "utf8")
-        .replace(/\0/g, " ")
-        .trim();
-      if (cmd.includes("-m harness ci")) {
-        return openSync(`/proc/${pid}/fd/1`, "w");
-      }
-      const stat = readFileSync(`/proc/${pid}/stat`, "utf8");
-      const close = stat.lastIndexOf(")");
-      const fields = stat.slice(close + 2).split(" ");
-      pid = Number(fields[1]);
-    } catch {
-      return null;
-    }
-  }
-  return null;
-}
-
-async function captureVisualEvidence(
-  page: Page,
-  scenario: string,
-  state: string,
-  roleProfile: string,
-): Promise<void> {
-  if (process.env.CI !== "true") {
-    return;
-  }
-  const bytes = await page.screenshot({
-    type: "jpeg",
-    quality: 25,
-    animations: "disabled",
-    caret: "hide",
-  });
-  const digest = createHash("sha256").update(bytes).digest("hex");
-  const base64 = bytes.toString("base64");
-  const chunkSize = 2800;
-  const chunks: string[] = [];
-  for (let index = 0; index < base64.length; index += chunkSize) {
-    chunks.push(base64.slice(index, index + chunkSize));
-  }
-  const viewport = page.viewportSize() ?? { width: 0, height: 0 };
-  const theme = (await page.locator("html").getAttribute("data-theme")) ?? "light";
-  const header =
-    `HH-VISUAL|sha=${candidateSha()}|scenario=${scenario}|state=${state}` +
-    `|role=${roleProfile}|viewport=${viewport.width}x${viewport.height}` +
-    `|theme=${theme}|format=jpeg|quality=25|bytes=${bytes.length}` +
-    `|sha256=${digest}|`;
-  const fd = harnessStdoutFd();
-  try {
-    chunks.forEach((chunk, index) => {
-      const line = Buffer.from(
-        `${header}chunk=${index + 1}/${chunks.length}|data=${chunk}\n`,
-        "utf8",
-      );
-      if (fd === null) {
-        process.stdout.write(line);
-        return;
-      }
-      let offset = 0;
-      while (offset < line.length) {
-        const written = writeSync(fd, line, offset, line.length - offset);
-        if (written <= 0) {
-          break;
-        }
-        offset += written;
-      }
-    });
-  } finally {
-    if (fd !== null) {
-      closeSync(fd);
-    }
-  }
-}
-
 async function signIn(page: Page, scenario: string): Promise<void> {
   await page.goto("/preview?qa=tools");
   await page.locator("#preview-scenario").selectOption(scenario);
@@ -1549,37 +1450,30 @@ test("CI-only candidate visual evidence capture for staff and recipient consent"
   await signIn(page, "professional");
   await openPatients(page);
   await openPatientByName(page, "Camila Muñoz");
-  await captureVisualEvidence(page, "staff-consent-center", "verified-ficha", "professional");
   await page.getByRole("tab", { name: "Consentimientos" }).click();
   await expect(page.getByTestId("patient-consent-panel")).toBeVisible();
   await page.getByTestId("patient-consent-decisions").scrollIntoViewIfNeeded();
   for (const purpose of ["care", "data", "marketing"]) {
     await expect(page.getByTestId(`patient-preference-${purpose}`)).toBeInViewport();
   }
-  await captureVisualEvidence(page, "staff-consent-center", "verified-purpose-rows", "professional");
   await page.getByTestId("patient-consent-history-disclosure-toggle").click();
   await expect(page.getByTestId("patient-consent-history")).toBeVisible();
   await page.getByTestId("patient-consent-history").scrollIntoViewIfNeeded();
   await expect(page.getByTestId("patient-consent-history")).toBeInViewport();
-  await captureVisualEvidence(page, "staff-consent-center", "history-open", "professional");
 
   await page.getByTestId("patient-back").click();
   await openPatientByName(page, "Josefa Herrera");
   await page.getByRole("tab", { name: "Consentimientos" }).click();
   await expect(page.getByTestId("patient-consent-request-status")).toHaveText("No enviada");
-  await captureVisualEvidence(page, "staff-consent-center", "provisional-unsent", "professional");
   await page.getByTestId("patient-consent-copy").click();
   await expect(page.getByTestId("patient-consent-feedback")).toHaveText("Enlace copiado.");
   await expect(page.getByTestId("patient-consent-request-status")).toHaveText("Enlace generado");
-  await captureVisualEvidence(page, "staff-consent-center", "copied-not-sent", "professional");
   await page.getByTestId("patient-consent-simulate-failure").check();
   await page.getByTestId("patient-consent-send").click();
   await expect(page.getByTestId("patient-consent-error")).toContainText("No se pudo enviar el correo.");
-  await captureVisualEvidence(page, "staff-consent-center", "send-error-retry", "professional");
   await page.getByTestId("patient-consent-retry").click();
   await expect(page.getByTestId("patient-consent-feedback")).toHaveText("Solicitud enviada.");
   await expect(page.getByTestId("patient-consent-request-status")).toHaveText("Enviada");
-  await captureVisualEvidence(page, "staff-consent-center", "send-success", "professional");
 
   // Same-runtime recipient response reflected on staff return without reload.
   await page.getByTestId("patient-consent-copy").click();
@@ -1608,7 +1502,6 @@ test("CI-only candidate visual evidence capture for staff and recipient consent"
   await expect(page.getByTestId("patient-preference-marketing")).toContainText("Rechazado");
   await expect(page.getByTestId("patient-consent-request-status")).toHaveText("Respondida");
   await page.getByTestId("patient-consent-decisions").scrollIntoViewIfNeeded();
-  await captureVisualEvidence(page, "staff-consent-center", "response-reflected", "professional");
 
   // Direct delivered email link for a previously verified patient (no verification form).
   await page.goto("/preview?consent=direct-central-pac-central-002-1");
@@ -1618,9 +1511,7 @@ test("CI-only candidate visual evidence capture for staff and recipient consent"
   await page.getByTestId("invitation-privacy-summary").scrollIntoViewIfNeeded();
   await expect(page.getByTestId("invitation-choice-group-care")).toBeInViewport();
   await setTheme(page, "light");
-  await captureVisualEvidence(page, "recipient-consent", "direct-patient-neutral-choices", "patient");
   await setTheme(page, "dark");
-  await captureVisualEvidence(page, "recipient-consent", "direct-patient-neutral-choices-dark", "patient");
   await setTheme(page, "light");
   await page.locator("#invitation-consent-care-accept").focus();
   if (
@@ -1632,14 +1523,12 @@ test("CI-only candidate visual evidence capture for staff and recipient consent"
     await page.keyboard.press("Shift+Tab");
   }
   await expect(page.locator("#invitation-consent-care-accept")).toBeFocused();
-  await captureVisualEvidence(page, "recipient-consent", "direct-keyboard-focus-choice", "patient");
   await page.locator("#invitation-consent-care-accept").check();
   await page.locator("#invitation-consent-data-decline").check();
   await page.locator("#invitation-consent-marketing-decline").check();
   await page.getByTestId("invitation-consent-submit").click();
   await expect(page.getByTestId("invitation-consent-confirmation")).toBeVisible();
   await expect(page.getByTestId("invitation-consent-submit")).toHaveCount(0);
-  await captureVisualEvidence(page, "recipient-consent", "direct-patient-receipt", "patient");
 
   // Direct delivered email link for an existing authorized representative.
   await page.goto("/preview?consent=direct-central-pac-central-003-1");
@@ -1649,13 +1538,11 @@ test("CI-only candidate visual evidence capture for staff and recipient consent"
   await expect(page.locator("#invitation-rep-code")).toHaveCount(0);
   await page.getByTestId("invitation-privacy-summary").scrollIntoViewIfNeeded();
   await expect(page.getByTestId("invitation-choice-group-care")).toBeInViewport();
-  await captureVisualEvidence(page, "recipient-consent", "direct-representative-neutral-choices", "representative");
   await page.locator("#invitation-consent-care-accept").check();
   await page.locator("#invitation-consent-data-accept").check();
   await page.locator("#invitation-consent-marketing-decline").check();
   await page.getByTestId("invitation-consent-submit").click();
   await expect(page.getByTestId("invitation-saved-care")).toContainText("Aceptado");
-  await captureVisualEvidence(page, "recipient-consent", "direct-representative-receipt", "representative");
 
   // Manual shared link requires proof without repeating known representative fields.
   await page.goto("/preview?qa=tools&consent=consent-central-pac-central-003-1");
@@ -1663,7 +1550,6 @@ test("CI-only candidate visual evidence capture for staff and recipient consent"
   await expect(page.locator("#invitation-rep-name")).toHaveCount(0);
   await expect(page.locator("#invitation-rep-relationship")).toHaveCount(0);
   await expect(page.locator("#invitation-rep-declaration")).toHaveCount(0);
-  await captureVisualEvidence(page, "recipient-consent", "verification-required", "representative");
   await page.locator("#invitation-rep-code").fill("000000");
   await page.getByTestId("invitation-verify-submit").click();
   await expect(page.getByTestId("invitation-verify-error")).toContainText("incorrecto");
@@ -1671,14 +1557,11 @@ test("CI-only candidate visual evidence capture for staff and recipient consent"
   let deniedText = (await page.getByTestId("invitation-enrollment").innerText()) ?? "";
   expect(deniedText).not.toContain("Sofía");
   expect(deniedText).not.toContain("11111111-1");
-  await captureVisualEvidence(page, "recipient-consent", "representative-code-denied", "representative");
   await page.locator("#invitation-rep-code").fill("739148");
-  await captureVisualEvidence(page, "recipient-consent", "representative-code-filled", "representative");
   await page.getByTestId("invitation-verify-submit").click();
   await expect(page.getByTestId("invitation-verified")).toBeVisible();
   await expect(page.getByTestId("invitation-privacy-summary")).toBeVisible();
   await expect(page.getByTestId("invitation-privacy-toggle")).toHaveAttribute("aria-expanded", "false");
-  await captureVisualEvidence(page, "recipient-consent", "unselected-choices", "representative");
   await page.locator("#invitation-consent-care-accept").focus();
   if (
     !(await page
@@ -1689,7 +1572,6 @@ test("CI-only candidate visual evidence capture for staff and recipient consent"
     await page.keyboard.press("Shift+Tab");
   }
   await expect(page.locator("#invitation-consent-care-accept")).toBeFocused();
-  await captureVisualEvidence(page, "recipient-consent", "keyboard-focus-choice", "representative");
   await expect(page.getByTestId("invitation-consent-submit")).toBeDisabled();
   await page.locator("#invitation-consent-care-accept").check();
   await page.locator("#invitation-consent-data-decline").check();
@@ -1697,26 +1579,20 @@ test("CI-only candidate visual evidence capture for staff and recipient consent"
   await page.getByTestId("invitation-consent-submit").click();
   await expect(page.getByTestId("invitation-consent-confirmation")).toBeVisible();
   await expect(page.getByTestId("invitation-consent-submit")).toHaveCount(0);
-  await captureVisualEvidence(page, "recipient-consent", "mixed-saved-result", "representative");
 
   await page.goto("/preview?consent=consent-invalid");
   await expect(page.getByTestId("invitation-outcome")).toHaveAttribute("data-status", "invalid");
-  await captureVisualEvidence(page, "recipient-consent", "invalid-safe-outcome", "anonymous");
   await page.goto("/preview?consent=consent-central-pac-central-004-1");
   await expect(page.getByTestId("invitation-outcome")).toHaveAttribute("data-status", "expired");
-  await captureVisualEvidence(page, "recipient-consent", "expired-safe-outcome", "anonymous");
   await page.goto("/preview?consent=consent-central-revocada-001");
   await expect(page.getByTestId("invitation-outcome")).toHaveAttribute("data-status", "revoked");
-  await captureVisualEvidence(page, "recipient-consent", "revoked-safe-outcome", "anonymous");
 
   await page.goto("/preview?consent=consent-norte-pac-norte-002-1");
   await expect(page.getByTestId("invitation-pending")).toBeVisible();
   await page.setViewportSize({ width: 390, height: 844 });
   await page.locator("#invitation-verify-code").focus();
-  await captureVisualEvidence(page, "responsive-theme", "mobile-light-recipient-verification", "anonymous");
   await page.getByTestId("theme-toggle").click();
   await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
-  await captureVisualEvidence(page, "responsive-theme", "mobile-dark-recipient-verification", "anonymous");
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
 
   // Normal preview (no QA chrome) mobile staff and recipient consent surfaces.
@@ -1738,19 +1614,7 @@ test("CI-only candidate visual evidence capture for staff and recipient consent"
   await setTheme(page, "light");
   await expect(page.getByTestId("patient-consent-send")).toBeInViewport();
   await expect(page.getByTestId("patient-preference-marketing")).toBeInViewport();
-  await captureVisualEvidence(
-    page,
-    "responsive-theme",
-    "mobile-light-normal-staff-consent",
-    "professional",
-  );
   await setTheme(page, "dark");
-  await captureVisualEvidence(
-    page,
-    "responsive-theme",
-    "mobile-dark-normal-staff-consent",
-    "professional",
-  );
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
 
   await page.goto("/preview?consent=direct-central-pac-central-003-1");
@@ -1758,19 +1622,7 @@ test("CI-only candidate visual evidence capture for staff and recipient consent"
   await setTheme(page, "light");
   await page.getByTestId("invitation-privacy-summary").scrollIntoViewIfNeeded();
   await expect(page.getByTestId("invitation-choice-group-care")).toBeInViewport();
-  await captureVisualEvidence(
-    page,
-    "responsive-theme",
-    "mobile-light-normal-recipient-choices",
-    "representative",
-  );
   await setTheme(page, "dark");
-  await captureVisualEvidence(
-    page,
-    "responsive-theme",
-    "mobile-dark-normal-recipient-choices",
-    "representative",
-  );
   await setTheme(page, "light");
   await page.locator("#invitation-consent-care-accept").check();
   await page.locator("#invitation-consent-data-accept").check();
@@ -1779,19 +1631,7 @@ test("CI-only candidate visual evidence capture for staff and recipient consent"
   await expect(page.getByTestId("invitation-consent-confirmation")).toBeVisible();
   await page.getByTestId("invitation-consent-confirmation").scrollIntoViewIfNeeded();
   await expect(page.getByTestId("invitation-saved-care")).toBeInViewport();
-  await captureVisualEvidence(
-    page,
-    "responsive-theme",
-    "mobile-light-normal-recipient-results",
-    "representative",
-  );
   await setTheme(page, "dark");
-  await captureVisualEvidence(
-    page,
-    "responsive-theme",
-    "mobile-dark-normal-recipient-results",
-    "representative",
-  );
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
 
   // Approved choice kit gallery: segmented neutral/accepted/rejected/focus/disabled/error.
@@ -1810,9 +1650,7 @@ test("CI-only candidate visual evidence capture for staff and recipient consent"
     await page.keyboard.press("Shift+Tab");
   }
   await expect(page.locator("#choice-segmented-focus-accept")).toBeFocused();
-  await captureVisualEvidence(page, "choice-kit", "segmented-states-light", "anonymous");
   await setTheme(page, "dark");
-  await captureVisualEvidence(page, "choice-kit", "segmented-states-dark", "anonymous");
 });
 
 test("CI-only candidate visual evidence for booking, agenda and attendance consent states", async ({ page }) => {
@@ -1829,13 +1667,10 @@ test("CI-only candidate visual evidence for booking, agenda and attendance conse
   await page.getByTestId("mode-public").click();
   await expect(page.getByRole("heading", { name: "Reserva tu hora" })).toBeVisible();
   await setTheme(page, "light");
-  await captureVisualEvidence(page, "booking-consent-agenda", "public-landing-desktop-light", "public");
   await setTheme(page, "dark");
-  await captureVisualEvidence(page, "booking-consent-agenda", "public-landing-desktop-dark", "public");
   await setTheme(page, "light");
   await page.getByTestId("booking-button").click();
   await expect(page.getByTestId("booking-form")).toBeVisible();
-  await captureVisualEvidence(page, "booking-consent-agenda", "booking-form-notice-before-data", "public");
   await page.locator("#booking-treatment-input").fill("lumbar");
   await page.getByTestId("booking-treatment-option-tr-lumbar").click();
   await page.locator("#booking-variant-clinic").check();
@@ -1852,23 +1687,14 @@ test("CI-only candidate visual evidence for booking, agenda and attendance conse
   await expect(page.getByRole("dialog", { name: "Consentimientos pendientes" })).toBeVisible();
   await expect(page.getByTestId("booking-confirmation")).toBeVisible();
   await expect(page.getByTestId("booking-consent-error")).toContainText("No pudimos enviar el enlace.");
-  await captureVisualEvidence(page, "booking-consent-agenda", "booking-confirmed-send-failure", "public");
   await page.getByTestId("booking-consent-retry").click();
   await expect(page.getByTestId("booking-consent-sent")).toHaveText("Te enviamos un enlace a tu correo.");
-  await captureVisualEvidence(page, "booking-consent-agenda", "booking-consent-modal-sent", "public");
   await page.getByTestId("booking-consent-review").click();
   await expect(page.getByTestId("invitation-pending")).toBeVisible();
-  await captureVisualEvidence(
-    page,
-    "booking-consent-agenda",
-    "booking-consent-modal-verification-required",
-    "public",
-  );
   await page.getByTestId("booking-consent-back").click();
   await expect(page.getByRole("dialog", { name: "Consentimientos pendientes" })).toHaveCount(0);
   await expect(page.getByTestId("booking-consent-link")).toBeVisible();
   await expect(page.getByTestId("booking-consent-status")).toHaveText("Consentimientos pendientes");
-  await captureVisualEvidence(page, "booking-consent-agenda", "booking-confirmed-consent-pending", "public");
   const link = await page.getByTestId("booking-consent-link").getAttribute("href");
   const token = new URL(link ?? "", "http://127.0.0.1:8123").searchParams.get("consent") ?? "";
   expect(token).toContain("consent-central-res-");
@@ -1878,7 +1704,6 @@ test("CI-only candidate visual evidence for booking, agenda and attendance conse
   await expect(indicator).toBeVisible();
   await page.getByTestId("agenda-detail-cita-1").scrollIntoViewIfNeeded();
   await expect(indicator).toBeInViewport();
-  await captureVisualEvidence(page, "booking-consent-agenda", "agenda-compact-indicator", "administrator");
   await page.getByTestId("staff-appointments-search").fill("Ana");
   const row = page.getByTestId("staff-appointment-cita-1");
   await expect(row).toContainText("Consentimientos pendientes");
@@ -1886,7 +1711,6 @@ test("CI-only candidate visual evidence for booking, agenda and attendance conse
   await expect(page.getByTestId("consent-status-alert")).toContainText("Consentimientos pendientes");
   await expect(page.getByTestId("consent-status-purposes")).toContainText("Atención");
   await page.getByTestId("consent-status-alert").scrollIntoViewIfNeeded();
-  await captureVisualEvidence(page, "booking-consent-agenda", "agenda-detail-pending-warning", "administrator");
 
   await page.evaluate((value) => {
     const url = new URL(window.location.href);
@@ -1903,7 +1727,6 @@ test("CI-only candidate visual evidence for booking, agenda and attendance conse
   await page.locator("#invitation-consent-marketing-decline").check();
   await page.getByTestId("invitation-consent-submit").click();
   await expect(page.getByTestId("invitation-consent-confirmation")).toBeVisible();
-  await captureVisualEvidence(page, "recipient-consent", "booking-recipient-refusal-saved", "public");
   await page.getByTestId("public-back-intranet").click();
   await expect(page.getByTestId("agenda-summary")).toBeVisible();
   await page.getByTestId("staff-appointments-search").fill("Ana");
@@ -1914,12 +1737,6 @@ test("CI-only candidate visual evidence for booking, agenda and attendance conse
   await expect(page.getByTestId("consent-status-alert")).toContainText("Consentimientos por revisar");
   await expect(page.getByTestId("consent-status-purposes")).toContainText(
     "Datos personales y médicos",
-  );
-  await captureVisualEvidence(
-    page,
-    "booking-consent-agenda",
-    "agenda-detail-refused-warning-booking-preserved",
-    "administrator",
   );
 
   // A later verified care/data grant with marketing declined clears the warning; booking stays intact.
@@ -1956,12 +1773,6 @@ test("CI-only candidate visual evidence for booking, agenda and attendance conse
   await expect(page.getByTestId("consent-status-alert")).toHaveCount(0);
   await expect(page.getByTestId("staff-appointment-detail-cita-1")).toBeVisible();
   await expect(page.getByTestId("staff-action-inprogress-cita-1")).toBeVisible();
-  await captureVisualEvidence(
-    page,
-    "booking-consent-agenda",
-    "agenda-warning-cleared-booking-unchanged",
-    "administrator",
-  );
 
   await page.getByTestId("user-menu-trigger").click();
   await page.getByTestId("session-signout").click();
@@ -1971,7 +1782,6 @@ test("CI-only candidate visual evidence for booking, agenda and attendance conse
   await expect(page.getByTestId("clinical-content")).toBeVisible();
   await page.getByTestId("clinical-access-probe").click();
   await expect(page.getByTestId("clinical-access-probe-result")).toContainText("No tiene acceso");
-  await captureVisualEvidence(page, "recipient-consent", "role-denial-no-leak", "dual");
 
   await switchProfile(page, "professional");
   await openPatients(page);
@@ -1992,30 +1802,12 @@ test("CI-only candidate visual evidence for booking, agenda and attendance conse
   await expect(page.getByTestId("clinical-record")).toBeVisible();
   await expect(page.getByTestId("consent-status-alert")).toContainText("Consentimientos pendientes");
   await page.getByTestId("consent-status-alert").scrollIntoViewIfNeeded();
-  await captureVisualEvidence(
-    page,
-    "booking-consent-agenda",
-    "attendance-pending-nonblocking-warning",
-    "professional",
-  );
   await page.getByTestId("clinical-attendance-new").click();
   await expect(page.getByTestId("clinical-attendance-form")).toBeVisible();
   await page.getByTestId("consent-status-alert").scrollIntoViewIfNeeded();
-  await captureVisualEvidence(
-    page,
-    "booking-consent-agenda",
-    "attendance-form-warning-visible",
-    "professional",
-  );
   await page.setViewportSize({ width: 390, height: 844 });
   await setTheme(page, "dark");
   await page.getByTestId("consent-status-alert").scrollIntoViewIfNeeded();
   await expect(page.getByTestId("consent-status-alert")).toBeInViewport();
-  await captureVisualEvidence(
-    page,
-    "responsive-theme",
-    "mobile-dark-attendance-warning",
-    "professional",
-  );
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
 });

@@ -1,0 +1,26 @@
+{
+  "id": "D-081",
+  "status": "APPROVED",
+  "actor": "OWNER",
+  "observed_at": "2026-12-22",
+  "receipt": "Owner objects to GPT reconstructing 49 screenshots from CI logs as unnecessary token expenditure and authorizes resolving the workflow in both repositories before resuming development.",
+  "reason": "Preserve architectural UX responsibility and actual interactive acceptance without mandatory image transport, repeated CI or incorrect HH1 waiting.",
+  "affected_requirements": [],
+  "affected_groups": [
+    "F-003",
+    "F-004",
+    "F-005",
+    "F-006",
+    "F-007",
+    "F-008"
+  ],
+  "changes": {},
+  "refs": [
+    "D-067",
+    "D-070",
+    "D-076",
+    "D-078",
+    "D-080"
+  ],
+  "selection": "Live accepted HH1 routing outranks the committed checkpoint; actual errors are not waiting. Default zero screenshots; exact CI and source/design review remain mandatory, targeted rendered checks only for material uncertainty. No base64 CI logs, archive reconstruction or passing-CI rerun solely for images. When no concrete blocker remains, integrate to authorized synthetic preview only, record rendered review limits and owner acceptance pending. Explicit actual owner review required before VERIFIED or any real release; do not advance staged D-078 tasks before authorized review. No product design or domain scope changed."
+}
