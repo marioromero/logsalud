@@ -1,12 +1,21 @@
 {
   "schema": 1,
   "phase": "FRONTEND",
-  "status": "ACTIVE",
-  "active_packet": "F-003-C16",
-  "next_actor": "OC",
-  "last_consumed": "026",
-  "checkpoint": null,
-  "next_group": null,
+  "status": "READY",
+  "active_packet": null,
+  "next_actor": "ARCH",
+  "last_consumed": "028",
+  "checkpoint": {
+    "kind": "VISUAL_PENDING",
+    "group": "F-003",
+    "issue": 14,
+    "packet": "F-003-C16",
+    "published_sha": "7a83e1763d682828d7e00c5ce813c15311494ac0",
+    "integrated_sha": "e3fee22de474963f0fe0730d0feb48287945b2df",
+    "evidence_ref": "docs/work/evidence/F-003/VISUAL-PENDING-C16.json",
+    "outstanding": "Independent hosted render: actual focus and viewport after successful consent modal/direct verified return, including affected consent journeys. No OWNER acceptance."
+  },
+  "next_group": "F-003",
   "correction_epoch": 1,
   "progress_by_phase": {
     "FRONTEND": {
@@ -23,5 +32,5 @@
     }
   },
   "retired_groups": 0,
-  "issue": 14
+  "issue": null
 }

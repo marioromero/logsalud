@@ -1,0 +1,80 @@
+{
+  "group_id": "F-003",
+  "status": "VISUAL_PENDING",
+  "packet_id": "F-003-C16",
+  "packet_blob": "64fd0b1890a8b53e85044bd9b6512e894b591beb",
+  "published_sha": "7a83e1763d682828d7e00c5ce813c15311494ac0",
+  "base": "3cbda046ad21108268c12d2729667930cfa94ba8",
+  "tree": "782f5d3276417ea6be51e20a50e1ed3eea211ecf",
+  "integrated_sha": "e3fee22de474963f0fe0730d0feb48287945b2df",
+  "pr": 65,
+  "risk": 3,
+  "gates": "REMOTE",
+  "ci": "SUCCESS",
+  "qa": "NOT_REQUIRED",
+  "review_ref": null,
+  "verify_ref": "https://github.com/marioromero/logsalud/issues/14#issuecomment-8073037652",
+  "ci_runs": {
+    "harness.yml": {
+      "sha": "7a83e1763d682828d7e00c5ce813c15311494ac0",
+      "run_id": 51817851824,
+      "attempt": 1,
+      "status": "SUCCESS",
+      "basis": "EXECUTED"
+    },
+    "project-ci.yml": {
+      "sha": "7a83e1763d682828d7e00c5ce813c15311494ac0",
+      "run_id": 51817851773,
+      "attempt": 1,
+      "status": "SUCCESS",
+      "basis": "EXECUTED"
+    }
+  },
+  "integration_receipt": {
+    "sha": "e3fee22de474963f0fe0730d0feb48287945b2df",
+    "branch": "main",
+    "event": "push",
+    "status": "SUCCESS",
+    "workflows": [
+      {
+        "workflow": "harness.yml",
+        "run_id": 51823914371,
+        "attempt": 1,
+        "status": "SUCCESS",
+        "basis": "EXECUTED"
+      },
+      {
+        "workflow": "project-ci.yml",
+        "run_id": 51823914258,
+        "attempt": 1,
+        "status": "SUCCESS",
+        "basis": "EXECUTED"
+      }
+    ]
+  },
+  "arch_ux": null,
+  "owner_acceptance": null,
+  "visual_deferral": {
+    "decision_ref": "D-081",
+    "observed_at": "2026-12-25",
+    "reason": "Exact candidate and integrated tree, full executed CI successful. Source review confirms local focus/viewport correction and tests; independent rendered inspection of actual success after modal restoration/direct return and affected consent journeys remains pending on authorized hosted synthetic preview. No OWNER acceptance.",
+    "issue": 14,
+    "scenarios": [
+      "Public booking in normal desktop/mobile light/dark: unchanged D-080 sequence, valid draft opens one pre-confirmation proof/consent modal, no preselected choices, required refusal closes or corrects draft, marketing decline/blank confirms, current valid consent skips solicitation, partial or renewed choices only as needed. Keyboard and focus, exact copy, notice and alternate contact on refusal.",
+      "Confirmed self-booking no automatic consent email or second consent/result modal. Failed booking/availability conflict, invalid proof or close preserve draft and do not fabricate consent/reservation; repeat confirm safe. Private management and pricing unchanged.",
+      "Professional booking without automatic consent request. Authorized agenda, consent center and attendance show current independent statuses, prior valid grant no repeat and manual link send/copy only; verify direct/manual link, receipt/refusal/marketing independent, role and token redaction, shared state reflection. Mobile and desktop light/dark.",
+      "Returning booking-only patient after another distinct successful booking: legitimate proof resolves same current consent; no repeated choices, no duplicate events; staff sees consistent status. Consent persistence failure leaves intact draft, no booked slot, no consent event; retry succeeds once.",
+      "After patient contact update, old linked reservation cannot provide public access to patient history by regenerating a link to obsolete contact; authorized professional retains historical context and uses current legitimate recipient route. Verified representative linked response identifies actual representative and preserves attribution.",
+      "On desktop and narrow mobile, scroll to the bottom of the long public booking form, complete a valid synthetic reservation through consent and with prior valid grants. On success the existing confirmation summary is visible immediately and has logical focus, including access to private management. On cancel/refusal/failure no false success; retry preserves draft and reaches visible confirmation. Inspect light/dark and keyboard return; do not seek a new summary layout."
+    ],
+    "preview_required": true
+  },
+  "supersedes": "docs/work/evidence/F-003/VISUAL-PENDING-C15.json",
+  "design_review": {
+    "actor": "ARCH",
+    "status": "SOURCE_REVIEWED_RENDERED_PENDING",
+    "candidate_sha": "7a83e1763d682828d7e00c5ce813c15311494ac0",
+    "receipt": "https://github.com/marioromero/logsalud/issues/14#issuecomment-8072629240",
+    "scope": "Existing booking confirmation status programmatically focused after modal restoration or direct verified return, sticky header offset and reduced motion, no shared kit or domain/adapter change. Exact in-viewport/focus tests desktop, mobile refusal/cancel/fail/retry; full candidate and merged CI. Actual rendered review and historical affected scenarios pending."
+  }
+}
