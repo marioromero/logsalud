@@ -179,3 +179,16 @@ git show FETCH_HEAD:tools/restore_dev.py | python3 - --apply
 ```
 
 Se exige main vigente y READY/ARCH. El único cambio local admisible corresponde al test de C11 idéntico al integrado en C12. Se respalda en una carpeta privada y en stash, sin reaplicarlo. Se conserva el historial y la carpeta temporal. Si C12 retiene main limpia e integrada, se libera manteniendo el mismo commit. El lanzador conserva el nombre `logsalud`. Ante cualquier error detenerse y revisar el último estado, incluidos los respaldos. Nunca resetear ni forzar. Confirmar con `git status -sb`, `git config --local harness.devRoot` y `type logsalud`. La raíz servida queda fuera del procedimiento.
+
+## Recuperación de entrega con recursos limitados
+
+Si OpenCode pierde la terminal por EAGAIN, cerrar esa sesión y usar SSH sin abrir otra instancia de OpenCode. Mantener los cambios en el directorio de desarrollo. Sustituir ID por el paquete activo verificado.
+
+```bash
+cd ~/projects/logsalud-dev
+export PATH="/opt/alt/python311/bin:/opt/alt/alt-nodejs22/root/usr/bin:$PATH"
+git status -sb
+python3 -m harness recover ID
+```
+
+Comprobar la instrucción vigente, el diff y las rutas autorizadas. Si la implementación está lista y coincide con la tarea reclamada, usar `git diff --check && python3 -m harness deliver ID` con el resumen requerido cuando corresponda. Para COMMITTED_LOCAL o PUBLISHED retomar la misma entrega. Con respuesta confirmada continuar en ARCH. Si falta autorización o hay cambios ajenos, preservar y reconciliar. Evitar pruebas pesadas duplicadas cuando CI remota cubra el contrato. No modificar el sitio servido.

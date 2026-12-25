@@ -1,6 +1,8 @@
 # Retomar LogSalud
 
-El proyecto ya está inicializado con Harness 2.6.1. Al recibir OK, comprueba la rama, el estado y el relevo HH1 vigente. Conserva cualquier trabajo local pendiente. Si cambió el contexto, recupera el siguiente paso antes de editar.
+Cuando el propietario responde una pregunta pendiente, registra lo resuelto y continúa en ese turno con la siguiente acción autorizada. Respeta solicitudes de pausa o solo consulta. Indica quién debe hacer qué y qué resultado permitirá avanzar. Pide OK en OpenCode solo con una instrucción vigente comprobada. Si ya se intentó, diagnostica antes de repetir.
+
+El proyecto ya está inicializado con Harness 2.6.2. Al recibir OK, comprueba la rama, el estado y el relevo HH1 vigente. Conserva cualquier trabajo local pendiente. Si cambió el contexto, recupera el siguiente paso antes de editar.
 
 - Arquitectura sigue [ARCHITECT.md](docs/harness/ARCHITECT.md) y respeta la revisión por etapas de D-070. READY y next_group por sí solos no autorizan iniciar otra funcionalidad.
 - OpenCode sigue [EXECUTION.md](docs/harness/EXECUTION.md). Si no hay una tarea activa, informa quién debe continuar. Los paquetes de ensayo no autorizan trabajo de producto.
