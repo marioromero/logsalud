@@ -1,0 +1,69 @@
+{
+  "id": "F-003-C16",
+  "group_id": "F-003",
+  "title": "Confirmación visible y foco tras autoagenda",
+  "status": "APPROVED",
+  "stage": "FRONTEND",
+  "approval_basis": "ARCH rendered-review finding on D-082 at verified synthetic preview 6ab47bba5cbb11731fc3a8d08b460e4e7e912d2e; product sources unchanged up to main 60566f665a2a79ae2e9f9e9ee9c7d90c84eeee5c. Fix existing approved success/return behavior, no new product decision or layout redesign.",
+  "requirements": [
+    "R-003"
+  ],
+  "depends_on": [
+    "F-002"
+  ],
+  "allowed_paths": [
+    "resources/js/Features/Agenda/PublicBooking.vue",
+    "resources/js/Features/Agenda/BookingForm.vue",
+    "tests/ui/agenda.spec.ts"
+  ],
+  "start_files": [
+    "resources/js/Features/Agenda/PublicBooking.vue",
+    "resources/js/Features/Agenda/BookingForm.vue",
+    "tests/ui/agenda.spec.ts"
+  ],
+  "acceptance": [
+    "Preserve the existing compact confirmation summary, total, collapsed detailed price, private management code and Gestionar mi reserva at their current location. On actual successful public booking, after the consent/proof modal has closed and its normal focus restoration has completed (or direct confirmation with already valid consent), move focus to the existing confirmation status/summary (programmatically focusable, not a new tab stop) and bring it into the visible viewport below any sticky header, without nested/new modal or duplicate success toast. Ensure the date/time, confirmed status and access to private management are apparent immediately; focus must not remain on Confirmar reserva. Use normal scroll/focus compatible with keyboard and reduced motion, no arbitrary timeout race. Retain current form/selection and returning booking behavior: successful booking clears selected start, never implicitly rebooks; deliberate new slot remains possible. No new copy or controls, no shared kit edits.",
+    "Keep the current cancel/Escape, refusal, failed proof, slot conflict and failed consent commit paths: return or remain at actionable existing error/draft with prior decisions and values intact, no success focus/scroll, no false confirmation or orphan booking. Preserve actual D-082/C15 behavior, proof, recipient binding, current consent reuse and history, privacy, role/price/modalities, no automated consent email, marketing optional, private management and all existing regressions. No new adapter/business logic, no change to AppModal master contract; resolve local timing without modifying unrelated callers.",
+    "Reproduce ARCH observation: select valid daily slot and synthetic contact at bottom of a long public form, confirm through neutral consent choices (both required accepted, marketing unanswered); modal disappears, prior behavior leaves viewport at bottom and only confirmation above fold. Add focused deterministic Playwright regression starting from offscreen confirmation, asserting actual in-viewport visible confirmation and focus after real modal close, as well as previously verified returning recipient without modal. Cover desktop and narrow mobile, keyboard path or explicit focus assertion, refusal/cancel/failure and successful retry (reuse existing tests where adequate; no test force clicks, weakening or screenshot package). Keep prior C15 scenarios and full exact candidate CI."
+  ],
+  "gate_ids": [],
+  "file_checks": [
+    {
+      "id": "AGENDA-UI",
+      "path": "tests/ui/agenda.spec.ts",
+      "operation": "exists",
+      "mandatory": true
+    }
+  ],
+  "visual_scenarios": [
+    "Public booking in normal desktop/mobile light/dark: unchanged D-080 sequence, valid draft opens one pre-confirmation proof/consent modal, no preselected choices, required refusal closes or corrects draft, marketing decline/blank confirms, current valid consent skips solicitation, partial or renewed choices only as needed. Keyboard and focus, exact copy, notice and alternate contact on refusal.",
+    "Confirmed self-booking no automatic consent email or second consent/result modal. Failed booking/availability conflict, invalid proof or close preserve draft and do not fabricate consent/reservation; repeat confirm safe. Private management and pricing unchanged.",
+    "Professional booking without automatic consent request. Authorized agenda, consent center and attendance show current independent statuses, prior valid grant no repeat and manual link send/copy only; verify direct/manual link, receipt/refusal/marketing independent, role and token redaction, shared state reflection. Mobile and desktop light/dark.",
+    "Returning booking-only patient after another distinct successful booking: legitimate proof resolves same current consent; no repeated choices, no duplicate events; staff sees consistent status. Consent persistence failure leaves intact draft, no booked slot, no consent event; retry succeeds once.",
+    "After patient contact update, old linked reservation cannot provide public access to patient history by regenerating a link to obsolete contact; authorized professional retains historical context and uses current legitimate recipient route. Verified representative linked response identifies actual representative and preserves attribution.",
+    "On desktop and narrow mobile, scroll to the bottom of the long public booking form, complete a valid synthetic reservation through consent and with prior valid grants. On success the existing confirmation summary is visible immediately and has logical focus, including access to private management. On cancel/refusal/failure no false success; retry preserves draft and reaches visible confirmation. Inspect light/dark and keyboard return; do not seek a new summary layout."
+  ],
+  "publication": "PR",
+  "components": [
+    "button",
+    "card",
+    "status",
+    "overlay",
+    "feedback",
+    "collapsible_section"
+  ],
+  "design_changes": [],
+  "new_components": [],
+  "architecture_refs": [
+    "docs/project/architecture/views/booking-consents-d082.md",
+    "docs/project/architecture/views/public-booking-d080.md",
+    "docs/project/architecture/FRONTEND-CORE.md"
+  ],
+  "risk_floor": 2,
+  "risks": [
+    "Presentation/focus on public booking outcome; risk 2, no adapter/transaction/consent changes authorized. Respect exact C15 privacy and integrity regressions. A visible status is essential; no new product decision. Proportionate reuse of approved feedback/focus behavior; no structural change or external research required."
+  ],
+  "review_required": false,
+  "replacements": [],
+  "ui_scope": "PRESERVE"
+}
