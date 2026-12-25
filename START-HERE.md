@@ -1,6 +1,6 @@
 # Retomar LogSalud
 
-El proyecto ya está inicializado con Harness 2.6.0. Al recibir OK, comprueba la rama, el estado y el relevo HH1 vigente. Conserva cualquier trabajo local pendiente. Si cambió el contexto, recupera el siguiente paso antes de editar.
+El proyecto ya está inicializado con Harness 2.6.1. Al recibir OK, comprueba la rama, el estado y el relevo HH1 vigente. Conserva cualquier trabajo local pendiente. Si cambió el contexto, recupera el siguiente paso antes de editar.
 
 - Arquitectura sigue [ARCHITECT.md](docs/harness/ARCHITECT.md) y respeta la revisión por etapas de D-070. READY y next_group por sí solos no autorizan iniciar otra funcionalidad.
 - OpenCode sigue [EXECUTION.md](docs/harness/EXECUTION.md). Si no hay una tarea activa, informa quién debe continuar. Los paquetes de ensayo no autorizan trabajo de producto.
