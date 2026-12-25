@@ -32,7 +32,7 @@ Approved master kit and design-token sources; component composition, layouts/nav
 Approved interfaces and schemas, validation and error contracts; domain/service/persistence responsibilities; mock contracts and replacement path from FRONTEND to BACKEND/INTEGRATION. Define permitted phase paths, fixture/data rules and integration boundaries. No real backend before front-first approval.
 
 ## Verification and delivery
-Applicable test types and coverage, fixtures, gate registry, complete suite, CI/runtime setup, permanent preview and acceptance method (one stable configured loopback URL and port reused across fixes via `HH-OPS PREVIEW`, optional QA query variant if used, stack-native asset build/serve command, HTTP 200 + served-asset + process-identity verification, safe conflict blocking without killing foreign processes or rotating ports, synthetic data only and no production deployment), required regression checks; reviewed input-dependency boundaries for optional CI/local reuse. See .harness/project.json and .harness/gates.json for executable policy.
+Applicable test types and coverage, fixtures, gate registry, complete suite, CI/runtime setup, acceptance method and reference to the permanent preview settings in OPERATIONS.md, required regression checks; reviewed input-dependency boundaries for optional CI/local reuse. See .harness/project.json and .harness/gates.json for executable policy.
 
 ## Environment and operations
 Configuration, environment separation, deployment context, backup/recovery if applicable, release boundaries, known constraints and deferred decisions. Do not include secrets.
