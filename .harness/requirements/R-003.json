@@ -28,7 +28,8 @@
     "docs/project/DOMAIN.md",
     "docs/project/ARCHITECTURE.md",
     "docs/project/architecture/UX-LEVELING-D078.md",
-    "docs/project/architecture/views/booking-consents-d082.md"
+    "docs/project/architecture/views/booking-consents-d082.md",
+    "docs/project/architecture/backend/B-003.md"
   ],
   "decision_refs": [
     "D-002",
@@ -51,6 +52,7 @@
     "D-074",
     "D-075",
     "D-078",
-    "D-082"
+    "D-082",
+    "D-084"
   ]
 }

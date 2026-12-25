@@ -16,7 +16,8 @@
     "docs/project/PRODUCT.md",
     "docs/project/DOMAIN.md",
     "docs/project/ARCHITECTURE.md",
-    "docs/project/architecture/UX-LEVELING-D078.md"
+    "docs/project/architecture/UX-LEVELING-D078.md",
+    "docs/project/architecture/backend/B-002.md"
   ],
   "decision_refs": [
     "D-019",
@@ -26,6 +27,7 @@
     "D-033",
     "D-039",
     "D-052",
-    "D-078"
+    "D-078",
+    "D-084"
   ]
 }
