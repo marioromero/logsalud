@@ -1,0 +1,27 @@
+{
+  "id": "D-085",
+  "status": "APPROVED",
+  "actor": "OWNER",
+  "observed_at": "2026-12-25",
+  "receipt": "OWNER: «prefiero impleemarlos altiro para no revisar dos veces las mismas mecánicas». Refers to all D-084 public booking adjustments and previously selected independent price visibility setting.",
+  "reason": "Avoid duplicate acceptance of the same booking/consent mechanics. Implement D-084 in current FRONTEND group before owner visual acceptance.",
+  "affected_requirements": [
+    "R-002",
+    "R-003"
+  ],
+  "affected_groups": [
+    "F-003",
+    "B-002",
+    "B-003",
+    "I-002",
+    "I-003"
+  ],
+  "changes": {},
+  "refs": [
+    "D-084",
+    "D-082",
+    "D-070",
+    "D-076"
+  ],
+  "selection": "Supersedes only D-084's timing/deferred dispatch and the outstanding C16 owner acceptance target. Keep F-002 verified and its accepted catalog intact; add D-084 settings in F-003 with a fresh correction packet C17 on main, preserve C16 accepted ARCH evidence but no OWNER acceptance. One integrated owner acceptance after actual C17 review; no new group, backend implementation or F-007 dispatch. D-084 future specialty/treatment hierarchy remains backend planning only."
+}

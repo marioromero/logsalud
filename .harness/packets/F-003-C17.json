@@ -1,0 +1,115 @@
+{
+  "id": "F-003-C17",
+  "group_id": "F-003",
+  "title": "Reserva inicial configurable y visibilidad de precios públicos",
+  "status": "APPROVED",
+  "stage": "FRONTEND",
+  "approval_basis": "OWNER D-084 + D-085 immediate implementation before F-003 acceptance; approved ARCH design in docs/project/architecture/views/public-booking-d084.md; C16 prior evidence retained, no owner acceptance.",
+  "requirements": [
+    "R-002",
+    "R-003"
+  ],
+  "depends_on": [
+    "F-002"
+  ],
+  "allowed_paths": [
+    "resources/js/Features/Agenda/AdminAgendaPanel.vue",
+    "resources/js/Features/Agenda/AgendaPanel.vue",
+    "resources/js/Features/Agenda/BookingForm.vue",
+    "resources/js/Features/Agenda/BookingPriceBreakdown.vue",
+    "resources/js/Features/Agenda/LeadTimeFields.vue",
+    "resources/js/Features/Agenda/ListPager.vue",
+    "resources/js/Features/Agenda/PatientAppointmentManager.vue",
+    "resources/js/Features/Agenda/PublicBooking.vue",
+    "resources/js/Features/Agenda/RangeCalendar.vue",
+    "resources/js/Features/Agenda/StaffAppointments.vue",
+    "resources/js/Features/Agenda/StaffBookingForm.vue",
+    "resources/js/Features/Agenda/WeeklyHoursEditor.vue",
+    "resources/js/Features/Agenda/appointments.ts",
+    "resources/js/Features/Agenda/availability.ts",
+    "resources/js/Features/Agenda/blocks.ts",
+    "resources/js/Features/Agenda/booking.ts",
+    "resources/js/Features/Agenda/schedule.ts",
+    "resources/js/Features/Agenda/weekly.ts",
+    "resources/js/Features/Shared/agenda.ts",
+    "resources/js/Features/Catalog/fixtures.ts",
+    "resources/js/Features/Clinical/AttendanceForm.vue",
+    "resources/js/Features/Clinical/ClinicalPanel.vue",
+    "resources/js/Features/Clinical/ClinicalRecord.vue",
+    "resources/js/Features/Clinical/adapters.ts",
+    "resources/js/Features/Programs/adapters.ts",
+    "resources/js/Features/Programs/ProgramsRecord.vue",
+    "resources/js/Features/Programs/ProgramBoard.vue",
+    "tests/ui/agenda.spec.ts",
+    "tests/ui/patients.spec.ts",
+    "tests/ui/clinical.spec.ts",
+    "tests/ui/catalog.spec.ts",
+    "tests/ui/programs.spec.ts"
+  ],
+  "start_files": [
+    "resources/js/Features/Agenda/AdminAgendaPanel.vue",
+    "resources/js/Features/Shared/agenda.ts",
+    "resources/js/Features/Agenda/availability.ts",
+    "resources/js/Features/Agenda/BookingForm.vue",
+    "resources/js/Features/Agenda/appointments.ts",
+    "resources/js/Features/Agenda/PublicBooking.vue",
+    "resources/js/Features/Agenda/PatientAppointmentManager.vue",
+    "resources/js/Features/Agenda/StaffBookingForm.vue",
+    "tests/ui/agenda.spec.ts"
+  ],
+  "acceptance": [
+    "Implement the approved D-084/D-085 view contract exactly, including its admin modal, initial booking, public price projection, model/snapshots and staff/private management. Preserve previous catalog mode and C16/D-082 invariants; no real backend, no kit/brand changes, no specialty hierarchy code.",
+    "Reuse the existing synthetic per-practice adapter/settings and availability boundary, not a competing rules engine. Explicit kind, no fake catalog item, no mandatory treatment for initial slot. Test both single clinician identities and zero/multiple/deleted, blank/zero/hidden/on prices, one shared actual duration, no public DTO monetary leaks, role/tenant isolation and existing records unchanged. Do not weaken tests; preserve deterministic mocks and complete product CI.",
+    "Use existing kit components and current modal dirty guard/return focus. Review/publicly verify all visual scenarios including the prior C16 cases below; ensure initial and catalog management/reschedule, internal booking, patient and clinical consumers compile and retain scope. Exact PR candidate, full CI, hosted preview only when authorized under current rules."
+  ],
+  "gate_ids": [],
+  "file_checks": [
+    {
+      "id": "AGENDA-UI",
+      "path": "tests/ui/agenda.spec.ts",
+      "operation": "exists",
+      "mandatory": true
+    }
+  ],
+  "visual_scenarios": [
+    "Public booking in normal desktop/mobile light/dark: D-080 catalog sequence or approved D-084 initial date-first sequence, valid draft opens one pre-confirmation proof/consent modal, no preselected choices, required refusal closes or corrects draft, marketing decline/blank confirms, current valid consent skips solicitation, partial or renewed choices only as needed. Keyboard and focus, exact copy, notice and alternate contact on refusal.",
+    "Confirmed self-booking no automatic consent email or second consent/result modal. Failed booking/availability conflict, invalid proof or close preserve draft and do not fabricate consent/reservation; repeat confirm safe. Private management and pricing obeys D-084 visibility and surcharge policy.",
+    "Professional booking without automatic consent request. Authorized agenda, consent center and attendance show current independent statuses, prior valid grant no repeat and manual link send/copy only; verify direct/manual link, receipt/refusal/marketing independent, role and token redaction, shared state reflection. Mobile and desktop light/dark.",
+    "Returning booking-only patient after another distinct successful booking: legitimate proof resolves same current consent; no repeated choices, no duplicate events; staff sees consistent status. Consent persistence failure leaves intact draft, no booked slot, no consent event; retry succeeds once.",
+    "After patient contact update, old linked reservation cannot provide public access to patient history by regenerating a link to obsolete contact; authorized professional retains historical context and uses current legitimate recipient route. Verified representative linked response identifies actual representative and preserves attribution.",
+    "On desktop and narrow mobile, scroll to the bottom of the long public booking form, complete a valid synthetic reservation through consent and with prior valid grants. On success the existing confirmation summary is visible immediately and has logical focus, including access to private management. On cancel/refusal/failure no false success; retry preserves draft and reaches visible confirmation. Inspect light/dark and keyboard return; do not seek a new summary layout.",
+    "Administrator Agenda existing reservation modal: explicit mode, 60 min editable, clinic/home conditional fee, optional price and visibility switch off by default; valid save/reload, cancel/dirty guard, invalid values and count guard, no extra navigation. Narrow mobile, dark/light, keyboard.",
+    "Initial public date/time first for sole active admin and alternatively sole active collaborator; no treatment/professional picker or duration; actual continuous availability, modality and configured home fee before confirming; blocked zero/multiple; identity and consent preserved. Both modes visibility off/on, missing/zero price, home fee, public management redaction, no invented amounts.",
+    "Initial confirmation focus/private management and reschedule with snapshot duration; authorized staff agenda/detail/edit/status/cancellation with Reserva inicial, no fake treatment or completed session, existing catalog and staff workflows unchanged. Review affected mobile/desktop and light/dark."
+  ],
+  "publication": "PR",
+  "components": [
+    "button",
+    "card",
+    "status",
+    "overlay",
+    "feedback",
+    "collapsible_section",
+    "field",
+    "choice",
+    "date_time",
+    "calendar",
+    "money_field",
+    "form_structure"
+  ],
+  "design_changes": [],
+  "new_components": [],
+  "architecture_refs": [
+    "docs/project/architecture/views/public-booking-d084.md",
+    "docs/project/architecture/views/booking-consents-d082.md",
+    "docs/project/architecture/views/public-booking-d080.md",
+    "docs/project/architecture/FRONTEND-CORE.md"
+  ],
+  "risk_floor": 3,
+  "risks": [
+    "Critical booking eligibility, personal identity, consent and public money projection. Synthetic only; exact full CI and ARCH targeted review, no real persistence, no changed clinical access. UX Knowledge and complementary accessibility sources applied in view."
+  ],
+  "review_required": false,
+  "replacements": [],
+  "ui_scope": "DESIGN"
+}

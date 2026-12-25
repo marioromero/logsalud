@@ -1,20 +1,10 @@
 {
   "schema": 1,
   "phase": "FRONTEND",
-  "status": "VISUAL_PENDING",
-  "active_packet": "F-003-C16",
-  "next_actor": "OWNER",
+  "status": "ACTIVE",
+  "active_packet": "F-003-C17",
+  "next_actor": "OC",
   "last_consumed": "028",
-  "checkpoint": {
-    "kind": "VISUAL_PENDING",
-    "group": "F-003",
-    "issue": 14,
-    "packet": "F-003-C16",
-    "published_sha": "7a83e1763d682828d7e00c5ce813c15311494ac0",
-    "integrated_sha": "e3fee22de474963f0fe0730d0feb48287945b2df",
-    "evidence_ref": "docs/work/evidence/F-003/VISUAL-PENDING-C16.json",
-    "outstanding": "Explicit OWNER acceptance of exact F-003-C16 published SHA and all packet visual_scenarios; ARCH review completed at https://github.com/marioromero/logsalud/issues/14#issuecomment-8078818106; synthetic preview product unchanged. D-084 future scope not included."
-  },
   "next_group": null,
   "correction_epoch": 1,
   "progress_by_phase": {
