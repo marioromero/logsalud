@@ -1,0 +1,17 @@
+{
+  "id": "D-083",
+  "status": "APPROVED",
+  "actor": "OWNER",
+  "observed_at": "2026-12-25",
+  "receipt": "Owner requested Harness 2.6.0, targeted UX research after unresolved design questions and a permanent logsalud-dev workspace.",
+  "reason": "Avoid permanent recovery paths and preserve decision quality.",
+  "affected_requirements": [],
+  "affected_groups": [],
+  "changes": {},
+  "refs": [
+    "D-070",
+    "D-076",
+    "D-081"
+  ],
+  "selection": "Only the temporary directory exception in D-081 is superseded. Restore ~/projects/logsalud-dev after verified reconciliation. Preserve launcher name, existing evidence, staged pauses, isolated preview and product scope. Record local migration separately. No claim of execution on the host."
+}

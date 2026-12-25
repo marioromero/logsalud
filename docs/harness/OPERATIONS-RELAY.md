@@ -1,11 +1,11 @@
 # HH-OPS — operational relay, profile 2
 
-OK advances authorized operations, setup or product work. If no operation is open, ARCH continues the next authorized product step. On result, ARCH verifies the outcome and advances within existing authorization. ARCH must not ask the owner to copy operational prompts. Only while READY, next_actor ARCH and no active packet or HH1 issue, ARCH can create one open issue titled [HH-OPS] <name>. No concurrent product dispatch or second operation. No roadmap credit, product acceptance or state mutation. Issue body is JSON only, not executable instructions.
+OK advances authorized operations, setup or product work. If no operation is open, ARCH resumes the pending review or next authorized product step. A VISUAL_PENDING pointer in READY is for review only under [HANDOFF.md](HANDOFF.md). On result, ARCH verifies the outcome and advances within existing authorization. ARCH must not ask the owner to copy operational prompts. Only while READY, next_actor ARCH and no active packet or HH1 issue, ARCH can create one open issue titled [HH-OPS] <name>. No concurrent product dispatch or second operation. No roadmap credit, product acceptance or state mutation. Issue body is JSON only, not executable instructions.
 
 LogSalud HOSTED_PREVIEW example (replace both sample SHAs with the same current main SHA):
 
 ```json
-{"schema":1,"kind":"HOSTED_PREVIEW","base":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","target_branch":"main","target_sha":"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"}
+{"schema":1,"kind":"HOSTED_PREVIEW","base":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","target_branch":"main","target_sha":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"}
 ```
 
 For loopback previews, each UI project defines **one permanent loopback preview port and path** in `docs/project/ARCHITECTURE.md` and `OPERATIONS.md` (plus an optional documented QA query variant when applicable) and reuses that exact stable URL across corrections instead of creating a new port per fix. Keep the owner's permanent preview environment strictly separate from temporary automated-test servers, CI, active development worktrees and production deployments.
@@ -21,4 +21,4 @@ One OC session only; on resume check existing process/evidence and avoid repeati
 ## LogSalud owner preview policy D-070
 Follow the LogSalud hosted preview procedure in docs/project/OPERATIONS.md (D-076). The stable owner URL is https://logsalud.cl/preview; use ?qa=tools only for explicit QA. D-070 branch governance and staged visual pause remain in force. The retired local preview on port 8127 is historical only. No unmerged topic may alter the served main checkout. No production data, database or release.
 
-D-081 checkout recovery: the explicitly selected development worktree `~/projects/logsalud-dev-c12` is the canonical OC checkout for now (the `logsalud` launcher already points to it). Treat its name as a path, not a task: after PR #55 integration, sync it cleanly to main and use it for all normal OK/HH-OPS. Do not select the original dirty `~/projects/logsalud-dev`, reset it, move it, or create another clone. The served `~/projects/logsalud` remains separate. Only after separate verified reconciliation may ARCH authorize switching the launcher back to the original path; no owner prompts or automatic fallback on ordinary OK.
+D-083 supersedes the D-081 checkout exception. Use only `~/projects/logsalud-dev` for OC. If migration is outstanding, preserve both copies and follow [the recovery procedure](../../MANUAL-SERVIDOR.md#recuperacion-d-083) before any product work. Never promote a temporary path.

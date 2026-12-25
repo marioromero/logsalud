@@ -70,4 +70,4 @@ D-069 — standard transport all modules: prefer native Inertia props/actions/us
 
 Al preparar B-001, enlazar [la operación inicial](architecture/backend/B-001.md) mediante architecture_refs. Para B-003 consultar [los casos de agenda](architecture/backend/B-003.md). Aplicar BACKEND-HANDOFF.md a cada grupo al despacharlo. Conservar los requisitos completos y el orden de dependencias. PHP-TEST cubre la categoría backend mediante el comando ya registrado.
 
-UX direction (2.5.2): ARCH resolves UI decisions and links approved view specs, scoped [booking/agenda rules](architecture/BOOKING-UX.md) when affected, and relevant approved component IDs. For general UI invariants consult [FRONTEND-CORE.md](architecture/FRONTEND-CORE.md); historical UX decisions remain traceable in UX.md.
+UX direction (2.6.0): ARCH resolves UI decisions and links approved view specs, scoped [booking/agenda rules](architecture/BOOKING-UX.md) when affected, and relevant approved component IDs. For general UI invariants consult [FRONTEND-CORE.md](architecture/FRONTEND-CORE.md); historical UX decisions remain traceable in UX.md.

@@ -1,7 +1,7 @@
 # Manual operativo del servidor — LogSalud
 
 Registro de continuidad para el propietario, mantenedores y asistentes de IA.
-Última revisión: 2026-12-22 (Chile).
+Última revisión: 2026-12-25 (Chile).
 
 **Este archivo documenta el entorno del proyecto, no modifica el Harness ni sus reglas.**
 La fuente de verdad del desarrollo es GitHub. Las rutas y versiones de este registro son las observadas en cPanel; verificar el estado vivo antes de intervenir. No utilizar este documento como autorización para desplegar, borrar, migrar datos o cambiar el alcance de una tarea.
@@ -17,7 +17,7 @@ LogSalud se desarrolla remotamente por SSH en un alojamiento compartido cPanel, 
 | Home | `/home/grupoint` (equivalente a `~` en SSH) |
 | Checkout servido | `~/projects/logsalud`; no programar allí. |
 | Checkout de desarrollo habitual | `~/projects/logsalud-dev`; no confundir con raíz servida. |
-| Checkout de recuperación temporal | `~/projects/logsalud-dev-c12`, rama `hh/f-003-c12` (situación al redactar). |
+| Checkout de recuperación temporal | `~/projects/logsalud-dev-c12`, solo para conservar el rescate histórico. |
 | Preview web | [https://logsalud.cl/preview](https://logsalud.cl/preview) |
 | Herramientas QA explícitas | `/preview?qa=tools`; no confundir con interfaz pública. |
 | Lanzador | `~/.local/bin/logsalud-opencode`, invocado mediante el alias `logsalud`. |
@@ -93,7 +93,7 @@ export NODE_OPTIONS=--v8-pool-size=1
 "$HOME/.opencode/bin/opencode" --standalone
 ```
 
-Estos ajustes intentan reducir concurrencia en los runtimes que los respetan; no son un límite universal de hilos ni prueba de que Bun los respete. Evitar arrancar `opencode` directamente, puesto que podría usar el servidor compartido y omitir estas protecciones. D-081 mantiene `~/projects/logsalud-dev-c12` como checkout de desarrollo seleccionado mientras se preserve el original con trabajo local. El alias `logsalud` no cambia. Tras integrar #55, sincronizar ese worktree limpio a main con `python3 -m harness sync`. No volver al original ni crear otro clon durante OK; normalizar solo tras reconciliación explícita. No modificar el alias para que apunte al checkout servido.
+Estos ajustes intentan reducir concurrencia en los runtimes que los respetan; no son un límite universal de hilos ni prueba de que Bun los respete. Evitar arrancar `opencode` directamente, puesto que podría usar el servidor compartido y omitir estas protecciones. D-083 restablece el destino habitual. Verificar la migración antes de iniciar OC.
 
 La limpieza existente identifica procesos de OpenCode por la marca de entorno o por nombre y directorio de proyecto; recorre descendientes, excluye antecesores y utiliza TERM y, si persisten, KILL con comprobación de identidad de proceso. No ejecutarla mientras una sesión legítima marcada esté trabajando. Los MCP hijos de una sesión pueden finalizar con ella; **no se ha demostrado que una marca heredada distinga un MCP compartido de uno exclusivo de sesión**. No ampliar ese criterio ni usar killall/pkill global. Un MCP compartido debe permanecer independiente y verificarse antes de tocar un árbol de procesos.
 
@@ -165,3 +165,17 @@ Regla general: no hacer pull/reset sobre un worktree con cambios pendientes. Ins
 Conservar GitHub como fuente canónica. Revisar PR y CI del SHA exacto antes de integrar. Refrescar el checkout servido solo mediante el procedimiento autorizado del proyecto. En validaciones anteriores se comprobó HTTPS 200 para /preview, /preview?qa=tools y los assets, además de igualdad SHA-256 de los assets HTTPS con el build local. No utilizar FTP para volcar el proyecto completo ni introducir credenciales en el repositorio. No desplegar a partir de una rama de desarrollo sin aprobación aplicable.
 
 Este registro documenta configuración operativa e incidentes; no incorpora un protocolo alternativo al Harness.
+
+## Recuperacion D-083
+
+Cerrar OpenCode y cualquier editor o tarea Git en ambos directorios. Confirmar que no haya operaciones pendientes. En SSH, desde la cuenta de cPanel, verificar el origen antes de ejecutar código de la rama aprobada. El primer comando de Python solo diagnostica. Usar el segundo únicamente tras la verificación.
+
+```bash
+cd ~/projects/logsalud-dev
+git remote get-url origin
+git fetch --no-tags origin main
+git show FETCH_HEAD:tools/restore_dev.py | python3 -
+git show FETCH_HEAD:tools/restore_dev.py | python3 - --apply
+```
+
+Se exige main vigente y READY/ARCH. El único cambio local admisible corresponde al test de C11 idéntico al integrado en C12. Se respalda en una carpeta privada y en stash, sin reaplicarlo. Se conserva el historial y la carpeta temporal. Si C12 retiene main limpia e integrada, se libera manteniendo el mismo commit. El lanzador conserva el nombre `logsalud`. Ante cualquier error detenerse y revisar el último estado, incluidos los respaldos. Nunca resetear ni forzar. Confirmar con `git status -sb`, `git config --local harness.devRoot` y `type logsalud`. La raíz servida queda fuera del procedimiento.
