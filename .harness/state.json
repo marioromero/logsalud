@@ -1,9 +1,9 @@
 {
   "schema": 1,
   "phase": "FRONTEND",
-  "status": "READY",
-  "active_packet": null,
-  "next_actor": "ARCH",
+  "status": "VISUAL_PENDING",
+  "active_packet": "F-003-C16",
+  "next_actor": "OWNER",
   "last_consumed": "028",
   "checkpoint": {
     "kind": "VISUAL_PENDING",
@@ -13,9 +13,9 @@
     "published_sha": "7a83e1763d682828d7e00c5ce813c15311494ac0",
     "integrated_sha": "e3fee22de474963f0fe0730d0feb48287945b2df",
     "evidence_ref": "docs/work/evidence/F-003/VISUAL-PENDING-C16.json",
-    "outstanding": "Independent hosted render: actual focus and viewport after successful consent modal/direct verified return, including affected consent journeys. No OWNER acceptance."
+    "outstanding": "Explicit OWNER acceptance of exact F-003-C16 published SHA and all packet visual_scenarios; ARCH review completed at https://github.com/marioromero/logsalud/issues/14#issuecomment-8078818106; synthetic preview product unchanged. D-084 future scope not included."
   },
-  "next_group": "F-003",
+  "next_group": null,
   "correction_epoch": 1,
   "progress_by_phase": {
     "FRONTEND": {
@@ -32,5 +32,5 @@
     }
   },
   "retired_groups": 0,
-  "issue": null
+  "issue": 14
 }
