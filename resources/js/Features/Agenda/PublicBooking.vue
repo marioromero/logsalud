@@ -5,8 +5,9 @@ import AppButton from "../../Components/AppButton.vue";
 import AppCard from "../../Components/AppCard.vue";
 import {
   APPOINTMENT_STATUS_LABELS,
+  bookingKind,
+  type AppointmentPriceItem,
   type PublicAppointment,
-  type PublicAppointmentPriceItem,
   type PublicBookingView,
 } from "../Shared/agenda";
 import BookingForm from "./BookingForm.vue";
@@ -23,28 +24,49 @@ const emit = defineEmits<{
   (event: "manage", token: string): void;
 }>();
 
-function appointmentItems(appointment: PublicAppointment): PublicAppointmentPriceItem[] {
+function appointmentItems(appointment: PublicAppointment): AppointmentPriceItem[] {
+  if (bookingKind(appointment) === "initial") {
+    return [];
+  }
   const price = appointment.price;
   if (Array.isArray(price.items) && price.items.length) {
-    return price.items;
+    return price.items.map((item) => ({
+      treatmentId: item.treatmentId,
+      treatmentName: item.treatmentName,
+      variant: item.variant,
+      durationMinutes: item.durationMinutes,
+      catalogPriceClp: item.catalogPriceClp ?? 0,
+      agreedPriceClp: item.agreedPriceClp ?? 0,
+      adjustmentClp: item.adjustmentClp ?? 0,
+    }));
   }
   return [
     {
-      treatmentId: price.treatmentId,
-      treatmentName: price.treatmentName,
+      treatmentId: price.treatmentId ?? "",
+      treatmentName: price.treatmentName ?? "",
       variant: price.variant,
       durationMinutes: price.durationMinutes,
-      catalogPriceClp: price.baseClp,
-      agreedPriceClp: price.baseClp,
+      catalogPriceClp: price.baseClp ?? 0,
+      agreedPriceClp: price.baseClp ?? 0,
       adjustmentClp: 0,
     },
   ];
 }
 
 function confirmationTitle(appointment: PublicAppointment): string {
+  if (bookingKind(appointment) === "initial") {
+    return "Reserva inicial";
+  }
   return appointmentItems(appointment)
     .map((item) => item.treatmentName)
     .join(" + ");
+}
+
+function hasVisiblePrice(appointment: PublicAppointment): boolean {
+  return (
+    appointment.price.totalClp !== undefined ||
+    (appointment.variant === "home" && appointment.price.surchargeClp !== undefined)
+  );
 }
 
 function prefersReducedMotion(): boolean {
@@ -114,20 +136,24 @@ function formatWhen(date: string, start: string): string {
           {{ formatWhen(created.date, created.start) }} · {{ confirmationTitle(created) }} ·
           {{ created.variant === "home" ? "Domicilio" : "Consulta" }} ·
           {{ created.professionalName }} ·
-          {{ created.price.durationMinutes }} min ·
+          <template v-if="bookingKind(created) !== 'initial'">
+            {{ created.price.durationMinutes }} min ·
+          </template>
           {{ APPOINTMENT_STATUS_LABELS[created.status] }}
         </p>
-        <div class="mt-2">
+        <div v-if="hasVisiblePrice(created)" class="mt-2">
           <BookingPriceBreakdown
             v-model:open="confirmationBreakdownOpen"
             prefix="confirmation"
             audience="patient"
+            :kind="bookingKind(created)"
+            :show-prices="created.price.totalClp !== undefined"
             :items="appointmentItems(created)"
-            :total-clp="created.price.totalClp"
-            :subtotal-clp="created.price.subtotalClp ?? created.price.baseClp"
-            :surcharge-clp="created.price.surchargeClp"
-            :sector-description="created.price.sectorDescription"
-            :show-surcharge="created.variant === 'home'"
+            :total-clp="created.price.totalClp ?? null"
+            :subtotal-clp="created.price.subtotalClp ?? created.price.baseClp ?? null"
+            :surcharge-clp="created.price.surchargeClp ?? 0"
+            :sector-description="created.price.sectorDescription ?? null"
+            :show-surcharge="created.variant === 'home' && created.price.surchargeClp !== undefined"
           />
         </div>
         <div class="mt-2 flex flex-wrap items-center gap-2">

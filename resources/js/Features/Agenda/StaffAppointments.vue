@@ -11,6 +11,7 @@ import {
   APPOINTMENT_STATUSES,
   APPOINTMENT_STATUS_LABELS,
   APPOINTMENT_STATUS_TONES,
+  bookingKind,
   type Appointment,
   type AppointmentHistoryEntry,
   type AppointmentPriceItem,
@@ -57,21 +58,30 @@ const editingAppointment = ref<Appointment | null>(null);
 const detailBreakdownOpen = ref(false);
 
 function appointmentItems(appointment: Appointment): AppointmentPriceItem[] {
+  if (bookingKind(appointment) === "initial") {
+    return [];
+  }
   const price = appointment.price;
   if (Array.isArray(price.items) && price.items.length) {
     return price.items;
   }
   return [
     {
-      treatmentId: price.treatmentId,
-      treatmentName: price.treatmentName,
+      treatmentId: price.treatmentId ?? "",
+      treatmentName: price.treatmentName ?? "",
       variant: price.variant,
       durationMinutes: price.durationMinutes,
-      catalogPriceClp: price.baseClp,
-      agreedPriceClp: price.baseClp,
+      catalogPriceClp: price.baseClp ?? 0,
+      agreedPriceClp: price.baseClp ?? 0,
       adjustmentClp: 0,
     },
   ];
+}
+
+function appointmentTitle(appointment: Appointment): string {
+  return bookingKind(appointment) === "initial"
+    ? "Reserva inicial"
+    : (appointment.treatmentName ?? "");
 }
 
 function canEditAppointment(appointment: Appointment): boolean {
@@ -139,7 +149,7 @@ const filtered = computed(() => {
       appointment.patient.rut,
       appointment.patient.email,
       appointment.patient.phone,
-      appointment.treatmentName,
+      appointmentTitle(appointment),
       ...appointmentItems(appointment).map((item) => item.treatmentName),
       appointment.professionalName,
       appointment.programName ?? "",
@@ -193,6 +203,20 @@ const rescheduleMax = computed(() =>
 const rescheduleSlotsResult = computed(() => {
   if (!selected.value || !rescheduleDate.value) {
     return null;
+  }
+  if (bookingKind(selected.value) === "initial") {
+    return adapter.availableSlots(
+      selected.value.practiceId,
+      {
+        kind: "initial",
+        date: rescheduleDate.value,
+        variant: selected.value.variant,
+        professionalId: selected.value.professionalId,
+        durationMinutes: selected.value.price.durationMinutes,
+        excludeAppointmentId: selected.value.id,
+      },
+      now(),
+    );
   }
   const items = appointmentItems(selected.value).map((item) => ({
     treatmentId: item.treatmentId,
@@ -473,8 +497,8 @@ function openClinicalForAppointment(appointment: Appointment): void {
                 {{ formatWhen(appointment.date, appointment.start) }} · {{ appointment.patient.givenName }}
               </span>
               <span class="block text-xs text-muted">
-                {{ appointment.treatmentName }} · {{ appointment.variant === "home" ? "Domicilio" : "Consulta" }} ·
-                {{ formatClp(appointment.price.totalClp) }} · {{ appointment.price.durationMinutes }} min
+                {{ appointmentTitle(appointment) }} · {{ appointment.variant === "home" ? "Domicilio" : "Consulta" }} ·
+                <template v-if="appointment.price.totalClp !== null && appointment.price.totalClp !== undefined">{{ formatClp(appointment.price.totalClp) }} · </template>{{ appointment.price.durationMinutes }} min
               </span>
             </span>
             <span class="flex flex-wrap items-center gap-2">
@@ -529,11 +553,13 @@ function openClinicalForAppointment(appointment: Appointment): void {
               v-model:open="detailBreakdownOpen"
               :prefix="'staff-' + appointment.id"
               :audience="session.role === 'administrator' || session.role === 'dual' ? 'admin' : 'collaborator'"
+              :kind="bookingKind(appointment)"
+              :show-prices="true"
               :items="appointmentItems(appointment)"
-              :total-clp="appointment.price.totalClp"
-              :subtotal-clp="appointment.price.subtotalClp ?? appointment.price.baseClp"
-              :surcharge-clp="appointment.price.surchargeClp"
-              :sector-description="appointment.price.sectorDescription"
+              :total-clp="appointment.price.totalClp ?? null"
+              :subtotal-clp="appointment.price.subtotalClp ?? appointment.price.baseClp ?? null"
+              :surcharge-clp="appointment.price.surchargeClp ?? 0"
+              :sector-description="appointment.price.sectorDescription ?? null"
               :show-surcharge="appointment.variant === 'home'"
               :total-test-id="'staff-appointment-total-' + appointment.id"
             />
@@ -611,7 +637,7 @@ function openClinicalForAppointment(appointment: Appointment): void {
                 Corregir estado
               </AppButton>
               <AppButton
-                v-if="appointment.status === 'COMPLETED'"
+                v-if="appointment.status === 'COMPLETED' && bookingKind(appointment) !== 'initial'"
                 size="sm"
                 variant="secondary"
                 :data-testid="'staff-open-clinical-' + appointment.id"

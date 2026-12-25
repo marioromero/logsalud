@@ -48,6 +48,9 @@ export type AppointmentHistoryAction =
   | "status_changed"
   | "corrected";
 
+export type BookingKind = "initial" | "catalog";
+export type BookingMode = "initial" | "catalog";
+
 export interface AgendaSettings {
   /** Minimum notice for patient self-cancellation/rescheduling. */
   cutoffHours: number;
@@ -55,6 +58,18 @@ export interface AgendaSettings {
   startIntervalMinutes: number;
   /** Whether CONFIRMED -> COMPLETED requires IN_PROGRESS first. */
   requireInProgress: boolean;
+  /** Explicit per-practice public booking mode. */
+  bookingMode: BookingMode;
+  /** Whether configured public prices are included in public DTOs. */
+  showPublicPrices: boolean;
+  /** Initial-mode shared duration in whole minutes. */
+  initialDurationMinutes: number;
+  initialClinicEnabled: boolean;
+  initialHomeEnabled: boolean;
+  /** Flat home fee; null means not configured. Zero is a configured fee. */
+  initialHomeSurchargeClp: number | null;
+  /** Optional initial base amount; null means absent, zero is configured. */
+  initialBasePriceClp: number | null;
 }
 
 export interface BookingPatientInput {
@@ -72,8 +87,10 @@ export interface BookingItemInput {
 }
 
 export interface BookingQuoteInput {
+  /** Explicit booking kind; legacy missing value is catalog. */
+  kind?: BookingKind;
   /** Legacy single-item identity; multi-item requests also pass `items`. */
-  treatmentId: string;
+  treatmentId?: string;
   items?: BookingItemInput[];
   variant: TreatmentVariant;
   professionalId: string;
@@ -100,8 +117,9 @@ export interface AppointmentPriceItem {
 }
 
 export interface BookingQuote {
-  treatmentId: string;
-  treatmentName: string;
+  kind: BookingKind;
+  treatmentId?: string;
+  treatmentName?: string;
   variant: TreatmentVariant;
   professionalId: string;
   professionalName: string;
@@ -110,32 +128,33 @@ export interface BookingQuote {
   address: string;
   coverageConfirmed: boolean;
   /** Compatibility subtotal (agreed item prices before the single home surcharge). */
-  baseClp: number;
-  subtotalClp: number;
-  catalogSubtotalClp: number;
-  adjustmentClp: number;
-  surchargeClp: number;
-  totalClp: number;
+  baseClp?: number | null;
+  subtotalClp?: number | null;
+  catalogSubtotalClp?: number | null;
+  adjustmentClp?: number;
+  surchargeClp?: number;
+  totalClp?: number | null;
   durationMinutes: number;
   items: AppointmentPriceItem[];
 }
 
 /** Immutable reservation price/duration snapshot. */
 export interface AppointmentPriceSnapshot {
-  treatmentId: string;
-  treatmentName: string;
+  kind?: BookingKind;
+  treatmentId?: string;
+  treatmentName?: string;
   variant: TreatmentVariant;
   professionalId: string;
   professionalName: string;
   sectorId: string | null;
   sectorDescription: string | null;
   address: string;
-  baseClp: number;
-  subtotalClp: number;
-  catalogSubtotalClp: number;
+  baseClp: number | null;
+  subtotalClp: number | null;
+  catalogSubtotalClp: number | null;
   adjustmentClp: number;
   surchargeClp: number;
-  totalClp: number;
+  totalClp: number | null;
   durationMinutes: number;
   quotedAt: string;
   version: number;
@@ -203,8 +222,10 @@ export interface Appointment {
   practiceId: string;
   professionalId: string;
   professionalName: string;
-  treatmentId: string;
-  treatmentName: string;
+  /** Explicit kind; legacy missing records are catalog bookings. */
+  kind?: BookingKind;
+  treatmentId?: string;
+  treatmentName?: string;
   variant: TreatmentVariant;
   date: string;
   start: string;
@@ -228,8 +249,9 @@ export interface AvailableSlot {
 }
 
 export interface AvailabilityRequest {
+  kind?: BookingKind;
   date: string;
-  treatmentId: string;
+  treatmentId?: string;
   items?: { treatmentId: string }[];
   variant: TreatmentVariant;
   professionalId: string;
@@ -245,24 +267,24 @@ export interface PublicAppointmentPriceItem {
   treatmentName: string;
   variant: TreatmentVariant;
   durationMinutes: number;
-  catalogPriceClp: number;
-  agreedPriceClp: number;
-  adjustmentClp: number;
+  catalogPriceClp?: number;
+  agreedPriceClp?: number;
+  adjustmentClp?: number;
 }
 
-/** Minimal public-safe price snapshot; excludes internal versions and staff IDs. */
+/** Minimal public-safe price snapshot; monetary fields are omitted when hidden. */
 export interface PublicAppointmentPriceSnapshot {
-  treatmentId: string;
-  treatmentName: string;
+  treatmentId?: string;
+  treatmentName?: string;
   variant: TreatmentVariant;
-  sectorDescription: string | null;
-  address: string;
-  baseClp: number;
-  subtotalClp: number;
-  surchargeClp: number;
-  totalClp: number;
+  sectorDescription?: string | null;
+  address?: string;
+  baseClp?: number;
+  subtotalClp?: number;
+  surchargeClp?: number;
+  totalClp?: number;
   durationMinutes: number;
-  items: PublicAppointmentPriceItem[];
+  items?: PublicAppointmentPriceItem[];
 }
 
 /** Public-safe history entry: safe action, time, status and schedule changes only. */
@@ -285,8 +307,9 @@ export interface PublicAppointment {
   practiceId: string;
   professionalId: string;
   professionalName: string;
-  treatmentId: string;
-  treatmentName: string;
+  kind?: BookingKind;
+  treatmentId?: string;
+  treatmentName?: string;
   variant: TreatmentVariant;
   date: string;
   start: string;
@@ -324,7 +347,11 @@ export interface StatusChangeInput {
 }
 
 export interface AgendaAdapter {
-  quote(practiceId: string, input: BookingQuoteInput): AdapterResult<BookingQuote>;
+  quote(
+    practiceId: string,
+    input: BookingQuoteInput,
+    audience?: "public" | "staff",
+  ): AdapterResult<BookingQuote>;
   lookupBookingPatients(
     session: MockSession,
     practiceId: string,
@@ -398,7 +425,18 @@ export const DEFAULT_AGENDA_SETTINGS: AgendaSettings = {
   cutoffHours: 3,
   startIntervalMinutes: 15,
   requireInProgress: false,
+  bookingMode: "catalog",
+  showPublicPrices: false,
+  initialDurationMinutes: 60,
+  initialClinicEnabled: true,
+  initialHomeEnabled: false,
+  initialHomeSurchargeClp: null,
+  initialBasePriceClp: null,
 };
+
+export function bookingKind(value: { kind?: BookingKind } | null | undefined): BookingKind {
+  return value?.kind === "initial" ? "initial" : "catalog";
+}
 
 /**
  * Normalize a Chilean RUT (with or without dots/hyphen) and validate its

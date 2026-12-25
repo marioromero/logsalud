@@ -19,19 +19,107 @@ type State = {
   cutoffHours: number;
   startIntervalMinutes: number;
   requireInProgress: boolean;
+  bookingMode: AgendaSettings["bookingMode"];
+  showPublicPrices: boolean;
+  initialDurationMinutes: number;
+  initialClinicEnabled: boolean;
+  initialHomeEnabled: boolean;
+  initialHomeSurchargeClp: number | null;
+  initialBasePriceClp: number | null;
 };
 export const presets = ["Vacaciones", "Licencia médica", "Permiso especial"];
 const profileIds: Record<string, string> = {
   "central/u-admin": "pro-camila", "central/u-pro": "pro-tomas", "central/u-dual": "pro-valentina",
   "norte/u-norte": "pro-ignacio",
 };
+const SETTINGS_STORAGE_KEY = "logsalud.agenda.settings.v1";
+const LEGACY_PRICE_FIXTURES = new Set(["central", "norte"]);
 
-// Shared only across role changes in this preview. No persistence or remote calls.
+export function activeClinicalProfessionals(practice: string) {
+  return readCatalogState(practice).professionals.filter((person) => person.active && !person.deleted);
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+function defaultSettingsFor(practice: string): AgendaSettings {
+  const active = activeClinicalProfessionals(practice).length;
+  const explicitLegacyPrices = LEGACY_PRICE_FIXTURES.has(practice) && active > 1;
+  return {
+    ...DEFAULT_AGENDA_SETTINGS,
+    bookingMode: active === 1 ? "initial" : "catalog",
+    showPublicPrices: explicitLegacyPrices,
+  };
+}
+
+function settingsShapeValid(value: unknown): value is AgendaSettings {
+  if (!isRecord(value)) return false;
+  return (
+    (value.bookingMode === "initial" || value.bookingMode === "catalog") &&
+    typeof value.showPublicPrices === "boolean" &&
+    Number.isSafeInteger(value.cutoffHours) &&
+    (value.cutoffHours as number) >= 1 &&
+    (value.cutoffHours as number) <= 168 &&
+    Number.isSafeInteger(value.startIntervalMinutes) &&
+    (value.startIntervalMinutes as number) >= 5 &&
+    (value.startIntervalMinutes as number) <= 240 &&
+    (value.startIntervalMinutes as number) % 5 === 0 &&
+    typeof value.requireInProgress === "boolean" &&
+    Number.isSafeInteger(value.initialDurationMinutes) &&
+    (value.initialDurationMinutes as number) > 0 &&
+    typeof value.initialClinicEnabled === "boolean" &&
+    typeof value.initialHomeEnabled === "boolean" &&
+    (value.initialClinicEnabled || value.initialHomeEnabled) &&
+    (value.initialHomeSurchargeClp === null ||
+      (Number.isSafeInteger(value.initialHomeSurchargeClp) &&
+        (value.initialHomeSurchargeClp as number) >= 0)) &&
+    (!value.initialHomeEnabled || value.initialHomeSurchargeClp !== null) &&
+    (value.initialBasePriceClp === null ||
+      (Number.isSafeInteger(value.initialBasePriceClp) &&
+        (value.initialBasePriceClp as number) >= 0))
+  );
+}
+
+function readStoredSettings(practice: string, fallback: AgendaSettings): AgendaSettings {
+  try {
+    const raw = localStorage.getItem(SETTINGS_STORAGE_KEY);
+    if (!raw) return fallback;
+    const parsed = JSON.parse(raw) as unknown;
+    if (!isRecord(parsed) || parsed.version !== 1 || !isRecord(parsed.practices)) {
+      return fallback;
+    }
+    const value = parsed.practices[practice];
+    return settingsShapeValid(value) ? { ...value } : fallback;
+  } catch {
+    return fallback;
+  }
+}
+
+function writeStoredSettings(practice: string, value: AgendaSettings): void {
+  try {
+    let practices: Record<string, unknown> = {};
+    const raw = localStorage.getItem(SETTINGS_STORAGE_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw) as unknown;
+      if (isRecord(parsed) && parsed.version === 1 && isRecord(parsed.practices)) {
+        practices = { ...parsed.practices };
+      }
+    }
+    practices[practice] = { ...value };
+    localStorage.setItem(SETTINGS_STORAGE_KEY, JSON.stringify({ version: 1, practices }));
+  } catch {
+    // The synthetic preview still works in memory if storage is unavailable.
+  }
+}
+
+// Shared only across role changes in this preview; saved settings also persist reload.
 const practices = new Map<string, State>();
 let sequence = 0;
 
 function stateFor(practice: string): State {
   if (!practices.has(practice)) {
+    const settings = readStoredSettings(practice, defaultSettingsFor(practice));
     practices.set(
       practice,
       reactive<State>({
@@ -40,23 +128,145 @@ function stateFor(practice: string): State {
         policy: { mode: "all", ids: [], overrides: {} },
         blocks: [],
         custom: [],
-        cutoffHours: DEFAULT_AGENDA_SETTINGS.cutoffHours,
-        startIntervalMinutes: DEFAULT_AGENDA_SETTINGS.startIntervalMinutes,
-        requireInProgress: DEFAULT_AGENDA_SETTINGS.requireInProgress,
+        cutoffHours: settings.cutoffHours,
+        startIntervalMinutes: settings.startIntervalMinutes,
+        requireInProgress: settings.requireInProgress,
+        bookingMode: settings.bookingMode,
+        showPublicPrices: settings.showPublicPrices,
+        initialDurationMinutes: settings.initialDurationMinutes,
+        initialClinicEnabled: settings.initialClinicEnabled,
+        initialHomeEnabled: settings.initialHomeEnabled,
+        initialHomeSurchargeClp: settings.initialHomeSurchargeClp,
+        initialBasePriceClp: settings.initialBasePriceClp,
       }),
     );
   }
   return practices.get(practice)!;
 }
 
-/** Public-safe practice settings; no block reasons or patient data live here. */
-export function agendaSettingsFor(practice: string): AgendaSettings {
-  const state = stateFor(practice);
+function settingsFromState(state: State): AgendaSettings {
   return {
     cutoffHours: state.cutoffHours,
     startIntervalMinutes: state.startIntervalMinutes,
     requireInProgress: state.requireInProgress,
+    bookingMode: state.bookingMode,
+    showPublicPrices: state.showPublicPrices,
+    initialDurationMinutes: state.initialDurationMinutes,
+    initialClinicEnabled: state.initialClinicEnabled,
+    initialHomeEnabled: state.initialHomeEnabled,
+    initialHomeSurchargeClp: state.initialHomeSurchargeClp,
+    initialBasePriceClp: state.initialBasePriceClp,
   };
+}
+
+/** Public-safe practice settings; no block reasons or patient data live here. */
+export function agendaSettingsFor(practice: string): AgendaSettings {
+  return settingsFromState(stateFor(practice));
+}
+
+export interface AgendaSettingsValidation {
+  ok: boolean;
+  field?: string;
+  message?: string;
+  data?: AgendaSettings;
+}
+
+export function validateAgendaSettings(
+  practice: string,
+  next: AgendaSettings,
+): AgendaSettingsValidation {
+  const cutoffValid =
+    Number.isSafeInteger(next.cutoffHours) && next.cutoffHours >= 1 && next.cutoffHours <= 168;
+  const intervalValid =
+    Number.isSafeInteger(next.startIntervalMinutes) &&
+    next.startIntervalMinutes >= 5 &&
+    next.startIntervalMinutes <= 240 &&
+    next.startIntervalMinutes % 5 === 0;
+  if (!cutoffValid || !intervalValid) {
+    return {
+      ok: false,
+      field: "schedule",
+      message:
+        "Revisa los valores: anticipación entre 1 y 168 horas e intervalo entre 5 y 240 minutos en pasos de 5.",
+    };
+  }
+  if (next.bookingMode !== "initial" && next.bookingMode !== "catalog") {
+    return { ok: false, field: "bookingMode", message: "Selecciona una forma de reserva." };
+  }
+  if (
+    next.bookingMode === "initial" &&
+    activeClinicalProfessionals(practice).length !== 1
+  ) {
+    return {
+      ok: false,
+      field: "bookingMode",
+      message: "Fecha y hora requiere exactamente un profesional activo en la consulta.",
+    };
+  }
+  if (typeof next.showPublicPrices !== "boolean") {
+    return {
+      ok: false,
+      field: "showPublicPrices",
+      message: "Selecciona si se muestran los precios públicos.",
+    };
+  }
+  if (!Number.isSafeInteger(next.initialDurationMinutes) || next.initialDurationMinutes <= 0) {
+    return {
+      ok: false,
+      field: "initialDurationMinutes",
+      message: "Ingresa una duración en minutos entera y mayor que 0.",
+    };
+  }
+  if (!next.initialClinicEnabled && !next.initialHomeEnabled) {
+    return {
+      ok: false,
+      field: "initialModalities",
+      message: "Selecciona al menos una modalidad.",
+    };
+  }
+  if (
+    next.initialHomeEnabled &&
+    (next.initialHomeSurchargeClp === null ||
+      !Number.isSafeInteger(next.initialHomeSurchargeClp) ||
+      next.initialHomeSurchargeClp < 0)
+  ) {
+    return {
+      ok: false,
+      field: "initialHomeSurchargeClp",
+      message: "Ingresa el recargo a domicilio en CLP (entero mayor o igual a 0).",
+    };
+  }
+  if (
+    next.initialHomeSurchargeClp !== null &&
+    (!Number.isSafeInteger(next.initialHomeSurchargeClp) || next.initialHomeSurchargeClp < 0)
+  ) {
+    return {
+      ok: false,
+      field: "initialHomeSurchargeClp",
+      message: "Ingresa el recargo a domicilio en CLP (entero mayor o igual a 0).",
+    };
+  }
+  if (
+    next.initialBasePriceClp !== null &&
+    (!Number.isSafeInteger(next.initialBasePriceClp) || next.initialBasePriceClp < 0)
+  ) {
+    return {
+      ok: false,
+      field: "initialBasePriceClp",
+      message: "Ingresa un precio de consulta en CLP válido (entero mayor o igual a 0).",
+    };
+  }
+  const data: AgendaSettings = {
+    ...DEFAULT_AGENDA_SETTINGS,
+    ...next,
+    requireInProgress: Boolean(next.requireInProgress),
+    showPublicPrices: Boolean(next.showPublicPrices),
+    initialClinicEnabled: Boolean(next.initialClinicEnabled),
+    initialHomeEnabled: Boolean(next.initialHomeEnabled),
+    initialHomeSurchargeClp: next.initialHomeEnabled ? next.initialHomeSurchargeClp : null,
+    initialBasePriceClp: next.initialBasePriceClp,
+  };
+  return { ok: true, data };
 }
 
 /** Effective booking horizon for a professional regardless of viewer role. */
@@ -210,26 +420,27 @@ export function agendaAccess(session: MockSession, practice: string) {
     if (index >= 0 && removable(state.blocks[index])) state.blocks.splice(index, 1);
   }
   function settings(): AgendaSettings {
-    return {
-      cutoffHours: state.cutoffHours,
-      startIntervalMinutes: state.startIntervalMinutes,
-      requireInProgress: state.requireInProgress,
-    };
+    return settingsFromState(state);
   }
-  function saveSettings(next: AgendaSettings): boolean {
-    if (!admin) return false;
-    const cutoffValid =
-      Number.isSafeInteger(next.cutoffHours) && next.cutoffHours >= 1 && next.cutoffHours <= 168;
-    const intervalValid =
-      Number.isSafeInteger(next.startIntervalMinutes) &&
-      next.startIntervalMinutes >= 5 &&
-      next.startIntervalMinutes <= 240 &&
-      next.startIntervalMinutes % 5 === 0;
-    if (!cutoffValid || !intervalValid) return false;
-    state.cutoffHours = next.cutoffHours;
-    state.startIntervalMinutes = next.startIntervalMinutes;
-    state.requireInProgress = Boolean(next.requireInProgress);
-    return true;
+  function saveSettings(next: AgendaSettings): AgendaSettingsValidation {
+    if (!admin) {
+      return { ok: false, field: "permission", message: "Solo administración puede guardar estos ajustes." };
+    }
+    const validated = validateAgendaSettings(practice, next);
+    if (!validated.ok) return validated;
+    const data = validated.data!;
+    state.cutoffHours = data.cutoffHours;
+    state.startIntervalMinutes = data.startIntervalMinutes;
+    state.requireInProgress = data.requireInProgress;
+    state.bookingMode = data.bookingMode;
+    state.showPublicPrices = data.showPublicPrices;
+    state.initialDurationMinutes = data.initialDurationMinutes;
+    state.initialClinicEnabled = data.initialClinicEnabled;
+    state.initialHomeEnabled = data.initialHomeEnabled;
+    state.initialHomeSurchargeClp = data.initialHomeSurchargeClp;
+    state.initialBasePriceClp = data.initialBasePriceClp;
+    writeStoredSettings(practice, data);
+    return { ok: true, data: { ...data } };
   }
   return { admin, own, bookingRules, generalRule, saveGeneralRules, saveIndividualRules, saveRules,
     allowed, permission, setPermission, blocks, update, check, add, removable, remove, settings, saveSettings,

@@ -18,6 +18,7 @@ import {
   type TreatmentVariant,
 } from "../Shared/catalog";
 import {
+  bookingKind,
   isValidTime,
   type Appointment,
   type AppointmentPriceItem,
@@ -26,13 +27,14 @@ import {
   type BookingPatientInput,
   type BookingPatientOption,
   type BookingProgramOption,
+  type BookingQuote,
 } from "../Shared/agenda";
 import type { MockSession } from "../Shared/identity";
 import { isQaMode } from "../Identity/qa";
 import { createMockPatientsAdapter } from "../Patients/adapters";
 import { appointmentEventsFor, createMockAgendaAdapter } from "./appointments";
 import { bookingHorizon } from "./availability";
-import { agendaAccess, ownProfile, time } from "./blocks";
+import { agendaAccess, agendaSettingsFor, ownProfile, time } from "./blocks";
 import BookingPriceBreakdown from "./BookingPriceBreakdown.vue";
 import RangeCalendar from "./RangeCalendar.vue";
 import { scheduleFor } from "./schedule";
@@ -76,6 +78,9 @@ const adminBooking = computed(
   () => props.session.role === "administrator" || props.session.role === "dual",
 );
 const isEditing = computed(() => !!props.editingAppointment);
+const editingInitial = computed(
+  () => !!props.editingAppointment && bookingKind(props.editingAppointment) === "initial",
+);
 const lockedPatient = computed(() => props.patientLocked || isEditing.value);
 const emailLocked = computed(
   () =>
@@ -89,18 +94,21 @@ const phoneLocked = computed(
 );
 
 function emptyAppointmentItems(appointment: Appointment): AppointmentPriceItem[] {
+  if (bookingKind(appointment) === "initial") {
+    return [];
+  }
   const price = appointment.price;
   if (Array.isArray(price.items) && price.items.length) {
     return price.items.map((item) => ({ ...item }));
   }
   return [
     {
-      treatmentId: price.treatmentId,
-      treatmentName: price.treatmentName,
+      treatmentId: price.treatmentId ?? "",
+      treatmentName: price.treatmentName ?? "",
       variant: price.variant,
       durationMinutes: price.durationMinutes,
-      catalogPriceClp: price.baseClp,
-      agreedPriceClp: price.baseClp,
+      catalogPriceClp: price.baseClp ?? 0,
+      agreedPriceClp: price.baseClp ?? 0,
       adjustmentClp: 0,
     },
   ];
@@ -244,6 +252,16 @@ const variantsForSelection = computed(() =>
 );
 
 const variantOptions = computed(() => {
+  if (editingInitial.value) {
+    const settings = agendaSettingsFor(props.practiceId);
+    const original = props.editingAppointment?.variant;
+    return TREATMENT_VARIANTS.filter(
+      (item) =>
+        item === original ||
+        item === variant.value ||
+        (item === "clinic" ? settings.initialClinicEnabled : settings.initialHomeEnabled),
+    ).map((item) => ({ value: item, label: VARIANT_LABELS[item] }));
+  }
   const options = variantsForSelection.value.map((item) => ({
     value: item,
     label: VARIANT_LABELS[item],
@@ -270,7 +288,7 @@ const incompatibleTreatmentIds = computed(() =>
 );
 
 const compatibilityError = computed(() => {
-  if (!professionalId.value || !treatmentIds.value.length) {
+  if (editingInitial.value || !professionalId.value || !treatmentIds.value.length) {
     return "";
   }
   if (variantsForSelection.value.length === 0) {
@@ -307,9 +325,12 @@ const selectedConfigs = computed(() => {
   return result;
 });
 
-const durationMinutes = computed(() =>
-  selectedConfigs.value.reduce((total, item) => total + item.duration, 0),
-);
+const durationMinutes = computed(() => {
+  if (editingInitial.value) {
+    return props.editingAppointment?.price.durationMinutes ?? 0;
+  }
+  return selectedConfigs.value.reduce((total, item) => total + item.duration, 0);
+});
 
 /** Initial default only: never silently replaces an already chosen modality. */
 function initializeVariantDefault(): void {
@@ -435,21 +456,29 @@ const bookingEvents = computed(() => {
 });
 
 const quoteResult = computed(() => {
+  if (editingInitial.value) {
+    return null;
+  }
   if (compatibilityError.value) {
     return null;
   }
   if (!treatmentIds.value.length || !variant.value || !professionalId.value) {
     return null;
   }
-  return adapter.quote(props.practiceId, {
-    treatmentId: treatmentIds.value[0]!,
-    items: treatmentIds.value.map((id) => ({ treatmentId: id })),
-    variant: variant.value,
-    professionalId: professionalId.value,
-    sectorId: variant.value === "home" ? sectorId.value : "",
-    address: variant.value === "home" ? address.value : "",
-    coverageConfirmed: variant.value === "home" ? coverageConfirmed.value : true,
-  });
+  return adapter.quote(
+    props.practiceId,
+    {
+      kind: "catalog",
+      treatmentId: treatmentIds.value[0]!,
+      items: treatmentIds.value.map((id) => ({ treatmentId: id })),
+      variant: variant.value,
+      professionalId: professionalId.value,
+      sectorId: variant.value === "home" ? sectorId.value : "",
+      address: variant.value === "home" ? address.value : "",
+      coverageConfirmed: variant.value === "home" ? coverageConfirmed.value : true,
+    },
+    "staff",
+  );
 });
 const quoteError = computed(() => {
   if (variant.value !== "home" || !quoteResult.value || quoteResult.value.status === "valid") {
@@ -478,7 +507,48 @@ const preservedHomeSurcharge = computed(() => {
   };
 });
 
-const displayQuote = computed(() => {
+const displayQuote = computed<BookingQuote | null>(() => {
+  if (editingInitial.value) {
+    const appointment = props.editingAppointment;
+    if (!appointment) {
+      return null;
+    }
+    const settings = agendaSettingsFor(props.practiceId);
+    const fee =
+      variant.value !== "home"
+        ? 0
+        : variant.value !== appointment.variant
+          ? (settings.initialHomeSurchargeClp ?? 0)
+          : (appointment.price.surchargeClp ?? 0);
+    const baseClp = appointment.price.baseClp ?? null;
+    const sector =
+      variant.value === "home"
+        ? catalog.value.homeCoverage.sectors.find((item) => item.id === sectorId.value)
+        : null;
+    return {
+      kind: "initial",
+      variant: variant.value || appointment.variant,
+      professionalId: professionalId.value || appointment.professionalId,
+      professionalName:
+        professionalOptions.value.find((item) => item.value === professionalId.value)?.label ??
+        appointment.professionalName,
+      sectorId: variant.value === "home" ? sectorId.value || null : null,
+      sectorDescription:
+        variant.value === "home"
+          ? (sector?.description ?? appointment.price.sectorDescription ?? null)
+          : null,
+      address: variant.value === "home" ? address.value : "",
+      coverageConfirmed: variant.value === "home" ? coverageConfirmed.value : true,
+      baseClp,
+      subtotalClp: baseClp,
+      catalogSubtotalClp: null,
+      adjustmentClp: 0,
+      surchargeClp: fee,
+      totalClp: baseClp === null ? null : baseClp + fee,
+      durationMinutes: appointment.price.durationMinutes,
+      items: [],
+    };
+  }
   if (compatibilityError.value) {
     return null;
   }
@@ -526,12 +596,13 @@ const displayQuote = computed(() => {
   const duration = items.reduce((total, item) => total + item.durationMinutes, 0);
   const surchargeClp = preservedHomeSurcharge.value
     ? preservedHomeSurcharge.value.surchargeClp
-    : base.surchargeClp;
+    : (base.surchargeClp ?? 0);
   const sectorDescription = preservedHomeSurcharge.value
     ? preservedHomeSurcharge.value.sectorDescription
-    : base.sectorDescription;
+    : (base.sectorDescription ?? null);
   return {
     ...base,
+    kind: "catalog",
     treatmentId: items[0]!.treatmentId,
     treatmentName: items[0]!.treatmentName,
     items,
@@ -888,10 +959,10 @@ function initialize(): void {
     variant.value = appointment.variant;
     date.value = appointment.date;
     selectedStart.value = appointment.start;
-    address.value = appointment.price.address;
+    address.value = appointment.price.address ?? "";
     sectorId.value = appointment.price.sectorId ?? "";
     coverageConfirmed.value = appointment.variant === "home";
-    if (adminBooking.value) {
+    if (adminBooking.value && !editingInitial.value) {
       for (const item of editingItems.value) {
         agreedPrices[item.treatmentId] = item.agreedPriceClp;
         priceFieldErrors[item.treatmentId] = null;
@@ -980,11 +1051,11 @@ async function submit(): Promise<void> {
     submitError.value = "Selecciona un profesional.";
     return;
   }
-  if (!treatmentIds.value.length) {
+  if (!editingInitial.value && !treatmentIds.value.length) {
     submitError.value = "Selecciona al menos un tratamiento.";
     return;
   }
-  if (compatibilityError.value) {
+  if (!editingInitial.value && compatibilityError.value) {
     submitError.value = compatibilityError.value;
     return;
   }
@@ -1000,7 +1071,7 @@ async function submit(): Promise<void> {
     submitError.value = "Selecciona un horario.";
     return;
   }
-  if (adminBooking.value) {
+  if (adminBooking.value && !editingInitial.value) {
     const invalidId = Object.entries(priceFieldErrors).find(([, error]) => !!error)?.[0];
     if (invalidId) {
       breakdownOpen.value = true;
@@ -1010,37 +1081,56 @@ async function submit(): Promise<void> {
       return;
     }
   }
-  const items: BookingItemInput[] = treatmentIds.value.map((id) => {
-    const item: BookingItemInput = { treatmentId: id };
-    if (adminBooking.value) {
-      const price = agreedPrices[id];
-      if (typeof price === "number") {
-        item.agreedPriceClp = price;
-      }
-    }
-    return item;
-  });
-  const input: BookingInput = {
-    treatmentId: items[0]!.treatmentId,
-    items,
-    variant: variant.value,
-    professionalId: professionalId.value,
-    date: date.value,
-    start: selectedStart.value,
-    sectorId: variant.value === "home" ? sectorId.value : "",
-    address: variant.value === "home" ? address.value : "",
-    coverageConfirmed: variant.value === "home" ? coverageConfirmed.value : true,
-    patient: {
-      givenName: patientName.value,
-      rut: patientRut.value,
-      email: patientEmail.value,
-      phone: patientPhone.value,
-    },
-    patientId: lockedPatient.value ? selectedPatientId.value || undefined : selectedPatientId.value || undefined,
-    programId: selectedPatientId.value && programId.value ? programId.value : undefined,
-    ...(adminBooking.value ? { priceReason: priceReason.value } : {}),
-    simulateConflict: qaMode && simulateConflict.value,
+  const items: BookingItemInput[] = editingInitial.value
+    ? []
+    : treatmentIds.value.map((id) => {
+        const item: BookingItemInput = { treatmentId: id };
+        if (adminBooking.value) {
+          const price = agreedPrices[id];
+          if (typeof price === "number") {
+            item.agreedPriceClp = price;
+          }
+        }
+        return item;
+      });
+  const patientInput = {
+    givenName: patientName.value,
+    rut: patientRut.value,
+    email: patientEmail.value,
+    phone: patientPhone.value,
   };
+  const input: BookingInput = editingInitial.value
+    ? {
+        kind: "initial",
+        variant: variant.value,
+        professionalId: professionalId.value,
+        date: date.value,
+        start: selectedStart.value,
+        sectorId: variant.value === "home" ? sectorId.value : "",
+        address: variant.value === "home" ? address.value : "",
+        coverageConfirmed: variant.value === "home" ? coverageConfirmed.value : true,
+        patient: patientInput,
+        patientId: selectedPatientId.value || undefined,
+        programId: selectedPatientId.value && programId.value ? programId.value : undefined,
+        simulateConflict: qaMode && simulateConflict.value,
+      }
+    : {
+        kind: "catalog",
+        treatmentId: items[0]!.treatmentId,
+        items,
+        variant: variant.value,
+        professionalId: professionalId.value,
+        date: date.value,
+        start: selectedStart.value,
+        sectorId: variant.value === "home" ? sectorId.value : "",
+        address: variant.value === "home" ? address.value : "",
+        coverageConfirmed: variant.value === "home" ? coverageConfirmed.value : true,
+        patient: patientInput,
+        patientId: lockedPatient.value ? selectedPatientId.value || undefined : selectedPatientId.value || undefined,
+        programId: selectedPatientId.value && programId.value ? programId.value : undefined,
+        ...(adminBooking.value ? { priceReason: priceReason.value } : {}),
+        simulateConflict: qaMode && simulateConflict.value,
+      };
   const result = props.editingAppointment
     ? adapter.updateAsStaff(
         props.session,
@@ -1246,6 +1336,7 @@ async function submit(): Promise<void> {
         placeholder="Buscar profesional"
       />
       <AppAutocomplete
+        v-if="!editingInitial"
         id="booking-treatment"
         v-model="treatmentSelection"
         label="Tratamientos"
@@ -1267,14 +1358,14 @@ async function submit(): Promise<void> {
         </p>
       </div>
       <p
-        v-if="professionalId && !treatmentOptions.length"
+        v-if="!editingInitial && professionalId && !treatmentOptions.length"
         data-testid="booking-no-treatments"
         class="text-xs text-muted sm:col-span-2"
       >
         Sin tratamientos disponibles.
       </p>
       <p
-        v-else-if="treatmentIds.length && !variantOptions.length"
+        v-else-if="!editingInitial && treatmentIds.length && !variantOptions.length"
         data-testid="booking-no-modalities"
         class="text-xs text-muted sm:col-span-2"
       >
@@ -1333,17 +1424,19 @@ async function submit(): Promise<void> {
         v-model:open="breakdownOpen"
         prefix="booking"
         :audience="adminBooking ? 'admin' : 'collaborator'"
+        :kind="displayQuote.kind ?? 'catalog'"
+        :show-prices="true"
         :items="displayQuote.items"
-        :total-clp="displayQuote.totalClp"
-        :subtotal-clp="displayQuote.subtotalClp"
-        :surcharge-clp="displayQuote.surchargeClp"
-        :sector-description="displayQuote.sectorDescription"
+        :total-clp="displayQuote.totalClp ?? null"
+        :subtotal-clp="displayQuote.subtotalClp ?? null"
+        :surcharge-clp="displayQuote.surchargeClp ?? 0"
+        :sector-description="displayQuote.sectorDescription ?? null"
         :show-surcharge="displayQuote.variant === 'home'"
         total-test-id="booking-total"
         base-test-id="booking-base"
         surcharge-test-id="booking-surcharge"
       >
-        <template v-if="adminBooking" #item-extra="{ item }">
+        <template v-if="adminBooking && !editingInitial" #item-extra="{ item }">
           <AppMoneyField
             :id="'booking-price-' + item.treatmentId"
             :model-value="agreedPrices[item.treatmentId] ?? item.catalogPriceClp"
@@ -1353,7 +1446,7 @@ async function submit(): Promise<void> {
             @validation="onPriceValidation(item.treatmentId, $event)"
           />
         </template>
-        <template v-if="adminBooking" #editor>
+        <template v-if="adminBooking && !editingInitial" #editor>
           <AppField
             id="booking-price-reason"
             v-model="priceReason"
@@ -1364,12 +1457,18 @@ async function submit(): Promise<void> {
         </template>
       </BookingPriceBreakdown>
       <p
-        v-if="isEditing && editingAppointment && displayQuote.totalClp !== editingAppointment.price.totalClp"
+        v-if="
+          isEditing &&
+          editingAppointment &&
+          editingAppointment.price.totalClp !== null &&
+          displayQuote.totalClp !== null &&
+          displayQuote.totalClp !== editingAppointment.price.totalClp
+        "
         data-testid="booking-total-change"
         class="text-xs text-muted"
       >
-        Total anterior {{ formatClp(editingAppointment.price.totalClp) }} →
-        {{ formatClp(displayQuote.totalClp) }}
+        Total anterior {{ formatClp(editingAppointment.price.totalClp ?? 0) }} →
+        {{ formatClp(displayQuote.totalClp ?? 0) }}
       </p>
     </div>
 

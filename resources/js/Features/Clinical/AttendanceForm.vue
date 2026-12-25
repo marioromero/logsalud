@@ -354,7 +354,7 @@ const totalClp = computed(() =>
 const completedAppointmentOptions = computed(() => {
   const list = (props.completedAppointments ?? []).map((appointment) => ({
     value: appointment.id,
-    label: `${appointment.date.split("-").reverse().join("/")} ${appointment.start} · ${appointment.treatmentName} · ${CLINICAL_LOCATION_LABELS[appointment.variant]}`,
+    label: `${appointment.date.split("-").reverse().join("/")} ${appointment.start} · ${appointment.treatmentName ?? "Reserva inicial"} · ${CLINICAL_LOCATION_LABELS[appointment.variant]}`,
   }));
   return [{ value: "standalone", label: "Sin cita (atención independiente)" }, ...list];
 });
@@ -371,7 +371,7 @@ function onAppointmentChange(value: string): void {
   date.value = appointment.date;
   time.value = appointment.start;
   location.value = appointment.variant;
-  treatmentDescription.value = appointment.treatmentName;
+  treatmentDescription.value = appointment.treatmentName ?? "";
 }
 
 function applyAmount(treatmentId: string): void {

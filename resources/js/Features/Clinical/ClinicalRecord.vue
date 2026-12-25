@@ -164,7 +164,9 @@ const completedAppointments = computed<Appointment[]>(() => {
   const key = rutKey(data.value.patient.rut);
   return result.data.filter(
     (appointment) =>
-      appointment.status === "COMPLETED" && rutKey(appointment.patient.rut) === key,
+      appointment.status === "COMPLETED" &&
+      (appointment.kind ?? "catalog") !== "initial" &&
+      rutKey(appointment.patient.rut) === key,
   );
 });
 
@@ -185,7 +187,7 @@ watch(
       date: appointment.date,
       time: appointment.start,
       location: appointment.variant,
-      treatmentDescription: appointment.treatmentName,
+      treatmentDescription: appointment.treatmentName ?? "",
       appointmentId: appointment.id,
     };
     creating.value = true;
