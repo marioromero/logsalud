@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref } from "vue";
+import { nextTick, ref } from "vue";
 import AppAlert from "../../Components/AppAlert.vue";
 import AppButton from "../../Components/AppButton.vue";
 import AppCard from "../../Components/AppCard.vue";
@@ -16,6 +16,8 @@ const props = defineProps<{ practiceId: string }>();
 
 const created = ref<PublicBookingView | null>(null);
 const confirmationBreakdownOpen = ref(false);
+const confirmation = ref<InstanceType<typeof AppAlert> | null>(null);
+let confirmationFocusSequence = 0;
 const emit = defineEmits<{
   (event: "close"): void;
   (event: "manage", token: string): void;
@@ -45,9 +47,36 @@ function confirmationTitle(appointment: PublicAppointment): string {
     .join(" + ");
 }
 
+function prefersReducedMotion(): boolean {
+  return (
+    typeof window.matchMedia === "function" &&
+    window.matchMedia("(prefers-reduced-motion: reduce)").matches
+  );
+}
+
+async function revealConfirmation(): Promise<void> {
+  const sequence = ++confirmationFocusSequence;
+  // AppModal restores focus to its trigger after the close render and one next tick.
+  await nextTick();
+  await nextTick();
+  if (sequence !== confirmationFocusSequence) {
+    return;
+  }
+  const target = confirmation.value?.$el;
+  if (!(target instanceof HTMLElement)) {
+    return;
+  }
+  target.focus({ preventScroll: true });
+  const header = document.querySelector<HTMLElement>("header.sticky");
+  const headerOffset = header ? Math.ceil(header.getBoundingClientRect().height) + 16 : 16;
+  const top = target.getBoundingClientRect().top + window.scrollY - headerOffset;
+  window.scrollTo({ top: Math.max(0, top), behavior: prefersReducedMotion() ? "auto" : "smooth" });
+}
+
 function onBooked(appointment: PublicBookingView): void {
   created.value = appointment;
   confirmationBreakdownOpen.value = false;
+  void revealConfirmation();
 }
 
 function requestManage(): void {
@@ -73,10 +102,13 @@ function formatWhen(date: string, start: string): string {
 
       <AppAlert
         v-if="created"
+        ref="confirmation"
         data-testid="booking-confirmation"
+        class="focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ls-focus)]"
         title="Reserva confirmada"
         tone="success"
         role="status"
+        tabindex="-1"
       >
         <p data-testid="booking-confirmation-summary">
           {{ formatWhen(created.date, created.start) }} · {{ confirmationTitle(created) }} ·
