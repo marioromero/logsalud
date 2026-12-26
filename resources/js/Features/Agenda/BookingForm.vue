@@ -1324,7 +1324,7 @@ watch(selfBookingContext, (context) => {
     </template>
   </form>
 
-  <AppModal :open="consentOpen" title="Consentimientos" @close="closeConsentModal">
+  <AppModal :open="consentOpen" title="Consentimientos" bounded @close="closeConsentModal">
     <div class="grid gap-3">
       <InvitationEnrollment
         v-if="consentOpen"

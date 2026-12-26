@@ -3408,6 +3408,231 @@ test("C21 admin bounded modal preserves valid sole-clinician save/reload, draft 
   await expect(edit).toBeFocused();
 });
 
+test("C23 public consent modal stays bounded with refusal, cancel/close, Escape, failure and retry in light narrow viewport", async ({
+  page,
+}) => {
+  test.setTimeout(180_000);
+  await page.clock.setFixedTime(new Date("2036-01-31T08:00:00"));
+  await page.setViewportSize({ width: 390, height: 560 });
+  await page.goto("/preview?qa=tools");
+  await openPublicBooking(page);
+  await fillPublicBookingDraft(page, "Ana Consent", "ana.consent@demo.test", "09:00");
+  await scrollToBookingSubmit(page);
+  await page.getByTestId("booking-submit").click();
+  const dialog = page.getByRole("dialog", { name: "Consentimientos" });
+  const close = dialog.getByRole("button", { name: "Cerrar" });
+  const heading = dialog.getByRole("heading", { name: "Consentimientos" });
+  const cancel = page.getByTestId("booking-consent-cancel");
+  const confirm = page.getByTestId("booking-consent-confirm");
+  async function expectChromeVisible(includeConfirm = true) {
+    for (const item of [heading, close, cancel, ...(includeConfirm ? [confirm] : [])]) {
+      await expect(item).toBeInViewport();
+      const box = await item.boundingBox();
+      expect(box).not.toBeNull();
+      if (box) {
+        expect(box.y).toBeGreaterThanOrEqual(0);
+        expect(box.y + box.height).toBeLessThanOrEqual(560);
+      }
+    }
+  }
+
+  await expect(dialog).toBeVisible();
+  await expectChromeVisible(false);
+  await expect(confirm).toHaveCount(0);
+  const codeInput = page.locator("#invitation-verify-code");
+  await codeInput.scrollIntoViewIfNeeded();
+  await expect(codeInput).toBeInViewport();
+  await expectChromeVisible(false);
+  expect(await dialog.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
+
+  await codeInput.fill("482913");
+  await page.getByTestId("invitation-verify-submit").click();
+  await expect(page.getByTestId("invitation-verified")).toBeVisible();
+  await expect(confirm).toBeVisible();
+  await expectChromeVisible();
+  for (const purpose of ["care", "data", "marketing"]) {
+    await expect(page.locator(`#invitation-consent-${purpose}-accept`)).not.toBeChecked();
+    await expect(page.locator(`#invitation-consent-${purpose}-decline`)).not.toBeChecked();
+  }
+
+  await page.locator("#invitation-privacy-toggle").click();
+  await expect(page.locator("#invitation-privacy-content")).toBeVisible();
+  await expectChromeVisible();
+  await page.locator("#invitation-consent-care-decline").check();
+  await page.locator("#invitation-consent-data-accept").check();
+  const refusal = page.getByTestId("booking-consent-refusal");
+  await refusal.scrollIntoViewIfNeeded();
+  await expect(refusal).toBeVisible();
+  await expect(refusal).toContainText(
+    "Para reservar en línea, se requieren las autorizaciones de atención y datos. Puedes contactar a la consulta.",
+  );
+  await expect(confirm).toBeDisabled();
+  await expectChromeVisible();
+
+  // Pointer Cancelar preserves draft and returns focus to the submit trigger.
+  await cancel.click();
+  await expect(dialog).toHaveCount(0);
+  await expect(page.getByTestId("booking-confirmation")).toHaveCount(0);
+  await expect(page.locator("#booking-given-name")).toHaveValue("Ana Consent");
+  await expect(page.getByTestId("booking-slot-2036-02-01T09:00")).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
+  await expect(page.getByTestId("booking-submit")).toBeFocused();
+
+  // Reopen: choices retained; pointer Close returns focus and preserves draft.
+  await page.getByTestId("booking-submit").click();
+  await expect(dialog).toBeVisible();
+  await expect(confirm).toBeDisabled();
+  await expectChromeVisible();
+  await close.click();
+  await expect(dialog).toHaveCount(0);
+  await expect(page.locator("#booking-given-name")).toHaveValue("Ana Consent");
+  await expect(page.getByTestId("booking-submit")).toBeFocused();
+
+  // Reopen for focus containment and Escape.
+  await page.getByTestId("booking-submit").click();
+  await expect(dialog).toBeVisible();
+  for (let index = 0; index < 6; index += 1) {
+    await page.keyboard.press("Tab");
+    expect(
+      await page.evaluate(() =>
+        Boolean(document.activeElement?.closest('[role="dialog"]')),
+      ),
+    ).toBe(true);
+  }
+  await page.keyboard.press("Escape");
+  await expect(dialog).toHaveCount(0);
+  await expect(page.locator("#booking-given-name")).toHaveValue("Ana Consent");
+  await expect(page.getByTestId("booking-submit")).toBeFocused();
+
+  // Correct choices, optional marketing declined, simulated save failure, retry once.
+  await page.getByTestId("booking-submit").click();
+  await expect(dialog).toBeVisible();
+  await page.locator("#invitation-consent-care-accept").check();
+  await page.locator("#invitation-consent-data-accept").check();
+  await page.locator("#invitation-consent-marketing-decline").check();
+  await expect(page.getByTestId("booking-consent-refusal")).toHaveCount(0);
+  await expect(confirm).toBeEnabled();
+  const failure = page.getByTestId("booking-consent-simulate-failure");
+  await failure.scrollIntoViewIfNeeded();
+  await failure.check();
+  await expectChromeVisible();
+  await confirm.click();
+  await expect(dialog).toHaveCount(0);
+  await expect(page.getByTestId("booking-confirmation")).toHaveCount(0);
+  await expect(page.getByTestId("booking-error")).toContainText("No se pudo guardar");
+  await expect(page.locator("#booking-given-name")).toHaveValue("Ana Consent");
+  await expect(page.getByTestId("booking-slot-2036-02-01T09:00")).toBeVisible();
+
+  await page.getByTestId("booking-submit").click();
+  await expect(dialog).toBeVisible();
+  await expect(page.getByTestId("invitation-verified")).toBeVisible();
+  await expect(page.locator("#invitation-consent-care-accept")).toBeChecked();
+  await expect(page.locator("#invitation-consent-data-accept")).toBeChecked();
+  await expect(page.locator("#invitation-consent-marketing-decline")).toBeChecked();
+  await page.getByTestId("booking-consent-simulate-failure").uncheck();
+  await expectChromeVisible();
+  await confirm.click();
+  await expect(dialog).toHaveCount(0);
+  await expectConfirmationRevealed(page);
+  await expect(page.getByTestId("booking-confirmation-summary")).toContainText(
+    "01/02/2036 09:00",
+  );
+
+  // Exactly one persisted record after rollback/retry.
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.getByTestId("mode-intranet").click();
+  await page.locator("#preview-scenario").selectOption("professional");
+  await expect(page.locator("#signin-username")).not.toHaveValue("");
+  await page.getByTestId("signin-submit").click();
+  await page.getByTestId("nav-agenda").click();
+  await expect(page.getByTestId("agenda-summary")).toBeVisible();
+  await expect(page.locator('[data-testid^="staff-appointment-cita-"]')).toHaveCount(1);
+});
+
+test("C23 public initial consent modal bounded dark narrow and desktop proof stage short appearance", async ({
+  page,
+}) => {
+  test.setTimeout(150_000);
+  await seedCentralPractice(page, ["pro-camila"]);
+  await page.clock.setFixedTime(new Date("2036-01-31T08:00:00"));
+  await page.setViewportSize({ width: 390, height: 560 });
+  await page.goto("/preview?qa=tools");
+  await page.getByTestId("mode-public").click();
+  await page.getByTestId("theme-toggle").first().click();
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
+  await openPublicBooking(page);
+  await page.getByTestId("booking-date").fill("2036-02-01");
+  await page.getByTestId("booking-slot-2036-02-01T09:00").click();
+  await fillPatient(page, "Ana Inicial Modal", "12.345.678-5", "ana.inicial.modal@demo.test", "+56 9 5555 3333");
+  await scrollToBookingSubmit(page);
+  await page.getByTestId("booking-submit").click();
+  const dialog = page.getByRole("dialog", { name: "Consentimientos" });
+  const close = dialog.getByRole("button", { name: "Cerrar" });
+  const cancel = page.getByTestId("booking-consent-cancel");
+  const confirm = page.getByTestId("booking-consent-confirm");
+  await expect(dialog).toBeVisible();
+  for (const item of [dialog.getByRole("heading", { name: "Consentimientos" }), close, cancel]) {
+    await expect(item).toBeInViewport();
+  }
+  await page.locator("#invitation-verify-code").fill("482913");
+  await page.getByTestId("invitation-verify-submit").click();
+  await expect(page.getByTestId("invitation-verified")).toBeVisible();
+  for (const purpose of ["care", "data", "marketing"]) {
+    await expect(page.locator(`#invitation-consent-${purpose}-accept`)).not.toBeChecked();
+    await expect(page.locator(`#invitation-consent-${purpose}-decline`)).not.toBeChecked();
+  }
+  await page.locator("#invitation-consent-care-accept").check();
+  await page.locator("#invitation-consent-data-accept").check();
+  await page.locator("#invitation-consent-marketing-decline").check();
+  for (const item of [close, cancel, confirm]) {
+    await expect(item).toBeInViewport();
+  }
+  await confirm.click();
+  await expect(dialog).toHaveCount(0);
+  await expectConfirmationRevealed(page);
+  await expect(page.getByTestId("booking-confirmation-summary")).toContainText("Reserva inicial");
+  await expect(page.getByTestId("booking-confirmation-summary")).toContainText(
+    "01/02/2036 09:00",
+  );
+
+  // Short desktop proof stage keeps existing modal width and no unnecessary scrollbar.
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.getByTestId("mode-intranet").click();
+  await page.getByTestId("mode-public").click();
+  await openPublicBooking(page);
+  await page.getByTestId("booking-date").fill("2036-02-02");
+  await page.getByTestId("booking-slot-2036-02-02T09:00").click();
+  await fillPatient(page, "Ana Desktop Proof", "12.345.678-5", "ana.desktop.proof@demo.test", "+56 9 5555 4444");
+  await scrollToBookingSubmit(page);
+  await page.getByTestId("booking-submit").click();
+  const desktopDialog = page.getByRole("dialog", { name: "Consentimientos" });
+  await expect(desktopDialog).toBeVisible();
+  const box = await desktopDialog.boundingBox();
+  expect(box?.width ?? 0).toBeLessThanOrEqual(448);
+  const bodyMetrics = await desktopDialog.evaluate((el) => {
+    const body = el.querySelector<HTMLElement>("div.flex-1");
+    return body
+      ? { scrollHeight: body.scrollHeight, clientHeight: body.clientHeight }
+      : null;
+  });
+  expect(bodyMetrics).not.toBeNull();
+  if (bodyMetrics) {
+    expect(bodyMetrics.scrollHeight).toBeLessThanOrEqual(bodyMetrics.clientHeight + 1);
+  }
+  for (const item of [
+    desktopDialog.getByRole("button", { name: "Cerrar" }),
+    page.getByTestId("booking-consent-cancel"),
+  ]) {
+    await expect(item).toBeInViewport();
+  }
+  await page.getByTestId("booking-consent-cancel").click();
+  await expect(desktopDialog).toHaveCount(0);
+  await expect(page.getByTestId("booking-submit")).toBeFocused();
+  await expect(page.locator("#booking-given-name")).toHaveValue("Ana Desktop Proof");
+});
+
 test("C19 public initial confirmation syncs matching reschedule/cancel and isolates other tokens and failures", async ({
   page,
 }) => {
