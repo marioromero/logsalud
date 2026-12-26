@@ -1,0 +1,76 @@
+{
+  "id": "F-003-C22",
+  "group_id": "F-003",
+  "title": "Version compiled frontend entry URLs to prevent stale hosted CSS/JS",
+  "status": "APPROVED",
+  "stage": "FRONTEND",
+  "approval_basis": "ARCH evidence docs/work/evidence/F-003/ARCH-DIAGNOSTIC-C21-ASSET-CACHE.json and verified DIAGNOSTIC #77 establish user-visible stale assets under D-076. Existing approved ARCHITECTURE.md allows reviewed setup-only page shell; exact .harness/project.json frontend path addition is limited to rendering static assets, not backend or domain. No new UI, dependency, hosting configuration or scope expansion. Preserve C20/C21 and pending acceptance.",
+  "requirements": [
+    "R-002",
+    "R-003"
+  ],
+  "depends_on": [
+    "F-002"
+  ],
+  "allowed_paths": [
+    "resources/views/app.blade.php",
+    "tests/Feature/FrontendPreviewTest.php"
+  ],
+  "start_files": [
+    "resources/views/app.blade.php",
+    "tests/Feature/FrontendPreviewTest.php"
+  ],
+  "acceptance": [
+    "Base exact current main, preserve C21 and all previous behavior, approved static asset filenames /build/app.css and /build/app.js, public/ mapping, Inertia shell, gallery/root/preview routes, ordinary and QA separation, and existing lockfiles. D-083 canonical development checkout. No backend models, controllers, business routes, API, database, auth, mail, new dependency, Vite refactor, configuration/server/cache purge, production release or F-007.",
+    "For both existing stylesheet and module script references in the setup-only Blade shell, derive one deterministic version from actual bytes of compiled app.css and app.js (e.g., SHA-256 pair/composite). Emit same query version on both URLs so a changed CSS or JS produces a new cache key for both; stable identical assets yield identical URLs across requests, including /preview?qa=tools and /gallery. Do not use request time, random value, mutable manual version, deployment path, real data or secrets. Keep filenames and current build process unchanged. Use only public compiled entry files; no external request or manifest/dependency changes. Handle absent build files gracefully for existing unbuilt synthetic tests without inventing verification; a hosted preview still requires both actual files.",
+    "Extend existing isolated PHP frontend preview tests with temporary synthetic public/build fixture files (restore original public path/cleanup scoped temp fixtures; never rewrite actual compiled assets). Assert versioned CSS and JS URL keys match, stable across identical requests, change when only CSS bytes change and when only JS bytes change, normal/QA/gallery use the same build version; include missing assets safe rendering and preserve root redirect and production route restrictions. Optional exact path check only; no new backend tests beyond existing frontend shell regression. Full candidate CI with all previous UI tests including C20/C21 narrow/dark.",
+    "After integrated full CI, use only D-076 HOSTED_PREVIEW for exact main; verify HTML actual versioned URLs, HTTP 200, local and ordinary actual HTTPS digest match for both referenced URLs and compiled max-height utility, and recheck prior stale-browser QA without manual cache purge. Preserve all C21 and earlier pending visual scenarios and explicit owner acceptance. No group credit until review."
+  ],
+  "gate_ids": [],
+  "file_checks": [
+    {
+      "id": "PREVIEW-SHELL",
+      "path": "resources/views/app.blade.php",
+      "operation": "exists",
+      "mandatory": true
+    },
+    {
+      "id": "PREVIEW-SHELL-TEST",
+      "path": "tests/Feature/FrontendPreviewTest.php",
+      "operation": "exists",
+      "mandatory": true
+    }
+  ],
+  "visual_scenarios": [
+    "Public booking in normal desktop/mobile light/dark: D-080 catalog sequence or approved D-084 initial date-first sequence, valid draft opens one pre-confirmation proof/consent modal, no preselected choices, required refusal closes or corrects draft, marketing decline/blank confirms, current valid consent skips solicitation, partial or renewed choices only as needed. Keyboard and focus, exact copy, notice and alternate contact on refusal.",
+    "Confirmed self-booking no automatic consent email or second consent/result modal. Failed booking/availability conflict, invalid proof or close preserve draft and do not fabricate consent/reservation; repeat confirm safe. Private management and pricing obeys D-084 visibility and surcharge policy.",
+    "Professional booking without automatic consent request. Authorized agenda, consent center and attendance show current independent statuses, prior valid grant no repeat and manual link send/copy only; verify direct/manual link, receipt/refusal/marketing independent, role and token redaction, shared state reflection. Mobile and desktop light/dark.",
+    "Returning booking-only patient after another distinct successful booking: legitimate proof resolves same current consent; no repeated choices, no duplicate events; staff sees consistent status. Consent persistence failure leaves intact draft, no booked slot, no consent event; retry succeeds once.",
+    "After patient contact update, old linked reservation cannot provide public access to patient history by regenerating a link to obsolete contact; authorized professional retains historical context and uses current legitimate recipient route. Verified representative linked response identifies actual representative and preserves attribution.",
+    "On desktop and narrow mobile, scroll to the bottom of the long public booking form, complete a valid synthetic reservation through consent and with prior valid grants. On success the existing confirmation summary is visible immediately and has logical focus, including access to private management. On cancel/refusal/failure no false success; retry preserves draft and reaches visible confirmation. Inspect light/dark and keyboard return; do not seek a new summary layout.",
+    "Administrator Agenda existing reservation modal: explicit mode, 60 min editable, clinic/home conditional fee, optional price and visibility switch off by default; valid save/reload, cancel/dirty guard, invalid values and count guard, no extra navigation. Narrow mobile, dark/light, keyboard.",
+    "Initial public date/time first for sole active admin and alternatively sole active collaborator; no treatment/professional picker or duration; actual continuous availability, modality and configured home fee before confirming; blocked zero/multiple; identity and consent preserved. Both modes visibility off/on, missing/zero price, home fee, public management redaction, no invented amounts.",
+    "Initial confirmation focus/private management and reschedule with snapshot duration; authorized staff agenda/detail/edit/status/cancellation with Reserva inicial, no fake treatment or completed session, existing catalog and staff workflows unchanged. Review affected mobile/desktop and light/dark.",
+    "For configured hidden initial price, actual public config omits base amount; home fee remains visible, both modes reject stale wrong-kind new public reservations. Completed initial appointment retains normal authorized clinical entry with blank treatment to record actual care; no automatic session and no scope bypass.",
+    "Actual public initial and catalog result: book, reprogram to another date/time, close manager, inspect existing summary's latest time/title/status and price projection; cancel, close, inspect Cancelada and no success tone; repeated management remains accessible. Other token/no mutation/failure do not overwrite confirmation. Admin guard inline only. Desktop/mobile light/dark and keyboard focus.",
+    "Wide management overlay at desktop and narrow/short mobile viewport: rescheduling conflict keeps error and draft; title/Close remain in viewport without page scroll, scroll body to see history/actions, pointer close and Escape, focus returns to originating trigger; inspect normal shorter state and other affected wide overlays/gallery. Light/dark and keyboard. No new default modal appearance.",
+    "Administrator booking-settings mode Fecha y hora, narrow/short 390×560 and desktop, light/dark; after mode selection with multiple active professionals title/close and footer remain within viewport, body scrolls, real Save produces one guard without mutation; pointer close or Escape honors dirty guard and returns focus after discard. Valid sole-professional home modality fee, save/cancel/reload and short catalog form retain layout.",
+    "Hosted QA after refresh from previously stale browser: current versioned CSS and JS URLs refer to exact target bytes via ordinary requests; C21 bounded admin modal at 390×560 no clipping, with body scroll and visible Close/Save; existing ordinary and explicit QA and gallery render unchanged."
+  ],
+  "publication": "PR",
+  "components": [],
+  "design_changes": [],
+  "new_components": [],
+  "architecture_refs": [
+    "docs/project/architecture/FRONTEND-CORE.md",
+    "docs/project/architecture/views/public-booking-d084.md"
+  ],
+  "risk_floor": 3,
+  "risks": [
+    "Unversioned stable stylesheet URLs with seven-day client caching can mix old CSS with new markup; verified stale client discrepancy. Narrow static shell-only correction, preserve current build path and all UI/domain semantics, no environment configuration or deployment changes. Full regression and exact hosted receipt required.",
+    "No weakening of phase boundary: exact app.blade.php only for static asset URL rendering, no backend/business PHP, no test weakening, no OWNER acceptance or F-007."
+  ],
+  "review_required": false,
+  "replacements": [],
+  "ui_scope": "PRESERVE"
+}

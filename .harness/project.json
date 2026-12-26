@@ -29,7 +29,8 @@
       "resources/css/",
       "routes/web.php",
       "tests/ui/",
-      "tests/Feature/FrontendPreviewTest.php"
+      "tests/Feature/FrontendPreviewTest.php",
+      "resources/views/app.blade.php"
     ],
     "BACKEND": [
       "app/",
@@ -76,7 +77,9 @@
     "FRONTEND": [
       "contract"
     ],
-    "BACKEND": ["backend"],
+    "BACKEND": [
+      "backend"
+    ],
     "INTEGRATION": []
   },
   "ci": {
@@ -141,7 +144,7 @@
   "python_command": [
     "python3"
   ],
-  "shared_phase_paths_basis": "FRONTEND shares only local/testing-only routes/web.php preview entry and isolated frontend tests; no real endpoints or server-side domain code. BACKEND excludes frontend sources and browser tests; INTEGRATION joins both after all phase barriers. Preserve master source hashes unless specifically authorized and reaccepted.",
+  "shared_phase_paths_basis": "FRONTEND shares only local/testing-only routes/web.php preview entry and isolated frontend tests; no real endpoints or server-side domain code. BACKEND excludes frontend sources and browser tests; INTEGRATION joins both after all phase barriers. Preserve master source hashes unless specifically authorized and reaccepted. ARCH C22 (read-only diagnostic #77, D-076): exact resources/views/app.blade.php setup-only frontend rendering shell may version public compiled entry URLs, no domain/business PHP, permissions, endpoints, DB or production environment changes; no other Blade paths authorized.",
   "github_ssh_aliases": [],
   "actors": {
     "ARCH": [

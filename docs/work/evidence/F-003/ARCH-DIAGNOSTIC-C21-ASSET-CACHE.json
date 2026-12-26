@@ -1,0 +1,38 @@
+{
+  "schema": 1,
+  "actor": "ARCH",
+  "status": "CHANGES_REQUIRED",
+  "group_id": "F-003",
+  "packet_id": "F-003-C21",
+  "published_sha": "35ee514d36446939b7b97adc22ecb8e58a2939ec",
+  "integrated_sha": "b0a2eb691d57241047960a0e4cbda7181b1ec0ef",
+  "hosted_main_sha": "8bb78cbeba6d3ef89dd051014a00373517e7a2c8",
+  "observed_at": "2026-12-25",
+  "hosted_preview_receipt": "https://github.com/marioromero/logsalud/issues/76#issuecomment-8082297501",
+  "rendered_finding": "https://github.com/marioromero/logsalud/issues/14#issuecomment-8082346372",
+  "diagnostic_receipt": "https://github.com/marioromero/logsalud/issues/77#issuecomment-8082369519",
+  "observations": {
+    "browser": {
+      "css_bytes": 49292,
+      "css_sha256": "54e8c27ff34708fa2a890a25f6cdc65fad5bcab692043a43cc914c45d19d87d5",
+      "computed_max_height": "none",
+      "viewport": "390x560",
+      "bounded_markup": true
+    },
+    "origin": {
+      "css_bytes": 50605,
+      "css_sha256": "9f5253406a00297c50b99b5e9cbf13375dc1b16902e1fb1ac38bf46fa9628d9d",
+      "js_bytes": 922656,
+      "js_sha256": "e16c5c543041a79627daadf35763ef280110f6a29cbc6cc3d6c465303f26bb2a",
+      "css_cache_control": "public, max-age=604800",
+      "ordinary_and_cache_bypass_match": true,
+      "compiled_utility_present": true,
+      "html_cache_control": "no-cache, private",
+      "asset_urls": [
+        "/build/app.css",
+        "/build/app.js"
+      ]
+    }
+  },
+  "conclusion": "OC verified origin/current build matches on ordinary and bypass requests; stale client cache is consistent with seven-day caching of unversioned CSS/JS and observed mismatch. Not a C21 viewport implementation or CI failure. Correct existing static presentation shell asset URLs with deterministic content-derived build version, preserve layout, exact compiled names and state; no hosting config, real data or backend scope. D-076 and approved ARCHITECTURE.md setup-only page shell support exact frontend path authority; no production release."
+}
