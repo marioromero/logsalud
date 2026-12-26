@@ -3541,8 +3541,10 @@ test("C23 public consent modal stays bounded with refusal, cancel/close, Escape,
   );
 
   // Exactly one persisted record after rollback/retry.
+  await page.setViewportSize({ width: 1280, height: 800 });
   await page.getByTestId("mode-intranet").click();
   await page.locator("#preview-scenario").selectOption("professional");
+  await expect(page.locator("#signin-username")).not.toHaveValue("");
   await page.getByTestId("signin-submit").click();
   await page.getByTestId("nav-agenda").click();
   await expect(page.getByTestId("agenda-summary")).toBeVisible();
@@ -3557,6 +3559,7 @@ test("C23 public initial consent modal bounded dark narrow and desktop proof sta
   await page.clock.setFixedTime(new Date("2036-01-31T08:00:00"));
   await page.setViewportSize({ width: 390, height: 560 });
   await page.goto("/preview?qa=tools");
+  await page.getByTestId("mode-public").click();
   await page.getByTestId("theme-toggle").first().click();
   await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
   await openPublicBooking(page);
