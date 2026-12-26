@@ -249,6 +249,8 @@ def _main(argv=None,root=None):
         elif action=="plan-focus":
             emit(focus.plan(root,args.packet,args.path,args.actual))
         elif action=="doctor":
+            need((root/".harness/project.json").is_file(),
+                 "doctor requires an installed project with .harness/project.json. For the template use status and validate.")
             result=doctor(root)
             emit(result)
             return int(any(x["status"]!="PASS" for x in result["checks"].values()))
