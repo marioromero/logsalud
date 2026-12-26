@@ -1,11 +1,11 @@
 {
   "schema": 1,
   "phase": "FRONTEND",
-  "status": "READY",
-  "active_packet": null,
-  "next_actor": "ARCH",
+  "status": "ACTIVE",
+  "active_packet": "F-003-C23",
+  "next_actor": "OC",
   "last_consumed": "040",
-  "next_group": "F-003",
+  "next_group": null,
   "correction_epoch": 2,
   "progress_by_phase": {
     "FRONTEND": {
@@ -22,15 +22,5 @@
     }
   },
   "retired_groups": 0,
-  "issue": null,
-  "checkpoint": {
-    "kind": "VISUAL_PENDING",
-    "group": "F-003",
-    "issue": 14,
-    "packet": "F-003-C22",
-    "published_sha": "983ebc308fecb4bc46b4a19a75c89316921160bf",
-    "integrated_sha": "d33197c0e59dc46dded62b580a675aecddfda748",
-    "evidence_ref": "docs/work/evidence/F-003/VISUAL-PENDING-C22.json",
-    "outstanding": "Exact hosted C22 asset-versioning proof (ordinary and QA/gallery HTML, two versioned HTTPS resources whose digests match target build, previously stale browser); then C21 bounded admin modal, C20 management status synchronization and bounded wide overlay, all prior outstanding D-084/D-082/C16 clinical/consent scenarios, and explicit OWNER acceptance."
-  }
+  "issue": 14
 }

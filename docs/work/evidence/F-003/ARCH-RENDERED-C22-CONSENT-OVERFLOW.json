@@ -1,0 +1,33 @@
+{
+  "schema": 1,
+  "actor": "ARCH",
+  "status": "CHANGES_REQUIRED",
+  "group_id": "F-003",
+  "packet_id": "F-003-C22",
+  "published_sha": "983ebc308fecb4bc46b4a19a75c89316921160bf",
+  "integrated_sha": "d33197c0e59dc46dded62b580a675aecddfda748",
+  "hosted_main_sha": "538f5fccc97b19c171662f4f4555ccb584c73ffc",
+  "preview_operation": "https://github.com/marioromero/logsalud/issues/79#issuecomment-8095588748",
+  "preview": "https://logsalud.cl/preview?qa=tools",
+  "role": "Synthetic QA administrator and public visitor",
+  "observations": [
+    {
+      "state": "Hosted C22 resource version and C21 admin modal",
+      "finding": "Exact hosted target HTML ordinary/QA/gallery embeds common v=c113d289336648a2c56171e84f6c294c4ac8e3d9663817e71e15d6ec2634e322; CSS 50605 bytes sha256 9f5253406a00297c50b99b5e9cbf13375dc1b16902e1fb1ac38bf46fa9628d9d, JS 922656 bytes sha256 e16c5c543041a79627daadf35763ef280110f6a29cbc6cc3d6c465303f26bb2a as verified in OP #79; browser loads same version URLs and CSSOM max-height rule."
+    },
+    {
+      "viewport": "390x560",
+      "theme": "light and dark",
+      "state": "Admin Agenda > Reservas en línea > Fecha y hora with multiple active professionals",
+      "finding": "Panel y16..544 (max-height 528), Close y33..57, footer actions y493..527, body scrollHeight736/client412. Actual Save invalid guard shown once and no mutation; close/discard and Escape/keep-editing/discard return focus. Configuration preserved."
+    },
+    {
+      "viewport": "390x560",
+      "theme": "light",
+      "state": "Public catalog booking after synthetic proof verified, care refusal selected, data accepted, marketing neutral",
+      "finding": "No preselection observed before choices; refusal alert correct and Confirmar reserva disabled. Actual screenshot and DOM show panel top -51/bottom 611, height 662, max-height none/overflow visible, Close top -34/bottom -10, actions top 556/bottom 594, modal parent 0..560. Header entirely offscreen and Cancelar/Confirmar clipped below. No independent scroll in panel. After restoring viewport actual Cancelar closes and returns focus to Confirmar reserva; draft preserved. No reservation or consent committed."
+    }
+  ],
+  "source": "BookingForm.vue around line 1327 uses default AppModal without bounded; approved AppModal already supports bounded opt-in (C21) at default width.",
+  "conclusion": "C22 exact hosted cache and C21 invalid admin mobile case verified. Material public consent modal responsive defect requires focused existing variant reuse, no new design or backend behavior; remaining public management and clinical/consent scenarios not yet fully rendered and explicit OWNER acceptance pending. No technical budget failure. F-007 paused."
+}
