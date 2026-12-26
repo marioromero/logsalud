@@ -3262,6 +3262,152 @@ test("D-084 completed initial appointment keeps authorized clinical recording wi
   await expect(page.getByTestId("clinical-attendance-form")).toHaveCount(0);
 });
 
+test("C21 admin booking settings modal stays bounded and operable at narrow light and dark viewports", async ({
+  page,
+}) => {
+  test.setTimeout(150_000);
+  await seedCentralPractice(page, ["pro-camila", "pro-tomas"]);
+  await page.clock.setFixedTime(new Date("2036-01-31T08:00:00"));
+  await openAdminAgenda(page, "admin");
+  await page.setViewportSize({ width: 390, height: 560 });
+
+  const edit = page.getByTestId("general-booking-edit");
+  const dialog = page.getByRole("dialog", { name: "Reservas en línea" });
+  const close = dialog.getByRole("button", { name: "Cerrar" });
+  const save = page.getByTestId("general-booking-save");
+  const cancel = page.getByTestId("general-booking-cancel");
+  const guardText = page.getByText(
+    "Fecha y hora requiere exactamente un profesional activo en la consulta.",
+  );
+  async function expectControlsVisible() {
+    for (const item of [close, save, cancel]) {
+      await expect(item).toBeInViewport();
+      const box = await item.boundingBox();
+      expect(box).not.toBeNull();
+      if (box) {
+        expect(box.y).toBeGreaterThanOrEqual(0);
+        expect(box.y + box.height).toBeLessThanOrEqual(560);
+      }
+    }
+  }
+
+  await edit.click();
+  await expect(dialog).toBeVisible();
+  await page.locator('label[for="general-booking-mode-initial"]').click();
+  await page.locator('label[for="general-initial-home"]').click();
+  const fee = page.getByTestId("general-initial-home-fee");
+  await expect(fee).toBeVisible();
+  await expect(guardText).toHaveCount(1);
+  await expectControlsVisible();
+  await fee.scrollIntoViewIfNeeded();
+  await expect(fee).toBeInViewport();
+  await expectControlsVisible();
+  expect(await dialog.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
+  await save.click();
+  await expect(guardText).toHaveCount(1);
+  await expect(dialog).toBeVisible();
+  await close.click();
+  await expect(page.getByTestId("admin-unsaved-confirm")).toBeVisible();
+  await page.getByTestId("admin-unsaved-discard").click();
+  await expect(dialog).toHaveCount(0);
+  await expect(page.getByTestId("general-booking-summary")).toContainText("Por tratamiento");
+  await expect(edit).toBeFocused();
+
+  // Dark theme: same bounded controls, real dirty guard and keyboard/Escape paths.
+  await page.getByTestId("theme-toggle").first().click();
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
+  await edit.click();
+  await expect(dialog).toBeVisible();
+  await page.locator('label[for="general-booking-mode-initial"]').click();
+  await page.locator('label[for="general-initial-home"]').click();
+  await expectControlsVisible();
+  const feeDark = page.getByTestId("general-initial-home-fee");
+  await feeDark.scrollIntoViewIfNeeded();
+  await expect(feeDark).toBeInViewport();
+  await expectControlsVisible();
+  await page.keyboard.press("Escape");
+  await expect(page.getByTestId("admin-unsaved-confirm")).toBeVisible();
+  await expect(dialog).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(page.getByTestId("admin-unsaved-confirm")).toHaveCount(0);
+  await expect(dialog).toBeVisible();
+  await close.click();
+  await expect(page.getByTestId("admin-unsaved-confirm")).toBeVisible();
+  await page.getByTestId("admin-unsaved-discard").click();
+  await expect(dialog).toHaveCount(0);
+  await expect(edit).toBeFocused();
+  await expect(page.getByTestId("general-booking-summary")).toContainText("Por tratamiento");
+
+  // Clean Escape closes and returns focus.
+  await edit.click();
+  await expect(dialog).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(dialog).toHaveCount(0);
+  await expect(edit).toBeFocused();
+});
+
+test("C21 admin bounded modal preserves valid sole-clinician save/reload, draft cancel and desktop short form", async ({
+  page,
+}) => {
+  test.setTimeout(120_000);
+  await seedCentralPractice(page, ["pro-camila"]);
+  await page.clock.setFixedTime(new Date("2036-01-31T08:00:00"));
+  await openAdminAgenda(page, "admin");
+  await page.setViewportSize({ width: 1280, height: 800 });
+  const edit = page.getByTestId("general-booking-edit");
+  const dialog = page.getByRole("dialog", { name: "Reservas en línea" });
+  await edit.click();
+  await expect(dialog).toBeVisible();
+  const box = await dialog.boundingBox();
+  expect(box?.width ?? 0).toBeLessThanOrEqual(448);
+  await page.locator('label[for="general-initial-home"]').click();
+  await page.getByTestId("general-initial-home-fee").fill("2500");
+  await page.getByTestId("general-booking-save").click();
+  await expect(page.getByTestId("general-booking-feedback")).toContainText("actualizada");
+  await expect(page.getByTestId("general-booking-summary")).toContainText("Fecha y hora");
+  await page.reload();
+  await page.getByTestId("nav-practice_settings").click();
+  await page.getByRole("tab", { name: "Agenda" }).click();
+  await expect(page.getByTestId("admin-agenda-panel")).toBeVisible();
+  await page.getByTestId("general-booking-edit").click();
+  await expect(dialog).toBeVisible();
+  await expect(page.getByTestId("general-initial-home")).toBeChecked();
+  await expect(page.getByTestId("general-initial-home-fee")).toHaveValue("$2.500");
+
+  // Cancel preserves persisted draft; keep-editing retains in-progress value.
+  await page.getByTestId("general-initial-home-fee").fill("9999");
+  await page.getByTestId("general-booking-cancel").click();
+  await expect(page.getByTestId("admin-unsaved-confirm")).toBeVisible();
+  await page.getByTestId("admin-unsaved-keep").click();
+  await expect(dialog).toBeVisible();
+  await expect(page.getByTestId("general-initial-home-fee")).toHaveValue("9999");
+  await page.getByTestId("general-booking-cancel").click();
+  await page.getByTestId("admin-unsaved-discard").click();
+  await expect(dialog).toHaveCount(0);
+  await page.getByTestId("general-booking-edit").click();
+  await expect(page.getByTestId("general-initial-home-fee")).toHaveValue("$2.500");
+
+  // Desktop short catalog form fits without unnecessary vertical scrollbar.
+  await page.locator('label[for="general-booking-mode-catalog"]').click();
+  await expect(page.getByTestId("general-initial-settings")).toHaveCount(0);
+  const bodyMetrics = await dialog.evaluate((el) => {
+    const body = el.querySelector<HTMLElement>("div.flex-1");
+    return body
+      ? { scrollHeight: body.scrollHeight, clientHeight: body.clientHeight }
+      : null;
+  });
+  expect(bodyMetrics).not.toBeNull();
+  if (bodyMetrics) {
+    expect(bodyMetrics.scrollHeight).toBeLessThanOrEqual(bodyMetrics.clientHeight + 1);
+  }
+  await page.keyboard.press("Escape");
+  await expect(page.getByTestId("admin-unsaved-confirm")).toBeVisible();
+  await page.getByTestId("admin-unsaved-discard").click();
+  await expect(dialog).toHaveCount(0);
+  await expect(page.getByTestId("general-booking-summary")).toContainText("Fecha y hora");
+  await expect(edit).toBeFocused();
+});
+
 test("C19 public initial confirmation syncs matching reschedule/cancel and isolates other tokens and failures", async ({
   page,
 }) => {

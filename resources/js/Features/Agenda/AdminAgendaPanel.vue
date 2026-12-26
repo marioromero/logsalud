@@ -861,12 +861,13 @@ const generalPolicySummary = computed(() => policySummary(generalPolicyView.valu
       :open="openEditor === 'general-booking'"
       title="Reservas en línea"
       description="Ajustes generales"
+      bounded
       @close="cancelGeneralBooking"
     >
       <div
         v-if="openEditor === 'general-booking'"
         data-testid="general-booking-editor"
-        class="grid max-h-[68dvh] gap-3 overflow-y-auto pr-1 text-sm"
+        class="grid gap-3 text-sm"
       >
         <fieldset class="grid gap-2">
           <legend class="text-sm font-medium text-ink">Forma de reserva</legend>
