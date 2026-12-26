@@ -5,6 +5,7 @@ import {
   APPOINTMENT_STATUSES,
   APPOINTMENT_STATUS_LABELS,
   APPOINTMENT_STATUS_TONES,
+  bookingKind,
   isValidDateKey,
   isValidEmail,
   isValidPhone,
@@ -185,37 +186,48 @@ function snapshotFromQuote(
   now: Date,
   version = 1,
 ): AppointmentPriceSnapshot {
+  const kind = bookingKind(quote);
+  const initialBase = quote.baseClp ?? quote.subtotalClp ?? null;
   return {
-    treatmentId: quote.treatmentId,
-    treatmentName: quote.treatmentName,
+    kind,
+    ...(kind === "catalog"
+      ? {
+          treatmentId: quote.treatmentId ?? "",
+          treatmentName: quote.treatmentName ?? "",
+        }
+      : {}),
     variant: quote.variant,
     professionalId: quote.professionalId,
     professionalName: quote.professionalName,
     sectorId: quote.sectorId,
     sectorDescription: quote.sectorDescription,
     address: quote.address,
-    baseClp: quote.subtotalClp,
-    subtotalClp: quote.subtotalClp,
-    catalogSubtotalClp: quote.catalogSubtotalClp,
-    adjustmentClp: quote.adjustmentClp,
-    surchargeClp: quote.surchargeClp,
-    totalClp: quote.totalClp,
+    baseClp: kind === "initial" ? initialBase : (quote.subtotalClp ?? quote.baseClp ?? 0),
+    subtotalClp: kind === "initial" ? initialBase : (quote.subtotalClp ?? quote.baseClp ?? 0),
+    catalogSubtotalClp:
+      kind === "initial" ? null : (quote.catalogSubtotalClp ?? quote.subtotalClp ?? 0),
+    adjustmentClp: quote.adjustmentClp ?? 0,
+    surchargeClp: quote.surchargeClp ?? 0,
+    totalClp: kind === "initial" ? (quote.totalClp ?? null) : (quote.totalClp ?? 0),
     durationMinutes: quote.durationMinutes,
     quotedAt: now.toISOString(),
     version,
-    items: clone(quote.items),
+    items: kind === "initial" ? [] : clone(quote.items),
   };
 }
 
 function normalizedPriceItems(price: AppointmentPriceSnapshot): AppointmentPriceItem[] {
+  if (price.kind === "initial") {
+    return [];
+  }
   if (Array.isArray(price.items) && price.items.length) {
     return clone(price.items);
   }
-  const amount = Number.isInteger(price.baseClp) ? price.baseClp : 0;
+  const amount = Number.isInteger(price.baseClp) ? (price.baseClp as number) : 0;
   return [
     {
-      treatmentId: price.treatmentId,
-      treatmentName: price.treatmentName,
+      treatmentId: price.treatmentId ?? "",
+      treatmentName: price.treatmentName ?? "",
       variant: price.variant,
       durationMinutes: price.durationMinutes,
       catalogPriceClp: amount,
@@ -226,9 +238,12 @@ function normalizedPriceItems(price: AppointmentPriceSnapshot): AppointmentPrice
 }
 
 function requestedItems(input: BookingInput): BookingItemInput[] {
+  if (bookingKind(input) === "initial") {
+    return [];
+  }
   return input.items?.length
     ? input.items
-    : [{ treatmentId: input.treatmentId }];
+    : [{ treatmentId: input.treatmentId ?? "" }];
 }
 
 function hasPriceOverride(input: BookingInput): boolean {
@@ -236,6 +251,83 @@ function hasPriceOverride(input: BookingInput): boolean {
     input.priceReason !== undefined ||
     requestedItems(input).some((item) => item.agreedPriceClp !== undefined)
   );
+}
+
+function publicModeMismatch(
+  practiceId: string,
+  input: { kind?: BookingInput["kind"] },
+): string {
+  const requested = bookingKind(input);
+  const current = agendaSettingsFor(practiceId).bookingMode;
+  return requested === current
+    ? ""
+    : "La forma de reserva seleccionada ya no está disponible.";
+}
+
+function publicQuoteProjection(practiceId: string, quote: BookingQuote): BookingQuote {
+  const showPrices = agendaSettingsFor(practiceId).showPublicPrices;
+  const kind = bookingKind(quote);
+  if (kind === "initial") {
+    const result: BookingQuote = {
+      kind: "initial",
+      variant: quote.variant,
+      professionalId: quote.professionalId,
+      professionalName: quote.professionalName,
+      sectorId: quote.sectorId,
+      sectorDescription: quote.sectorDescription,
+      address: quote.address,
+      coverageConfirmed: quote.coverageConfirmed,
+      durationMinutes: quote.durationMinutes,
+      items: [],
+    };
+    const includeBase =
+      showPrices && quote.baseClp !== null && quote.baseClp !== undefined;
+    if (includeBase) {
+      result.baseClp = quote.baseClp;
+      result.subtotalClp = quote.subtotalClp ?? quote.baseClp;
+      if (quote.totalClp !== null && quote.totalClp !== undefined) {
+        result.totalClp = quote.totalClp;
+      }
+    }
+    if (quote.variant === "home") {
+      result.surchargeClp = quote.surchargeClp ?? 0;
+    }
+    return result;
+  }
+  const items = showPrices
+    ? quote.items
+    : quote.items.map((item) => {
+        const { catalogPriceClp, agreedPriceClp, adjustmentClp, ...rest } = item;
+        void catalogPriceClp;
+        void agreedPriceClp;
+        void adjustmentClp;
+        return rest as unknown as AppointmentPriceItem;
+      });
+  const result: BookingQuote = {
+    kind: "catalog",
+    treatmentId: quote.treatmentId,
+    treatmentName: quote.treatmentName,
+    variant: quote.variant,
+    professionalId: quote.professionalId,
+    professionalName: quote.professionalName,
+    sectorId: quote.sectorId,
+    sectorDescription: quote.sectorDescription,
+    address: quote.address,
+    coverageConfirmed: quote.coverageConfirmed,
+    durationMinutes: quote.durationMinutes,
+    items,
+  };
+  if (showPrices) {
+    result.baseClp = quote.baseClp ?? 0;
+    result.subtotalClp = quote.subtotalClp ?? quote.baseClp ?? 0;
+    result.catalogSubtotalClp = quote.catalogSubtotalClp ?? 0;
+    result.adjustmentClp = quote.adjustmentClp ?? 0;
+    result.surchargeClp = quote.surchargeClp ?? 0;
+    result.totalClp = quote.totalClp ?? 0;
+  } else if (quote.variant === "home") {
+    result.surchargeClp = quote.surchargeClp ?? 0;
+  }
+  return result;
 }
 
 function validAgreedPrice(value: number): boolean {
@@ -259,8 +351,9 @@ function recomputeQuoteTotals(
   const totalClp = subtotalClp + charges.surchargeClp;
   return {
     ...quote,
-    treatmentId: items[0]!.treatmentId,
-    treatmentName: items[0]!.treatmentName,
+    kind: "catalog",
+    treatmentId: items[0]?.treatmentId,
+    treatmentName: items[0]?.treatmentName,
     sectorId: charges.sectorId,
     sectorDescription: charges.sectorDescription,
     address: charges.address,
@@ -321,7 +414,7 @@ function applyAgreedPricesOnCreate(
   return {
     status: "valid",
     data: recomputeQuoteTotals(quote, items, {
-      surchargeClp: quote.surchargeClp,
+      surchargeClp: quote.surchargeClp ?? 0,
       address: quote.address,
       sectorId: quote.sectorId,
       sectorDescription: quote.sectorDescription,
@@ -372,32 +465,72 @@ function cutoffState(
   return { canModify: true, message: "" };
 }
 
-function publicPriceItem(item: AppointmentPriceItem): PublicAppointmentPriceItem {
-  return {
+function publicPriceItem(
+  item: AppointmentPriceItem,
+  showPrices: boolean,
+): PublicAppointmentPriceItem {
+  const base: PublicAppointmentPriceItem = {
     treatmentId: item.treatmentId,
     treatmentName: item.treatmentName,
     variant: item.variant,
     durationMinutes: item.durationMinutes,
+  };
+  if (!showPrices) {
+    return base;
+  }
+  return {
+    ...base,
     catalogPriceClp: item.catalogPriceClp,
     agreedPriceClp: item.agreedPriceClp,
     adjustmentClp: item.adjustmentClp,
   };
 }
 
-function publicPriceSnapshot(price: AppointmentPriceSnapshot): PublicAppointmentPriceSnapshot {
-  return {
+function publicPriceSnapshot(
+  price: AppointmentPriceSnapshot,
+  practiceId: string,
+): PublicAppointmentPriceSnapshot {
+  const showPrices = agendaSettingsFor(practiceId).showPublicPrices;
+  const kind = price.kind === "initial" ? "initial" : "catalog";
+  if (kind === "initial") {
+    const snapshot: PublicAppointmentPriceSnapshot = {
+      variant: price.variant,
+      sectorDescription: price.sectorDescription ?? null,
+      address: price.address ?? "",
+      durationMinutes: price.durationMinutes,
+    };
+    const includeBase =
+      showPrices && price.baseClp !== null && price.baseClp !== undefined;
+    if (includeBase) {
+      snapshot.baseClp = price.baseClp!;
+      snapshot.subtotalClp = price.subtotalClp ?? price.baseClp!;
+      if (price.totalClp !== null && price.totalClp !== undefined) {
+        snapshot.totalClp = price.totalClp;
+      }
+    }
+    if (price.variant === "home") {
+      snapshot.surchargeClp = price.surchargeClp ?? 0;
+    }
+    return snapshot;
+  }
+  const snapshot: PublicAppointmentPriceSnapshot = {
     treatmentId: price.treatmentId,
     treatmentName: price.treatmentName,
     variant: price.variant,
     sectorDescription: price.sectorDescription ?? null,
     address: price.address ?? "",
-    baseClp: price.baseClp,
-    subtotalClp: price.subtotalClp ?? price.baseClp,
-    surchargeClp: price.surchargeClp ?? 0,
-    totalClp: price.totalClp,
     durationMinutes: price.durationMinutes,
-    items: normalizedPriceItems(price).map(publicPriceItem),
+    items: normalizedPriceItems(price).map((item) => publicPriceItem(item, showPrices)),
   };
+  if (showPrices) {
+    snapshot.baseClp = price.baseClp ?? 0;
+    snapshot.subtotalClp = price.subtotalClp ?? price.baseClp ?? 0;
+    snapshot.surchargeClp = price.surchargeClp ?? 0;
+    snapshot.totalClp = price.totalClp ?? 0;
+  } else if (price.variant === "home") {
+    snapshot.surchargeClp = price.surchargeClp ?? 0;
+  }
+  return snapshot;
 }
 
 function publicHistoryEntry(entry: AppointmentHistoryEntry): PublicAppointmentHistoryEntry {
@@ -417,20 +550,26 @@ function publicHistoryEntry(entry: AppointmentHistoryEntry): PublicAppointmentHi
 
 /** Explicit allowlist projection: never spread internal staff, price or note metadata. */
 function publicAppointment(appointment: Appointment): PublicAppointment {
+  const kind = bookingKind(appointment);
   return {
     id: appointment.id,
     practiceId: appointment.practiceId,
     professionalId: appointment.professionalId,
     professionalName: appointment.professionalName,
-    treatmentId: appointment.treatmentId,
-    treatmentName: appointment.treatmentName,
+    kind,
+    ...(kind === "catalog"
+      ? {
+          treatmentId: appointment.treatmentId ?? "",
+          treatmentName: appointment.treatmentName ?? "",
+        }
+      : {}),
     variant: appointment.variant,
     date: appointment.date,
     start: appointment.start,
     status: appointment.status,
     patient: { ...appointment.patient },
     ...(appointment.programName ? { programName: appointment.programName } : {}),
-    price: publicPriceSnapshot(appointment.price),
+    price: publicPriceSnapshot(appointment.price, appointment.practiceId),
     history: appointment.history.map(publicHistoryEntry),
   };
 }
@@ -478,13 +617,19 @@ function insertCompetitor(
     toStatus: "CONFIRMED",
     note,
   });
+  const kind = bookingKind(price);
   records.push({
     id,
     practiceId,
     professionalId: price.professionalId,
     professionalName: price.professionalName,
-    treatmentId: price.treatmentId,
-    treatmentName: price.treatmentName,
+    kind,
+    ...(kind === "catalog"
+      ? {
+          treatmentId: price.treatmentId,
+          treatmentName: price.treatmentName,
+        }
+      : {}),
     variant: price.variant,
     date,
     start,
@@ -506,12 +651,25 @@ function insertCompetitor(
 function appointmentItemsForAvailability(
   appointment: Appointment,
 ): { treatmentId: string }[] {
+  if (bookingKind(appointment) === "initial") {
+    return [];
+  }
   return normalizedPriceItems(appointment.price).map((item) => ({
     treatmentId: item.treatmentId,
   }));
 }
 
 function slotRequestFor(appointment: Appointment, date: string) {
+  if (bookingKind(appointment) === "initial") {
+    return {
+      kind: "initial" as const,
+      date,
+      variant: appointment.variant,
+      professionalId: appointment.professionalId,
+      durationMinutes: appointment.price.durationMinutes,
+      excludeAppointmentId: appointment.id,
+    };
+  }
   const items = appointmentItemsForAvailability(appointment);
   return {
     date,
@@ -541,6 +699,28 @@ function validateNewSlot(
   );
   if (!horizon.ok) {
     return invalid(horizon.message);
+  }
+  if (bookingKind(appointment) === "initial") {
+    const slots = computeSlots(
+      appointment.practiceId,
+      {
+        kind: "initial",
+        date: next.date,
+        variant: appointment.variant,
+        professionalId: appointment.professionalId,
+        durationMinutes: appointment.price.durationMinutes,
+        excludeAppointmentId: excludeId,
+      },
+      records,
+      now,
+    );
+    if (slots.status !== "valid") {
+      return slots;
+    }
+    if (!slots.data.some((slot) => slot.date === next.date && slot.start === next.start)) {
+      return invalid(conflictMessage("reschedule"), "slot");
+    }
+    return { status: "valid", data: true };
   }
   const items = appointmentItemsForAvailability(appointment);
   const selection = eligibleSelections(
@@ -686,13 +866,19 @@ function createRecord(
 ): Appointment {
   const id = nextId("cita");
   const at = now.toISOString();
+  const kind = bookingKind(quote);
   const record: Appointment = {
     id,
     practiceId,
     professionalId: quote.professionalId,
     professionalName: quote.professionalName,
-    treatmentId: quote.treatmentId,
-    treatmentName: quote.treatmentName,
+    kind,
+    ...(kind === "catalog"
+      ? {
+          treatmentId: quote.treatmentId ?? "",
+          treatmentName: quote.treatmentName ?? "",
+        }
+      : {}),
     variant: quote.variant,
     date: input.date,
     start: input.start,
@@ -730,6 +916,12 @@ function bookInternal(
   actorInfo: { actorName?: string; actorRole?: string } = {},
   session?: MockSession,
 ): AdapterResult<Appointment> {
+  if (actor === "patient") {
+    const mismatch = publicModeMismatch(practiceId, input);
+    if (mismatch) {
+      return invalid(mismatch);
+    }
+  }
   const patientResult = validatePatient(input.patient);
   if ("error" in patientResult) {
     return invalid(patientResult.error, patientResult.field);
@@ -778,21 +970,39 @@ function bookInternal(
     return quote;
   }
   let finalQuote = quote.data;
-  if (actor === "staff" && adminBooking && session) {
+  if (bookingKind(finalQuote) === "initial" && hasPriceOverride(input)) {
+    return forbidden("La reserva inicial no admite precios acordados.");
+  }
+  if (
+    actor === "staff" &&
+    adminBooking &&
+    session &&
+    bookingKind(finalQuote) === "catalog"
+  ) {
     const priced = applyAgreedPricesOnCreate(quote.data, input, session, now);
     if (priced.status !== "valid") {
       return priced;
     }
     finalQuote = priced.data;
   }
+  const kind = bookingKind(input);
   const items = requestedItems(input).map((item) => ({ treatmentId: item.treatmentId }));
-  const slotRequest = {
-    date: input.date,
-    treatmentId: items[0]?.treatmentId ?? input.treatmentId,
-    items,
-    variant: input.variant,
-    professionalId: input.professionalId,
-  };
+  const slotRequest =
+    kind === "initial"
+      ? {
+          kind: "initial" as const,
+          date: input.date,
+          variant: input.variant,
+          professionalId: input.professionalId,
+          durationMinutes: finalQuote.durationMinutes,
+        }
+      : {
+          date: input.date,
+          treatmentId: items[0]?.treatmentId ?? input.treatmentId,
+          items,
+          variant: input.variant,
+          professionalId: input.professionalId,
+        };
   const available =
     actor === "staff"
       ? minuteSlotIsAvailable(practiceId, slotRequest, input.start, records, now)
@@ -903,6 +1113,95 @@ function buildEditedQuote(
 ): AdapterResult<{ quote: BookingQuote; linkedProgram: { id: string; name: string } | null }> {
   if (!adminBooking && hasPriceOverride(input)) {
     return forbidden("Solo administración puede fijar precios acordados.");
+  }
+  if (bookingKind(record) === "initial") {
+    if (input.variant !== "clinic" && input.variant !== "home") {
+      return invalid("Seleccione una modalidad válida.", "variant");
+    }
+    const catalog = readCatalogState(practiceId);
+    const professional = catalog.professionals.find(
+      (item) => item.id === input.professionalId && item.active && !item.deleted,
+    );
+    if (!professional) {
+      return invalid("Seleccione un profesional activo de la consulta.", "professionalId");
+    }
+    const previous = record.price;
+    const modalityChanged = input.variant !== record.variant;
+    let fee = 0;
+    let address = "";
+    let sectorId: string | null = null;
+    let sectorDescription: string | null = null;
+    let coverageConfirmed = true;
+    if (input.variant === "home") {
+      const resolved = resolveHomeCharges(
+        practiceId,
+        "home",
+        input.sectorId,
+        input.address,
+        input.coverageConfirmed,
+      );
+      if (resolved.status !== "valid") {
+        return resolved;
+      }
+      address = resolved.data.address;
+      sectorId = resolved.data.sectorId;
+      sectorDescription = resolved.data.sectorDescription;
+      coverageConfirmed = resolved.data.coverageConfirmed;
+      if (modalityChanged) {
+        const settings = agendaSettingsFor(practiceId);
+        if (
+          !settings.initialHomeEnabled ||
+          settings.initialHomeSurchargeClp === null ||
+          !Number.isSafeInteger(settings.initialHomeSurchargeClp) ||
+          settings.initialHomeSurchargeClp < 0
+        ) {
+          return invalid(
+            "Configure el recargo a domicilio antes de cambiar la modalidad.",
+            "initialHomeSurchargeClp",
+          );
+        }
+        fee = settings.initialHomeSurchargeClp;
+      } else {
+        fee = previous.surchargeClp ?? 0;
+      }
+    } else if (modalityChanged) {
+      const settings = agendaSettingsFor(practiceId);
+      if (!settings.initialClinicEnabled) {
+        return invalid("La modalidad Consulta no está disponible.", "variant");
+      }
+    }
+    const baseClp = previous.baseClp ?? null;
+    const subtotalClp = baseClp;
+    const totalClp = baseClp === null ? null : baseClp + fee;
+    const quote: BookingQuote = {
+      kind: "initial",
+      variant: input.variant,
+      professionalId: professional.id,
+      professionalName: professional.name,
+      sectorId,
+      sectorDescription,
+      address,
+      coverageConfirmed,
+      baseClp,
+      subtotalClp,
+      catalogSubtotalClp: null,
+      adjustmentClp: 0,
+      surchargeClp: fee,
+      totalClp,
+      durationMinutes: previous.durationMinutes,
+      items: [],
+    };
+    let linkedProgram: { id: string; name: string } | null = null;
+    if (input.programId) {
+      if (!input.patientId) {
+        return invalid("Seleccione un paciente para vincular el programa.", "programId");
+      }
+      linkedProgram = linkedProgramFor(practiceId, input.patientId, input.programId);
+      if (!linkedProgram) {
+        return invalid("El programa seleccionado ya no está disponible.", "programId");
+      }
+    }
+    return { status: "valid", data: { quote, linkedProgram } };
   }
   const requested = requestedItems(input);
   const ids = requested.map((item) => item.treatmentId);
@@ -1063,6 +1362,7 @@ function buildEditedQuote(
   }
   const first = nextItems[0]!;
   const baseQuote: BookingQuote = {
+    kind: "catalog",
     treatmentId: first.treatmentId,
     treatmentName: first.treatmentName,
     variant: input.variant,
@@ -1087,8 +1387,18 @@ function buildEditedQuote(
 
 export function createMockAgendaAdapter(): AgendaAdapter {
   return {
-    quote(practiceId, input) {
-      return computeBookingQuote(practiceId, input);
+    quote(practiceId, input, audience = "public") {
+      if (audience !== "staff") {
+        const mismatch = publicModeMismatch(practiceId, input);
+        if (mismatch) {
+          return invalid(mismatch);
+        }
+      }
+      const result = computeBookingQuote(practiceId, input);
+      if (result.status !== "valid" || audience === "staff") {
+        return result;
+      }
+      return { status: "valid", data: publicQuoteProjection(practiceId, result.data) };
     },
 
     async lookupBookingPatients(session, practiceId, query) {
@@ -1149,6 +1459,12 @@ export function createMockAgendaAdapter(): AgendaAdapter {
     },
 
     availableSlots(practiceId, request, now = new Date()) {
+      if (!request.excludeAppointmentId) {
+        const mismatch = publicModeMismatch(practiceId, request);
+        if (mismatch) {
+          return invalid(mismatch);
+        }
+      }
       return computeSlots(practiceId, request, records, now);
     },
 
@@ -1368,18 +1684,29 @@ export function createMockAgendaAdapter(): AgendaAdapter {
       if (built.status !== "valid") {
         return built;
       }
+      const kind = bookingKind(built.data.quote);
       const items = built.data.quote.items.map((item) => ({
         treatmentId: item.treatmentId,
       }));
-      const slotRequest = {
-        date: input.date,
-        treatmentId: items[0]!.treatmentId,
-        items,
-        variant: input.variant,
-        professionalId: input.professionalId,
-        durationMinutes: built.data.quote.durationMinutes,
-        excludeAppointmentId: record.id,
-      };
+      const slotRequest: Parameters<typeof minuteSlotIsAvailable>[1] =
+        kind === "initial"
+          ? {
+              kind: "initial",
+              date: input.date,
+              variant: input.variant,
+              professionalId: input.professionalId,
+              durationMinutes: built.data.quote.durationMinutes,
+              excludeAppointmentId: record.id,
+            }
+          : {
+              date: input.date,
+              treatmentId: items[0]?.treatmentId,
+              items,
+              variant: input.variant,
+              professionalId: input.professionalId,
+              durationMinutes: built.data.quote.durationMinutes,
+              excludeAppointmentId: record.id,
+            };
       if (!minuteSlotIsAvailable(practiceId, slotRequest, input.start, records, now)) {
         return invalid(
           "El horario seleccionado ya no está disponible. La reserva original se mantiene.",
@@ -1395,10 +1722,16 @@ export function createMockAgendaAdapter(): AgendaAdapter {
         now,
         (record.price.version ?? 1) + 1,
       );
+      record.kind = kind;
       record.professionalId = built.data.quote.professionalId;
       record.professionalName = built.data.quote.professionalName;
-      record.treatmentId = built.data.quote.treatmentId;
-      record.treatmentName = built.data.quote.treatmentName;
+      if (kind === "catalog") {
+        record.treatmentId = built.data.quote.treatmentId ?? "";
+        record.treatmentName = built.data.quote.treatmentName ?? "";
+      } else {
+        delete record.treatmentId;
+        delete record.treatmentName;
+      }
       record.variant = built.data.quote.variant;
       record.date = input.date;
       record.start = input.start;
@@ -1411,6 +1744,8 @@ export function createMockAgendaAdapter(): AgendaAdapter {
         delete record.programName;
       }
       record.updatedAt = at;
+      const previousTotal = previousPrice.totalClp;
+      const nextTotal = newPrice.totalClp;
       record.history.push(
         makeHistory({
           at,
@@ -1425,8 +1760,12 @@ export function createMockAgendaAdapter(): AgendaAdapter {
           toStart: input.start,
           previousPrice,
           note:
-            `Reserva editada · Total ${formatClp(previousPrice.totalClp)} → ` +
-            `${formatClp(newPrice.totalClp)}.`,
+            previousTotal !== null &&
+            previousTotal !== undefined &&
+            nextTotal !== null &&
+            nextTotal !== undefined
+              ? `Reserva editada · Total ${formatClp(previousTotal)} → ${formatClp(nextTotal)}.`
+              : "Reserva editada.",
         }),
       );
       return { status: "valid", data: clone(record) };
@@ -1536,7 +1875,11 @@ export function appointmentEventsFor(
       start: record.start,
       duration: record.price.durationMinutes,
       patient: redact ? "Cita" : record.patient.givenName,
-      service: redact ? "Atención" : record.treatmentName,
+      service: redact
+        ? "Atención"
+        : bookingKind(record) === "initial"
+          ? "Reserva inicial"
+          : (record.treatmentName ?? ""),
       status: APPOINTMENT_STATUS_LABELS[record.status],
       tone: APPOINTMENT_STATUS_TONES[record.status],
       state: "busy" as const,

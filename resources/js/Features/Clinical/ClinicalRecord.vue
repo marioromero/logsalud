@@ -185,7 +185,7 @@ watch(
       date: appointment.date,
       time: appointment.start,
       location: appointment.variant,
-      treatmentDescription: appointment.treatmentName,
+      treatmentDescription: appointment.treatmentName ?? "",
       appointmentId: appointment.id,
     };
     creating.value = true;
