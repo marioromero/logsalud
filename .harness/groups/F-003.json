@@ -12,10 +12,12 @@
   "visual_required": true,
   "correction_budget": {
     "epoch": 2,
-    "failures": [],
+    "failures": [
+      "F-003-C23:989b3b657945f9cf410abe3b7292bd1802d0f169:CI"
+    ],
     "reconciliation": "ARCH reconciled live BLOCK 034 (#14 comment 8080546175); all three epoch-1 keys persisted at 3ba4c897adb4f12bbed11feb8f817b876908e8a5. Exact PR #71 head 5d776c3ab2789e05e4f325435c91a8f089833d73 retained. Log 51872624112/160373185233 establishes one remaining UI failure from existing unbounded wide dialog; genuine bounded correction, no weakened tests. Authorize epoch 2 for C20 only within same F-003 scope."
   },
-  "status": "APPROVED",
+  "status": "VISUAL_PENDING",
   "planning_decision_refs": [
     "D-054",
     "D-064",
@@ -72,7 +74,8 @@
     "RESULT 038 consumed: exact PR #75 head 35ee514d36446939b7b97adc22ecb8e58a2939ec, base cb79121043ad8a5887b9c626c1caa135aa2a618c, full candidate CI 51881898581/51881898612 SUCCESS; merged b0a2eb691d57241047960a0e4cbda7181b1ec0ef, exact parents and identical tree 246892dfadf3b60812dff23e38f15c1c37b232fe, full main CI 51882392333/51882392352 SUCCESS. ARCH source/design review https://github.com/marioromero/logsalud/issues/14#issuecomment-8082188996; bounded default-width opt-in reuses approved wide pattern for Reservas en línea only; updated overlay hash/variant, preserves unrelated default and wide and all prior C20 behavior. Hosted rendered review pending, prior C20/clinical/consent evidence preserved. No owner acceptance/progress/F-007. Epoch 2 failure keys empty; branch retained pending verified archival/retirement capability.",
     "ARCH consumed read-only DIAGNOSTIC #77 RESULT 8082369519 and closed operation. Exact target origin/ordinary/bypass CSS 50605 bytes 9f525340... with compiled bounded rule; browser observed 49292 bytes 54e8c27f..., actual geometrical clipping, maxHeight none. CSS public max-age=604800 and unversioned stable links; stale client cache consistent with evidence, not new CI failure. C22 only deterministic content-derived shared build version for existing CSS/JS references, scoped frontend shell test; exact FRONTEND shell path added under existing approved architecture setup-only path authority, no real backend or server changes. Preserve C21 and prior evidence, no OWNER credit, no epoch failure/F-007. docs/work/evidence/F-003/ARCH-DIAGNOSTIC-C21-ASSET-CACHE.json",
     "RESULT 040 consumed: exact PR #78 head 983ebc308fecb4bc46b4a19a75c89316921160bf, base b4747b21d778ce4b58e948b17571e5e5e928e469, full candidate CI 51884298873/51884298914 SUCCESS; merged d33197c0e59dc46dded62b580a675aecddfda748, exact parents and identical tree de141bce06170ad733c92f3ff6aa2c0a90706a6f, full main CI 51959898123/51959898107 SUCCESS. ARCH source/design review https://github.com/marioromero/logsalud/issues/14#issuecomment-8095123335; deterministic common build fingerprint in existing static shell only, stable filenames, missing asset fallback safe and isolated tests. No design kit or domain changes. Actual hosted delivery and previously stale browser require inspection of versioned actual resources, then C21 and all earlier rendered scenarios. Preserve prior evidence, no owner acceptance/progress/F-007; epoch 2 failures empty; integrated ref retained pending verified archival/retirement capability.",
-    "ARCH verified #79 RESULT and closed operation. Exact hosted C22 versioned CSS/JS and C21 invalid admin modal light/dark pass. Actual public pre-confirmation proof/required refusal on 390x560 clips title/Close and footer; default AppModal unbounded. docs/work/evidence/F-003/ARCH-RENDERED-C22-CONSENT-OVERFLOW.json. C23 reuse existing bounded opt-in in BookingForm only, same group/issue, scoped regression, no technical failure key or OWNER acceptance. F-007 paused."
+    "ARCH verified #79 RESULT and closed operation. Exact hosted C22 versioned CSS/JS and C21 invalid admin modal light/dark pass. Actual public pre-confirmation proof/required refusal on 390x560 clips title/Close and footer; default AppModal unbounded. docs/work/evidence/F-003/ARCH-RENDERED-C22-CONSENT-OVERFLOW.json. C23 reuse existing bounded opt-in in BookingForm only, same group/issue, scoped regression, no technical failure key or OWNER acceptance. F-007 paused.",
+    "RESULT 042 consumed: PR #80 exact head 8e1d59afcb4be31e85ca515a72e2ce170742a0c7, base fdba2dc530b51be7523eaaeb4215985a194f863f, full candidate CI 51966348956/51966348966 SUCCESS. Integrated b462e12636cd05714b40a2449754e30fe7de4822, exact parents and identical tree 2dbd775580853d223e87f9f2ce69915f50cc2ace, full main CI 51966957694/51966957677 SUCCESS. https://github.com/marioromero/logsalud/issues/14#issuecomment-8096368288. Existing bounded modal opt-in in BookingForm only; additive tests (both modes, light/dark narrow, failure, retry, focus); one epoch 2 CI failure key preserved. Hosted preview and remaining rendered review plus explicit OWNER acceptance pending; F-007 remains paused. Prior evidence retained."
   ],
-  "visual_pending_ref": "docs/work/evidence/F-003/VISUAL-PENDING-C22.json"
+  "visual_pending_ref": "docs/work/evidence/F-003/VISUAL-PENDING-C23.json"
 }

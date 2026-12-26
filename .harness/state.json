@@ -1,11 +1,11 @@
 {
   "schema": 1,
   "phase": "FRONTEND",
-  "status": "ACTIVE",
-  "active_packet": "F-003-C23",
-  "next_actor": "OC",
-  "last_consumed": "040",
-  "next_group": null,
+  "status": "READY",
+  "active_packet": null,
+  "next_actor": "ARCH",
+  "last_consumed": "042",
+  "next_group": "F-003",
   "correction_epoch": 2,
   "progress_by_phase": {
     "FRONTEND": {
@@ -22,5 +22,15 @@
     }
   },
   "retired_groups": 0,
-  "issue": 14
+  "issue": null,
+  "checkpoint": {
+    "kind": "VISUAL_PENDING",
+    "group": "F-003",
+    "issue": 14,
+    "packet": "F-003-C23",
+    "published_sha": "8e1d59afcb4be31e85ca515a72e2ce170742a0c7",
+    "integrated_sha": "b462e12636cd05714b40a2449754e30fe7de4822",
+    "evidence_ref": "docs/work/evidence/F-003/VISUAL-PENDING-C23.json",
+    "outstanding": "Exact hosted C23 preview, current asset fingerprint and narrow consent modal light/dark (proof, refusal, long notice, footer, failure and retry, focus), plus outstanding management and clinical/consent scenarios and explicit OWNER acceptance."
+  }
 }
