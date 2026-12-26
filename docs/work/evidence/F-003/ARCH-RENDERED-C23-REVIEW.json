@@ -1,0 +1,71 @@
+{
+  "schema": 1,
+  "actor": "ARCH",
+  "status": "APPROVED",
+  "group_id": "F-003",
+  "packet_id": "F-003-C23",
+  "published_sha": "8e1d59afcb4be31e85ca515a72e2ce170742a0c7",
+  "integrated_sha": "b462e12636cd05714b40a2449754e30fe7de4822",
+  "hosted_main_sha": "6810ac5ea1de6406cd59e254fd6bcc8f4171ce95",
+  "observed_at": "2026-12-26",
+  "preview_operation": "https://github.com/marioromero/logsalud/issues/81#issuecomment-8096601768",
+  "preview": "https://logsalud.cl/preview?qa=tools",
+  "observations": [
+    {
+      "state": "Hosted build identity",
+      "finding": "Verified exact main and administrative-only diff after integrated SHA, exact full candidate/main CI independently checked, #81 actual HTTPS bytes match target. Browser DOM CSS and script URLs both carry v=4b5ab27916c70be73fa47f6d01767dba2e80f899d2f27e9bbdc6203f38a313b9. No cache purge. Ordinary/QA/gallery 200 and exact CSS/JS bytes established in #81."
+    },
+    {
+      "viewport": "390x560",
+      "theme": "light/dark",
+      "state": "Public catalog consent proof, neutral choices, expanded notice, refusal, cancel/close/Escape, fail/retry",
+      "finding": "Proof stage panel y64..496 with no excess body scroll; verified choices neutral and disabled confirm. Long expanded notice/refusal panel y16..544, body 408/1062 scroll; close y33..57, footer y489..527, no clipping. Actual Cancelar and Cerrar preserve draft and restore booking-submit, dark Escape same. Simulated persistence failure produces one error, no confirmation, focus and draft retained. Retry retains care/data accepted and marketing rejected; success focuses visible summary y127..343, booked interval removed, no second modal."
+    },
+    {
+      "viewport": "390x560",
+      "theme": "dark",
+      "state": "Catalog public management",
+      "finding": "Actual management reprogram conflict shows original 10:00 maintained, body 446/1171, title/Close visible y33..57; retry 08:30 committed, close updates existing summary and restores trigger. Cancellation through actual confirmation then Escape updates existing summary title Reserva cancelada, status Cancelada, danger not success tone, preserves history."
+    },
+    {
+      "viewport": "1280x800 and 390x560",
+      "theme": "light",
+      "state": "Admin settings, sole professional, initial workflow, prices, reschedule",
+      "finding": "Synthetic team set sole administrator active; settings 60 min, both modalities, $2.500 home fee, base $18.000 hidden. Initial date first, no treatment/professional/duration pickers, actual continuous slots, only home fee shown before booking. Returning booking-only patient booked initial at 11:00 without repeating decisions; summary focused y127..279. Management hides price/duration and reschedule 09:00 updates summary. Staff agenda shows initial 09:00–10:00 internally, actual $18.000 and 60 min snapshot. Prior C22 rendered admin invalid mode light/dark evidence retained in ARCH-RENDERED-C22-CONSENT-OVERFLOW.json; C23 did not change that code."
+    },
+    {
+      "viewport": "1280x800",
+      "theme": "light",
+      "state": "Initial clinical workflow and authorization",
+      "finding": "Completed provisional initial appointment denied clinical record as required. Separate verified patient fixture proof produced reservation with no repeated choices; staff completion alone did not create clinical attention. Register clinical attention selected completed initial appointment, date/time, Consulta, blank description/treatments and count zero; did not save any clinical record."
+    },
+    {
+      "viewport": "1280x800",
+      "theme": "light",
+      "state": "Staff booking and independent consent",
+      "finding": "Existing verified fixture booked from staff form with catalog and selected duration/slot. No automatic modal/consent request; center still showed same previous request and independent care/data accepted, marketing rejected. Manual copy for verified representative produced link; ordinary link showed proof without QA code; explicit QA link verified, saved synthetic decisions, receipt and history both attribute actual representative, no clinical portal or staff actor disclosure."
+    },
+    {
+      "viewport": "1280x800",
+      "theme": "light",
+      "state": "Stale linked contact and cross-practice authorization",
+      "finding": "New staff-linked reservation, changed synthetic patient's contact in same runtime; old identity verification revoked and clinical history blocked. Existing reservation code exposed only safe reservation detail/history, no consent regeneration path or clinical history. Authorized staff directory displayed new contact, prior consent statuses retained, manual QA resend to selected current patient successful with masked recipient. Professional of other practice direct QA attempt denied, directory scoped to its own practice, no admin navigation."
+    },
+    {
+      "state": "Synthetic cleanup",
+      "finding": "Restored catalog settings, original public price visibility and active team, reset viewport/theme; reload is designed to reset in-memory fixtures (explicit QA notice and patients.spec.ts memory test), then restored admin test session. No real data/backend/mail or clinical record saved."
+    }
+  ],
+  "complementary_automated_evidence": {
+    "candidate_runs": [
+      51966348956,
+      51966348966
+    ],
+    "main_runs": [
+      51966957694,
+      51966957677
+    ],
+    "scope": "Executed full product gate plan and candidate scope on both exact trees. Reviewed exact test definitions in agenda.spec.ts, patients.spec.ts and clinical.spec.ts. Additional edge variants not individually replayed in live browser (including sole active collaborator, zero/multiple and price zero/missing, stale wrong-kind/other token projection, partial grants and rollback event counts, role and attendance matrices, initial cancellation, dark initial C23, desktop proof short, both themes admin C21, gallery) covered by deterministic CI tests plus prior actual review where applicable. No claim of manually repeating each permutation."
+  },
+  "conclusion": "ARCH reviewed entire affected reservation, management, administration, patient proof/consent, authorization and clinical path, source/diff, exact CI and actual hosted rendering. No material outstanding ARCH UX blocker. Existing bounded opt-in solves C23 clipping; C20/C21/C22 regressions and contracts retained. Recommend explicit OWNER visual acceptance of all exact packet scenarios. Legal notice remains evaluation draft; no production or legal compliance approval."
+}
