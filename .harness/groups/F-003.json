@@ -12,10 +12,13 @@
   "visual_required": true,
   "correction_budget": {
     "epoch": 1,
-    "failures": [],
+    "failures": [
+      "F-003-C18:69476c549cd7bd6aa3227e99a3b3a7f4b102e938:CI",
+      "F-003-C18:856248b12f64910dae72ac6cba62eaa5c49f6f23:CI"
+    ],
     "reconciliation": "ARCH: issue #14 BLOCK 018 comment 7972055595; epoch-0 keys preserved in predecessor ea5a7d5b7b12729c24e4bc2128c64666d8830c66. Exact PR #53 retained. Latest actual CI failure is open multi-treatment autocomplete intercepting modality; OC reported local corrective test patch, not yet verified. Authorize one new bounded epoch for C12 on patched Harness, without weakening product or test invariants."
   },
-  "status": "APPROVED",
+  "status": "VISUAL_PENDING",
   "planning_decision_refs": [
     "D-054",
     "D-064",
@@ -62,6 +65,8 @@
     "ARCH rendered review 2026-12-25: last verified hosted main 6ab47bba5cbb11731fc3a8d08b460e4e7e912d2e, unchanged product paths through main 60566f665a2a79ae2e9f9e9ee9c7d90c84eeee5c. Synthetic desktop QA: neutral consent, required refusal blocks, marketing blank permitted; simulated consent save failure retains booking draft/choices, retry succeeds. Material UX defect: after modal success, confirmation above fold; viewport at form bottom and focus restored to Confirmar reserva, requires manual scroll to discover success. Source PublicBooking.onBooked only sets created; AppModal restores trigger. C16 focused visual/keyboard outcome correction, no new domain behavior, preserve C15 and other pending visual receipts, epoch 1 no technical failure. D-078 separate Atenciones/Programas navigation and patient-global evaluation/completed-only list still present; F-005/F-006 leveling deferred to authorized sequence, F-007 paused. Superseded PRs #59/#60 closed, exact branch tips retained pending verified archival; connector lacks ref deletion/tag mutation. OWNER acceptance not requested.",
     "RESULT 028: PR #65 exact head 7a83e1763d682828d7e00c5ce813c15311494ac0 passes executed candidate CI 51817851824/51817851773. Merged e3fee22de474963f0fe0730d0feb48287945b2df with identical tree and full main CI 51823914371/51823914258 SUCCESS. ARCH scoped source/design review no known blocker, focus/viewport after modal success and direct verified return, mobile failure/retry. Rendered review outstanding; authorized HOSTED_PREVIEW only. All earlier visual receipts and D-078 leveling preserved; no OWNER acceptance, progress credit, or F-007.",
     "D-085 OWNER directs immediate implementation of D-084 before acceptance. C17 extends existing F-003, preserves C16 evidence and F-002 acceptance; no progress increment, no F-007. Scope and resolved UX in docs/project/architecture/views/public-booking-d084.md.",
-    "RESULT 030: PR #68 exact head 08aaada5c89b639a3d9f6a2bc8c51aecce850f22, exact base 096f7a3bfdd054b93f23b47e4e4fe65757e1fbd9, full candidate CI 51866972845/51866972911 passed. ARCH source review rejects integration pending C18: publicBookingConfiguration unconditionally returns basePriceClp while hidden, new public catalog quote/book bypass effective initial mode (including invalid staffing), initial completed appointments excluded from existing authorized clinical action/selector. Preserve exact C17 product diff, no OWNER acceptance, no F-007, no epoch failure."
-  ]
+    "RESULT 030: PR #68 exact head 08aaada5c89b639a3d9f6a2bc8c51aecce850f22, exact base 096f7a3bfdd054b93f23b47e4e4fe65757e1fbd9, full candidate CI 51866972845/51866972911 passed. ARCH source review rejects integration pending C18: publicBookingConfiguration unconditionally returns basePriceClp while hidden, new public catalog quote/book bypass effective initial mode (including invalid staffing), initial completed appointments excluded from existing authorized clinical action/selector. Preserve exact C17 product diff, no OWNER acceptance, no F-007, no epoch failure.",
+    "RESULT 032 consumed: exact C18 PR #69 head 856248b12f64910dae72ac6cba62eaa5c49f6f23 candidate full CI 51868642142/51868642118 attempts 1/2 successful. ARCH source/design review https://github.com/marioromero/logsalud/issues/14#issuecomment-8080090710; merged ae2d114bf5cd0f228630252b23c82b8f807b226f identical tree and exact full main CI 51870407491/51870407400 PASS. Both relayed epoch-1 failure keys preserved despite successful rerun. Visual review pending on authorized synthetic hosted preview; no owner acceptance or progress credit. C17 closed PR #68 and exact branch retained; integrated C18 branch retained pending verified cleanup (connector lacks tag/ref deletion). No F-007."
+  ],
+  "visual_pending_ref": "docs/work/evidence/F-003/VISUAL-PENDING-C18.json"
 }
