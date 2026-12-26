@@ -4602,7 +4602,9 @@ test("D-084 synthetic initial model enforces public price projection, snapshots,
   expect(rescheduleCatalogInInitialMode.status).toBe("valid");
   if (rescheduleCatalogInInitialMode.status === "valid") {
     expect(rescheduleCatalogInInitialMode.data.price.durationMinutes).toBe(40);
-    expect(rescheduleCatalogInInitialMode.data.price.totalClp).toBe(35000);
+    expect(
+      Object.prototype.hasOwnProperty.call(rescheduleCatalogInInitialMode.data.price, "totalClp"),
+    ).toBe(false);
   }
 
   // Multiple or zero active professionals block initial mode and refuse saving it.
