@@ -1,11 +1,11 @@
 {
   "schema": 1,
   "phase": "FRONTEND",
-  "status": "READY",
-  "active_packet": null,
-  "next_actor": "ARCH",
+  "status": "ACTIVE",
+  "active_packet": "F-003-C21",
+  "next_actor": "OC",
   "last_consumed": "036",
-  "next_group": "F-003",
+  "next_group": null,
   "correction_epoch": 2,
   "progress_by_phase": {
     "FRONTEND": {
@@ -22,15 +22,5 @@
     }
   },
   "retired_groups": 0,
-  "issue": null,
-  "checkpoint": {
-    "kind": "VISUAL_PENDING",
-    "group": "F-003",
-    "issue": 14,
-    "packet": "F-003-C20",
-    "published_sha": "3528e9e79c88ea4cedca0a29e9f558f63f9a4420",
-    "integrated_sha": "9743e4cb36c2074c80375ccff500ed8923c03882",
-    "evidence_ref": "docs/work/evidence/F-003/VISUAL-PENDING-C20.json",
-    "outstanding": "Hosted synthetic rendered review of C20 management status synchronization, bounded wide overlay (including narrow/dark/conflict), admin guard and all prior outstanding D-084/D-082/C16 clinical/consent scenarios; then explicit OWNER acceptance."
-  }
+  "issue": 14
 }

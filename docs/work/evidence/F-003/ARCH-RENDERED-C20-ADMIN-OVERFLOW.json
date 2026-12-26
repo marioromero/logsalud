@@ -1,0 +1,35 @@
+{
+  "schema": 1,
+  "actor": "ARCH",
+  "status": "CHANGES_REQUIRED",
+  "group_id": "F-003",
+  "packet_id": "F-003-C20",
+  "published_sha": "3528e9e79c88ea4cedca0a29e9f558f63f9a4420",
+  "integrated_sha": "9743e4cb36c2074c80375ccff500ed8923c03882",
+  "hosted_main_sha": "cf703f46c3af7ac34bd3a797b89639df70eb1a67",
+  "preview_operation": "https://github.com/marioromero/logsalud/issues/74#issuecomment-8081901206",
+  "preview": "https://logsalud.cl/preview?qa=tools",
+  "role": "Synthetic administrator · Centro Central",
+  "observations": [
+    {
+      "viewport": "442x621",
+      "theme": "light",
+      "state": "Administrador > Agenda > Reservas en línea > Fecha y hora with multiple active professionals",
+      "finding": "AppModal default panel rendered at top -40, bottom 661.33; Cerrar top -23.33/bottom 0.67, Guardar/Cancelar top 611.33/bottom 644.67. Actual Save click failed in the browser."
+    },
+    {
+      "viewport": "390x560",
+      "theme": "light",
+      "state": "Same invalid mode",
+      "finding": "Panel top -70.67, bottom 630.67, height 701.33; Cerrar top -54/bottom -30, Guardar/Cancelar top 580.67/bottom 614. Both header and footer outside viewport. Fixed centered parent overflow visible; body does not scroll independently."
+    },
+    {
+      "viewport": "1280x800",
+      "theme": "light",
+      "state": "Same invalid mode, clicked Guardar",
+      "finding": "Single inline active-professional guard remained, invalid save did not close or change summary. Cancel then Descartar y continuar restored original catalog mode and returned focus."
+    }
+  ],
+  "source": "resources/js/Components/AppModal.vue only bounds size=wide; resources/js/Features/Agenda/AdminAgendaPanel.vue Reservas en línea uses default size.",
+  "conclusion": "Material responsive/accessibility defect in existing D-084 admin flow. Narrow correction needed; remaining C20/D-082/C16 clinical/consent and management rendered scenarios still pending. No new technical CI failure or OWNER acceptance."
+}

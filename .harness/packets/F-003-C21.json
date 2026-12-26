@@ -1,0 +1,81 @@
+{
+  "id": "F-003-C21",
+  "group_id": "F-003",
+  "title": "Bound the administrator booking-settings dialog on short and narrow screens",
+  "status": "APPROVED",
+  "stage": "FRONTEND",
+  "approval_basis": "ARCH actual hosted rendered review at exact main cf703f46c3af7ac34bd3a797b89639df70eb1a67, OP #74 result verified. docs/work/evidence/F-003/ARCH-RENDERED-C20-ADMIN-OVERFLOW.json records material clipping in D-084 settings modal. Existing approved view requires modal scroll/focus and responsive footer. C21 is a focused UI correction, no scope expansion, no OWNER acceptance.",
+  "requirements": [
+    "R-002",
+    "R-003"
+  ],
+  "depends_on": [
+    "F-002"
+  ],
+  "allowed_paths": [
+    "resources/js/Components/AppModal.vue",
+    "resources/js/Features/Agenda/AdminAgendaPanel.vue",
+    "tests/ui/agenda.spec.ts"
+  ],
+  "start_files": [
+    "resources/js/Features/Agenda/AdminAgendaPanel.vue",
+    "resources/js/Components/AppModal.vue",
+    "tests/ui/agenda.spec.ts"
+  ],
+  "acceptance": [
+    "Start from current canonical main and preserve all integrated C20 product behavior and pending historical evidence. Use D-083 permanent development root, preserve local/remote work. No F-007, backend, real data, new workflow or release.",
+    "For the existing Reservas en línea modal in AdminAgendaPanel, make the long form bounded to the dynamic viewport with existing padding. Reuse C20's approved bounded overlay pattern at current default dialog width via a narrowly opt-in variant/prop. Keep title/close and footer Guardar/Cancelar reachable, nonshrinking; body scrolls vertically as needed, no horizontal clipping or underlying page scrolling. Preserve desktop dimensions and short content when it fits, default behavior of unrelated dialogs and existing wide behavior. No new modal, brand, component or duplicate control.",
+    "Preserve field ordering, existing role/guard, draft values, keyboard tab trap/Escape and focus return, dirty confirmation, price visibility, validation and save; invalid zero/multiple staffing guard appears precisely once and invalid save never persists. Keep footer reachable with visible focus at narrow/short heights including both modalities/conditional fee and validation message; no force click, viewport enlargement or test weakening.",
+    "Add deterministic synthetic regression at 390x560, in light and dark (or an equivalent explicit two-theme check) with administrator booking settings, selecting Fecha y hora with multiple professionals. Assert title/Close and Guardar/Cancelar fit the viewport, scrollable body contains long form with reachable lower fields; perform actual pointer Save, verify one inline guard and unchanged summary; actual pointer close/dirty guard discard, test Escape/keyboard and focus return. Cover valid sole-professional mode save/reload with home fee, cancel/draft preservation, desktop short form; retain all existing UI tests and full exact CI. Existing C20 wide-manager regression must still pass."
+  ],
+  "gate_ids": [],
+  "file_checks": [
+    {
+      "id": "AGENDA-UI",
+      "path": "tests/ui/agenda.spec.ts",
+      "operation": "exists",
+      "mandatory": true
+    }
+  ],
+  "visual_scenarios": [
+    "Public booking in normal desktop/mobile light/dark: D-080 catalog sequence or approved D-084 initial date-first sequence, valid draft opens one pre-confirmation proof/consent modal, no preselected choices, required refusal closes or corrects draft, marketing decline/blank confirms, current valid consent skips solicitation, partial or renewed choices only as needed. Keyboard and focus, exact copy, notice and alternate contact on refusal.",
+    "Confirmed self-booking no automatic consent email or second consent/result modal. Failed booking/availability conflict, invalid proof or close preserve draft and do not fabricate consent/reservation; repeat confirm safe. Private management and pricing obeys D-084 visibility and surcharge policy.",
+    "Professional booking without automatic consent request. Authorized agenda, consent center and attendance show current independent statuses, prior valid grant no repeat and manual link send/copy only; verify direct/manual link, receipt/refusal/marketing independent, role and token redaction, shared state reflection. Mobile and desktop light/dark.",
+    "Returning booking-only patient after another distinct successful booking: legitimate proof resolves same current consent; no repeated choices, no duplicate events; staff sees consistent status. Consent persistence failure leaves intact draft, no booked slot, no consent event; retry succeeds once.",
+    "After patient contact update, old linked reservation cannot provide public access to patient history by regenerating a link to obsolete contact; authorized professional retains historical context and uses current legitimate recipient route. Verified representative linked response identifies actual representative and preserves attribution.",
+    "On desktop and narrow mobile, scroll to the bottom of the long public booking form, complete a valid synthetic reservation through consent and with prior valid grants. On success the existing confirmation summary is visible immediately and has logical focus, including access to private management. On cancel/refusal/failure no false success; retry preserves draft and reaches visible confirmation. Inspect light/dark and keyboard return; do not seek a new summary layout.",
+    "Administrator Agenda existing reservation modal: explicit mode, 60 min editable, clinic/home conditional fee, optional price and visibility switch off by default; valid save/reload, cancel/dirty guard, invalid values and count guard, no extra navigation. Narrow mobile, dark/light, keyboard.",
+    "Initial public date/time first for sole active admin and alternatively sole active collaborator; no treatment/professional picker or duration; actual continuous availability, modality and configured home fee before confirming; blocked zero/multiple; identity and consent preserved. Both modes visibility off/on, missing/zero price, home fee, public management redaction, no invented amounts.",
+    "Initial confirmation focus/private management and reschedule with snapshot duration; authorized staff agenda/detail/edit/status/cancellation with Reserva inicial, no fake treatment or completed session, existing catalog and staff workflows unchanged. Review affected mobile/desktop and light/dark.",
+    "For configured hidden initial price, actual public config omits base amount; home fee remains visible, both modes reject stale wrong-kind new public reservations. Completed initial appointment retains normal authorized clinical entry with blank treatment to record actual care; no automatic session and no scope bypass.",
+    "Actual public initial and catalog result: book, reprogram to another date/time, close manager, inspect existing summary's latest time/title/status and price projection; cancel, close, inspect Cancelada and no success tone; repeated management remains accessible. Other token/no mutation/failure do not overwrite confirmation. Admin guard inline only. Desktop/mobile light/dark and keyboard focus.",
+    "Wide management overlay at desktop and narrow/short mobile viewport: rescheduling conflict keeps error and draft; title/Close remain in viewport without page scroll, scroll body to see history/actions, pointer close and Escape, focus returns to originating trigger; inspect normal shorter state and other affected wide overlays/gallery. Light/dark and keyboard. No new default modal appearance.",
+    "Administrator booking-settings mode Fecha y hora, narrow/short 390×560 and desktop, light/dark; after mode selection with multiple active professionals title/close and footer remain within viewport, body scrolls, real Save produces one guard without mutation; pointer close or Escape honors dirty guard and returns focus after discard. Valid sole-professional home modality fee, save/cancel/reload and short catalog form retain layout."
+  ],
+  "publication": "PR",
+  "components": [
+    "status",
+    "feedback",
+    "overlay",
+    "button",
+    "field",
+    "choice",
+    "card"
+  ],
+  "design_changes": [
+    "resources/js/Components/AppModal.vue"
+  ],
+  "new_components": [],
+  "architecture_refs": [
+    "docs/project/architecture/views/public-booking-d084.md",
+    "docs/project/architecture/FRONTEND-CORE.md"
+  ],
+  "risk_floor": 3,
+  "risks": [
+    "Material existing responsive usability issue, not a CI failure. Scope limited to the existing admin settings modal; reuse bounded overlay without changing other default or wide consumers. ARCH reviews resulting kit source hash/variant before credit; no test weakening.",
+    "Synthetic only. Preserve C20 status/token isolation, pricing redaction, prior patient/clinical consent scenarios and historical evidence. No additional feature or OWNER acceptance."
+  ],
+  "review_required": false,
+  "replacements": [],
+  "ui_scope": "DESIGN"
+}
