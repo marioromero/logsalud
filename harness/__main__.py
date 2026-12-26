@@ -197,7 +197,8 @@ def _main(argv=None,root=None):
             emit(policy.progress(root,groups))
         elif action=="candidate-check":
             p=profile(root) if (root/".harness/project.json").exists() else None
-            if p and p["schema"]==2 and p["ui"]!="none":
+            if p and p["schema"]==2:
+                ci.check_budget_updates(root,os.getenv("HH_BEFORE",""))
                 ci.check_visual_updates(root,os.getenv("HH_BEFORE",""))
             if p and p["schema"]==2 and os.getenv("GITHUB_EVENT_NAME")=="pull_request":
                 pid=project.state_check(root).get("active_packet")
@@ -248,6 +249,8 @@ def _main(argv=None,root=None):
         elif action=="plan-focus":
             emit(focus.plan(root,args.packet,args.path,args.actual))
         elif action=="doctor":
+            need((root/".harness/project.json").is_file(),
+                 "doctor requires an installed project with .harness/project.json. For the template use status and validate.")
             result=doctor(root)
             emit(result)
             return int(any(x["status"]!="PASS" for x in result["checks"].values()))
