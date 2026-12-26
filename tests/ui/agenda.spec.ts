@@ -3602,8 +3602,8 @@ test("C23 public initial consent modal bounded dark narrow and desktop proof sta
   await page.getByTestId("mode-intranet").click();
   await page.getByTestId("mode-public").click();
   await openPublicBooking(page);
-  await page.getByTestId("booking-date").fill("2036-02-01");
-  await page.getByTestId("booking-slot-2036-02-01T09:00").click();
+  await page.getByTestId("booking-date").fill("2036-02-02");
+  await page.getByTestId("booking-slot-2036-02-02T09:00").click();
   await fillPatient(page, "Ana Desktop Proof", "12.345.678-5", "ana.desktop.proof@demo.test", "+56 9 5555 4444");
   await scrollToBookingSubmit(page);
   await page.getByTestId("booking-submit").click();
