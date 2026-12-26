@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { nextTick, ref } from "vue";
+import { computed, nextTick, ref, watch } from "vue";
 import AppAlert from "../../Components/AppAlert.vue";
 import AppButton from "../../Components/AppButton.vue";
 import AppCard from "../../Components/AppCard.vue";
@@ -7,16 +7,28 @@ import {
   APPOINTMENT_STATUS_LABELS,
   bookingKind,
   type AppointmentPriceItem,
+  type PatientAppointmentView,
   type PublicAppointment,
   type PublicBookingView,
 } from "../Shared/agenda";
 import BookingForm from "./BookingForm.vue";
 import BookingPriceBreakdown from "./BookingPriceBreakdown.vue";
 
-const props = defineProps<{ practiceId: string }>();
+const props = withDefaults(
+  defineProps<{
+    practiceId: string;
+    managedUpdate?: {
+      token: string;
+      appointment: PatientAppointmentView;
+      nonce: number;
+    } | null;
+  }>(),
+  { managedUpdate: null },
+);
 
 const created = ref<PublicBookingView | null>(null);
 const confirmationBreakdownOpen = ref(false);
+const confirmationOutcome = ref<"booked" | "rescheduled" | "cancelled">("booked");
 const confirmation = ref<InstanceType<typeof AppAlert> | null>(null);
 let confirmationFocusSequence = 0;
 const emit = defineEmits<{
@@ -69,6 +81,73 @@ function hasVisiblePrice(appointment: PublicAppointment): boolean {
   );
 }
 
+const confirmationHeading = computed(() =>
+  confirmationOutcome.value === "cancelled"
+    ? "Reserva cancelada"
+    : confirmationOutcome.value === "rescheduled"
+      ? "Reserva reprogramada"
+      : "Reserva confirmada",
+);
+const confirmationTone = computed<"success" | "danger">(() =>
+  confirmationOutcome.value === "cancelled" ? "danger" : "success",
+);
+
+function publicBookingFromManaged(
+  current: PublicBookingView,
+  update: PatientAppointmentView,
+): PublicBookingView {
+  const kind = bookingKind(update);
+  return {
+    id: update.id,
+    practiceId: update.practiceId,
+    professionalId: update.professionalId,
+    professionalName: update.professionalName,
+    kind,
+    ...(kind === "catalog"
+      ? {
+          treatmentId: update.treatmentId ?? "",
+          treatmentName: update.treatmentName ?? "",
+        }
+      : {}),
+    variant: update.variant,
+    date: update.date,
+    start: update.start,
+    status: update.status,
+    patient: { ...update.patient },
+    ...(update.programName ? { programName: update.programName } : {}),
+    price: {
+      ...update.price,
+      ...(update.price.items
+        ? { items: update.price.items.map((item) => ({ ...item })) }
+        : {}),
+    },
+    history: update.history.map((entry) => ({ ...entry })),
+    privateToken: current.privateToken,
+  };
+}
+
+watch(
+  () => props.managedUpdate,
+  (update) => {
+    if (!update || !created.value) {
+      return;
+    }
+    if (
+      update.token !== created.value.privateToken ||
+      update.appointment.id !== created.value.id
+    ) {
+      return;
+    }
+    const next = publicBookingFromManaged(created.value, update.appointment);
+    created.value = next;
+    if (next.status === "CANCELLED") {
+      confirmationOutcome.value = "cancelled";
+    } else if (next.status === "CONFIRMED") {
+      confirmationOutcome.value = "rescheduled";
+    }
+  },
+);
+
 function prefersReducedMotion(): boolean {
   return (
     typeof window.matchMedia === "function" &&
@@ -98,6 +177,7 @@ async function revealConfirmation(): Promise<void> {
 function onBooked(appointment: PublicBookingView): void {
   created.value = appointment;
   confirmationBreakdownOpen.value = false;
+  confirmationOutcome.value = "booked";
   void revealConfirmation();
 }
 
@@ -127,8 +207,8 @@ function formatWhen(date: string, start: string): string {
         ref="confirmation"
         data-testid="booking-confirmation"
         class="focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ls-focus)]"
-        title="Reserva confirmada"
-        tone="success"
+        :title="confirmationHeading"
+        :tone="confirmationTone"
         role="status"
         tabindex="-1"
       >
