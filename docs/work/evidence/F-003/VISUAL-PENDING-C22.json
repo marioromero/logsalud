@@ -1,0 +1,88 @@
+{
+  "group_id": "F-003",
+  "status": "VISUAL_PENDING",
+  "packet_id": "F-003-C22",
+  "packet_blob": "e32e667ba95e166a55bd12f060f4968ddef289c4",
+  "published_sha": "983ebc308fecb4bc46b4a19a75c89316921160bf",
+  "base": "b4747b21d778ce4b58e948b17571e5e5e928e469",
+  "tree": "de141bce06170ad733c92f3ff6aa2c0a90706a6f",
+  "integrated_sha": "d33197c0e59dc46dded62b580a675aecddfda748",
+  "pr": 78,
+  "risk": 3,
+  "gates": "REMOTE",
+  "ci": "SUCCESS",
+  "qa": "NOT_REQUIRED",
+  "review_ref": null,
+  "verify_ref": "https://github.com/marioromero/logsalud/issues/14#issuecomment-8095123335",
+  "ci_runs": {
+    "harness.yml": {
+      "sha": "983ebc308fecb4bc46b4a19a75c89316921160bf",
+      "run_id": 51884298873,
+      "attempt": 1,
+      "status": "SUCCESS",
+      "basis": "EXECUTED"
+    },
+    "project-ci.yml": {
+      "sha": "983ebc308fecb4bc46b4a19a75c89316921160bf",
+      "run_id": 51884298914,
+      "attempt": 1,
+      "status": "SUCCESS",
+      "basis": "EXECUTED"
+    }
+  },
+  "integration_receipt": {
+    "sha": "d33197c0e59dc46dded62b580a675aecddfda748",
+    "branch": "main",
+    "event": "push",
+    "status": "SUCCESS",
+    "workflows": [
+      {
+        "workflow": "harness.yml",
+        "run_id": 51959898123,
+        "attempt": 1,
+        "status": "SUCCESS",
+        "basis": "EXECUTED"
+      },
+      {
+        "workflow": "project-ci.yml",
+        "run_id": 51959898107,
+        "attempt": 1,
+        "status": "SUCCESS",
+        "basis": "EXECUTED"
+      }
+    ]
+  },
+  "arch_ux": null,
+  "owner_acceptance": null,
+  "visual_deferral": {
+    "decision_ref": "D-081",
+    "observed_at": "2026-12-26",
+    "reason": "C22 exact candidate and integrated full CI pass. Source review confirms deterministic shared asset content version for existing app.css and app.js paths. #77 diagnostic was read-only; origin current but stale browser CSS, now verify actual versioned URLs and bytes in hosted preview and previously stale browser. C21 bounded admin and all prior C20/D-084/D-082/C16 scenarios remain outstanding. No OWNER acceptance.",
+    "issue": 14,
+    "scenarios": [
+      "Public booking in normal desktop/mobile light/dark: D-080 catalog sequence or approved D-084 initial date-first sequence, valid draft opens one pre-confirmation proof/consent modal, no preselected choices, required refusal closes or corrects draft, marketing decline/blank confirms, current valid consent skips solicitation, partial or renewed choices only as needed. Keyboard and focus, exact copy, notice and alternate contact on refusal.",
+      "Confirmed self-booking no automatic consent email or second consent/result modal. Failed booking/availability conflict, invalid proof or close preserve draft and do not fabricate consent/reservation; repeat confirm safe. Private management and pricing obeys D-084 visibility and surcharge policy.",
+      "Professional booking without automatic consent request. Authorized agenda, consent center and attendance show current independent statuses, prior valid grant no repeat and manual link send/copy only; verify direct/manual link, receipt/refusal/marketing independent, role and token redaction, shared state reflection. Mobile and desktop light/dark.",
+      "Returning booking-only patient after another distinct successful booking: legitimate proof resolves same current consent; no repeated choices, no duplicate events; staff sees consistent status. Consent persistence failure leaves intact draft, no booked slot, no consent event; retry succeeds once.",
+      "After patient contact update, old linked reservation cannot provide public access to patient history by regenerating a link to obsolete contact; authorized professional retains historical context and uses current legitimate recipient route. Verified representative linked response identifies actual representative and preserves attribution.",
+      "On desktop and narrow mobile, scroll to the bottom of the long public booking form, complete a valid synthetic reservation through consent and with prior valid grants. On success the existing confirmation summary is visible immediately and has logical focus, including access to private management. On cancel/refusal/failure no false success; retry preserves draft and reaches visible confirmation. Inspect light/dark and keyboard return; do not seek a new summary layout.",
+      "Administrator Agenda existing reservation modal: explicit mode, 60 min editable, clinic/home conditional fee, optional price and visibility switch off by default; valid save/reload, cancel/dirty guard, invalid values and count guard, no extra navigation. Narrow mobile, dark/light, keyboard.",
+      "Initial public date/time first for sole active admin and alternatively sole active collaborator; no treatment/professional picker or duration; actual continuous availability, modality and configured home fee before confirming; blocked zero/multiple; identity and consent preserved. Both modes visibility off/on, missing/zero price, home fee, public management redaction, no invented amounts.",
+      "Initial confirmation focus/private management and reschedule with snapshot duration; authorized staff agenda/detail/edit/status/cancellation with Reserva inicial, no fake treatment or completed session, existing catalog and staff workflows unchanged. Review affected mobile/desktop and light/dark.",
+      "For configured hidden initial price, actual public config omits base amount; home fee remains visible, both modes reject stale wrong-kind new public reservations. Completed initial appointment retains normal authorized clinical entry with blank treatment to record actual care; no automatic session and no scope bypass.",
+      "Actual public initial and catalog result: book, reprogram to another date/time, close manager, inspect existing summary's latest time/title/status and price projection; cancel, close, inspect Cancelada and no success tone; repeated management remains accessible. Other token/no mutation/failure do not overwrite confirmation. Admin guard inline only. Desktop/mobile light/dark and keyboard focus.",
+      "Wide management overlay at desktop and narrow/short mobile viewport: rescheduling conflict keeps error and draft; title/Close remain in viewport without page scroll, scroll body to see history/actions, pointer close and Escape, focus returns to originating trigger; inspect normal shorter state and other affected wide overlays/gallery. Light/dark and keyboard. No new default modal appearance.",
+      "Administrator booking-settings mode Fecha y hora, narrow/short 390×560 and desktop, light/dark; after mode selection with multiple active professionals title/close and footer remain within viewport, body scrolls, real Save produces one guard without mutation; pointer close or Escape honors dirty guard and returns focus after discard. Valid sole-professional home modality fee, save/cancel/reload and short catalog form retain layout.",
+      "Hosted QA after refresh from previously stale browser: current versioned CSS and JS URLs refer to exact target bytes via ordinary requests; C21 bounded admin modal at 390×560 no clipping, with body scroll and visible Close/Save; existing ordinary and explicit QA and gallery render unchanged."
+    ],
+    "preview_required": true
+  },
+  "supersedes": "docs/work/evidence/F-003/VISUAL-PENDING-C21.json",
+  "design_review": {
+    "actor": "ARCH",
+    "status": "SOURCE_REVIEWED_RENDERED_PENDING",
+    "candidate_sha": "983ebc308fecb4bc46b4a19a75c89316921160bf",
+    "receipt": "https://github.com/marioromero/logsalud/issues/14#issuecomment-8095123335",
+    "scope": "C22 setup-only shell deterministic asset URL versioning; no kit or UI composition/domain changes; C21 actual mobile fix and prior flows still require rendered review."
+  }
+}
