@@ -14,11 +14,12 @@
     "epoch": 1,
     "failures": [
       "F-003-C18:69476c549cd7bd6aa3227e99a3b3a7f4b102e938:CI",
-      "F-003-C18:856248b12f64910dae72ac6cba62eaa5c49f6f23:CI"
+      "F-003-C18:856248b12f64910dae72ac6cba62eaa5c49f6f23:CI",
+      "F-003-C19:5d776c3ab2789e05e4f325435c91a8f089833d73:CI"
     ],
     "reconciliation": "ARCH: issue #14 BLOCK 018 comment 7972055595; epoch-0 keys preserved in predecessor ea5a7d5b7b12729c24e4bc2128c64666d8830c66. Exact PR #53 retained. Latest actual CI failure is open multi-treatment autocomplete intercepting modality; OC reported local corrective test patch, not yet verified. Authorize one new bounded epoch for C12 on patched Harness, without weakening product or test invariants."
   },
-  "status": "APPROVED",
+  "status": "BLOCKED",
   "planning_decision_refs": [
     "D-054",
     "D-064",
@@ -67,6 +68,7 @@
     "D-085 OWNER directs immediate implementation of D-084 before acceptance. C17 extends existing F-003, preserves C16 evidence and F-002 acceptance; no progress increment, no F-007. Scope and resolved UX in docs/project/architecture/views/public-booking-d084.md.",
     "RESULT 030: PR #68 exact head 08aaada5c89b639a3d9f6a2bc8c51aecce850f22, exact base 096f7a3bfdd054b93f23b47e4e4fe65757e1fbd9, full candidate CI 51866972845/51866972911 passed. ARCH source review rejects integration pending C18: publicBookingConfiguration unconditionally returns basePriceClp while hidden, new public catalog quote/book bypass effective initial mode (including invalid staffing), initial completed appointments excluded from existing authorized clinical action/selector. Preserve exact C17 product diff, no OWNER acceptance, no F-007, no epoch failure.",
     "RESULT 032 consumed: exact C18 PR #69 head 856248b12f64910dae72ac6cba62eaa5c49f6f23 candidate full CI 51868642142/51868642118 attempts 1/2 successful. ARCH source/design review https://github.com/marioromero/logsalud/issues/14#issuecomment-8080090710; merged ae2d114bf5cd0f228630252b23c82b8f807b226f identical tree and exact full main CI 51870407491/51870407400 PASS. Both relayed epoch-1 failure keys preserved despite successful rerun. Visual review pending on authorized synthetic hosted preview; no owner acceptance or progress credit. C17 closed PR #68 and exact branch retained; integrated C18 branch retained pending verified cleanup (connector lacks tag/ref deletion). No F-007.",
-    "ARCH synthetic hosted preview review at exact main 7b70e39a27fd75bdc58de033f57a19f36ccab484, HH-OPS #70 reply 8080206621 verified and closed. Admin mode guard works; sole-active 60 min initial flow, date/time first, hidden base and visible domicile fee, neutral consent, required refusal, persistence failure/retry, focus and booked interval confirmed on desktop. Material rendered defect: reprogram from 10:00 to 08:00 and cancel succeed but closing manager leaves public confirmation 10:00 Confirmada. Initial helper falsely promises same schedule; admin mode guard repeats identical error on submit. C19 narrowly fixes existing feedback and status synchronization; other visual scenarios including mobile/dark and clinical/returning patient still pending. C18 receipt retained historically, both epoch-1 keys unchanged, no new CI failure/owner acceptance/progress or F-007."
+    "ARCH synthetic hosted preview review at exact main 7b70e39a27fd75bdc58de033f57a19f36ccab484, HH-OPS #70 reply 8080206621 verified and closed. Admin mode guard works; sole-active 60 min initial flow, date/time first, hidden base and visible domicile fee, neutral consent, required refusal, persistence failure/retry, focus and booked interval confirmed on desktop. Material rendered defect: reprogram from 10:00 to 08:00 and cancel succeed but closing manager leaves public confirmation 10:00 Confirmada. Initial helper falsely promises same schedule; admin mode guard repeats identical error on submit. C19 narrowly fixes existing feedback and status synchronization; other visual scenarios including mobile/dark and clinical/returning patient still pending. C18 receipt retained historically, both epoch-1 keys unchanged, no new CI failure/owner acceptance/progress or F-007.",
+    "BLOCK 034 issue #14 comment 8080546175: epoch 1 exhausted with three distinct CI keys, exact PR #71 head 5d776c3ab2789e05e4f325435c91a8f089833d73, base fc7ad0cbeff456a97e01761de3140338d6a74179. Harness run 51872624235 PASS; Project CI 51872624112 job 160373185233 UI-TEST FAIL (157 passed, one failed). At agenda.spec.ts:3373 after simulated reschedule conflict, dialog Close button outside viewport; repeated pointer attempts fail. AppModal centers an unbounded-height panel in fixed flex viewport, so overflow clips close action. Preserve PR and local work, no merge or owner acceptance. No F-007."
   ]
 }
