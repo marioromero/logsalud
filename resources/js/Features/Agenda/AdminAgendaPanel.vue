@@ -2,9 +2,12 @@
 import { computed, ref, watch } from "vue";
 import AppAutocomplete from "../../Components/AppAutocomplete.vue";
 import AppButton from "../../Components/AppButton.vue";
+import AppChoice from "../../Components/AppChoice.vue";
 import AppModal from "../../Components/AppModal.vue";
 import FormSection from "../../Components/FormSection.vue";
+import { formatClp, parseClp } from "../../Composables/formatClp";
 import type { MockSession } from "../Shared/identity";
+import type { AgendaSettings } from "../Shared/agenda";
 import { dateKey } from "../../Data/agenda";
 import { agendaAccess, team, type Permission, type Policy } from "./blocks";
 import { bookingLimit, type LeadTime } from "./booking";
@@ -50,23 +53,80 @@ const generalHoursDirty = ref(false);
 const personHoursDirty = ref(false);
 
 const savedBookingSettings = computed(() => access.settings());
+const activeClinicalCount = computed(
+  () => roster.filter((person) => person.active && !person.deleted).length,
+);
 const generalBookingSummary = computed(() => {
   const settings = savedBookingSettings.value;
-  return `Inicio cada ${settings.startIntervalMinutes} min · Cancelación con ${settings.cutoffHours} h de anticipación · ${
+  const modeLabel = settings.bookingMode === "initial" ? "Fecha y hora" : "Por tratamiento";
+  const priceLabel = settings.showPublicPrices
+    ? "Precios públicos visibles"
+    : "Precios públicos ocultos";
+  return `${modeLabel} · ${priceLabel} · Inicio cada ${settings.startIntervalMinutes} min · Cancelación con ${settings.cutoffHours} h de anticipación · ${
     settings.requireInProgress ? "En curso obligatorio" : "En curso opcional"
   }`;
 });
 const generalCutoff = ref(savedBookingSettings.value.cutoffHours);
 const generalInterval = ref(savedBookingSettings.value.startIntervalMinutes);
 const generalRequireInProgress = ref(savedBookingSettings.value.requireInProgress);
+const generalBookingMode = ref(savedBookingSettings.value.bookingMode);
+const generalShowPublicPrices = ref(savedBookingSettings.value.showPublicPrices);
+const generalInitialDuration = ref<number | string>(
+  savedBookingSettings.value.initialDurationMinutes,
+);
+const generalInitialClinic = ref(savedBookingSettings.value.initialClinicEnabled);
+const generalInitialHome = ref(savedBookingSettings.value.initialHomeEnabled);
+const generalInitialHomeFee = ref(
+  savedBookingSettings.value.initialHomeSurchargeClp === null
+    ? ""
+    : formatClp(savedBookingSettings.value.initialHomeSurchargeClp),
+);
+const generalInitialBasePrice = ref(
+  savedBookingSettings.value.initialBasePriceClp === null
+    ? ""
+    : formatClp(savedBookingSettings.value.initialBasePriceClp),
+);
 const generalBookingError = ref("");
+const generalModeError = ref("");
+const generalDurationError = ref("");
+const generalModalitiesError = ref("");
+const generalHomeFeeError = ref("");
+const generalBasePriceError = ref("");
 const generalBookingFeedback = ref("");
+const generalModeIssue = computed(() =>
+  generalBookingMode.value === "initial" && activeClinicalCount.value !== 1
+    ? "Fecha y hora requiere exactamente un profesional activo en la consulta."
+    : "",
+);
+
+function parseOptionalMoneyInput(value: string): number | null | "invalid" {
+  const trimmed = value.trim();
+  if (!trimmed) {
+    return null;
+  }
+  const parsed = parseClp(trimmed);
+  return parsed === null ? "invalid" : parsed;
+}
+
+function moneyDraftMatches(raw: string, saved: number | null): boolean {
+  const parsed = parseOptionalMoneyInput(raw);
+  return parsed !== "invalid" && parsed === saved;
+}
+
 const generalBookingDirty = computed(() => {
   const saved = savedBookingSettings.value;
   return (
     generalCutoff.value !== saved.cutoffHours ||
     generalInterval.value !== saved.startIntervalMinutes ||
-    generalRequireInProgress.value !== saved.requireInProgress
+    generalRequireInProgress.value !== saved.requireInProgress ||
+    generalBookingMode.value !== saved.bookingMode ||
+    generalShowPublicPrices.value !== saved.showPublicPrices ||
+    Number(generalInitialDuration.value) !== saved.initialDurationMinutes ||
+    String(generalInitialDuration.value).trim() !== String(saved.initialDurationMinutes) ||
+    generalInitialClinic.value !== saved.initialClinicEnabled ||
+    generalInitialHome.value !== saved.initialHomeEnabled ||
+    !moneyDraftMatches(generalInitialHomeFee.value, saved.initialHomeSurchargeClp) ||
+    !moneyDraftMatches(generalInitialBasePrice.value, saved.initialBasePriceClp)
   );
 });
 
@@ -218,7 +278,23 @@ function resetGeneralBooking(): void {
   generalCutoff.value = settings.cutoffHours;
   generalInterval.value = settings.startIntervalMinutes;
   generalRequireInProgress.value = settings.requireInProgress;
+  generalBookingMode.value = settings.bookingMode;
+  generalShowPublicPrices.value = settings.showPublicPrices;
+  generalInitialDuration.value = settings.initialDurationMinutes;
+  generalInitialClinic.value = settings.initialClinicEnabled;
+  generalInitialHome.value = settings.initialHomeEnabled;
+  generalInitialHomeFee.value =
+    settings.initialHomeSurchargeClp === null
+      ? ""
+      : formatClp(settings.initialHomeSurchargeClp);
+  generalInitialBasePrice.value =
+    settings.initialBasePriceClp === null ? "" : formatClp(settings.initialBasePriceClp);
   generalBookingError.value = "";
+  generalModeError.value = "";
+  generalDurationError.value = "";
+  generalModalitiesError.value = "";
+  generalHomeFeeError.value = "";
+  generalBasePriceError.value = "";
 }
 
 function toggleGeneralBooking(): void {
@@ -226,14 +302,47 @@ function toggleGeneralBooking(): void {
 }
 
 function saveGeneralBooking(): void {
-  const saved = access.saveSettings({
-    cutoffHours: generalCutoff.value,
-    startIntervalMinutes: generalInterval.value,
-    requireInProgress: generalRequireInProgress.value,
-  });
-  if (!saved) {
-    generalBookingError.value =
-      "Revisa los valores: anticipación entre 1 y 168 horas e intervalo entre 5 y 240 minutos en pasos de 5.";
+  generalBookingError.value = "";
+  generalModeError.value = "";
+  generalDurationError.value = "";
+  generalModalitiesError.value = "";
+  generalHomeFeeError.value = "";
+  generalBasePriceError.value = "";
+  const parsedHome = generalInitialHome.value
+    ? parseOptionalMoneyInput(generalInitialHomeFee.value)
+    : null;
+  const parsedBase = parseOptionalMoneyInput(generalInitialBasePrice.value);
+  if (parsedHome === "invalid") {
+    generalHomeFeeError.value = "Ingrese un monto en CLP válido (entero mayor o igual a 0).";
+    generalBookingError.value = generalHomeFeeError.value;
+    return;
+  }
+  if (parsedBase === "invalid") {
+    generalBasePriceError.value = "Ingrese un monto en CLP válido (entero mayor o igual a 0).";
+    generalBookingError.value = generalBasePriceError.value;
+    return;
+  }
+  const next: AgendaSettings = {
+    cutoffHours: Number(generalCutoff.value),
+    startIntervalMinutes: Number(generalInterval.value),
+    requireInProgress: Boolean(generalRequireInProgress.value),
+    bookingMode: generalBookingMode.value,
+    showPublicPrices: Boolean(generalShowPublicPrices.value),
+    initialDurationMinutes: Number(generalInitialDuration.value),
+    initialClinicEnabled: Boolean(generalInitialClinic.value),
+    initialHomeEnabled: Boolean(generalInitialHome.value),
+    initialHomeSurchargeClp: parsedHome,
+    initialBasePriceClp: parsedBase,
+  };
+  const result = access.saveSettings(next);
+  if (!result.ok) {
+    const message = result.message ?? "Revisa los valores de la configuración.";
+    generalBookingError.value = message;
+    if (result.field === "bookingMode") generalModeError.value = message;
+    else if (result.field === "initialDurationMinutes") generalDurationError.value = message;
+    else if (result.field === "initialModalities") generalModalitiesError.value = message;
+    else if (result.field === "initialHomeSurchargeClp") generalHomeFeeError.value = message;
+    else if (result.field === "initialBasePriceClp") generalBasePriceError.value = message;
     return;
   }
   resetGeneralBooking();
@@ -759,8 +868,152 @@ const generalPolicySummary = computed(() => policySummary(generalPolicyView.valu
       <div
         v-if="openEditor === 'general-booking'"
         data-testid="general-booking-editor"
-        class="grid gap-3 text-sm"
+        class="grid max-h-[68dvh] gap-3 overflow-y-auto pr-1 text-sm"
       >
+        <fieldset class="grid gap-2">
+          <legend class="text-sm font-medium text-ink">Forma de reserva</legend>
+          <div class="grid gap-2 sm:grid-cols-2">
+            <AppChoice
+              id="general-booking-mode-initial"
+              kind="radio"
+              variant="segmented"
+              name="general-booking-mode"
+              value="initial"
+              :model-value="generalBookingMode"
+              label="Fecha y hora"
+              help="Disponible cuando hay un solo profesional activo."
+              @update:model-value="generalBookingMode = 'initial'"
+            />
+            <AppChoice
+              id="general-booking-mode-catalog"
+              kind="radio"
+              variant="segmented"
+              name="general-booking-mode"
+              value="catalog"
+              :model-value="generalBookingMode"
+              label="Por tratamiento"
+              @update:model-value="generalBookingMode = 'catalog'"
+            />
+          </div>
+          <p
+            v-if="generalModeError || generalModeIssue"
+            data-testid="general-booking-mode-error"
+            role="alert"
+            class="text-xs text-[var(--color-danger)]"
+          >
+            {{ generalModeError || generalModeIssue }}
+          </p>
+        </fieldset>
+
+        <div
+          v-if="generalBookingMode === 'initial'"
+          data-testid="general-initial-settings"
+          class="grid gap-3 rounded-lg border border-line bg-canvas p-3"
+        >
+          <label class="grid gap-1">
+            Duración predeterminada (min)
+            <input
+              v-model.number="generalInitialDuration"
+              data-testid="general-initial-duration"
+              type="number"
+              min="1"
+              step="1"
+              class="field"
+            />
+          </label>
+          <p
+            v-if="generalDurationError"
+            data-testid="general-initial-duration-error"
+            role="alert"
+            class="text-xs text-[var(--color-danger)]"
+          >
+            {{ generalDurationError }}
+          </p>
+
+          <fieldset class="grid gap-2">
+            <legend class="text-sm font-medium text-ink">Modalidades</legend>
+            <div class="flex flex-wrap gap-4">
+              <AppChoice
+                id="general-initial-clinic"
+                v-model="generalInitialClinic"
+                kind="checkbox"
+                label="Consulta"
+              />
+              <AppChoice
+                id="general-initial-home"
+                v-model="generalInitialHome"
+                kind="checkbox"
+                label="Domicilio"
+              />
+            </div>
+            <p
+              v-if="generalModalitiesError"
+              data-testid="general-initial-modalities-error"
+              role="alert"
+              class="text-xs text-[var(--color-danger)]"
+            >
+              {{ generalModalitiesError }}
+            </p>
+          </fieldset>
+
+          <div v-if="generalInitialHome" class="grid gap-1">
+            <label for="general-initial-home-fee" class="block text-sm font-medium text-ink">
+              Recargo a domicilio
+            </label>
+            <input
+              id="general-initial-home-fee"
+              v-model="generalInitialHomeFee"
+              data-testid="general-initial-home-fee"
+              type="text"
+              inputmode="numeric"
+              class="w-full rounded-lg border border-line bg-surface px-3 py-2 text-sm text-ink"
+              :aria-invalid="generalHomeFeeError ? 'true' : undefined"
+            />
+            <p
+              v-if="generalHomeFeeError"
+              data-testid="general-initial-home-fee-error"
+              role="alert"
+              class="text-xs text-[var(--color-danger)]"
+            >
+              {{ generalHomeFeeError }}
+            </p>
+          </div>
+
+          <div class="grid gap-1">
+            <label
+              for="general-initial-base-price"
+              class="block text-sm font-medium text-ink"
+            >
+              Precio de la consulta (opcional)
+            </label>
+            <input
+              id="general-initial-base-price"
+              v-model="generalInitialBasePrice"
+              data-testid="general-initial-base-price"
+              type="text"
+              inputmode="numeric"
+              class="w-full rounded-lg border border-line bg-surface px-3 py-2 text-sm text-ink"
+              :aria-invalid="generalBasePriceError ? 'true' : undefined"
+            />
+            <p
+              v-if="generalBasePriceError"
+              data-testid="general-initial-base-price-error"
+              role="alert"
+              class="text-xs text-[var(--color-danger)]"
+            >
+              {{ generalBasePriceError }}
+            </p>
+          </div>
+        </div>
+
+        <AppChoice
+          id="general-show-public-prices"
+          v-model="generalShowPublicPrices"
+          kind="switch"
+          label="Mostrar precios en reservas públicas"
+          help="El recargo a domicilio se informa siempre."
+        />
+
         <label class="grid gap-1">
           Antelación para cambios del paciente (horas)
           <input

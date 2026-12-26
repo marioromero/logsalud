@@ -8,10 +8,11 @@ import { dateKey } from "../../Data/agenda";
 import {
   APPOINTMENT_STATUS_LABELS,
   APPOINTMENT_STATUS_TONES,
+  bookingKind,
+  type AppointmentPriceItem,
   type PatientAppointmentView,
   type PublicAppointment,
   type PublicAppointmentHistoryEntry,
-  type PublicAppointmentPriceItem,
 } from "../Shared/agenda";
 import { createMockAgendaAdapter } from "./appointments";
 import { isQaMode } from "../Identity/qa";
@@ -43,22 +44,44 @@ const historyQuery = ref("");
 const historyPage = ref(1);
 const breakdownOpen = ref(false);
 
-function appointmentItems(appointment: PublicAppointment): PublicAppointmentPriceItem[] {
+const isInitial = computed(
+  () => !!appointment.value && bookingKind(appointment.value) === "initial",
+);
+
+function appointmentItems(appointment: PublicAppointment): AppointmentPriceItem[] {
+  if (bookingKind(appointment) === "initial") {
+    return [];
+  }
   const price = appointment.price;
   if (Array.isArray(price.items) && price.items.length) {
-    return price.items;
+    return price.items.map((item) => ({
+      treatmentId: item.treatmentId,
+      treatmentName: item.treatmentName,
+      variant: item.variant,
+      durationMinutes: item.durationMinutes,
+      catalogPriceClp: item.catalogPriceClp ?? 0,
+      agreedPriceClp: item.agreedPriceClp ?? 0,
+      adjustmentClp: item.adjustmentClp ?? 0,
+    }));
   }
   return [
     {
-      treatmentId: price.treatmentId,
-      treatmentName: price.treatmentName,
+      treatmentId: price.treatmentId ?? "",
+      treatmentName: price.treatmentName ?? "",
       variant: price.variant,
       durationMinutes: price.durationMinutes,
-      catalogPriceClp: price.baseClp,
-      agreedPriceClp: price.baseClp,
+      catalogPriceClp: price.baseClp ?? 0,
+      agreedPriceClp: price.baseClp ?? 0,
       adjustmentClp: 0,
     },
   ];
+}
+
+function hasVisiblePrice(appointment: PublicAppointment): boolean {
+  return (
+    appointment.price.totalClp !== undefined ||
+    (appointment.variant === "home" && appointment.price.surchargeClp !== undefined)
+  );
 }
 
 function refresh(): void {
@@ -112,6 +135,20 @@ const rescheduleMax = computed(() =>
 const rescheduleSlotsResult = computed(() => {
   if (!appointment.value || !rescheduleDate.value) {
     return null;
+  }
+  if (bookingKind(appointment.value) === "initial") {
+    return adapter.availableSlots(
+      appointment.value.practiceId,
+      {
+        kind: "initial",
+        date: rescheduleDate.value,
+        variant: appointment.value.variant,
+        professionalId: appointment.value.professionalId,
+        durationMinutes: appointment.value.price.durationMinutes,
+        excludeAppointmentId: appointment.value.id,
+      },
+      now(),
+    );
   }
   const items = appointmentItems(appointment.value).map((item) => ({
     treatmentId: item.treatmentId,
@@ -222,7 +259,9 @@ function submitReschedule(): void {
   rescheduling.value = false;
   rescheduleStart.value = "";
   appointment.value = result.data;
-  feedback.value = "La reserva fue reprogramada y conserva su precio y duración.";
+  feedback.value = isInitial.value
+    ? "La reserva fue reprogramada."
+    : "La reserva fue reprogramada y conserva su precio y duración.";
 }
 
 function formatWhen(date: string, start: string): string {
@@ -303,11 +342,11 @@ watch(filteredHistory, () => {
         <div class="flex flex-wrap items-start justify-between gap-2">
           <div class="min-w-0">
             <p class="font-semibold text-ink">
-              {{ appointmentItems(appointment).map((item) => item.treatmentName).join(" + ") }} ·
+              {{ isInitial ? "Reserva inicial" : appointmentItems(appointment).map((item) => item.treatmentName).join(" + ") }} ·
               {{ appointment.variant === "home" ? "Domicilio" : "Consulta" }}
             </p>
             <p class="text-xs text-muted">
-              {{ formatWhen(appointment.date, appointment.start) }} · {{ appointment.price.durationMinutes }} min
+              {{ formatWhen(appointment.date, appointment.start) }}<template v-if="!isInitial"> · {{ appointment.price.durationMinutes }} min</template>
             </p>
             <p class="text-xs text-muted">
               {{ appointment.professionalName }} · {{ appointment.patient.givenName }}
@@ -325,17 +364,19 @@ watch(filteredHistory, () => {
         <p v-if="appointment.variant === 'home'" data-testid="manage-address" class="mt-2 break-words text-xs text-muted">
           {{ appointment.price.address }}
         </p>
-        <div class="mt-3">
+        <div v-if="hasVisiblePrice(appointment)" class="mt-3">
           <BookingPriceBreakdown
             v-model:open="breakdownOpen"
             prefix="manage"
             audience="patient"
+            :kind="bookingKind(appointment)"
+            :show-prices="appointment.price.totalClp !== undefined"
             :items="appointmentItems(appointment)"
-            :total-clp="appointment.price.totalClp"
-            :subtotal-clp="appointment.price.subtotalClp ?? appointment.price.baseClp"
-            :surcharge-clp="appointment.price.surchargeClp"
-            :sector-description="appointment.price.sectorDescription"
-            :show-surcharge="appointment.variant === 'home'"
+            :total-clp="appointment.price.totalClp ?? null"
+            :subtotal-clp="appointment.price.subtotalClp ?? appointment.price.baseClp ?? null"
+            :surcharge-clp="appointment.price.surchargeClp ?? 0"
+            :sector-description="appointment.price.sectorDescription ?? null"
+            :show-surcharge="appointment.variant === 'home' && appointment.price.surchargeClp !== undefined"
             total-test-id="manage-total"
             base-test-id="manage-base"
             surcharge-test-id="manage-surcharge"
@@ -393,7 +434,8 @@ watch(filteredHistory, () => {
       >
         <p class="font-semibold text-ink">Reprogramar cita</p>
         <p class="text-xs text-muted">
-          Conserva profesional, tratamiento, precio y duración.
+          <template v-if="isInitial">Conserva profesional, modalidad y horario.</template>
+          <template v-else>Conserva profesional, tratamiento, precio y duración.</template>
         </p>
         <label class="block text-sm font-medium text-ink">
           Nueva fecha

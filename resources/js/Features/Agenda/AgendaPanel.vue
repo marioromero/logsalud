@@ -22,7 +22,7 @@ import { appointmentEventsFor, createMockAgendaAdapter } from "./appointments";
 import BookingPriceBreakdown from "./BookingPriceBreakdown.vue";
 import StaffBookingForm from "./StaffBookingForm.vue";
 import StaffAppointments from "./StaffAppointments.vue";
-import type { Appointment, AppointmentPriceItem } from "../Shared/agenda";
+import { bookingKind, type Appointment, type AppointmentPriceItem } from "../Shared/agenda";
 import ConsentStatusAlert from "../Patients/ConsentStatusAlert.vue";
 import { resolveAppointmentConsent } from "../Patients/consentStatus";
 
@@ -176,7 +176,7 @@ const activeEventEnd = computed(() =>
 );
 const activeEventItems = computed<AppointmentPriceItem[]>(() => {
   const appointment = activeEventAppointment.value;
-  if (!appointment) {
+  if (!appointment || bookingKind(appointment) === "initial") {
     return [];
   }
   const price = appointment.price;
@@ -185,12 +185,12 @@ const activeEventItems = computed<AppointmentPriceItem[]>(() => {
   }
   return [
     {
-      treatmentId: price.treatmentId,
-      treatmentName: price.treatmentName,
+      treatmentId: price.treatmentId ?? "",
+      treatmentName: price.treatmentName ?? "",
       variant: price.variant,
       durationMinutes: price.durationMinutes,
-      catalogPriceClp: price.baseClp,
-      agreedPriceClp: price.baseClp,
+      catalogPriceClp: price.baseClp ?? 0,
+      agreedPriceClp: price.baseClp ?? 0,
       adjustmentClp: 0,
     },
   ];
@@ -217,6 +217,20 @@ const eventRescheduleSlotsResult = computed(() => {
   const appointment = activeEventAppointment.value;
   if (!appointment || !eventRescheduleDate.value) {
     return null;
+  }
+  if (bookingKind(appointment) === "initial") {
+    return agendaAdapter.availableSlots(
+      props.practiceId,
+      {
+        kind: "initial",
+        date: eventRescheduleDate.value,
+        variant: appointment.variant,
+        professionalId: appointment.professionalId,
+        durationMinutes: appointment.price.durationMinutes,
+        excludeAppointmentId: appointment.id,
+      },
+      new Date(),
+    );
   }
   const items = activeEventItems.value.map((item) => ({ treatmentId: item.treatmentId }));
   return agendaAdapter.availableSlots(
@@ -615,11 +629,13 @@ function onHoursSaved(message: string) {
         v-model:open="eventBreakdownOpen"
         :prefix="'event-' + activeEventAppointment.id"
         :audience="access.admin ? 'admin' : 'collaborator'"
+        :kind="bookingKind(activeEventAppointment)"
+        :show-prices="true"
         :items="activeEventItems"
-        :total-clp="activeEventAppointment.price.totalClp"
-        :subtotal-clp="activeEventAppointment.price.subtotalClp ?? activeEventAppointment.price.baseClp"
-        :surcharge-clp="activeEventAppointment.price.surchargeClp"
-        :sector-description="activeEventAppointment.price.sectorDescription"
+        :total-clp="activeEventAppointment.price.totalClp ?? null"
+        :subtotal-clp="activeEventAppointment.price.subtotalClp ?? activeEventAppointment.price.baseClp ?? null"
+        :surcharge-clp="activeEventAppointment.price.surchargeClp ?? 0"
+        :sector-description="activeEventAppointment.price.sectorDescription ?? null"
         :show-surcharge="activeEventAppointment.variant === 'home'"
       />
       <AppAlert

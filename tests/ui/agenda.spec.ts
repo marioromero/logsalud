@@ -2288,6 +2288,79 @@ test("ordinary and QA previews expose current public booking", async ({ page }) 
   }
 });
 
+const CENTRAL_PROFESSIONALS = [
+  { id: "pro-camila", name: "Camila Rojas", email: "camila.rojas@centro-central.test" },
+  { id: "pro-tomas", name: "Tomás Pérez", email: "tomas.perez@centro-central.test" },
+  { id: "pro-valentina", name: "Valentina Soto", email: "valentina.soto@centro-central.test" },
+  { id: "pro-paula", name: "Paula Fuentes", email: "paula.fuentes@centro-central.test" },
+];
+
+function agendaSettingsFixture(overrides: Record<string, unknown> = {}) {
+  return {
+    cutoffHours: 3,
+    startIntervalMinutes: 15,
+    requireInProgress: false,
+    bookingMode: "initial",
+    showPublicPrices: false,
+    initialDurationMinutes: 60,
+    initialClinicEnabled: true,
+    initialHomeEnabled: false,
+    initialHomeSurchargeClp: null,
+    initialBasePriceClp: null,
+    ...overrides,
+  };
+}
+
+async function seedCentralPractice(
+  page: Page,
+  activeIds: string[],
+  settings?: Record<string, unknown>,
+): Promise<void> {
+  const catalog = {
+    version: 1,
+    practiceId: "central",
+    professionals: CENTRAL_PROFESSIONALS.map((person) => ({
+      ...person,
+      active: activeIds.includes(person.id),
+      deleted: false,
+    })),
+    treatments: [
+      {
+        id: "tr-lumbar",
+        name: "Rehabilitación lumbar",
+        description: "",
+        active: true,
+        clinic: { enabled: true, durationMinutes: 45, priceClp: 30000 },
+        home: { enabled: false, durationMinutes: 0, priceClp: 0 },
+      },
+    ],
+    assignments: [
+      { treatmentId: "tr-lumbar", professionalId: "pro-camila", variant: "clinic" },
+      { treatmentId: "tr-lumbar", professionalId: "pro-tomas", variant: "clinic" },
+      { treatmentId: "tr-lumbar", professionalId: "pro-valentina", variant: "clinic" },
+    ],
+    homeCoverage: {
+      text: "",
+      sectors: [{ id: "sec-norte", description: "Sector Norte", surchargeClp: 5000 }],
+    },
+  };
+  await page.addInitScript(
+    (payload: { catalog: unknown; settings: unknown }) => {
+      localStorage.setItem(
+        "logsalud.catalog.preview.v1",
+        JSON.stringify({ version: 1, practices: { central: payload.catalog } }),
+      );
+      if (payload.settings) {
+        localStorage.setItem(
+          "logsalud.agenda.settings.v1",
+          JSON.stringify({ version: 1, practices: { central: payload.settings } }),
+        );
+      }
+    },
+    { catalog, settings: settings ?? null },
+  );
+}
+
 async function openPublicBooking(page: Page): Promise<void> {
   await page.getByTestId("mode-public").click();
   await page.getByTestId("booking-button").click();
@@ -2770,6 +2843,416 @@ test("public booking cancel, refusal, failed consent and retry keep draft and re
   await expect(page.getByTestId("booking-confirmation-summary")).toContainText(
     "01/02/2036 09:00",
   );
+});
+
+test("D-084 admin manages initial booking settings, validation, prices and persistent reload", async ({
+  page,
+}) => {
+  await seedCentralPractice(page, ["pro-camila"]);
+  await page.clock.setFixedTime(new Date("2036-01-31T08:00:00"));
+  await openAdminAgenda(page, "admin");
+  await expect(page.getByTestId("general-booking-summary")).toContainText("Fecha y hora");
+  await expect(page.getByTestId("general-booking-summary")).toContainText(
+    "Precios públicos ocultos",
+  );
+  await page.getByTestId("general-booking-edit").click();
+  await expect(page.getByTestId("general-booking-mode-initial")).toBeChecked();
+  await expect(page.getByTestId("general-initial-duration")).toHaveValue("60");
+  await expect(page.getByTestId("general-initial-clinic")).toBeChecked();
+  await expect(page.getByTestId("general-initial-home")).not.toBeChecked();
+  await expect(page.getByTestId("general-show-public-prices")).toHaveAttribute(
+    "aria-checked",
+    "false",
+  );
+  await expect(page.getByTestId("general-initial-base-price")).toHaveValue("");
+
+  await page.getByTestId("general-initial-duration").fill("45");
+  await page.getByTestId("general-booking-cancel").click();
+  await expect(page.getByTestId("admin-unsaved-confirm")).toBeVisible();
+  await page.getByTestId("admin-unsaved-discard").click();
+  await expect(page.getByTestId("general-booking-editor")).toHaveCount(0);
+  await expect(page.getByTestId("general-booking-summary")).toContainText("Fecha y hora");
+
+  await page.getByTestId("general-booking-edit").click();
+  await expect(page.getByTestId("general-initial-duration")).toHaveValue("60");
+  await page.getByTestId("general-initial-duration").fill("0");
+  await page.getByTestId("general-booking-save").click();
+  await expect(page.getByTestId("general-initial-duration-error")).toContainText("duración");
+  await page.getByTestId("general-initial-duration").fill("50");
+  await page.locator('label[for="general-initial-home"]').click();
+  await expect(page.getByTestId("general-initial-home-fee")).toBeVisible();
+  await page.getByTestId("general-booking-save").click();
+  await expect(page.getByTestId("general-initial-home-fee-error")).toContainText("recargo");
+  await page.getByTestId("general-initial-home-fee").fill("0");
+  await page.getByTestId("general-booking-save").click();
+  await expect(page.getByTestId("general-booking-feedback")).toContainText("actualizada");
+
+  await page.reload();
+  await page.getByTestId("nav-practice_settings").click();
+  await page.getByRole("tab", { name: "Agenda" }).click();
+  await expect(page.getByTestId("admin-agenda-panel")).toBeVisible();
+  await expect(page.getByTestId("general-booking-summary")).toContainText("Fecha y hora");
+  await page.getByTestId("general-booking-edit").click();
+  await expect(page.getByTestId("general-initial-duration")).toHaveValue("50");
+  await expect(page.getByTestId("general-initial-home")).toBeChecked();
+  await expect(page.getByTestId("general-initial-home-fee")).toHaveValue("$0");
+  await expect(page.getByTestId("general-initial-base-price")).toHaveValue("");
+  await page.getByTestId("general-initial-base-price").fill("0");
+  await page.getByTestId("general-show-public-prices").click();
+  await page.getByTestId("general-booking-save").click();
+  await expect(page.getByTestId("general-booking-summary")).toContainText(
+    "Precios públicos visibles",
+  );
+  await page.reload();
+  await page.getByTestId("nav-practice_settings").click();
+  await page.getByRole("tab", { name: "Agenda" }).click();
+  await expect(page.getByTestId("admin-agenda-panel")).toBeVisible();
+  await page.getByTestId("general-booking-edit").click();
+  await expect(page.getByTestId("general-initial-base-price")).toHaveValue("$0");
+  await expect(page.getByTestId("general-show-public-prices")).toHaveAttribute(
+    "aria-checked",
+    "true",
+  );
+});
+
+test("D-084 admin rejects initial mode with multiple active professionals without mutating saved settings", async ({
+  page,
+}) => {
+  await seedCentralPractice(page, ["pro-camila", "pro-tomas"]);
+  await page.clock.setFixedTime(new Date("2036-01-31T08:00:00"));
+  await openAdminAgenda(page, "admin");
+  const summary = page.getByTestId("general-booking-summary");
+  await expect(summary).toContainText("Por tratamiento");
+  await expect(summary).toContainText("Precios públicos visibles");
+  await page.getByTestId("general-booking-edit").click();
+  await page.locator('label[for="general-booking-mode-initial"]').click();
+  await expect(page.getByTestId("general-booking-mode-error")).toContainText(
+    "exactamente un profesional activo",
+  );
+  await page.getByTestId("general-booking-save").click();
+  await expect(page.getByTestId("general-booking-editor")).toBeVisible();
+  await expect(page.getByTestId("general-booking-mode-error")).toContainText(
+    "exactamente un profesional activo",
+  );
+  await page.getByTestId("general-booking-cancel").click();
+  await expect(page.getByTestId("admin-unsaved-confirm")).toBeVisible();
+  await page.getByTestId("admin-unsaved-discard").click();
+  await expect(summary).toContainText("Por tratamiento");
+});
+
+test("D-084 public initial booking hides prices by default, always shows home fee and preserves C16 management snapshot", async ({
+  page,
+}) => {
+  test.setTimeout(120_000);
+  await seedCentralPractice(
+    page,
+    ["pro-camila"],
+    agendaSettingsFixture({
+      initialHomeEnabled: true,
+      initialHomeSurchargeClp: 2000,
+      initialBasePriceClp: 30000,
+      showPublicPrices: false,
+    }),
+  );
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.clock.setFixedTime(new Date("2036-01-31T08:00:00"));
+  await page.goto("/preview?qa=tools");
+  await openPublicBooking(page);
+
+  await expect(page.getByTestId("booking-treatment")).toHaveCount(0);
+  await expect(page.getByTestId("booking-professional")).toHaveCount(0);
+  await expect(page.getByTestId("booking-duration")).toHaveCount(0);
+  await page.getByTestId("booking-date").fill("2036-02-01");
+  await expect(page.locator('button[data-testid^="booking-slot-"]')).toHaveCount(37);
+  await expect(page.getByTestId("booking-slot-2036-02-01T08:00")).toBeVisible();
+  await expect(page.getByTestId("booking-slot-2036-02-01T17:00")).toBeVisible();
+  await expect(page.getByTestId("booking-slot-2036-02-01T17:15")).toHaveCount(0);
+  await page.locator('label[for="booking-variant-home"]').click();
+  await expect(page.getByTestId("booking-home-fields")).toBeVisible();
+  await expect(page.locator("#booking-sector")).not.toContainText("$5.000");
+  await page.locator("#booking-address").fill("Av. Siempre Viva 742");
+  await page.locator("#booking-sector").selectOption("sec-norte");
+  await page.getByTestId("booking-coverage-confirm").check();
+  await expect(page.getByTestId("booking-quote")).toContainText("Recargo a domicilio");
+  await expect(page.getByTestId("booking-quote")).toContainText("$2.000");
+  await expect(page.getByTestId("booking-quote")).not.toContainText("Total");
+  await expect(page.getByTestId("booking-quote")).not.toContainText("$30.000");
+  await expect(page.getByTestId("booking-total")).toHaveCount(0);
+  await expect(page.getByTestId("booking-base")).toHaveCount(0);
+
+  await page.getByTestId("booking-slot-2036-02-01T09:00").click();
+  await fillPatient(page, "Ana Inicial", "12.345.678-5", "ana.inicial@demo.test", "+56 9 5555 7777");
+  await scrollToBookingSubmit(page);
+  await page.getByTestId("booking-submit").click();
+  const dialog = page.getByRole("dialog", { name: "Consentimientos" });
+  await expect(dialog).toBeVisible();
+  await verifyPublicConsentCode(page);
+  await page.locator("#invitation-consent-care-accept").check();
+  await page.locator("#invitation-consent-data-accept").check();
+  await page.getByTestId("booking-consent-confirm").click();
+  await expect(dialog).toHaveCount(0);
+  await expectConfirmationRevealed(page);
+  const summary = page.getByTestId("booking-confirmation-summary");
+  await expect(summary).toContainText("Reserva inicial");
+  await expect(summary).toContainText("01/02/2036 09:00");
+  await expect(summary).toContainText("Domicilio");
+  await expect(summary).toContainText("Camila Rojas");
+  await expect(summary).not.toContainText("60 min");
+  await expect(page.getByTestId("confirmation-breakdown-surcharge")).toContainText("$2.000");
+  await expect(page.getByTestId("confirmation-breakdown-total")).toHaveCount(0);
+  await expect(page.getByTestId("booking-confirmation")).not.toContainText("$30.000");
+  const token = (await page.getByTestId("booking-token").textContent())?.trim() ?? "";
+  expect(token).toMatch(/^gestion-central-/);
+
+  // Admin changes configured fee/base and enables prices: the old reservation keeps its snapshot.
+  await page.getByTestId("mode-intranet").click();
+  await page.locator("#preview-scenario").selectOption("admin");
+  await page.getByTestId("signin-submit").click();
+  await page.getByTestId("nav-practice_settings").click();
+  await page.getByRole("tab", { name: "Agenda" }).click();
+  await page.getByTestId("general-booking-edit").click();
+  await page.getByTestId("general-initial-home-fee").fill("7000");
+  await page.getByTestId("general-initial-base-price").fill("40000");
+  await page.getByTestId("general-show-public-prices").click();
+  await page.getByTestId("general-booking-save").click();
+  await expect(page.getByTestId("general-booking-feedback")).toContainText("actualizada");
+
+  await page.getByTestId("mode-public").click();
+  await openManageFromLanding(page);
+  await page.getByTestId("manage-token-input").fill(token);
+  await page.getByTestId("manage-token-open").click();
+  await expect(page.getByTestId("manage-summary")).toContainText("Reserva inicial");
+  await expect(page.getByTestId("manage-summary")).not.toContainText("60 min");
+  await expect(page.getByTestId("manage-base")).toHaveText("$30.000");
+  await expect(page.getByTestId("manage-surcharge")).toHaveText("$2.000");
+  await expect(page.getByTestId("manage-total")).toHaveText("$32.000");
+  await page
+    .getByRole("dialog", { name: "Gestionar mi reserva" })
+    .getByRole("button", { name: "Cerrar" })
+    .click();
+
+  // A new booking uses the new configured fee/base under the enabled visibility switch.
+  await page.getByTestId("booking-button").click();
+  await expect(page.getByTestId("booking-form")).toBeVisible();
+  await page.getByTestId("booking-date").fill("2036-02-01");
+  await page.locator('label[for="booking-variant-home"]').click();
+  await page.locator("#booking-address").fill("Av. Siempre Viva 742");
+  await page.locator("#booking-sector").selectOption("sec-norte");
+  await page.getByTestId("booking-coverage-confirm").check();
+  await expect(page.getByTestId("booking-total")).toHaveText("$47.000");
+  await expect(page.getByTestId("booking-base")).toHaveText("$40.000");
+  await expect(page.getByTestId("booking-surcharge")).toHaveText("$7.000");
+});
+
+test("D-084 public initial booking works for sole active collaborator with default prices off", async ({
+  page,
+}) => {
+  test.setTimeout(90_000);
+  await seedCentralPractice(page, ["pro-tomas"]);
+  await page.clock.setFixedTime(new Date("2036-01-31T08:00:00"));
+  await page.goto("/preview?qa=tools");
+  await openPublicBooking(page);
+  await expect(page.getByTestId("booking-treatment")).toHaveCount(0);
+  await expect(page.getByTestId("booking-professional")).toHaveCount(0);
+  await expect(page.getByTestId("booking-duration")).toHaveCount(0);
+  await expect(page.getByTestId("booking-variant")).toHaveCount(0);
+  await expect(page.getByTestId("booking-quote")).toHaveCount(0);
+  await page.getByTestId("booking-date").fill("2036-02-01");
+  await page.getByTestId("booking-slot-2036-02-01T09:00").click();
+  await fillPatient(page, "Ana Colaboradora", "12.345.678-5", "ana.colab@demo.test", "+56 9 5555 8888");
+  await scrollToBookingSubmit(page);
+  await page.getByTestId("booking-submit").click();
+  await completePublicBookingConsent(page);
+  await expectConfirmationRevealed(page);
+  await expect(page.getByTestId("booking-confirmation-summary")).toContainText("Reserva inicial");
+  await expect(page.getByTestId("booking-confirmation-summary")).toContainText("Consulta");
+  await expect(page.getByTestId("booking-confirmation-summary")).toContainText("Tomás Pérez");
+  await expect(page.getByTestId("booking-confirmation-summary")).not.toContainText("60 min");
+  await expect(page.getByTestId("confirmation-breakdown")).toHaveCount(0);
+});
+
+test("D-084 public initial mode blocks zero/multiple staffing without choosing arbitrarily", async ({
+  page,
+}) => {
+  await seedCentralPractice(
+    page,
+    ["pro-camila", "pro-tomas"],
+    agendaSettingsFixture({
+      initialHomeEnabled: true,
+      initialHomeSurchargeClp: 0,
+      initialBasePriceClp: 0,
+      showPublicPrices: true,
+    }),
+  );
+  await page.clock.setFixedTime(new Date("2036-01-31T08:00:00"));
+  await page.goto("/preview?qa=tools");
+  await openPublicBooking(page);
+  const unavailable = page.getByTestId("booking-initial-unavailable");
+  await expect(unavailable).toContainText(
+    "No hay horas disponibles para reservar en línea. Contacta a la consulta.",
+  );
+  await expect(unavailable.locator('a[href^="mailto:"]')).toBeVisible();
+  await expect(page.getByTestId("booking-treatment")).toHaveCount(0);
+  await expect(page.getByTestId("booking-professional")).toHaveCount(0);
+  await expect(page.getByTestId("booking-submit")).toHaveCount(0);
+});
+
+test("D-084 initial booking reschedule, staff edit and completion keep snapshot and avoid fake clinical treatment", async ({
+  page,
+}) => {
+  test.setTimeout(120_000);
+  await seedCentralPractice(
+    page,
+    ["pro-camila"],
+    agendaSettingsFixture({
+      initialHomeEnabled: true,
+      initialHomeSurchargeClp: 2000,
+      initialBasePriceClp: 30000,
+      showPublicPrices: false,
+    }),
+  );
+  await page.clock.setFixedTime(new Date("2036-01-31T08:00:00"));
+  await page.goto("/preview?qa=tools");
+  await openPublicBooking(page);
+  await page.getByTestId("booking-date").fill("2036-02-01");
+  await page.locator('label[for="booking-variant-clinic"]').click();
+  await page.getByTestId("booking-slot-2036-02-01T09:00").click();
+  await fillPatient(page, "Ana Staff", "12.345.678-5", "ana.staff@demo.test", "+56 9 5555 9999");
+  await scrollToBookingSubmit(page);
+  await page.getByTestId("booking-submit").click();
+  await completePublicBookingConsent(page);
+  await expectConfirmationRevealed(page);
+
+  await page.getByTestId("mode-intranet").click();
+  await page.locator("#preview-scenario").selectOption("admin");
+  await page.getByTestId("signin-submit").click();
+  await page.getByTestId("nav-agenda").click();
+  await expect(page.getByTestId("staff-clinical-card")).toBeVisible();
+  const row = page.getByTestId("staff-appointment-cita-1");
+  await expect(row).toContainText("Reserva inicial");
+  await expect(row).toContainText("Consulta");
+  await expect(row).toContainText("60 min");
+  await expect(row).toContainText("$30.000");
+  await row.getByTestId("staff-appointment-open-cita-1").click();
+  await expect(page.getByTestId("staff-appointment-total-cita-1")).toHaveText("$30.000");
+  await page.getByTestId("staff-action-edit-cita-1").click();
+  const editDialog = page.getByRole("dialog", { name: "Editar reserva" });
+  await expect(editDialog).toBeVisible();
+  await expect(editDialog.getByTestId("booking-treatment")).toHaveCount(0);
+  await expect(editDialog.getByTestId("booking-duration")).toContainText("60 min");
+  await expect(page.getByTestId("booking-price-reason")).toHaveCount(0);
+  await page.locator("#booking-date").fill("2036-02-02");
+  await page.getByTestId("staff-booking-time").fill("10:00");
+  await page.locator("#booking-variant").selectOption("home");
+  await page.locator("#booking-address").fill("Av. Siempre Viva 742");
+  await page.locator("#booking-sector").selectOption("sec-norte");
+  await page.getByTestId("booking-coverage-confirm").check();
+  await expect(page.getByTestId("booking-total")).toHaveText("$32.000");
+  await expect(page.getByTestId("booking-total-change")).toContainText("$30.000");
+  await page.getByTestId("booking-submit").click();
+  await expect(editDialog).toHaveCount(0);
+  await expect(page.getByTestId("staff-action-feedback")).toContainText("Reserva actualizada");
+  await expect(row).toContainText("02/02/2036 10:00");
+  await expect(row).toContainText("Domicilio");
+  await expect(row).toContainText("$32.000");
+  await expect(row).toContainText("60 min");
+  await row.getByTestId("staff-action-complete-cita-1").click();
+  await expect(row).toContainText("Completada");
+  await expect(page.getByTestId("staff-open-clinical-cita-1")).toBeVisible();
+});
+
+test("D-084 completed initial appointment keeps authorized clinical recording with blank treatment and denies unauthorized patient", async ({
+  page,
+}) => {
+  test.setTimeout(120_000);
+  await seedCentralPractice(page, ["pro-tomas"]);
+  await page.clock.setFixedTime(new Date("2036-01-31T08:00:00"));
+  await page.goto("/preview?qa=tools");
+  await openPublicBooking(page);
+  await page.getByTestId("booking-date").fill("2036-02-01");
+  await page.getByTestId("booking-slot-2036-02-01T09:00").click();
+  await fillPatient(page, "Camila", "13579246-2", "camila.munoz@demo.test", "+56 9 1111 0002");
+  await scrollToBookingSubmit(page);
+  await page.getByTestId("booking-submit").click();
+  const firstDialog = page.getByRole("dialog", { name: "Consentimientos" });
+  await expect(firstDialog).toBeVisible();
+  await page.locator("#invitation-verify-code").fill("482913");
+  await page.getByTestId("invitation-verify-submit").click();
+  if (await page.getByTestId("booking-consent-confirm").count()) {
+    for (const purpose of ["care", "data"] as const) {
+      const accept = page.locator(`#invitation-consent-${purpose}-accept`);
+      if ((await accept.count()) && !(await accept.isChecked())) await accept.check();
+    }
+    await page.getByTestId("booking-consent-confirm").click();
+  }
+  await expect(firstDialog).toHaveCount(0);
+  await expect(page.getByTestId("booking-confirmation")).toBeVisible();
+
+  await page.getByTestId("mode-intranet").click();
+  await openPublicBooking(page);
+  await page.getByTestId("booking-date").fill("2036-02-01");
+  await page.getByTestId("booking-slot-2036-02-01T11:00").click();
+  await fillPatient(page, "Sofía", "11111111-1", "sofia.araya@demo.test", "+56 9 1111 0003");
+  await scrollToBookingSubmit(page);
+  await page.getByTestId("booking-submit").click();
+  const secondDialog = page.getByRole("dialog", { name: "Consentimientos" });
+  await expect(secondDialog).toBeVisible();
+  await page.locator("#invitation-verify-code").fill("482913");
+  await page.getByTestId("invitation-verify-submit").click();
+  if (await page.getByTestId("booking-consent-confirm").count()) {
+    for (const purpose of ["care", "data"] as const) {
+      const accept = page.locator(`#invitation-consent-${purpose}-accept`);
+      if ((await accept.count()) && !(await accept.isChecked())) await accept.check();
+    }
+    await page.getByTestId("booking-consent-confirm").click();
+  }
+  await expect(secondDialog).toHaveCount(0);
+  await expect(page.getByTestId("booking-confirmation")).toBeVisible();
+
+  await page.getByTestId("mode-intranet").click();
+  await page.locator("#preview-scenario").selectOption("professional");
+  await page.getByTestId("signin-submit").click();
+  await page.getByTestId("nav-agenda").click();
+  await expect(page.getByTestId("agenda-summary")).toBeVisible();
+  for (const id of ["cita-1", "cita-2"]) {
+    const row = page.getByTestId("staff-appointment-" + id);
+    await row.getByTestId("staff-appointment-open-" + id).click();
+    await row.getByTestId("staff-action-complete-" + id).click();
+    await expect(row).toContainText("Completada");
+  }
+
+  // Authorized verified patient: existing clinical entry prefilled with blank treatment.
+  await page.getByTestId("staff-appointment-open-cita-1").click();
+  await page.getByTestId("staff-open-clinical-cita-1").click();
+  const form = page.getByTestId("clinical-attendance-form");
+  await expect(form).toBeVisible();
+  await expect(page.locator("#clinical-attendance-description")).toHaveValue("");
+  await expect(page.locator("#clinical-attendance-date")).toHaveValue("2036-02-01");
+  await expect(page.locator("#clinical-attendance-time")).toHaveValue("09:00");
+  await expect(page.locator("#clinical-attendance-location")).toHaveValue("clinic");
+  await expect(page.locator("#clinical-attendance-appointment")).toHaveValue("cita-1");
+  await expect(page.locator('[data-testid^="clinical-attendance-chip-"]')).toHaveCount(0);
+  await page.locator("#clinical-attendance-description").fill("Atención inicial real registrada");
+  const treatmentInput = page.locator("#clinical-attendance-treatments-input");
+  await treatmentInput.fill("lumbar");
+  await expect(page.getByTestId("clinical-attendance-treatments-listbox")).toBeVisible();
+  await treatmentInput.press("Enter");
+  await expect(page.getByTestId("clinical-attendance-treatments-chip-tr-lumbar")).toBeVisible();
+  await page.getByTestId("clinical-attendance-save").click();
+  await expect(page.getByTestId("clinical-attendance-notice")).toContainText(
+    "Atención completada registrada",
+  );
+  await expect(page.getByTestId("clinical-attendance-form")).toHaveCount(0);
+
+  // Unauthorized verified patient retains the existing denied clinical access path.
+  await page.getByTestId("nav-agenda").click();
+  await expect(page.getByTestId("agenda-summary")).toBeVisible();
+  await page.getByTestId("staff-appointment-open-cita-2").click();
+  await page.getByTestId("staff-open-clinical-cita-2").click();
+  await expect(page.getByTestId("clinical-context-denied")).toContainText(
+    "No tiene acceso a la ficha clínica solicitada",
+  );
+  await expect(page.getByTestId("clinical-attendance-form")).toHaveCount(0);
 });
 
 test("staff books own appointments, manages statuses with explicit corrections and immutable history", async ({
@@ -3673,4 +4156,471 @@ test("public appointment projection allowlists returned fields and denies out-of
       adapter.cancelAsStaff(otherPractice, "central", colleague.data.id, now).status,
     ).toBe("forbidden");
   }
+});
+
+test("D-084 synthetic initial model enforces public price projection, snapshots, staffing and catalog compatibility", async () => {
+  const storage = new Map<string, string>();
+  (globalThis as unknown as { localStorage: unknown }).localStorage = {
+    getItem: (key: string) => storage.get(key) ?? null,
+    setItem: (key: string, value: string) => {
+      storage.set(key, value);
+    },
+    removeItem: (key: string) => {
+      storage.delete(key);
+    },
+  };
+  const catalog = {
+    version: 1,
+    practiceId: "norte",
+    professionals: [
+      {
+        id: "pro-ignacio",
+        name: "Ignacio Fuentes",
+        email: "ignacio@norte.test",
+        active: true,
+        deleted: false,
+      },
+      {
+        id: "pro-ana",
+        name: "Ana Morales",
+        email: "ana@norte.test",
+        active: false,
+        deleted: false,
+      },
+    ],
+    treatments: [
+      {
+        id: "tr-deportiva",
+        name: "Kinesiología deportiva",
+        description: "",
+        active: true,
+        clinic: { enabled: true, durationMinutes: 40, priceClp: 35000 },
+        home: { enabled: false, durationMinutes: 0, priceClp: 0 },
+      },
+    ],
+    assignments: [
+      { treatmentId: "tr-deportiva", professionalId: "pro-ignacio", variant: "clinic" },
+    ],
+    homeCoverage: { text: "", sectors: [] },
+  };
+  const writeCatalog = (professionals: typeof catalog.professionals) => {
+    storage.set(
+      "logsalud.catalog.preview.v1",
+      JSON.stringify({
+        version: 1,
+        practices: { norte: { ...catalog, professionals } },
+      }),
+    );
+  };
+  writeCatalog(catalog.professionals);
+  const { createMockAgendaAdapter } = await import(
+    "../../resources/js/Features/Agenda/appointments"
+  );
+  const { agendaAccess } = await import("../../resources/js/Features/Agenda/blocks");
+  const { publicBookingConfiguration } = await import(
+    "../../resources/js/Features/Agenda/availability"
+  );
+  const adapter = createMockAgendaAdapter();
+  const session = {
+    fixture: "norte",
+    token: "mock-token-norte",
+    userId: "u-norte",
+    username: "norte",
+    displayName: "Ignacio Fuentes",
+    role: "administrator",
+    practiceId: "norte",
+    practiceIds: ["norte"],
+    expiresAt: "2037-01-01T00:00:00.000Z",
+  } as unknown as MockSession;
+  const access = agendaAccess(session, "norte");
+  const baseSettings = {
+    cutoffHours: 3,
+    startIntervalMinutes: 15,
+    requireInProgress: false,
+    bookingMode: "initial" as const,
+    showPublicPrices: false,
+    initialDurationMinutes: 60,
+    initialClinicEnabled: true,
+    initialHomeEnabled: true,
+    initialHomeSurchargeClp: 2000,
+    initialBasePriceClp: 30000,
+  };
+  expect(access.saveSettings(baseSettings).ok).toBe(true);
+  let config = publicBookingConfiguration("norte");
+  expect(config.mode).toBe("initial");
+  expect(config.available).toBe(true);
+  expect(Object.prototype.hasOwnProperty.call(config, "basePriceClp")).toBe(false);
+  expect(Object.prototype.hasOwnProperty.call(config, "totalClp")).toBe(false);
+  expect(config.homeSurchargeClp).toBe(2000);
+  expect(
+    access.saveSettings({
+      ...baseSettings,
+      initialBasePriceClp: 0,
+      initialHomeSurchargeClp: 0,
+      showPublicPrices: true,
+    }).ok,
+  ).toBe(true);
+  config = publicBookingConfiguration("norte");
+  expect(config.basePriceClp).toBe(0);
+  expect(config.homeSurchargeClp).toBe(0);
+  expect(
+    access.saveSettings({
+      ...baseSettings,
+      initialBasePriceClp: null,
+      initialHomeSurchargeClp: 0,
+      showPublicPrices: true,
+    }).ok,
+  ).toBe(true);
+  config = publicBookingConfiguration("norte");
+  expect(Object.prototype.hasOwnProperty.call(config, "basePriceClp")).toBe(false);
+  expect(config.homeSurchargeClp).toBe(0);
+  expect(
+    access.saveSettings({
+      ...baseSettings,
+      initialBasePriceClp: 0,
+      initialHomeSurchargeClp: 0,
+      showPublicPrices: false,
+    }).ok,
+  ).toBe(true);
+  config = publicBookingConfiguration("norte");
+  expect(Object.prototype.hasOwnProperty.call(config, "basePriceClp")).toBe(false);
+  expect(config.homeSurchargeClp).toBe(0);
+  expect(access.saveSettings(baseSettings).ok).toBe(true);
+  const now = new Date("2036-01-31T08:00:00");
+  const patient = {
+    givenName: "Ana Modelo",
+    rut: "12.345.678-5",
+    email: "ana.modelo@demo.test",
+    phone: "+56 9 5555 1234",
+  };
+  const quoteClinic = adapter.quote("norte", {
+    kind: "initial",
+    variant: "clinic",
+    professionalId: "pro-ignacio",
+    sectorId: "",
+    address: "",
+    coverageConfirmed: true,
+  });
+  expect(quoteClinic.status).toBe("valid");
+  if (quoteClinic.status !== "valid") return;
+  expect(quoteClinic.data.kind).toBe("initial");
+  expect(quoteClinic.data.items).toEqual([]);
+  for (const key of ["baseClp", "subtotalClp", "totalClp", "adjustmentClp", "surchargeClp"]) {
+    expect(Object.prototype.hasOwnProperty.call(quoteClinic.data, key)).toBe(false);
+  }
+
+  const initialClinic = adapter.book(
+    "norte",
+    {
+      kind: "initial",
+      variant: "clinic",
+      professionalId: "pro-ignacio",
+      date: "2036-02-02",
+      start: "09:00",
+      sectorId: "",
+      address: "",
+      coverageConfirmed: true,
+      patient,
+    },
+    now,
+  );
+  expect(initialClinic.status).toBe("valid");
+  if (initialClinic.status !== "valid") return;
+  expect(initialClinic.data.kind).toBe("initial");
+  expect(initialClinic.data.treatmentId).toBeUndefined();
+  expect(initialClinic.data.treatmentName).toBeUndefined();
+  expect(initialClinic.data.price.durationMinutes).toBe(60);
+  const clinicSerialized = JSON.stringify(initialClinic.data);
+  for (const key of [
+    "baseClp",
+    "subtotalClp",
+    "totalClp",
+    "surchargeClp",
+    "catalogPriceClp",
+    "agreedPriceClp",
+    "adjustmentClp",
+  ]) {
+    expect(clinicSerialized).not.toContain(`"${key}"`);
+  }
+
+  const initialHome = adapter.book(
+    "norte",
+    {
+      kind: "initial",
+      variant: "home",
+      professionalId: "pro-ignacio",
+      date: "2036-02-02",
+      start: "11:00",
+      sectorId: "",
+      address: "Av. Siempre Viva 123",
+      coverageConfirmed: true,
+      patient,
+    },
+    now,
+  );
+  expect(initialHome.status).toBe("valid");
+  if (initialHome.status !== "valid") return;
+  expect(initialHome.data.price.surchargeClp).toBe(2000);
+  const homeSerialized = JSON.stringify(initialHome.data);
+  for (const key of ["baseClp", "subtotalClp", "totalClp", "catalogPriceClp", "agreedPriceClp", "adjustmentClp"]) {
+    expect(homeSerialized).not.toContain(`"${key}"`);
+  }
+
+  // Settings changed later never mutate stored snapshots or reschedule duration.
+  expect(
+    access.saveSettings({
+      ...baseSettings,
+      initialDurationMinutes: 30,
+      initialHomeSurchargeClp: 7000,
+      initialBasePriceClp: 40000,
+      showPublicPrices: true,
+    }).ok,
+  ).toBe(true);
+  const newQuote = adapter.quote("norte", {
+    kind: "initial",
+    variant: "home",
+    professionalId: "pro-ignacio",
+    sectorId: "",
+    address: "Av. Siempre Viva 123",
+    coverageConfirmed: true,
+  });
+  expect(newQuote.status).toBe("valid");
+  if (newQuote.status === "valid") {
+    expect(newQuote.data.surchargeClp).toBe(7000);
+    expect(newQuote.data.baseClp).toBe(40000);
+    expect(newQuote.data.totalClp).toBe(47000);
+  }
+  const homeToken = initialHome.data.privateToken;
+  const oldView = adapter.patientView(homeToken, now);
+  expect(oldView.status).toBe("valid");
+  if (oldView.status !== "valid") return;
+  expect(oldView.data.price.durationMinutes).toBe(60);
+  expect(oldView.data.price.baseClp).toBe(30000);
+  expect(oldView.data.price.surchargeClp).toBe(2000);
+  expect(oldView.data.price.totalClp).toBe(32000);
+  const rescheduled = adapter.rescheduleAsPatient(
+    homeToken,
+    { date: "2036-02-03", start: "10:00" },
+    now,
+  );
+  expect(rescheduled.status).toBe("valid");
+  if (rescheduled.status === "valid") {
+    expect(rescheduled.data.date).toBe("2036-02-03");
+    expect(rescheduled.data.price.durationMinutes).toBe(60);
+    expect(rescheduled.data.price.totalClp).toBe(32000);
+  }
+
+  // Existing staff edit keeps kind, identity, base and duration; modality change uses current fee.
+  const editedClinic = adapter.updateAsStaff(
+    session,
+    "norte",
+    initialHome.data.id,
+    {
+      kind: "initial",
+      variant: "clinic",
+      professionalId: "pro-ignacio",
+      date: "2036-02-04",
+      start: "09:00",
+      sectorId: "",
+      address: "",
+      coverageConfirmed: true,
+      patient,
+    },
+    now,
+  );
+  expect(editedClinic.status).toBe("valid");
+  if (editedClinic.status === "valid") {
+    expect(editedClinic.data.kind).toBe("initial");
+    expect(editedClinic.data.treatmentId).toBeUndefined();
+    expect(editedClinic.data.price.durationMinutes).toBe(60);
+    expect(editedClinic.data.price.baseClp).toBe(30000);
+    expect(editedClinic.data.price.surchargeClp).toBe(0);
+    expect(editedClinic.data.price.totalClp).toBe(30000);
+    expect(editedClinic.data.history.some((entry) => entry.previousPrice?.totalClp === 32000)).toBe(
+      true,
+    );
+  }
+  const editedHome = adapter.updateAsStaff(
+    session,
+    "norte",
+    initialHome.data.id,
+    {
+      kind: "initial",
+      variant: "home",
+      professionalId: "pro-ignacio",
+      date: "2036-02-04",
+      start: "10:00",
+      sectorId: "",
+      address: "Av. Siempre Viva 123",
+      coverageConfirmed: true,
+      patient,
+    },
+    now,
+  );
+  expect(editedHome.status).toBe("valid");
+  if (editedHome.status === "valid") {
+    expect(editedHome.data.price.baseClp).toBe(30000);
+    expect(editedHome.data.price.surchargeClp).toBe(7000);
+    expect(editedHome.data.price.totalClp).toBe(37000);
+  }
+
+  // Catalog mode public DTO hides all monetary fields until visibility is enabled.
+  expect(
+    access.saveSettings({
+      ...baseSettings,
+      bookingMode: "catalog",
+      showPublicPrices: false,
+      initialHomeEnabled: false,
+      initialHomeSurchargeClp: null,
+      initialBasePriceClp: null,
+    }).ok,
+  ).toBe(true);
+  const catalogQuote = adapter.quote("norte", {
+    kind: "catalog",
+    treatmentId: "tr-deportiva",
+    items: [{ treatmentId: "tr-deportiva" }],
+    variant: "clinic",
+    professionalId: "pro-ignacio",
+    sectorId: "",
+    address: "",
+    coverageConfirmed: true,
+  });
+  expect(catalogQuote.status).toBe("valid");
+  if (catalogQuote.status === "valid") {
+    const serialized = JSON.stringify(catalogQuote.data);
+    for (const key of ["baseClp", "subtotalClp", "totalClp", "catalogPriceClp", "agreedPriceClp", "adjustmentClp"]) {
+      expect(serialized).not.toContain(`"${key}"`);
+    }
+  }
+  const catalogBookingInput = {
+    kind: "catalog" as const,
+    treatmentId: "tr-deportiva",
+    items: [{ treatmentId: "tr-deportiva" }],
+    variant: "clinic" as const,
+    professionalId: "pro-ignacio",
+    date: "2036-02-06",
+    start: "09:00",
+    sectorId: "",
+    address: "",
+    coverageConfirmed: true,
+    patient: { ...patient, email: "catalogo@demo.test" },
+  };
+  const beforeRejected = adapter.listForStaff(session, "norte");
+  expect(beforeRejected.status).toBe("valid");
+  const countBefore = beforeRejected.status === "valid" ? beforeRejected.data.length : 0;
+  // Catalog mode rejects an initial kind public quote/booking/availability without mutation.
+  expect(
+    adapter.quote("norte", {
+      kind: "initial",
+      variant: "clinic",
+      professionalId: "pro-ignacio",
+      sectorId: "",
+      address: "",
+      coverageConfirmed: true,
+    }).status,
+  ).not.toBe("valid");
+  expect(adapter.availableSlots("norte", { kind: "initial", date: "2036-02-06", variant: "clinic", professionalId: "pro-ignacio" }, now).status).not.toBe("valid");
+  expect(
+    adapter.book(
+      "norte",
+      {
+        kind: "initial",
+        variant: "clinic",
+        professionalId: "pro-ignacio",
+        date: "2036-02-06",
+        start: "11:00",
+        sectorId: "",
+        address: "",
+        coverageConfirmed: true,
+        patient,
+      },
+      now,
+    ).status,
+  ).not.toBe("valid");
+  const catalogBooking = adapter.book("norte", catalogBookingInput, now);
+  expect(catalogBooking.status).toBe("valid");
+  if (catalogBooking.status !== "valid") return;
+  const afterRejected = adapter.listForStaff(session, "norte");
+  expect(afterRejected.status === "valid" ? afterRejected.data.length : -1).toBe(countBefore + 1);
+  const catalogSerialized = JSON.stringify(catalogBooking.data);
+  for (const key of ["baseClp", "subtotalClp", "totalClp", "surchargeClp", "catalogPriceClp", "agreedPriceClp", "adjustmentClp"]) {
+    expect(catalogSerialized).not.toContain(`"${key}"`);
+  }
+  expect(access.saveSettings({ ...baseSettings, bookingMode: "catalog", showPublicPrices: true, initialHomeEnabled: false, initialHomeSurchargeClp: null, initialBasePriceClp: null }).ok).toBe(true);
+  const visibleCatalog = adapter.patientView(catalogBooking.data.privateToken, now);
+  expect(visibleCatalog.status).toBe("valid");
+  if (visibleCatalog.status === "valid") {
+    expect(visibleCatalog.data.price.baseClp).toBe(35000);
+    expect(visibleCatalog.data.price.totalClp).toBe(35000);
+  }
+
+  // Existing private initial management/reschedule survives a public mode change.
+  const rescheduleInitialInCatalogMode = adapter.rescheduleAsPatient(
+    homeToken,
+    { date: "2036-02-05", start: "11:00" },
+    now,
+  );
+  expect(rescheduleInitialInCatalogMode.status).toBe("valid");
+  if (rescheduleInitialInCatalogMode.status === "valid") {
+    expect(rescheduleInitialInCatalogMode.data.price.durationMinutes).toBe(60);
+    expect(rescheduleInitialInCatalogMode.data.price.totalClp).toBe(37000);
+  }
+
+  // Initial mode rejects public catalog requests, while staff catalog booking stays available.
+  expect(access.saveSettings(baseSettings).ok).toBe(true);
+  const beforeInitialModeRejected = adapter.listForStaff(session, "norte");
+  const initialModeCount =
+    beforeInitialModeRejected.status === "valid" ? beforeInitialModeRejected.data.length : 0;
+  expect(adapter.quote("norte", catalogBookingInput).status).not.toBe("valid");
+  expect(adapter.availableSlots("norte", { kind: "catalog", date: "2036-02-07", treatmentId: "tr-deportiva", items: [{ treatmentId: "tr-deportiva" }], variant: "clinic", professionalId: "pro-ignacio" }, now).status).not.toBe("valid");
+  expect(adapter.book("norte", { ...catalogBookingInput, date: "2036-02-07", start: "10:00" }, now).status).not.toBe("valid");
+  expect(adapter.quote("norte", catalogBookingInput, "staff").status).toBe("valid");
+  const staffCatalog = adapter.bookAsStaff(
+    session,
+    "norte",
+    {
+      ...catalogBookingInput,
+      date: "2036-02-07",
+      start: "09:00",
+      patient: { ...patient, email: "staff.catalogo@demo.test" },
+    },
+    now,
+  );
+  expect(staffCatalog.status).toBe("valid");
+  if (staffCatalog.status === "valid") {
+    expect(staffCatalog.data.kind).toBe("catalog");
+  }
+  const afterInitialModeRejected = adapter.listForStaff(session, "norte");
+  expect(
+    afterInitialModeRejected.status === "valid" ? afterInitialModeRejected.data.length : -1,
+  ).toBe(initialModeCount + 1);
+  const rescheduleCatalogInInitialMode = adapter.rescheduleAsPatient(
+    catalogBooking.data.privateToken,
+    { date: "2036-02-08", start: "11:00" },
+    now,
+  );
+  expect(rescheduleCatalogInInitialMode.status).toBe("valid");
+  if (rescheduleCatalogInInitialMode.status === "valid") {
+    expect(rescheduleCatalogInInitialMode.data.price.durationMinutes).toBe(40);
+    expect(rescheduleCatalogInInitialMode.data.price.totalClp).toBe(35000);
+  }
+
+  // Multiple or zero active professionals block initial mode and refuse saving it.
+  writeCatalog(catalog.professionals.map((p) => ({ ...p, active: true })));
+  expect(publicBookingConfiguration("norte").available).toBe(false);
+  expect(adapter.quote("norte", { kind: "initial", variant: "clinic", professionalId: "pro-ignacio", sectorId: "", address: "", coverageConfirmed: true }).status).not.toBe("valid");
+  const beforeInvalidStaffingRejected = adapter.listForStaff(session, "norte");
+  const invalidStaffingCount =
+    beforeInvalidStaffingRejected.status === "valid" ? beforeInvalidStaffingRejected.data.length : 0;
+  expect(adapter.quote("norte", catalogBookingInput).status).not.toBe("valid");
+  expect(adapter.availableSlots("norte", { kind: "catalog", date: "2036-02-09", treatmentId: "tr-deportiva", items: [{ treatmentId: "tr-deportiva" }], variant: "clinic", professionalId: "pro-ignacio" }, now).status).not.toBe("valid");
+  expect(adapter.book("norte", { ...catalogBookingInput, date: "2036-02-09", start: "10:00" }, now).status).not.toBe("valid");
+  const afterInvalidStaffingRejected = adapter.listForStaff(session, "norte");
+  expect(
+    afterInvalidStaffingRejected.status === "valid" ? afterInvalidStaffingRejected.data.length : -1,
+  ).toBe(invalidStaffingCount);
+  expect(access.saveSettings(baseSettings)).toMatchObject({ ok: false, field: "bookingMode" });
+  writeCatalog(catalog.professionals.map((p) => ({ ...p, active: false })));
+  expect(publicBookingConfiguration("norte").available).toBe(false);
+  expect(adapter.availableSlots("norte", { kind: "initial", date: "2036-02-02", variant: "clinic", professionalId: "pro-ignacio" }, now).status).not.toBe("valid");
 });
