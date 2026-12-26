@@ -1,0 +1,10 @@
+{
+  "actor": "OWNER",
+  "observed_at": "2026-12-26",
+  "group_id": "F-003",
+  "packet_id": "F-003-C23",
+  "prior_review_ref": "docs/work/evidence/F-003/VISUAL-PENDING-C23-ARCH.json",
+  "decision": "CHANGES_REQUESTED",
+  "receipt": "OWNER: «Cambia, pero el formulario indica que la reserva por fecha requiere exclusivamente u profesional activo, lo cual está mal.»; «Disponible cuando hay un solo profesional activo. Fecha y hora requiere exactamente un profesional activo en la consulta.»; «cuando haya más de un profesional, primero pon un selector de especialidad ... luego de profesionales dentro de los que tengas la especialidad seleccionada (alfabéticamente) ... luego su horario respectivo»; «Los consentimientos necesito que estén replegados, no desplegados»; «no dijimos que se van a mostrar los tres consentimiento para que pueda aceptar o rechazar??»; «ok, empieza agregand una correccion que mejore los aspectos que te dije»",
+  "resolution": "D-086 approves correction, not owner acceptance. Preserve previous proof and correction budget."
+}

@@ -22,7 +22,8 @@
     "D-075 booking price presentation: specific exception to D-052 default-expanded subsections. In both internal and public booking forms and their confirmation/management/detail views, show the current total payable CLP prominently at all times and a compact accessible toggle labeled Ver desglose / Ocultar desglose with chevron, collapsed by default on opening a new form/detail. No duplicate total or filler text; duration and essential decision/status/validation remain visible independently. Expanded content shows per-treatment names, durations, original/applicable prices, agreed prices/discount or adjustment when authorized, applicable home surcharge once and final total; patient sees applicable price and charges but not internal adjustment reason, actor or private history. Admin-only agreed-price controls and required reason inside expanded breakdown; collaborator and patient read-only. Expansion/collapse preserves selections, edits, reason and current totals; recompute even while collapsed; if a hidden price field has validation error expand and focus it, do not hide required charges or legal information before confirmation. No extra modal. Reuse approved collapsible pattern with keyboard, aria-expanded, light/dark and responsive support. No changes to D-073/D-074 pricing, permission, snapshot or payment scope. Test default collapsed, toggle, live total update while collapsed, preservation of admin draft and accessible error reveal, read-only roles and confirmation/private view. Keep all C08 objectives and previous regressions; exact full CI.",
     "D-078: approved booking/agenda layout remains; public booking confirms when otherwise valid without requiring acceptance of the three consent purposes. Show necessary privacy notice before collecting minimum booking data, use a separately established lawful basis (if required obtain narrowly scoped booking-data authorization before collection; final legal basis/wording reviewed before production). Send consent request via verified recipient link after confirmation; badge Consentimientos pendientes independent from booking status, with same scoped status in agenda detail and Atenciones. Failed send never cancels booking. Marketing refusal never gates booking or care; consent alert nonblocking to software; care professional must respect actual rejection, lawful basis and applicable consent duties. Treatment color is presentation only. Future appointments appear as future sessions in Atenciones (authorized same patient), subtly distinguished with status/color; no completion, price or program progress inferred. Existing cancellation/reschedule/status and privacy constraints remain.",
     "D-082 supersedes D-078/D-080 post-confirmation consent: self-booking requires current applicable care/data grant before confirmation, verified direct capture when missing; no repeated valid consent or marketing gate, no automatic consent-link send. Staff booking is independent. Preserve booking conflict/draft and atomic new consent/booking in B/I; use approved view.",
-    "D-084/D-085: public initial mode with exactly one active nondeleted treating professional, selectable date and valid start directly, configurable common duration, modality/explicit home surcharge, minimum four identity fields and D-082 consent; no treatment/specialty or duration presentation. Configurable price visibility off by default, public projections respect it; preserve existing catalog mode, staff and private reservation management, snapshots, scope and history. Apply approved view; B-003/I-003 carry authoritative settings, eligibility, quote/privacy and transaction enforcement."
+    "D-084/D-085: public initial mode with exactly one active nondeleted treating professional, selectable date and valid start directly, configurable common duration, modality/explicit home surcharge, minimum four identity fields and D-082 consent; no treatment/specialty or duration presentation. Configurable price visibility off by default, public projections respect it; preserve existing catalog mode, staff and private reservation management, snapshots, scope and history. Apply approved view; B-003/I-003 carry authoritative settings, eligibility, quote/privacy and transaction enforcement.",
+    "D-086 supersedes D-084/D-085 sole-professional guard: sole implicit; multiple choose eligible specialty, filtered professional sorted Spanish alphabetical, then actual availability. Valid multi mode saves; single actionable invalid state. Remove En curso prerequisite including legacy setting; optional intermediate status retained. Preserve price visibility, snapshot, scope and reschedule. Three neutral choices one bounded dialog, collapsed notice, no routine proof for fresh booking; proof only for prior reuse per D-086. No duplicate copy."
   ],
   "spec_refs": [
     "docs/project/PRODUCT.md",
@@ -31,7 +32,8 @@
     "docs/project/architecture/UX-LEVELING-D078.md",
     "docs/project/architecture/views/booking-consents-d082.md",
     "docs/project/architecture/backend/B-003.md",
-    "docs/project/architecture/views/public-booking-d084.md"
+    "docs/project/architecture/views/public-booking-d084.md",
+    "docs/project/architecture/views/public-booking-d086.md"
   ],
   "decision_refs": [
     "D-002",
@@ -56,6 +58,7 @@
     "D-078",
     "D-082",
     "D-084",
-    "D-085"
+    "D-085",
+    "D-086"
   ]
 }

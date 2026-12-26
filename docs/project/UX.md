@@ -1,6 +1,8 @@
 # User experience
 Status: APPROVED
 
+D-086 durable UI copy rule: use meaningful labels and actionable feedback; never repeat a label/value/title or warning as permanent small print, explanatory helper or duplicate error. One message per invalid condition only where useful; preserve necessary guidance and accessible labels. Progressive disclosure for lengthy optional detail, never hide required choices or feedback. Review rendered screens for redundancy, not just source.
+
 ## Brand identity
 D-033–D-036, D-043: LogSalud is a discreet platform footer wordmark, not the practice identity. Render lowercase `logsalud` in Cabin (Google Fonts), `log` #BF6248, `salud` #396C91, without an icon. D-044 approved upright Medium 500, normal width. Use a consistent vector wordmark or a locally available font, not a fallback masquerading as the approved design. Cabin is available under SIL OFL 1.1; retain applicable license notices if distributing the font. Reference: https://fonts.google.com/specimen/Cabin ; https://fontsource.org/fonts/cabin/about . Historical onboarding note: actual font/asset integration and rendering acceptance was pending at D-044; see later accepted kit and current rules. Inter remains the UI typeface. Practice logo and colors come from its own onboarding; D-034 5:2 logo guidance is unchanged.
 

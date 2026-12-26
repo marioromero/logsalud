@@ -1,6 +1,8 @@
 # Focused frontend rules
 Status: APPROVED
 
+D-086 durable UI copy rule: use meaningful labels and actionable feedback; never repeat a label/value/title or warning as permanent small print, explanatory helper or duplicate error. One message per invalid condition only where useful; preserve necessary guidance and accessible labels. Progressive disclosure for lengthy optional detail, never hide required choices or feedback. Review rendered screens for redundancy, not just source.
+
 Read for mapped FRONTEND corrections. Full ARCHITECTURE.md, PRODUCT.md, DOMAIN.md and UX.md remain authoritative on changed or uncertain contracts; FULL fallback loads the general architecture. The architect's approved packet and focus matrix define the exact behavior and dependencies. Do not re-read historical decisions solely for context.
 
 - Conventional Laravel + Inertia/Vue 3 strict TypeScript, native existing components, Tailwind tokens and Lucide. UI es-CL. Reuse existing typed boundaries, central validation/authorization/pricing, no speculative abstraction or new dependencies. FRONTEND only mock adapters and isolated tests; no real auth, API, DB, deployment, patient data or credentials. Role and practice boundaries, care access, and explicit errors remain enforced in contracts. CLP integer amounts, shared formatting, no financial engine.

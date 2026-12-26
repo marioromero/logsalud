@@ -1,6 +1,8 @@
 # Public initial booking and administrator settings — D-084/D-085
 Status: APPROVED
 
+**D-086 supersession:** [current correction](public-booking-d086.md) governs multi-professional initial booking, consent proof and copy, and optional En curso. Conflicting older wording below is historical; unchanged behavior remains authoritative.
+
 R-002/R-003; D-085 authorizes current F-003 correction before owner acceptance. This document overrides D-080/D-073/D-074/D-075 only for the explicitly selected initial mode and public price visibility. D-082 and C16 remain invariant. FRONTEND synthetic contracts only; no production persistence or endpoints.
 
 ## Administrator — Agenda

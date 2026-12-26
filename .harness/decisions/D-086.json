@@ -1,0 +1,36 @@
+{
+  "id": "D-086",
+  "status": "APPROVED",
+  "actor": "OWNER",
+  "observed_at": "2026-12-26",
+  "receipt": "docs/work/evidence/F-003/OWNER-FEEDBACK-2026-12-26-C23.json; OWNER: «ok, empieza agregand una correccion que mejore los aspectos que te dije»",
+  "reason": "Correct owner-rejected visual and interaction behavior, enable multi-professional initial booking, eliminate repetitive copy and unnecessary routine proof/En curso gate.",
+  "affected_requirements": [
+    "R-002",
+    "R-003",
+    "R-004",
+    "R-005"
+  ],
+  "affected_groups": [
+    "F-002",
+    "F-003",
+    "F-004",
+    "F-005",
+    "B-002",
+    "B-003",
+    "B-004",
+    "B-005",
+    "I-002",
+    "I-003",
+    "I-004",
+    "I-005"
+  ],
+  "changes": {},
+  "refs": [
+    "D-082",
+    "D-084",
+    "D-085",
+    "docs/project/architecture/views/public-booking-d086.md"
+  ],
+  "selection": "Apply D-086 in F-003-C24. Historical acceptance/pending receipts retained; affected paths reviewed within F-003. No progress credit, backend implementation, release or new group."
+}
