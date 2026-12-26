@@ -314,12 +314,10 @@ function saveGeneralBooking(): void {
   const parsedBase = parseOptionalMoneyInput(generalInitialBasePrice.value);
   if (parsedHome === "invalid") {
     generalHomeFeeError.value = "Ingrese un monto en CLP válido (entero mayor o igual a 0).";
-    generalBookingError.value = generalHomeFeeError.value;
     return;
   }
   if (parsedBase === "invalid") {
     generalBasePriceError.value = "Ingrese un monto en CLP válido (entero mayor o igual a 0).";
-    generalBookingError.value = generalBasePriceError.value;
     return;
   }
   const next: AgendaSettings = {
@@ -337,12 +335,12 @@ function saveGeneralBooking(): void {
   const result = access.saveSettings(next);
   if (!result.ok) {
     const message = result.message ?? "Revisa los valores de la configuración.";
-    generalBookingError.value = message;
     if (result.field === "bookingMode") generalModeError.value = message;
     else if (result.field === "initialDurationMinutes") generalDurationError.value = message;
     else if (result.field === "initialModalities") generalModalitiesError.value = message;
     else if (result.field === "initialHomeSurchargeClp") generalHomeFeeError.value = message;
     else if (result.field === "initialBasePriceClp") generalBasePriceError.value = message;
+    else generalBookingError.value = message;
     return;
   }
   resetGeneralBooking();

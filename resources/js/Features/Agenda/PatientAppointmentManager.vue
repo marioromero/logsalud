@@ -21,6 +21,9 @@ import BookingPriceBreakdown from "./BookingPriceBreakdown.vue";
 import ListPager from "./ListPager.vue";
 
 const props = defineProps<{ token: string }>();
+const emit = defineEmits<{
+  (event: "updated", payload: { token: string; appointment: PatientAppointmentView }): void;
+}>();
 const adapter = createMockAgendaAdapter();
 const qaMode = isQaMode();
 const PAGE_SIZE = 5;
@@ -227,6 +230,7 @@ function confirmCancel(): void {
   }
   appointment.value = result.data;
   feedback.value = "La reserva fue cancelada. El historial se mantiene.";
+  emit("updated", { token: props.token, appointment: result.data });
 }
 
 function submitReschedule(): void {
@@ -262,6 +266,7 @@ function submitReschedule(): void {
   feedback.value = isInitial.value
     ? "La reserva fue reprogramada."
     : "La reserva fue reprogramada y conserva su precio y duración.";
+  emit("updated", { token: props.token, appointment: result.data });
 }
 
 function formatWhen(date: string, start: string): string {
@@ -434,7 +439,7 @@ watch(filteredHistory, () => {
       >
         <p class="font-semibold text-ink">Reprogramar cita</p>
         <p class="text-xs text-muted">
-          <template v-if="isInitial">Conserva profesional, modalidad y horario.</template>
+          <template v-if="isInitial">Conserva profesional y modalidad.</template>
           <template v-else>Conserva profesional, tratamiento, precio y duración.</template>
         </p>
         <label class="block text-sm font-medium text-ink">
