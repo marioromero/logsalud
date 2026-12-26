@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { nextTick, onBeforeUnmount, ref, watch } from "vue";
+import { computed, nextTick, onBeforeUnmount, ref, watch } from "vue";
 
 const props = withDefaults(
   defineProps<{
@@ -8,10 +8,12 @@ const props = withDefaults(
     description?: string;
     tone?: "default" | "danger";
     size?: "default" | "wide";
+    bounded?: boolean;
   }>(),
-  { description: "", tone: "default", size: "default" },
+  { description: "", tone: "default", size: "default", bounded: false },
 );
 const emit = defineEmits<{ (event: "close"): void }>();
+const isBounded = computed(() => props.bounded || props.size === "wide");
 
 const panel = ref<HTMLElement | null>(null);
 let previouslyFocused: HTMLElement | null = null;
@@ -101,16 +103,15 @@ function onKeydown(event: KeyboardEvent): void {
         tabindex="-1"
         :data-testid="'modal'"
         class="w-full rounded-xl border border-line bg-surface p-4 shadow-xl"
-        :class="
-          size === 'wide'
-            ? 'flex max-h-[calc(100dvh-2rem)] min-h-0 max-w-5xl flex-col overflow-hidden'
-            : 'max-w-md'
-        "
+        :class="[
+          size === 'wide' ? 'max-w-5xl' : 'max-w-md',
+          isBounded ? 'flex max-h-[calc(100dvh-2rem)] min-h-0 flex-col overflow-hidden' : '',
+        ]"
         @keydown="onKeydown"
       >
         <header
           class="mb-2 flex items-start justify-between gap-3"
-          :class="size === 'wide' ? 'shrink-0' : ''"
+          :class="isBounded ? 'shrink-0' : ''"
         >
           <h2
             class="min-w-0 text-base font-semibold"
@@ -129,7 +130,7 @@ function onKeydown(event: KeyboardEvent): void {
         </header>
         <div
           :class="
-            size === 'wide'
+            isBounded
               ? 'min-h-0 min-w-0 flex-1 overflow-y-auto overflow-x-hidden'
               : ''
           "
@@ -139,7 +140,7 @@ function onKeydown(event: KeyboardEvent): void {
         </div>
         <footer
           class="mt-4 flex justify-end gap-2"
-          :class="size === 'wide' ? 'shrink-0 flex-wrap' : ''"
+          :class="isBounded ? 'shrink-0 flex-wrap' : ''"
         >
           <slot name="actions" />
         </footer>
