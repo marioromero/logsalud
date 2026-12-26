@@ -1,11 +1,11 @@
 {
   "schema": 1,
   "phase": "FRONTEND",
-  "status": "ACTIVE",
-  "active_packet": "F-003-C21",
-  "next_actor": "OC",
-  "last_consumed": "036",
-  "next_group": null,
+  "status": "READY",
+  "active_packet": null,
+  "next_actor": "ARCH",
+  "last_consumed": "038",
+  "next_group": "F-003",
   "correction_epoch": 2,
   "progress_by_phase": {
     "FRONTEND": {
@@ -22,5 +22,15 @@
     }
   },
   "retired_groups": 0,
-  "issue": 14
+  "issue": null,
+  "checkpoint": {
+    "kind": "VISUAL_PENDING",
+    "group": "F-003",
+    "issue": 14,
+    "packet": "F-003-C21",
+    "published_sha": "35ee514d36446939b7b97adc22ecb8e58a2939ec",
+    "integrated_sha": "b0a2eb691d57241047960a0e4cbda7181b1ec0ef",
+    "evidence_ref": "docs/work/evidence/F-003/VISUAL-PENDING-C21.json",
+    "outstanding": "Hosted synthetic rendered review of bounded admin booking settings (390×560, light/dark, actual Save/Close, guard, dirty/focus and valid fee save/reload), C20 management status synchronization, bounded wide overlay (including narrow/dark/conflict) and all prior outstanding D-084/D-082/C16 clinical/consent scenarios; then explicit OWNER acceptance."
+  }
 }

@@ -71,7 +71,7 @@
     },
     {
       "path": "resources/js/Components/AppModal.vue",
-      "sha256": "8b18d555b2f91920c9d96a6f14e0a3f9cd89a1da9ee4bf8abe7c574dcdfa33a2"
+      "sha256": "9f4aa5669f42e9fd9e2038a8d66ed386806e22cf2ce0bee6e50007ff22b62fae"
     },
     {
       "path": "resources/js/Components/AppSelect.vue",
@@ -329,7 +329,7 @@
         "foco atrapado",
         "Escape",
         "retorno de foco",
-        "tamaño default/wide (opt-in; wide con altura acotada y cuerpo desplazable)"
+        "tamaño default/wide; altura acotada y cuerpo desplazable en wide o bounded opt-in (ancho default preservado)"
       ],
       "gallery_locator": "#control-overlay"
     },
