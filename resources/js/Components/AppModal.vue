@@ -101,28 +101,46 @@ function onKeydown(event: KeyboardEvent): void {
         tabindex="-1"
         :data-testid="'modal'"
         class="w-full rounded-xl border border-line bg-surface p-4 shadow-xl"
-        :class="size === 'wide' ? 'max-w-5xl' : 'max-w-md'"
+        :class="
+          size === 'wide'
+            ? 'flex max-h-[calc(100dvh-2rem)] min-h-0 max-w-5xl flex-col overflow-hidden'
+            : 'max-w-md'
+        "
         @keydown="onKeydown"
       >
-        <header class="mb-2 flex items-start justify-between gap-3">
+        <header
+          class="mb-2 flex items-start justify-between gap-3"
+          :class="size === 'wide' ? 'shrink-0' : ''"
+        >
           <h2
-            class="text-base font-semibold"
+            class="min-w-0 text-base font-semibold"
             :class="tone === 'danger' ? 'text-[var(--color-danger)]' : 'text-ink'"
           >
             {{ title }}
           </h2>
           <button
             type="button"
-            class="text-muted hover:text-ink"
+            class="shrink-0 text-muted hover:text-ink"
             aria-label="Cerrar"
             @click="emit('close')"
           >
             ✕
           </button>
         </header>
-        <p v-if="description" class="mb-3 text-sm text-muted">{{ description }}</p>
-        <slot />
-        <footer class="mt-4 flex justify-end gap-2">
+        <div
+          :class="
+            size === 'wide'
+              ? 'min-h-0 min-w-0 flex-1 overflow-y-auto overflow-x-hidden'
+              : ''
+          "
+        >
+          <p v-if="description" class="mb-3 text-sm text-muted">{{ description }}</p>
+          <slot />
+        </div>
+        <footer
+          class="mt-4 flex justify-end gap-2"
+          :class="size === 'wide' ? 'shrink-0 flex-wrap' : ''"
+        >
           <slot name="actions" />
         </footer>
       </div>

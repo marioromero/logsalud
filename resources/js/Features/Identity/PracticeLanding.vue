@@ -7,6 +7,7 @@ import BrandMark from "../../Components/BrandMark.vue";
 import ThemeToggle from "../../Components/ThemeToggle.vue";
 import PatientAppointmentManager from "../Agenda/PatientAppointmentManager.vue";
 import PublicBooking from "../Agenda/PublicBooking.vue";
+import type { PatientAppointmentView } from "../Shared/agenda";
 import { WEEKDAY_NAMES, defaultWeek, practiceWeek } from "../Agenda/weekly";
 import InvitationEnrollment from "../Patients/InvitationEnrollment.vue";
 import MarketingPreferences from "../Patients/MarketingPreferences.vue";
@@ -26,6 +27,12 @@ const manageToken = ref("");
 const manageTokenInput = ref("");
 const manageTokenError = ref("");
 const marketingOpen = ref(false);
+const managedUpdate = ref<{
+  token: string;
+  appointment: PatientAppointmentView;
+  nonce: number;
+} | null>(null);
+let managedUpdateNonce = 0;
 
 const emailHref = computed(() =>
   activePractice.value.email.trim() ? `mailto:${activePractice.value.email.trim()}` : "",
@@ -90,6 +97,18 @@ function openManage(prefill?: string): void {
 
 function closeManage(): void {
   manageOpen.value = false;
+}
+
+function onManagedAppointmentUpdated(payload: {
+  token: string;
+  appointment: PatientAppointmentView;
+}): void {
+  managedUpdateNonce += 1;
+  managedUpdate.value = {
+    token: payload.token,
+    appointment: payload.appointment,
+    nonce: managedUpdateNonce,
+  };
 }
 
 function submitManageToken(): void {
@@ -179,6 +198,7 @@ function leavePublic(): void {
             <PublicBooking
               v-if="bookingOpen"
               :practice-id="activePractice.id"
+              :managed-update="managedUpdate"
               @close="closeBooking"
               @manage="openManage"
             />
@@ -295,7 +315,12 @@ function leavePublic(): void {
         >
           {{ manageTokenError }}
         </p>
-        <PatientAppointmentManager v-if="manageToken" :key="manageToken" :token="manageToken" />
+        <PatientAppointmentManager
+          v-if="manageToken"
+          :key="manageToken"
+          :token="manageToken"
+          @updated="onManagedAppointmentUpdated"
+        />
       </div>
     </AppModal>
 
