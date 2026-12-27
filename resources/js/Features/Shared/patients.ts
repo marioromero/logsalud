@@ -695,6 +695,10 @@ export interface PatientsAdapter {
     proofToken: string,
     input: SelfBookingCommitInput,
   ): AdapterResult<SelfBookingCommitOutcome>;
+  commitProvisionalSelfBookingConsent(
+    practiceId: string,
+    input: SelfBookingCommitInput,
+  ): AdapterResult<SelfBookingCommitOutcome>;
   registerBookingContext(
     practiceId: string,
     booking: BookingContextInput,

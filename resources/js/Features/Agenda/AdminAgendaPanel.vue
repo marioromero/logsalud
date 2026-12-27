@@ -9,7 +9,13 @@ import { formatClp, parseClp } from "../../Composables/formatClp";
 import type { MockSession } from "../Shared/identity";
 import type { AgendaSettings } from "../Shared/agenda";
 import { dateKey } from "../../Data/agenda";
-import { agendaAccess, team, type Permission, type Policy } from "./blocks";
+import {
+  agendaAccess,
+  initialBookingStaffingIssue,
+  team,
+  type Permission,
+  type Policy,
+} from "./blocks";
 import { bookingLimit, type LeadTime } from "./booking";
 import LeadTimeFields from "./LeadTimeFields.vue";
 import WeeklyHoursEditor from "./WeeklyHoursEditor.vue";
@@ -53,22 +59,16 @@ const generalHoursDirty = ref(false);
 const personHoursDirty = ref(false);
 
 const savedBookingSettings = computed(() => access.settings());
-const activeClinicalCount = computed(
-  () => roster.filter((person) => person.active && !person.deleted).length,
-);
 const generalBookingSummary = computed(() => {
   const settings = savedBookingSettings.value;
   const modeLabel = settings.bookingMode === "initial" ? "Fecha y hora" : "Por tratamiento";
   const priceLabel = settings.showPublicPrices
     ? "Precios públicos visibles"
     : "Precios públicos ocultos";
-  return `${modeLabel} · ${priceLabel} · Inicio cada ${settings.startIntervalMinutes} min · Cancelación con ${settings.cutoffHours} h de anticipación · ${
-    settings.requireInProgress ? "En curso obligatorio" : "En curso opcional"
-  }`;
+  return `${modeLabel} · ${priceLabel} · Inicio cada ${settings.startIntervalMinutes} min · Cancelación con ${settings.cutoffHours} h de anticipación`;
 });
 const generalCutoff = ref(savedBookingSettings.value.cutoffHours);
 const generalInterval = ref(savedBookingSettings.value.startIntervalMinutes);
-const generalRequireInProgress = ref(savedBookingSettings.value.requireInProgress);
 const generalBookingMode = ref(savedBookingSettings.value.bookingMode);
 const generalShowPublicPrices = ref(savedBookingSettings.value.showPublicPrices);
 const generalInitialDuration = ref<number | string>(
@@ -94,8 +94,8 @@ const generalHomeFeeError = ref("");
 const generalBasePriceError = ref("");
 const generalBookingFeedback = ref("");
 const generalModeIssue = computed(() =>
-  generalBookingMode.value === "initial" && activeClinicalCount.value !== 1
-    ? "Fecha y hora requiere exactamente un profesional activo en la consulta."
+  generalBookingMode.value === "initial"
+    ? initialBookingStaffingIssue(props.practiceId)
     : "",
 );
 
@@ -118,7 +118,6 @@ const generalBookingDirty = computed(() => {
   return (
     generalCutoff.value !== saved.cutoffHours ||
     generalInterval.value !== saved.startIntervalMinutes ||
-    generalRequireInProgress.value !== saved.requireInProgress ||
     generalBookingMode.value !== saved.bookingMode ||
     generalShowPublicPrices.value !== saved.showPublicPrices ||
     Number(generalInitialDuration.value) !== saved.initialDurationMinutes ||
@@ -277,7 +276,6 @@ function resetGeneralBooking(): void {
   const settings = access.settings();
   generalCutoff.value = settings.cutoffHours;
   generalInterval.value = settings.startIntervalMinutes;
-  generalRequireInProgress.value = settings.requireInProgress;
   generalBookingMode.value = settings.bookingMode;
   generalShowPublicPrices.value = settings.showPublicPrices;
   generalInitialDuration.value = settings.initialDurationMinutes;
@@ -323,7 +321,7 @@ function saveGeneralBooking(): void {
   const next: AgendaSettings = {
     cutoffHours: Number(generalCutoff.value),
     startIntervalMinutes: Number(generalInterval.value),
-    requireInProgress: Boolean(generalRequireInProgress.value),
+    requireInProgress: false,
     bookingMode: generalBookingMode.value,
     showPublicPrices: Boolean(generalShowPublicPrices.value),
     initialDurationMinutes: Number(generalInitialDuration.value),
@@ -880,7 +878,6 @@ const generalPolicySummary = computed(() => policySummary(generalPolicyView.valu
               value="initial"
               :model-value="generalBookingMode"
               label="Fecha y hora"
-              help="Disponible cuando hay un solo profesional activo."
               @update:model-value="generalBookingMode = 'initial'"
             />
             <AppChoice
@@ -1036,15 +1033,6 @@ const generalPolicySummary = computed(() => policySummary(generalPolicyView.valu
             step="5"
             class="field"
           />
-        </label>
-        <label class="flex items-start gap-2">
-          <input
-            v-model="generalRequireInProgress"
-            data-testid="general-require-inprogress"
-            type="checkbox"
-            class="mt-1"
-          />
-          <span>Exigir En curso antes de Completar.</span>
         </label>
         <p v-if="generalBookingError" role="alert" class="text-xs text-[var(--color-danger)]">
           {{ generalBookingError }}

@@ -21,7 +21,6 @@ import type { MockSession } from "../Shared/identity";
 import { createMockAgendaAdapter } from "./appointments";
 import { isQaMode } from "../Identity/qa";
 import { bookingHorizon } from "./availability";
-import { agendaSettingsFor } from "./blocks";
 import { requestClinicalOpen } from "../Clinical/navigation";
 import BookingPriceBreakdown from "./BookingPriceBreakdown.vue";
 import ListPager from "./ListPager.vue";
@@ -125,8 +124,6 @@ const consentIndicators = computed(() => {
 const loadError = computed(() =>
   listResult.value.status !== "valid" ? listResult.value.message : "",
 );
-const requireInProgress = computed(() => agendaSettingsFor(props.practiceId).requireInProgress);
-
 function statusLabel(status: AppointmentStatus): string {
   return APPOINTMENT_STATUS_LABELS[status];
 }
@@ -150,6 +147,7 @@ const filtered = computed(() => {
       appointment.patient.email,
       appointment.patient.phone,
       appointmentTitle(appointment),
+      appointment.specialtyName ?? "",
       ...appointmentItems(appointment).map((item) => item.treatmentName),
       appointment.professionalName,
       appointment.programName ?? "",
@@ -497,7 +495,7 @@ function openClinicalForAppointment(appointment: Appointment): void {
                 {{ formatWhen(appointment.date, appointment.start) }} · {{ appointment.patient.givenName }}
               </span>
               <span class="block text-xs text-muted">
-                {{ appointmentTitle(appointment) }} · {{ appointment.variant === "home" ? "Domicilio" : "Consulta" }} ·
+                {{ appointmentTitle(appointment) }}<template v-if="appointment.specialtyName"> · {{ appointment.specialtyName }}</template> · {{ appointment.variant === "home" ? "Domicilio" : "Consulta" }} ·
                 <template v-if="appointment.price.totalClp !== null && appointment.price.totalClp !== undefined">{{ formatClp(appointment.price.totalClp) }} · </template>{{ appointment.price.durationMinutes }} min
               </span>
             </span>
@@ -531,6 +529,15 @@ function openClinicalForAppointment(appointment: Appointment): void {
               <dd class="text-right text-ink">{{ appointment.patient.phone }}</dd>
               <dt class="text-muted">Profesional</dt>
               <dd class="text-right text-ink">{{ appointment.professionalName }}</dd>
+              <template v-if="appointment.specialtyName">
+                <dt class="text-muted">Especialidad</dt>
+                <dd
+                  class="text-right text-ink"
+                  :data-testid="'staff-appointment-specialty-' + appointment.id"
+                >
+                  {{ appointment.specialtyName }}
+                </dd>
+              </template>
               <template v-if="appointment.programName">
                 <dt class="text-muted">Programa</dt>
                 <dd class="text-right text-ink" :data-testid="'staff-appointment-program-' + appointment.id">
@@ -567,10 +574,6 @@ function openClinicalForAppointment(appointment: Appointment): void {
             <p class="text-xs text-muted">
               Código privado para el paciente:
               <code :data-testid="'staff-appointment-token-' + appointment.id" class="break-all rounded bg-surface px-1 py-0.5 text-ink">{{ appointment.privateToken }}</code>
-            </p>
-
-            <p v-if="appointment.status === 'CONFIRMED' && requireInProgress" class="text-xs text-muted">
-              Esta consulta exige marcar En curso antes de Completar.
             </p>
 
             <div class="flex flex-wrap gap-2">

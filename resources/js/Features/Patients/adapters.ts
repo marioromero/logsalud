@@ -91,6 +91,7 @@ interface SelfBookingProofSession {
 }
 
 const selfBookingProofs = new Map<string, SelfBookingProofSession>();
+const provisionalCommits = new Map<string, SelfBookingCommitOutcome>();
 let selfBookingProofSerial = 0;
 
 interface SelfBookingMatch {
@@ -186,9 +187,10 @@ function reconcileVerifiedBookingHistory(
       record.practiceId === patient.practiceId &&
       (record.patientId === patient.id ||
         (!record.patientId &&
-          Boolean(record.verifiedEmail) &&
-          emails.has(normalizedEmailValue(record.verifiedEmail ?? "")) &&
-          normalizedRutValue(record.rut) === rut)),
+          normalizedRutValue(record.rut) === rut &&
+          (record.verifiedEmail
+            ? emails.has(normalizedEmailValue(record.verifiedEmail))
+            : emails.has(normalizedEmailValue(record.email))))),
   );
   if (!matching.length) {
     return;
@@ -327,6 +329,62 @@ function linkVerifiedBookingRecipient(
   } else if (!booking.patientId) {
     delete booking.consentOwnerBookingId;
   }
+}
+
+/** Reconcile provisional booking-only declarations only after scoped proof succeeds. */
+function reconcileProvisionalBookingEvidence(
+  state: PatientsState,
+  contact: BookingConsentContact,
+): boolean {
+  const email = normalizedEmailValue(contact.email);
+  const rut = normalizedRutValue(contact.rut);
+  if (!email || !rut) {
+    return false;
+  }
+  const candidates = state.bookingConsentRecords.filter(
+    (record) =>
+      record.practiceId === state.practiceId &&
+      !record.patientId &&
+      !record.verifiedEmail &&
+      normalizedEmailValue(record.email) === email &&
+      normalizedRutValue(record.rut) === rut,
+  );
+  if (!candidates.length) {
+    return false;
+  }
+  const verifiedOwner = state.bookingConsentRecords.find(
+    (record) =>
+      record.practiceId === state.practiceId &&
+      !record.patientId &&
+      Boolean(record.verifiedEmail) &&
+      normalizedEmailValue(record.verifiedEmail ?? "") === email &&
+      normalizedRutValue(record.rut) === rut,
+  );
+  const existingOwner = verifiedOwner
+    ? resolveBookingConsentOwner(state, verifiedOwner).booking
+    : undefined;
+  const owner =
+    existingOwner ??
+    candidates.find((record) => record.consent.length > 0) ??
+    candidates[0]!;
+  const at = new Date().toISOString();
+  if (!owner.verifiedEmail) {
+    owner.verifiedEmail = email;
+  }
+  for (const candidate of candidates) {
+    if (candidate.bookingId === owner.bookingId) {
+      continue;
+    }
+    if (candidate.consent.length) {
+      owner.consent = mergeConsentEvents(owner.consent, candidate.consent);
+      candidate.consent = [];
+    }
+    candidate.verifiedEmail = email;
+    candidate.consentOwnerBookingId = owner.bookingId;
+    candidate.updatedAt = at;
+  }
+  owner.updatedAt = at;
+  return true;
 }
 
 function sameBookingContact(left: BookingConsentContact, right: BookingConsentContact): boolean {
@@ -469,9 +527,14 @@ function requireSelfBookingProof(
     return { error: invalid("Los datos de contacto cambiaron. Verifica nuevamente.") };
   }
   const state = readPatientsState(session.practiceId);
-  const match = matchSelfBookingRecipient(state, session.patient);
+  let match = matchSelfBookingRecipient(state, session.patient);
   if (match.witness !== session.witness) {
     return { error: invalid("La verificación expiró. Intenta nuevamente.") };
+  }
+  if (reconcileProvisionalBookingEvidence(state, session.patient)) {
+    writePatientsState(state);
+    match = matchSelfBookingRecipient(state, session.patient);
+    session.witness = match.witness;
   }
   return { session, state, match };
 }
@@ -1552,7 +1615,7 @@ export function createMockPatientsAdapter(): PatientsAdapter {
         return invalid("La verificación expiró. Intenta nuevamente.");
       }
       const state = readPatientsState(session.practiceId);
-      const match = matchSelfBookingRecipient(state, session.patient);
+      let match = matchSelfBookingRecipient(state, session.patient);
       if (match.witness !== session.witness) {
         return invalid("La verificación expiró. Intenta nuevamente.");
       }
@@ -1564,7 +1627,12 @@ export function createMockPatientsAdapter(): PatientsAdapter {
           );
         }
         session.verified = true;
+        if (reconcileProvisionalBookingEvidence(state, session.patient)) {
+          writePatientsState(state);
+          match = matchSelfBookingRecipient(state, session.patient);
+        }
       }
+      session.witness = match.witness;
       return {
         status: "valid",
         data: selfBookingContextFor(session.practiceId, session, match),
@@ -1741,6 +1809,107 @@ export function createMockPatientsAdapter(): PatientsAdapter {
         current: currentMap(ownerEvents),
       };
       session.committed.set(input.bookingId, clone(outcome));
+      return { status: "valid", data: outcome };
+    },
+
+    commitProvisionalSelfBookingConsent(
+      practiceId: string,
+      input: SelfBookingCommitInput,
+    ): AdapterResult<SelfBookingCommitOutcome> {
+      if (!practiceId || !input.bookingId || !input.privateToken) {
+        return invalid("La reserva no está disponible.");
+      }
+      const commitKey = `${practiceId}:${input.bookingId}`;
+      const previous = provisionalCommits.get(commitKey);
+      if (previous) {
+        return {
+          status: "valid",
+          data: clone({ ...previous, events: [] }),
+        };
+      }
+      if (input.choices.care !== "accept" || input.choices.data !== "accept") {
+        return invalid(
+          "Para reservar en línea, se requieren las autorizaciones de atención y datos. Puedes contactar a la consulta.",
+          "choices",
+        );
+      }
+      if (input.simulateFailure) {
+        return {
+          status: "error",
+          message: "No se pudo guardar. Intenta nuevamente.",
+        };
+      }
+      const state = readPatientsState(practiceId);
+      const contact = normalizeBookingContact(input.patient);
+      const at = new Date().toISOString();
+      let booking = findBookingRecord(state, practiceId, input.bookingId);
+      if (!booking) {
+        booking = {
+          practiceId,
+          bookingId: input.bookingId,
+          privateToken: input.privateToken,
+          professionalId: input.professionalId,
+          givenName: contact.givenName || "Titular",
+          rut: contact.rut,
+          email: contact.email,
+          phone: contact.phone,
+          unsubscribeToken: null,
+          tokenSerial: 0,
+          requests: [],
+          consent: [],
+          createdAt: at,
+          updatedAt: at,
+        };
+        state.bookingConsentRecords.push(booking);
+      }
+      if (booking.patientId || booking.verifiedEmail || booking.consentOwnerBookingId) {
+        return invalid(
+          "La reserva ya está vinculada a una identidad verificada. Usa los consentimientos vigentes.",
+        );
+      }
+      const ownerEvents = booking.consent;
+      const newEvents: ConsentEvent[] = [];
+      const pushEvent = (
+        purpose: ConsentEvent["purpose"],
+        decision: ConsentEvent["decision"],
+      ): void => {
+        newEvents.push(
+          consentEventFor(
+            `consent-res-${booking!.bookingId}-${ownerEvents.length + newEvents.length + 1}`,
+            purpose,
+            decision,
+            at,
+            "patient",
+            contact.givenName || "Titular",
+            undefined,
+            "self",
+            contact.givenName || "Titular",
+            "autoagenda",
+          ),
+        );
+      };
+      pushEvent("care", "granted");
+      pushEvent("data", "granted");
+      if (input.choices.marketing === "accept") {
+        pushEvent("marketing", "granted");
+      } else if (input.choices.marketing === "decline") {
+        pushEvent("marketing", "declined");
+      }
+      ownerEvents.push(...newEvents);
+      if (currentConsentPreference(ownerEvents, "marketing") === "granted") {
+        if (!booking.unsubscribeToken) {
+          booking.unsubscribeToken = issueBookingUnsubscribeToken(practiceId, booking);
+        }
+      }
+      booking.updatedAt = at;
+      writePatientsState(state);
+      const outcome: SelfBookingCommitOutcome = {
+        bookingId: booking.bookingId,
+        linkedPatientId: null,
+        events: clone(newEvents),
+        current: currentMap(ownerEvents),
+      };
+      provisionalCommits.set(commitKey, clone(outcome));
       return { status: "valid", data: outcome };
     },
 
@@ -2038,6 +2207,12 @@ export function createMockPatientsAdapter(): PatientsAdapter {
         if (normalizedEmailValue(booking.verifiedEmail ?? "") !== email) {
           booking.verifiedEmail = email;
         }
+        reconcileProvisionalBookingEvidence(state, {
+          givenName: booking.givenName,
+          rut: booking.rut,
+          email: booking.email,
+          phone: booking.phone,
+        });
         linkVerifiedBookingRecipient(state, booking, at);
         booking.updatedAt = at;
         const authorization = bookingRecipientAuthorization(state, booking);

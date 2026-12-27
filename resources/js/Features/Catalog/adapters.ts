@@ -9,12 +9,18 @@ import type {
   QuoteRequest,
   QuoteSnapshot,
   SectorRow,
+  Specialty,
+  SpecialtyInput,
   Treatment,
   TreatmentInput,
   TreatmentVariant,
   TreatmentVariantConfig,
 } from "../Shared/catalog";
-import { TREATMENT_VARIANTS, isEligible } from "../Shared/catalog";
+import {
+  TREATMENT_VARIANTS,
+  isEligible,
+  professionalSpecialtyIds,
+} from "../Shared/catalog";
 import { resolveAccess } from "../Identity/adapters";
 import { readCatalogState, writeCatalogState } from "./storage";
 
@@ -94,6 +100,62 @@ function validateProfessional(
   );
   if (duplicate) {
     return "Ya existe un profesional con ese correo.";
+  }
+  return null;
+}
+
+function normalizeProfessionalSpecialties(
+  state: CatalogState,
+  input: ProfessionalInput,
+  existing?: Professional,
+): string[] | { error: string } {
+  const known = new Map((state.specialties ?? []).map((specialty) => [specialty.id, specialty]));
+  const existingIds = new Set(existing ? professionalSpecialtyIds(existing) : []);
+  const requested = input.specialtyIds ?? existingIds;
+  const output = new Set<string>();
+  for (const specialtyId of requested) {
+    const specialty = known.get(specialtyId);
+    if (!specialty) {
+      return { error: "Una de las especialidades seleccionadas ya no existe." };
+    }
+    if (!existingIds.has(specialtyId) && !specialty.active) {
+      return {
+        error:
+          "No se puede asignar una especialidad inactiva. Reactívala primero en Especialidades.",
+      };
+    }
+    output.add(specialtyId);
+  }
+  // Historical links to disabled specialties stay attached until explicitly managed later.
+  for (const specialtyId of existingIds) {
+    const specialty = known.get(specialtyId);
+    if (specialty && !specialty.active) {
+      output.add(specialtyId);
+    }
+  }
+  return Array.from(output);
+}
+
+function validateSpecialty(
+  state: CatalogState,
+  input: SpecialtyInput,
+  specialtyId: string | undefined,
+  active: boolean,
+): string | null {
+  const name = input.name.trim();
+  if (name.length < 2) {
+    return "Indique el nombre de la especialidad.";
+  }
+  const normalized = name.toLocaleLowerCase("es-CL");
+  const duplicate = (state.specialties ?? []).some(
+    (specialty) =>
+      specialty.id !== specialtyId &&
+      specialty.active &&
+      active &&
+      specialty.name.trim().toLocaleLowerCase("es-CL") === normalized,
+  );
+  if (duplicate) {
+    return "Ya existe una especialidad activa con ese nombre.";
   }
   return null;
 }
@@ -255,6 +317,10 @@ export function createMockCatalogAdapter(): CatalogAdapter {
       if (existing?.deleted) {
         return { status: "error", message: "Restaure el profesional antes de editarlo." };
       }
+      const specialtyIds = normalizeProfessionalSpecialties(state, input, existing);
+      if ("error" in specialtyIds) {
+        return invalid(specialtyIds.error);
+      }
       const professional: Professional = {
         id:
           existing?.id ??
@@ -264,6 +330,7 @@ export function createMockCatalogAdapter(): CatalogAdapter {
         active: existing?.active ?? true,
         deleted: existing?.deleted ?? false,
         activeBeforeDelete: existing?.activeBeforeDelete,
+        specialtyIds,
       };
       if (existing) {
         Object.assign(existing, professional);
@@ -346,6 +413,77 @@ export function createMockCatalogAdapter(): CatalogAdapter {
       professional.activeBeforeDelete = undefined;
       writeCatalogState(state);
       return { status: "valid", data: clone(professional) };
+    },
+
+    saveSpecialty(
+      session: MockSession,
+      practiceId: string,
+      input: SpecialtyInput,
+      specialtyId?: string,
+    ): AdapterResult<Specialty> {
+      const scoped = scopedState(session, practiceId, "team");
+      if ("error" in scoped) {
+        return scoped.error;
+      }
+      const state = scoped.state;
+      state.specialties = Array.isArray(state.specialties) ? state.specialties : [];
+      const existing = specialtyId
+        ? state.specialties.find((specialty) => specialty.id === specialtyId)
+        : undefined;
+      if (specialtyId && !existing) {
+        return { status: "error", message: "La especialidad ya no existe." };
+      }
+      const active = existing?.active ?? true;
+      const error = validateSpecialty(state, input, specialtyId, active);
+      if (error) {
+        return invalid(error);
+      }
+      const specialty: Specialty = {
+        id:
+          existing?.id ??
+          nextId("esp-custom", state.specialties.map((item) => item.id)),
+        name: input.name.trim(),
+        active,
+      };
+      if (existing) {
+        Object.assign(existing, specialty);
+      } else {
+        state.specialties.push(specialty);
+      }
+      writeCatalogState(state);
+      return { status: "valid", data: clone(specialty) };
+    },
+
+    setSpecialtyActive(
+      session: MockSession,
+      practiceId: string,
+      specialtyId: string,
+      active: boolean,
+    ): AdapterResult<Specialty> {
+      const scoped = scopedState(session, practiceId, "team");
+      if ("error" in scoped) {
+        return scoped.error;
+      }
+      const state = scoped.state;
+      state.specialties = Array.isArray(state.specialties) ? state.specialties : [];
+      const specialty = state.specialties.find((item) => item.id === specialtyId);
+      if (!specialty) {
+        return { status: "error", message: "La especialidad ya no existe." };
+      }
+      if (active && !specialty.active) {
+        const error = validateSpecialty(
+          state,
+          { name: specialty.name },
+          specialty.id,
+          true,
+        );
+        if (error) {
+          return invalid(error);
+        }
+      }
+      specialty.active = active;
+      writeCatalogState(state);
+      return { status: "valid", data: clone(specialty) };
     },
 
     saveTreatment(

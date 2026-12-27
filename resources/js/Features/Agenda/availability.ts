@@ -9,17 +9,26 @@ import type {
 import { isValidDateKey, isValidTime } from "../Shared/agenda";
 import type {
   Professional,
+  Specialty,
   Treatment,
   TreatmentVariant,
   TreatmentVariantConfig,
 } from "../Shared/catalog";
-import { TREATMENT_VARIANTS, isEligible } from "../Shared/catalog";
+import {
+  TREATMENT_VARIANTS,
+  isEligible,
+  isSpecialtyEligible,
+  professionalSpecialtyIds,
+  sortSpanishByName,
+} from "../Shared/catalog";
 import { readCatalogState } from "../Catalog/storage";
 import { dateKey } from "../../Data/agenda";
 import {
   activeClinicalProfessionals,
   agendaSettingsFor,
   effectiveBookingRules,
+  initialBookingSpecialtyOptions,
+  initialBookingStaffingIssue,
   minutes,
   time,
   unavailablePeriodsFor,
@@ -47,7 +56,10 @@ function isNonNegativeInteger(value: number): boolean {
 }
 
 export interface InitialBookingSetup {
-  professional: Professional;
+  requiresSelection: boolean;
+  professional?: Professional;
+  professionals: Professional[];
+  specialties: Specialty[];
   durationMinutes: number;
   modalities: TreatmentVariant[];
   homeSurchargeClp: number | null;
@@ -55,16 +67,77 @@ export interface InitialBookingSetup {
   showPublicPrices: boolean;
 }
 
+export interface InitialPublicSpecialty {
+  id: string;
+  name: string;
+}
+
+export interface InitialPublicProfessional {
+  id: string;
+  name: string;
+  specialtyIds: string[];
+}
+
 export interface PublicBookingConfiguration {
   mode: "initial" | "catalog";
   showPublicPrices: boolean;
   available: boolean;
+  requiresSelection: boolean;
   professionalId?: string;
   professionalName?: string;
+  specialties: InitialPublicSpecialty[];
+  professionals: InitialPublicProfessional[];
   durationMinutes?: number;
   modalities: TreatmentVariant[];
   homeSurchargeClp?: number | null;
   basePriceClp?: number | null;
+}
+
+/** Validate specialty + professional selection for public multi initial booking. */
+export function resolveInitialSelection(
+  practiceId: string,
+  specialtyId: string | undefined,
+  professionalId: string,
+): AdapterResult<{
+  setup: InitialBookingSetup;
+  professional: Professional;
+  specialty?: Specialty;
+}> {
+  const setupResult = initialBookingSetup(practiceId);
+  if (setupResult.status !== "valid") {
+    return setupResult;
+  }
+  const setup = setupResult.data;
+  if (!setup.requiresSelection) {
+    if (specialtyId) {
+      return invalid("La especialidad seleccionada ya no está disponible.", "specialtyId");
+    }
+    if (professionalId !== setup.professional?.id) {
+      return invalid("El profesional seleccionado ya no está disponible.", "professionalId");
+    }
+    return {
+      status: "valid",
+      data: { setup, professional: setup.professional! },
+    };
+  }
+  const catalog = readCatalogState(practiceId);
+  const specialtyIdValue = (specialtyId ?? "").trim();
+  if (!specialtyIdValue) {
+    return invalid("Selecciona una especialidad.", "specialtyId");
+  }
+  if (!isSpecialtyEligible(catalog, specialtyIdValue, professionalId)) {
+    return invalid(
+      "La especialidad o el profesional seleccionados ya no están disponibles.",
+      "professionalId",
+    );
+  }
+  const professional = catalog.professionals.find(
+    (item) => item.id === professionalId && item.active && !item.deleted,
+  )!;
+  const specialty = (catalog.specialties ?? []).find(
+    (item) => item.id === specialtyIdValue && item.active,
+  )!;
+  return { status: "valid", data: { setup, professional, specialty } };
 }
 
 export function initialBookingSetup(practiceId: string): AdapterResult<InitialBookingSetup> {
@@ -72,10 +145,11 @@ export function initialBookingSetup(practiceId: string): AdapterResult<InitialBo
   if (settings.bookingMode !== "initial") {
     return invalid("La reserva inicial no está habilitada.");
   }
-  const active = activeClinicalProfessionals(practiceId);
-  if (active.length !== 1) {
-    return invalid("Fecha y hora requiere exactamente un profesional activo en la consulta.");
+  const staffingIssue = initialBookingStaffingIssue(practiceId);
+  if (staffingIssue) {
+    return invalid(staffingIssue);
   }
+  const active = activeClinicalProfessionals(practiceId);
   if (!isPositiveInteger(settings.initialDurationMinutes)) {
     return invalid("La duración predeterminada de la consulta es inválida.");
   }
@@ -98,10 +172,21 @@ export function initialBookingSetup(practiceId: string): AdapterResult<InitialBo
   ) {
     return invalid("Configure un precio de consulta válido para la reserva inicial.");
   }
+  const requiresSelection = active.length > 1;
+  const options = requiresSelection
+    ? initialBookingSpecialtyOptions(practiceId)
+    : { specialties: [], professionals: [] };
+  const specialties = sortSpanishByName(options.specialties);
+  const professionals = requiresSelection
+    ? sortSpanishByName(options.professionals)
+    : [active[0]!];
   return {
     status: "valid",
     data: {
-      professional: active[0]!,
+      requiresSelection,
+      ...(requiresSelection ? {} : { professional: active[0]! }),
+      professionals,
+      specialties,
       durationMinutes: settings.initialDurationMinutes,
       modalities,
       homeSurchargeClp: settings.initialHomeSurchargeClp,
@@ -118,6 +203,9 @@ export function publicBookingConfiguration(practiceId: string): PublicBookingCon
       mode: "catalog",
       showPublicPrices: settings.showPublicPrices,
       available: true,
+      requiresSelection: false,
+      specialties: [],
+      professionals: [],
       modalities: [],
     };
   }
@@ -127,6 +215,9 @@ export function publicBookingConfiguration(practiceId: string): PublicBookingCon
       mode: "initial",
       showPublicPrices: settings.showPublicPrices,
       available: false,
+      requiresSelection: false,
+      specialties: [],
+      professionals: [],
       modalities: [],
     };
   }
@@ -134,12 +225,34 @@ export function publicBookingConfiguration(practiceId: string): PublicBookingCon
     setup.data.showPublicPrices &&
     setup.data.basePriceClp !== null &&
     setup.data.basePriceClp !== undefined;
+  const activeSpecialtyIds = new Set(setup.data.specialties.map((specialty) => specialty.id));
+  const publicProfessionals: InitialPublicProfessional[] = setup.data.requiresSelection
+    ? setup.data.professionals.map((professional) => ({
+        id: professional.id,
+        name: professional.name,
+        specialtyIds: professionalSpecialtyIds(professional).filter((id) =>
+          activeSpecialtyIds.has(id),
+        ),
+      }))
+    : [];
   return {
     mode: "initial",
     showPublicPrices: setup.data.showPublicPrices,
     available: true,
-    professionalId: setup.data.professional.id,
-    professionalName: setup.data.professional.name,
+    requiresSelection: setup.data.requiresSelection,
+    ...(setup.data.requiresSelection
+      ? {}
+      : {
+          professionalId: setup.data.professional?.id,
+          professionalName: setup.data.professional?.name,
+        }),
+    specialties: setup.data.requiresSelection
+      ? setup.data.specialties.map((specialty) => ({
+          id: specialty.id,
+          name: specialty.name,
+        }))
+      : [],
+    professionals: publicProfessionals,
     durationMinutes: setup.data.durationMinutes,
     modalities: setup.data.modalities,
     ...(setup.data.modalities.includes("home") &&
@@ -314,14 +427,15 @@ function computeInitialQuote(
   practiceId: string,
   input: BookingQuoteInput,
 ): AdapterResult<BookingQuote> {
-  const setupResult = initialBookingSetup(practiceId);
-  if (setupResult.status !== "valid") {
-    return setupResult;
+  const resolvedSelection = resolveInitialSelection(
+    practiceId,
+    input.specialtyId,
+    input.professionalId,
+  );
+  if (resolvedSelection.status !== "valid") {
+    return resolvedSelection;
   }
-  const setup = setupResult.data;
-  if (input.professionalId !== setup.professional.id) {
-    return invalid("El profesional seleccionado ya no está disponible.");
-  }
+  const { setup, professional, specialty } = resolvedSelection.data;
   if (!setup.modalities.includes(input.variant)) {
     return invalid("La modalidad seleccionada no está disponible.");
   }
@@ -351,9 +465,12 @@ function computeInitialQuote(
     status: "valid",
     data: {
       kind: "initial",
+      ...(specialty
+        ? { specialtyId: specialty.id, specialtyName: specialty.name }
+        : {}),
       variant: input.variant,
-      professionalId: setup.professional.id,
-      professionalName: setup.professional.name,
+      professionalId: professional.id,
+      professionalName: professional.name,
       sectorId,
       sectorDescription,
       address,
@@ -529,17 +646,18 @@ function resolveAvailabilityDuration(
       }
       return { status: "valid", data: duration };
     }
-    const setup = initialBookingSetup(practiceId);
-    if (setup.status !== "valid") {
-      return setup;
+    const selected = resolveInitialSelection(
+      practiceId,
+      request.specialtyId,
+      request.professionalId,
+    );
+    if (selected.status !== "valid") {
+      return selected;
     }
-    if (request.professionalId !== setup.data.professional.id) {
-      return invalid("El profesional seleccionado ya no está disponible.");
-    }
-    if (!setup.data.modalities.includes(request.variant)) {
+    if (!selected.data.setup.modalities.includes(request.variant)) {
       return invalid("La modalidad seleccionada no está disponible.");
     }
-    const duration = request.durationMinutes ?? setup.data.durationMinutes;
+    const duration = request.durationMinutes ?? selected.data.setup.durationMinutes;
     if (!isPositiveInteger(duration)) {
       return {
         status: "error",

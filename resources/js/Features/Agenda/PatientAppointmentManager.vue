@@ -347,7 +347,7 @@ watch(filteredHistory, () => {
         <div class="flex flex-wrap items-start justify-between gap-2">
           <div class="min-w-0">
             <p class="font-semibold text-ink">
-              {{ isInitial ? "Reserva inicial" : appointmentItems(appointment).map((item) => item.treatmentName).join(" + ") }} ·
+              {{ isInitial ? "Reserva inicial" : appointmentItems(appointment).map((item) => item.treatmentName).join(" + ") }}<template v-if="isInitial && appointment.specialtyName"> · {{ appointment.specialtyName }}</template> ·
               {{ appointment.variant === "home" ? "Domicilio" : "Consulta" }}
             </p>
             <p class="text-xs text-muted">

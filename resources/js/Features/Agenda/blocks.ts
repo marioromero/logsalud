@@ -39,6 +39,39 @@ export function activeClinicalProfessionals(practice: string) {
   return readCatalogState(practice).professionals.filter((person) => person.active && !person.deleted);
 }
 
+export function initialBookingSpecialtyOptions(practice: string) {
+  const catalog = readCatalogState(practice);
+  const active = catalog.professionals.filter((person) => person.active && !person.deleted);
+  if (active.length <= 1) {
+    return { specialties: [], professionals: [] };
+  }
+  const activeSpecialties = (catalog.specialties ?? []).filter((specialty) => specialty.active);
+  const professionals = active.filter((person) =>
+    (person.specialtyIds ?? []).some((id) =>
+      activeSpecialties.some((specialty) => specialty.id === id),
+    ),
+  );
+  const specialties = activeSpecialties.filter((specialty) =>
+    professionals.some((person) => (person.specialtyIds ?? []).includes(specialty.id)),
+  );
+  return { specialties, professionals };
+}
+
+export function initialBookingStaffingIssue(practice: string): string {
+  const active = activeClinicalProfessionals(practice);
+  if (active.length === 0) {
+    return "Agrega al menos un profesional activo para usar Fecha y hora.";
+  }
+  if (active.length === 1) {
+    return "";
+  }
+  const usable = initialBookingSpecialtyOptions(practice);
+  if (!usable.specialties.length || !usable.professionals.length) {
+    return "Asigna al menos una especialidad activa a un profesional activo para usar Fecha y hora.";
+  }
+  return "";
+}
+
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
@@ -65,7 +98,7 @@ function settingsShapeValid(value: unknown): value is AgendaSettings {
     (value.startIntervalMinutes as number) >= 5 &&
     (value.startIntervalMinutes as number) <= 240 &&
     (value.startIntervalMinutes as number) % 5 === 0 &&
-    typeof value.requireInProgress === "boolean" &&
+    (value.requireInProgress === undefined || typeof value.requireInProgress === "boolean") &&
     Number.isSafeInteger(value.initialDurationMinutes) &&
     (value.initialDurationMinutes as number) > 0 &&
     typeof value.initialClinicEnabled === "boolean" &&
@@ -90,7 +123,9 @@ function readStoredSettings(practice: string, fallback: AgendaSettings): AgendaS
       return fallback;
     }
     const value = parsed.practices[practice];
-    return settingsShapeValid(value) ? { ...value } : fallback;
+    return settingsShapeValid(value)
+      ? { ...value, requireInProgress: false }
+      : fallback;
   } catch {
     return fallback;
   }
@@ -130,7 +165,7 @@ function stateFor(practice: string): State {
         custom: [],
         cutoffHours: settings.cutoffHours,
         startIntervalMinutes: settings.startIntervalMinutes,
-        requireInProgress: settings.requireInProgress,
+        requireInProgress: false,
         bookingMode: settings.bookingMode,
         showPublicPrices: settings.showPublicPrices,
         initialDurationMinutes: settings.initialDurationMinutes,
@@ -148,7 +183,7 @@ function settingsFromState(state: State): AgendaSettings {
   return {
     cutoffHours: state.cutoffHours,
     startIntervalMinutes: state.startIntervalMinutes,
-    requireInProgress: state.requireInProgress,
+    requireInProgress: false,
     bookingMode: state.bookingMode,
     showPublicPrices: state.showPublicPrices,
     initialDurationMinutes: state.initialDurationMinutes,
@@ -193,15 +228,15 @@ export function validateAgendaSettings(
   if (next.bookingMode !== "initial" && next.bookingMode !== "catalog") {
     return { ok: false, field: "bookingMode", message: "Selecciona una forma de reserva." };
   }
-  if (
-    next.bookingMode === "initial" &&
-    activeClinicalProfessionals(practice).length !== 1
-  ) {
-    return {
-      ok: false,
-      field: "bookingMode",
-      message: "Fecha y hora requiere exactamente un profesional activo en la consulta.",
-    };
+  if (next.bookingMode === "initial") {
+    const staffingIssue = initialBookingStaffingIssue(practice);
+    if (staffingIssue) {
+      return {
+        ok: false,
+        field: "bookingMode",
+        message: staffingIssue,
+      };
+    }
   }
   if (typeof next.showPublicPrices !== "boolean") {
     return {
@@ -259,7 +294,7 @@ export function validateAgendaSettings(
   const data: AgendaSettings = {
     ...DEFAULT_AGENDA_SETTINGS,
     ...next,
-    requireInProgress: Boolean(next.requireInProgress),
+    requireInProgress: false,
     showPublicPrices: Boolean(next.showPublicPrices),
     initialClinicEnabled: Boolean(next.initialClinicEnabled),
     initialHomeEnabled: Boolean(next.initialHomeEnabled),
@@ -431,7 +466,7 @@ export function agendaAccess(session: MockSession, practice: string) {
     const data = validated.data!;
     state.cutoffHours = data.cutoffHours;
     state.startIntervalMinutes = data.startIntervalMinutes;
-    state.requireInProgress = data.requireInProgress;
+    state.requireInProgress = false;
     state.bookingMode = data.bookingMode;
     state.showPublicPrices = data.showPublicPrices;
     state.initialDurationMinutes = data.initialDurationMinutes;

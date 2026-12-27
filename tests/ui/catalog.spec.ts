@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import type { MockSession } from "../../resources/js/Features/Shared/identity";
 
 async function signIn(page: Page, scenario: string): Promise<void> {
   await page.goto("/preview?qa=tools");
@@ -768,4 +769,141 @@ test("keeps catalog role boundaries, unique navigation and direct adapter denial
   await expect(secondPracticeProbe).toContainText("Otra consulta restaurar: denegado");
   await page.getByTestId("attempt-cross-practice").click();
   await expect(page.getByTestId("access-denied")).toContainText("otra consulta");
+});
+
+test("D-086 manages consultation specialties, multi-assignment and preserves disabled history", async ({
+  page,
+}) => {
+  test.setTimeout(120_000);
+  await signIn(page, "admin");
+  await completeSetup(page, "Centro Especialidades");
+  await openSection(page, "team");
+  await expect(page.getByTestId("team-specialty-row")).toHaveCount(4);
+  await expect(page.locator('[data-testid^="team-specialty-delete"]')).toHaveCount(0);
+
+  await page.getByTestId("team-specialty-create").click();
+  await page.getByTestId("team-specialty-save").click();
+  await expect(page.getByTestId("team-specialty-form-error")).toContainText("nombre");
+  await page.locator("#team-specialty-name").fill("Kinesiología pediátrica");
+  await page.getByTestId("team-specialty-save").click();
+  await expect(page.getByTestId("team-specialty-notice")).toContainText("creada");
+  const created = page.getByTestId("team-specialty-row").filter({ hasText: "Kinesiología pediátrica" });
+  await expect(created).toBeVisible();
+  const createdId = await created.getAttribute("data-specialty-id");
+  expect(createdId).toBeTruthy();
+
+  await page.getByTestId("team-specialty-create").click();
+  await page.locator("#team-specialty-name").fill("kinesiología pediátrica");
+  await page.getByTestId("team-specialty-save").click();
+  await expect(page.getByTestId("team-specialty-form-error")).toContainText("Ya existe");
+  await page.getByTestId("team-specialty-cancel").click();
+
+  await created.getByTestId("team-specialty-edit").click();
+  await page.locator("#team-specialty-name").fill("Kinesiología infantil");
+  await page.getByTestId("team-specialty-save").click();
+  const renamed = page.getByTestId("team-specialty-row").filter({ hasText: "Kinesiología infantil" });
+  await expect(renamed).toBeVisible();
+
+  await page.getByTestId("team-create").click();
+  await page.locator("#team-name").fill("Profesional Multi");
+  await page.locator("#team-email").fill("multi.especialidades@demo.test");
+  await page.locator("#team-form-specialty-esp-kinesiologia").check();
+  await page.locator(`#team-form-specialty-${createdId}`).check();
+  await page.getByTestId("team-save").click();
+  const professional = teamRow(page, "Profesional Multi");
+  await expect(professional.getByTestId("team-row-specialties")).toContainText("Kinesiología");
+  await expect(professional.getByTestId("team-row-specialties")).toContainText(
+    "Kinesiología infantil",
+  );
+
+  const manual = page.getByTestId("team-specialty-row").filter({ hasText: "Terapia manual" });
+  await manual.getByTestId("team-specialty-toggle").click();
+  await expect(manual.getByTestId("team-specialty-status")).toHaveText("Inactiva");
+  await expect(teamRow(page, "Camila Rojas").getByTestId("team-row-specialties")).toContainText(
+    "Terapia manual",
+  );
+  await page.reload();
+  await openSection(page, "team");
+  const persisted = page.getByTestId("team-specialty-row").filter({ hasText: "Terapia manual" });
+  await expect(persisted.getByTestId("team-specialty-status")).toHaveText("Inactiva");
+  await expect(teamRow(page, "Camila Rojas").getByTestId("team-row-specialties")).toContainText(
+    "Terapia manual",
+  );
+  await persisted.getByTestId("team-specialty-toggle").click();
+  await expect(persisted.getByTestId("team-specialty-status")).toHaveText("Activa");
+});
+
+test("D-086 rejects non-admin specialty mutations and invalid professional specialty links", async () => {
+  const storage = new Map<string, string>();
+  (globalThis as unknown as { localStorage: unknown }).localStorage = {
+    getItem: (key: string) => storage.get(key) ?? null,
+    setItem: (key: string, value: string) => {
+      storage.set(key, value);
+    },
+    removeItem: (key: string) => {
+      storage.delete(key);
+    },
+  };
+  const { createMockCatalogAdapter } = await import(
+    "../../resources/js/Features/Catalog/adapters"
+  );
+  const adapter = createMockCatalogAdapter();
+  const professional = {
+    fixture: "professional",
+    token: "mock-token-pro",
+    userId: "u-pro",
+    username: "pro",
+    displayName: "Tomás Pérez",
+    role: "professional",
+    practiceId: "central",
+    practiceIds: ["central"],
+    expiresAt: "2037-01-01T00:00:00.000Z",
+  } as unknown as MockSession;
+  const admin = {
+    fixture: "admin",
+    token: "mock-token-admin",
+    userId: "u-admin",
+    username: "admin",
+    displayName: "Camila Rojas",
+    role: "administrator",
+    practiceId: "central",
+    practiceIds: ["central"],
+    expiresAt: "2037-01-01T00:00:00.000Z",
+  } as unknown as MockSession;
+  expect(
+    adapter.saveSpecialty(professional, "central", { name: "No permitida" }).status,
+  ).toBe("forbidden");
+  expect(
+    adapter.setSpecialtyActive(professional, "central", "esp-kinesiologia", false).status,
+  ).toBe("forbidden");
+  expect(
+    adapter.saveSpecialty(admin, "norte", { name: "Fuera de consulta" }).status,
+  ).toBe("forbidden");
+
+  const created = adapter.saveSpecialty(admin, "central", { name: "Nueva Especialidad" });
+  expect(created.status).toBe("valid");
+  if (created.status !== "valid") return;
+  expect(adapter.setSpecialtyActive(admin, "central", created.data.id, false).status).toBe(
+    "valid",
+  );
+  const inactiveAssign = adapter.saveProfessional(admin, "central", {
+    name: "Profesional Nueva",
+    email: "nueva.especialidad@demo.test",
+    specialtyIds: [created.data.id],
+  });
+  expect(inactiveAssign.status).toBe("invalid");
+  expect(adapter.saveProfessional(admin, "central", {
+    name: "Profesional Nueva",
+    email: "nueva.especialidad@demo.test",
+    specialtyIds: ["esp-inexistente"],
+  }).status).toBe("invalid");
+  const validAssign = adapter.saveProfessional(admin, "central", {
+    name: "Profesional Nueva",
+    email: "nueva.especialidad@demo.test",
+    specialtyIds: ["esp-kinesiologia", "esp-terapia-manual"],
+  });
+  expect(validAssign.status).toBe("valid");
+  if (validAssign.status === "valid") {
+    expect(validAssign.data.specialtyIds).toEqual(["esp-kinesiologia", "esp-terapia-manual"]);
+  }
 });
