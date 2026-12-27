@@ -139,7 +139,6 @@
   "design_changes": [],
   "new_components": [],
   "architecture_refs": [
-    "docs/project/UX.md",
     "docs/project/architecture/FRONTEND-CORE.md",
     "docs/project/architecture/BOOKING-UX.md",
     "docs/project/architecture/views/public-booking-d080.md",
