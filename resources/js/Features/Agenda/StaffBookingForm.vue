@@ -388,6 +388,7 @@ const professionalSelection = computed<string[]>({
       return;
     }
     professionalId.value = next;
+    initializeVariantDefault();
     submitError.value = "";
     ensureAgreedPrices();
     clampDate();
@@ -406,6 +407,7 @@ const treatmentSelection = computed<string[]>({
       delete priceFieldErrors[removed];
     }
     treatmentIds.value = unique;
+    initializeVariantDefault();
     submitError.value = "";
     priceReasonError.value = "";
     ensureAgreedPrices();
@@ -984,8 +986,8 @@ function initialize(): void {
   professionalId.value =
     requested ||
     (activeIds.includes(ownProfessionalId.value) ? ownProfessionalId.value : activeIds[0] ?? "");
-  const firstEligible = eligibleTreatments.value[0];
-  treatmentIds.value = firstEligible ? [firstEligible.id] : [];
+  treatmentIds.value =
+    eligibleTreatments.value.length === 1 ? [eligibleTreatments.value[0]!.id] : [];
   initializeVariantDefault();
   ensureAgreedPrices();
   const requestedDate = props.initialDate && props.initialDate >= today ? props.initialDate : "";
@@ -1028,6 +1030,12 @@ function focusPriceField(field: string | undefined): void {
   }
 }
 
+async function failSubmit(message: string): Promise<void> {
+  submitError.value = message;
+  await nextTick();
+  document.getElementById("staff-booking-error")?.focus();
+}
+
 async function handleSubmitError(field: string | undefined, message: string): Promise<void> {
   submitError.value = message;
   if (field === "priceReason") {
@@ -1041,34 +1049,36 @@ async function handleSubmitError(field: string | undefined, message: string): Pr
     breakdownOpen.value = true;
     await nextTick();
     focusPriceField(field);
+    return;
   }
+  await failSubmit(message);
 }
 
 async function submit(): Promise<void> {
   submitError.value = "";
   priceReasonError.value = "";
   if (!professionalId.value) {
-    submitError.value = "Selecciona un profesional.";
+    await failSubmit("Selecciona un profesional.");
     return;
   }
   if (!editingInitial.value && !treatmentIds.value.length) {
-    submitError.value = "Selecciona al menos un tratamiento.";
+    await failSubmit("Selecciona al menos un tratamiento.");
     return;
   }
   if (!editingInitial.value && compatibilityError.value) {
-    submitError.value = compatibilityError.value;
+    await failSubmit(compatibilityError.value);
     return;
   }
   if (!variant.value) {
-    submitError.value = "Selecciona una modalidad.";
+    await failSubmit("Selecciona una modalidad.");
     return;
   }
   if (!date.value) {
-    submitError.value = "Selecciona una fecha.";
+    await failSubmit("Selecciona una fecha.");
     return;
   }
   if (!selectedStart.value) {
-    submitError.value = "Selecciona un horario.";
+    await failSubmit("Selecciona un horario.");
     return;
   }
   if (adminBooking.value && !editingInitial.value) {
@@ -1159,6 +1169,7 @@ async function submit(): Promise<void> {
 
 <template>
   <form
+    id="staff-booking-form"
     data-testid="booking-form"
     class="grid gap-4 text-sm"
     autocomplete="off"
@@ -1352,11 +1363,6 @@ async function submit(): Promise<void> {
         placeholder="Seleccionar modalidad"
         :required="true"
       />
-      <div class="flex items-end">
-        <p v-if="durationMinutes" class="text-xs text-muted">
-          Duración <span data-testid="booking-duration">{{ durationMinutes }} min</span>
-        </p>
-      </div>
       <p
         v-if="!editingInitial && professionalId && !treatmentOptions.length"
         data-testid="booking-no-treatments"
@@ -1397,7 +1403,6 @@ async function submit(): Promise<void> {
         placeholder="Seleccionar sector"
         required
       />
-      <p v-else data-testid="booking-flat-note" class="text-xs text-muted">Sin recargos por sector.</p>
       <label class="flex items-start gap-2 text-sm text-ink">
         <input
           id="booking-coverage-confirm"
@@ -1419,6 +1424,14 @@ async function submit(): Promise<void> {
       </AppAlert>
     </div>
 
+    <p
+      v-if="!editingInitial && treatmentIds.length > 1 && durationMinutes > 0"
+      class="text-xs text-muted"
+    >
+      Duración total:
+      <span data-testid="booking-duration" class="font-medium text-ink">{{ durationMinutes }} min</span>
+    </p>
+
     <div v-if="displayQuote" data-testid="booking-quote" class="grid gap-2">
       <BookingPriceBreakdown
         v-model:open="breakdownOpen"
@@ -1432,9 +1445,11 @@ async function submit(): Promise<void> {
         :surcharge-clp="displayQuote.surchargeClp ?? 0"
         :sector-description="displayQuote.sectorDescription ?? null"
         :show-surcharge="displayQuote.variant === 'home'"
+        :duration-minutes="editingInitial ? durationMinutes : 0"
         total-test-id="booking-total"
         base-test-id="booking-base"
         surcharge-test-id="booking-surcharge"
+        duration-test-id="booking-duration"
       >
         <template v-if="adminBooking && !editingInitial" #item-extra="{ item }">
           <AppMoneyField
@@ -1472,26 +1487,7 @@ async function submit(): Promise<void> {
       </p>
     </div>
 
-    <div class="grid gap-4 lg:grid-cols-[minmax(0,1.35fr)_minmax(260px,1fr)]">
-      <div v-if="professionalId" class="min-w-0 rounded-lg border border-line p-2">
-        <RangeCalendar
-          :key="professionalId"
-          booking
-          test-prefix="booking-"
-          initial-view="day"
-          :initial-anchor="date || today"
-          :events="bookingEvents"
-          :blocks="bookingBlocks"
-          :can-block="false"
-          :can-book="true"
-          :block-count="bookingBlocks.length"
-          :today="today"
-          :latest="latest"
-          :week="week"
-          v-model:blocking="blocking"
-          @book="onCalendarBook"
-        />
-      </div>
+    <div class="grid gap-4 lg:grid-cols-[minmax(260px,1fr)_minmax(0,1.35fr)]">
       <div class="grid content-start gap-3">
         <label class="block text-sm font-medium text-ink">
           Fecha
@@ -1571,18 +1567,34 @@ async function submit(): Promise<void> {
         </label>
         <AppAlert
           v-if="submitError"
+          id="staff-booking-error"
           data-testid="booking-error"
           title="No se pudo confirmar la reserva"
           tone="danger"
           role="alert"
+          tabindex="-1"
         >
           {{ submitError }}
         </AppAlert>
-        <div class="flex flex-wrap items-center gap-2">
-          <AppButton data-testid="booking-submit" type="submit" :loading="false">
-            {{ isEditing ? "Guardar reserva" : "Confirmar reserva" }}
-          </AppButton>
-        </div>
+      </div>
+      <div v-if="professionalId" class="min-w-0 rounded-lg border border-line p-2">
+        <RangeCalendar
+          :key="professionalId"
+          booking
+          test-prefix="booking-"
+          initial-view="day"
+          :initial-anchor="date || today"
+          :events="bookingEvents"
+          :blocks="bookingBlocks"
+          :can-block="false"
+          :can-book="true"
+          :block-count="bookingBlocks.length"
+          :today="today"
+          :latest="latest"
+          :week="week"
+          v-model:blocking="blocking"
+          @book="onCalendarBook"
+        />
       </div>
     </div>
   </form>

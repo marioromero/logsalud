@@ -87,7 +87,8 @@ test("manages professionals with validation, logical deletion, recycle bin and s
 
   await expect(page.getByTestId("team-row")).toHaveCount(4);
   const tomas = teamRow(page, "Tomás Pérez");
-  await expect(tomas.getByTestId("team-referenced")).toBeVisible();
+  await expect(tomas.getByTestId("team-referenced")).toHaveCount(0);
+  await expect(page.getByText("Referenciado en asignaciones de tratamientos.")).toHaveCount(0);
 
   // Empty name and invalid email are rejected.
   await page.getByTestId("team-create").click();
@@ -207,12 +208,13 @@ test("manages professionals with validation, logical deletion, recycle bin and s
   await expect(page.getByTestId("team-page-status")).toContainText("Página 2 de 2");
   await page.locator("#team-search").fill("Profesional Pagina Siete");
   await expect(page.getByTestId("team-row")).toHaveCount(1);
-  await expect(page.getByTestId("team-page-status")).toContainText("Página 1 de 1");
+  await expect(page.getByTestId("team-page-status")).toHaveCount(0);
+  await expect(page.getByTestId("team-page-next")).toHaveCount(0);
   await page.locator("#team-search").fill("siete@demo.test");
   await expect(page.getByTestId("team-row")).toHaveCount(1);
   await page.locator("#team-search").fill("sin coincidencias");
   await expect(page.getByTestId("team-empty")).toContainText("Sin resultados");
-  await expect(page.getByTestId("team-page-status")).toContainText("0 profesional(es)");
+  await expect(page.getByTestId("team-page-status")).toHaveCount(0);
   await page.locator("#team-search").fill("");
   await expect(page.getByTestId("team-row")).toHaveCount(5);
   await expect(page.getByTestId("team-page-status")).toContainText("Página 1 de 2");
@@ -227,8 +229,8 @@ test("manages professionals with validation, logical deletion, recycle bin and s
   await teamRow(page, "Profesional Pagina Seis").getByTestId("team-delete").click();
   await page.getByTestId("team-confirm").click();
   await expect(page.getByTestId("team-row")).toHaveCount(5);
-  await expect(page.getByTestId("team-page-status")).toContainText("Página 1 de 1");
-  await expect(page.getByTestId("team-page-next")).toBeDisabled();
+  await expect(page.getByTestId("team-page-status")).toHaveCount(0);
+  await expect(page.getByTestId("team-page-next")).toHaveCount(0);
 
   // Fill the recycle bin beyond one page.
   for (const name of [
@@ -780,8 +782,13 @@ test("D-086 manages consultation specialties, multi-assignment and preserves dis
   await openSection(page, "team");
   await expect(page.getByTestId("team-specialty-row")).toHaveCount(4);
   await expect(page.locator('[data-testid^="team-specialty-delete"]')).toHaveCount(0);
+  await expect(page.locator("#team-specialty-search")).toHaveCount(0);
+  await expect(page.getByTestId("team-specialty-page-next")).toHaveCount(0);
+  await expect(page.getByTestId("team-specialties")).not.toContainText("especialidad(es)");
+  await expect(page.getByTestId("team-specialty-create")).toHaveText("Nueva especialidad");
 
   await page.getByTestId("team-specialty-create").click();
+  await expect(page.locator("#team-specialty-name")).toBeFocused();
   await page.getByTestId("team-specialty-save").click();
   await expect(page.getByTestId("team-specialty-form-error")).toContainText("nombre");
   await page.locator("#team-specialty-name").fill("Kinesiología pediátrica");
@@ -797,18 +804,25 @@ test("D-086 manages consultation specialties, multi-assignment and preserves dis
   await page.getByTestId("team-specialty-save").click();
   await expect(page.getByTestId("team-specialty-form-error")).toContainText("Ya existe");
   await page.getByTestId("team-specialty-cancel").click();
+  await expect(page.getByRole("dialog", { name: "Descartar cambios" })).toBeVisible();
+  await page.getByTestId("team-specialty-discard-confirm").click();
+  await expect(page.getByTestId("team-specialty-create")).toBeFocused();
 
   await created.getByTestId("team-specialty-edit").click();
+  await expect(page.locator("#team-specialty-name")).toBeFocused();
+  await expect(page.getByTestId("team-specialty-edit")).toHaveCount(0);
+  await expect(page.getByTestId("team-specialty-toggle")).toHaveCount(0);
   await page.locator("#team-specialty-name").fill("Kinesiología infantil");
   await page.getByTestId("team-specialty-save").click();
   const renamed = page.getByTestId("team-specialty-row").filter({ hasText: "Kinesiología infantil" });
   await expect(renamed).toBeVisible();
+  await expect(renamed.getByTestId("team-specialty-edit")).toBeFocused();
 
   await page.getByTestId("team-create").click();
   await page.locator("#team-name").fill("Profesional Multi");
   await page.locator("#team-email").fill("multi.especialidades@demo.test");
-  await page.locator("#team-form-specialty-esp-kinesiologia").check();
-  await page.locator(`#team-form-specialty-${createdId}`).check();
+  await pickAutocomplete(page, "team-professional-specialties", "Kinesiología", "esp-kinesiologia");
+  await pickAutocomplete(page, "team-professional-specialties", "infantil", createdId!);
   await page.getByTestId("team-save").click();
   const professional = teamRow(page, "Profesional Multi");
   await expect(professional.getByTestId("team-row-specialties")).toContainText("Kinesiología");
@@ -820,17 +834,100 @@ test("D-086 manages consultation specialties, multi-assignment and preserves dis
   await manual.getByTestId("team-specialty-toggle").click();
   await expect(manual.getByTestId("team-specialty-status")).toHaveText("Inactiva");
   await expect(teamRow(page, "Camila Rojas").getByTestId("team-row-specialties")).toContainText(
-    "Terapia manual",
+    "Terapia manual (inactiva)",
   );
   await page.reload();
   await openSection(page, "team");
   const persisted = page.getByTestId("team-specialty-row").filter({ hasText: "Terapia manual" });
   await expect(persisted.getByTestId("team-specialty-status")).toHaveText("Inactiva");
   await expect(teamRow(page, "Camila Rojas").getByTestId("team-row-specialties")).toContainText(
-    "Terapia manual",
+    "Terapia manual (inactiva)",
   );
+  await teamRow(page, "Camila Rojas").getByTestId("team-edit").click();
+  await expect(
+    page.getByTestId("team-professional-specialties-chip-esp-terapia-manual"),
+  ).toContainText("Inactiva");
+  await expect(
+    page.getByTestId("team-professional-specialties-remove-esp-terapia-manual"),
+  ).toHaveCount(0);
+  await page.locator("#team-professional-specialties-input").fill("Terapia");
+  await expect(
+    page.getByTestId("team-professional-specialties-option-esp-terapia-manual"),
+  ).toHaveCount(0);
+  await page.locator("#team-professional-specialties-input").press("Escape");
+  await page.getByTestId("team-cancel").click();
   await persisted.getByTestId("team-specialty-toggle").click();
   await expect(persisted.getByTestId("team-specialty-status")).toHaveText("Activa");
+
+  await page.getByTestId("team-specialty-create").click();
+  await page.locator("#team-specialty-name").fill("Especialidad adicional");
+  await page.getByTestId("team-specialty-save").click();
+  await expect(page.locator("#team-specialty-search")).toBeVisible();
+  await expect(page.getByTestId("team-specialty-row")).toHaveCount(5);
+  await page.locator("#team-specialty-search").fill("Terapia manual");
+  await expect(page.getByTestId("team-specialty-row")).toHaveCount(1);
+  await expect(page.getByTestId("team-specialty-page-next")).toHaveCount(0);
+  await expect(page.getByTestId("team-specialty-page-status")).toHaveCount(0);
+  await page.locator("#team-specialty-search").fill("");
+  await expect(page.getByTestId("team-specialty-page-status")).toContainText("Página 1 de 2");
+  await page.getByTestId("team-specialty-page-next").click();
+  await expect(page.getByTestId("team-specialty-page-status")).toContainText("Página 2 de 2");
+  const additional = page
+    .getByTestId("team-specialty-row")
+    .filter({ hasText: "Especialidad adicional" });
+  await expect(additional).toBeVisible();
+
+  // C28: active create/edit drafts preserve query/page and expose only local actions.
+  await page.locator("#team-specialty-search").fill("a");
+  await expect(page.getByTestId("team-specialty-page-status")).toContainText("Página 1 de 2");
+  await page.getByTestId("team-specialty-page-next").click();
+  await expect(page.getByTestId("team-specialty-page-status")).toContainText("Página 2 de 2");
+  await expect(additional).toBeVisible();
+
+  await page.getByTestId("team-specialty-create").click();
+  await expect(page.locator("#team-specialty-name")).toBeFocused();
+  await expect(page.locator("#team-specialty-search")).toHaveCount(0);
+  await expect(page.getByTestId("team-specialty-page-next")).toHaveCount(0);
+  await expect(page.getByTestId("team-specialty-page-status")).toHaveCount(0);
+  await page.getByTestId("team-specialty-cancel").click();
+  await expect(page.getByTestId("team-specialty-create")).toBeFocused();
+  await expect(page.locator("#team-specialty-search")).toHaveValue("a");
+  await expect(page.getByTestId("team-specialty-page-status")).toContainText("Página 2 de 2");
+  await expect(additional).toBeVisible();
+
+  await additional.getByTestId("team-specialty-edit").click();
+  await expect(page.locator("#team-specialty-name")).toBeFocused();
+  await page.locator("#team-specialty-name").fill("Especialidad adicional C28");
+  await expect(page.locator("#team-specialty-search")).toHaveCount(0);
+  await expect(page.getByTestId("team-specialty-page-prev")).toHaveCount(0);
+  await expect(page.getByTestId("team-specialty-page-next")).toHaveCount(0);
+  await expect(page.getByTestId("team-specialty-create")).toHaveCount(0);
+  await expect(page.getByTestId("team-specialty-edit")).toHaveCount(0);
+  await expect(page.getByTestId("team-specialty-toggle")).toHaveCount(0);
+  await page.getByTestId("team-specialty-cancel").click();
+  await expect(page.getByRole("dialog", { name: "Descartar cambios" })).toBeVisible();
+  await page.getByTestId("team-specialty-discard-confirm").click();
+  await expect(additional.getByTestId("team-specialty-edit")).toBeFocused();
+  await expect(page.locator("#team-specialty-search")).toHaveValue("a");
+  await expect(page.getByTestId("team-specialty-page-status")).toContainText("Página 2 de 2");
+  await expect(additional).toBeVisible();
+  await expect(
+    teamRow(page, "Profesional Multi").getByTestId("team-row-specialties"),
+  ).toContainText("Kinesiología infantil");
+  await expect(
+    teamRow(page, "Camila Rojas").getByTestId("team-row-specialties"),
+  ).toContainText("Terapia manual (inactiva)");
+
+  await additional.getByTestId("team-specialty-edit").click();
+  await page.locator("#team-specialty-name").fill("Zzz");
+  await page.getByTestId("team-specialty-save").click();
+  await expect(page.locator("#team-specialty-search")).toHaveValue("a");
+  await expect(page.getByTestId("team-specialty-page-status")).toHaveCount(0);
+  await expect(page.getByTestId("team-specialty-row").filter({ hasText: "Zzz" })).toHaveCount(0);
+  await expect(page.getByTestId("team-specialty-create")).toBeFocused();
+  await expect(
+    teamRow(page, "Profesional Multi").getByTestId("team-row-specialties"),
+  ).toContainText("Kinesiología infantil");
 });
 
 test("D-086 rejects non-admin specialty mutations and invalid professional specialty links", async () => {

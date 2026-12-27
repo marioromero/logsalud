@@ -1,4 +1,4 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Locator, type Page } from "@playwright/test";
 import type { MockSession } from "../../resources/js/Features/Shared/identity";
 
 async function openAgenda(page: Page, profile: string) {
@@ -56,6 +56,9 @@ test("professional inspects the same day across views and clears a free hour", a
   await page.getByTestId("agenda-detail-consultation").click();
   const eventModal = page.getByTestId("agenda-event-modal");
   await expect(eventModal).toBeVisible();
+  await expect(page.getByTestId("staff-appointment-detail-consultation")).toHaveCount(0);
+  await expect(page.getByTestId("event-cancel-appointment")).toHaveCount(0);
+  await expect(page.getByTestId("event-reschedule-appointment")).toHaveCount(0);
   await expect(page.getByTestId("event-modal-patient")).toContainText("Camila R.");
   await expect(page.getByTestId("event-modal-time")).toContainText("10:00");
   await expect(page.getByTestId("event-modal-time")).toContainText("10:45");
@@ -534,7 +537,8 @@ test("weekly hours apply outside the old grid and to the next week", async ({ pa
 
 test("general hours apply without a selected professional and only reach inheriting professionals", async ({ page }) => {
   await openAdminAgenda(page, "admin");
-  await expect(page.getByTestId("admin-agenda-empty")).toBeVisible();
+  await expect(page.getByTestId("admin-agenda-empty")).toHaveCount(0);
+  await expect(page.getByText("Elige un profesional para ajustar su configuración.")).toHaveCount(0);
   const today = await currentDay(page);
   const closed = spareDay(today);
 
@@ -1267,9 +1271,11 @@ test("staff configures 50 minutes and books manual minutes with suggestions and 
   await page.getByTestId("slot-popover-book").click();
   const dialog = page.getByRole("dialog", { name: "Nueva reserva" });
   await expect(dialog).toBeVisible();
+  await chooseStaffTreatment(page);
   await expect(page.getByTestId("booking-date")).toHaveValue("2036-02-01");
   await expect(page.getByTestId("staff-booking-time")).toHaveValue("15:00");
-  await expect(page.getByTestId("booking-duration")).toContainText("50 min");
+  await expect(page.getByTestId("booking-treatment-chip-tr-lumbar")).toContainText("50 min");
+  await expect(page.getByTestId("booking-duration")).toHaveCount(0);
   await expect(page.getByTestId("staff-booking-span")).toContainText("15:00–15:50");
 
   const timeInput = page.getByTestId("staff-booking-time");
@@ -1298,11 +1304,14 @@ test("staff configures 50 minutes and books manual minutes with suggestions and 
   expect(offset).toBeGreaterThan(18);
   expect(offset).toBeLessThan(25);
   await eventBlock.click();
-  await expect(page.getByTestId("event-modal-time")).toContainText("15:20");
-  await expect(page.getByTestId("event-modal-time")).toContainText("16:10");
-  await expect(page.getByTestId("event-modal-duration")).toContainText("50 min");
-  await expect(page.getByTestId("event-modal-service")).toContainText("Rehabilitación lumbar");
+  await expect(page.getByTestId("staff-detail-when")).toContainText("15:20–16:10");
+  await expect(page.getByTestId("staff-appointment-duration-cita-1")).toContainText("50 min");
+  await expect(page.getByTestId("staff-appointment-treatments-cita-1")).toContainText(
+    "Rehabilitación lumbar",
+  );
   await page.keyboard.press("Escape");
+  await expect(page.getByRole("dialog", { name: "Detalle de la cita" })).toHaveCount(0);
+  await expect(eventBlock).toBeFocused();
 
   const fragment = page.getByTestId("free-2036-02-01T16:10");
   await expect(fragment).toBeVisible();
@@ -1325,6 +1334,7 @@ test("staff configures 50 minutes and books manual minutes with suggestions and 
   await page.getByTestId("slot-2036-02-02T15:00").click();
   await page.getByTestId("slot-popover-book").click();
   await expect(dialog).toBeVisible();
+  await chooseStaffTreatment(page);
   await page.getByTestId("staff-booking-time").fill("15:23");
   await expect(page.getByTestId("staff-booking-span")).toContainText("15:23–16:13");
   await fillPatient(page, "Paciente 1523", "12.345.678-5", "minuto@demo.test", "+56 9 4444 2222");
@@ -1334,6 +1344,7 @@ test("staff configures 50 minutes and books manual minutes with suggestions and 
 
   await page.getByTestId("staff-booking-open").click();
   await expect(dialog).toBeVisible();
+  await chooseStaffTreatment(page);
   await page.getByTestId("staff-booking-time").fill("15:30");
   await fillPatient(page, "Paciente Rechazo", "12.345.678-5", "rechazo@demo.test", "+56 9 4444 3333");
   await page.getByTestId("booking-submit").click();
@@ -1363,6 +1374,7 @@ test("short adjacent appointments keep minute geometry and staff start draft sur
   for (const [start, name] of [["15:20", "Corte A"], ["15:30", "Corte B"]] as const) {
     await page.getByTestId("staff-booking-open").click();
     await expect(booking).toBeVisible();
+    await chooseStaffTreatment(page);
     await page.getByTestId("staff-booking-time").fill(start);
     await fillPatient(page, name, "12.345.678-5", "corte@demo.test", "+56 9 4444 5555");
     await page.getByTestId("booking-submit").click();
@@ -1384,13 +1396,15 @@ test("short adjacent appointments keep minute geometry and staff start draft sur
   expect(secondBox.y).toBeGreaterThanOrEqual(firstBox.y + firstBox.height - 0.5);
   expect(Math.abs(firstBox.y + firstBox.height - secondBox.y)).toBeLessThan(1);
   await first.click();
-  await expect(page.getByTestId("event-modal-time")).toContainText("15:20");
-  await expect(page.getByTestId("event-modal-time")).toContainText("15:30");
-  await expect(page.getByTestId("event-modal-duration")).toContainText("10 min");
+  await expect(page.getByTestId("staff-detail-when")).toContainText("15:20–15:30");
+  await expect(page.getByTestId("staff-appointment-duration-cita-1")).toContainText("10 min");
   await page.keyboard.press("Escape");
+  await expect(page.getByRole("dialog", { name: "Detalle de la cita" })).toHaveCount(0);
+  await expect(first).toBeFocused();
 
   await page.getByTestId("staff-booking-open").click();
   await expect(booking).toBeVisible();
+  await chooseStaffTreatment(page);
   const timeInput = page.getByTestId("staff-booking-time");
   await timeInput.fill("15:23");
   await expect(page.getByTestId("staff-booking-span")).toContainText("15:23–15:33");
@@ -1398,7 +1412,7 @@ test("short adjacent appointments keep minute geometry and staff start draft sur
   await page.locator("#booking-treatment-input").fill("Evaluación");
   await page.getByTestId("booking-treatment-option-tr-evaluacion").click();
   await expect(timeInput).toHaveValue("15:23");
-  await expect(page.getByTestId("booking-duration")).toContainText("30 min");
+  await expect(page.getByTestId("booking-duration")).toHaveCount(0);
   await expect(page.getByTestId("staff-booking-span")).toContainText("15:23–15:53");
   await page.getByTestId("booking-date").fill("2036-02-02");
   await expect(timeInput).toHaveValue("15:23");
@@ -1435,6 +1449,8 @@ test("patient record action prefills booking identity and keeps it unchanged", a
   await expect(page.getByTestId("booking-program-prog-central-002-lumbar")).toBeVisible();
   await expect(page.getByTestId("booking-program-prog-central-002-resp")).toBeVisible();
   await expect(page.getByTestId("booking-date")).toHaveValue("2036-02-01");
+  await chooseStaffTreatment(page);
+  await expect(page.locator("#booking-variant")).toHaveValue("clinic");
   await page.getByTestId("staff-booking-time").fill("15:23");
   await expect(page.getByTestId("staff-booking-span")).toContainText("15:23–16:08");
   await page.getByTestId("booking-submit").click();
@@ -1488,6 +1504,7 @@ test("administrator books eligible professionals with predictive patient, progra
 
   // Predictive professional/treatment with actual duration labels.
   await choosePredictive(page, "booking-professional", "Tomás", "pro-tomas");
+  await chooseStaffTreatment(page);
   await expect(page.getByTestId("booking-treatment-chip-tr-lumbar")).toContainText("Rehabilitación lumbar - 45 min");
   await expect(page.locator("#booking-variant")).toHaveValue("clinic");
   await page.locator("#booking-treatment-input").fill("Evaluación");
@@ -1498,7 +1515,7 @@ test("administrator books eligible professionals with predictive patient, progra
   await page.getByTestId("booking-treatment-remove-tr-evaluacion").click();
   await expect(page.getByTestId("booking-treatment-chip-tr-evaluacion")).toHaveCount(0);
   await expect(page.getByTestId("booking-treatment-chip-tr-lumbar")).toContainText("45 min");
-  await expect(page.getByTestId("booking-duration")).toContainText("45 min");
+  await expect(page.getByTestId("booking-duration")).toHaveCount(0);
 
   // Clicking a free calendar interval sets date and start; duration drives the end.
   await expect(page.getByTestId("booking-agenda")).toBeVisible();
@@ -1516,6 +1533,7 @@ test("administrator books eligible professionals with predictive patient, progra
   await expect(dialog).toBeVisible();
   await expect(page.getByTestId("booking-programs")).toHaveCount(0);
   await fillPatient(page, "Paciente Nueva", "12.345.678-5", "nueva@demo.test", "+56 9 4444 7777");
+  await chooseStaffTreatment(page);
   await choosePredictive(page, "booking-professional", "Valentina", "pro-valentina");
   await expect(page.locator("#booking-variant")).toHaveValue("clinic");
   await expect(page.getByTestId("booking-incompatibility")).toBeVisible();
@@ -1524,7 +1542,7 @@ test("administrator books eligible professionals with predictive patient, progra
   await expect(page.locator("#booking-variant")).toHaveValue("home");
   await expect(page.getByTestId("booking-incompatibility")).toHaveCount(0);
   await expect(page.getByTestId("booking-treatment-chip-tr-lumbar")).toContainText("60 min");
-  await expect(page.getByTestId("booking-duration")).toContainText("60 min");
+  await expect(page.getByTestId("booking-duration")).toHaveCount(0);
   await expect(page.getByTestId("booking-home-fields")).toBeVisible();
   await expect(page.getByTestId("booking-home-fields")).toContainText("Información domiciliaria");
   await page.locator("#booking-address").fill("Av. Siempre Viva 123");
@@ -1545,9 +1563,11 @@ test("administrator books eligible professionals with predictive patient, progra
   const detail = page.getByTestId("staff-appointment-detail-cita-1");
   await expect(detail).toContainText("Tomás Pérez");
   await expect(page.getByTestId("staff-appointment-program-cita-1")).toContainText("Programa Rehabilitación lumbar");
+  await openStaffHistory(page);
   await expect(page.getByTestId("staff-history")).toContainText("Reserva creada");
   await expect(page.getByTestId("staff-history")).toContainText("Camila Rojas");
   await expect(page.getByTestId("staff-history")).toContainText("Administrador/a");
+  await closeDetailDialog(page);
   await page.getByTestId("nav-patients").click();
   await page.locator("#patients-search").fill("Camila Muñoz");
   const row = page.getByTestId("patients-row").filter({ hasText: "Camila Muñoz" });
@@ -1589,6 +1609,7 @@ test("internal booking shows modality durations, strict copy and responsive moda
   await page.getByTestId("staff-booking-open").click();
   const dialog = page.getByRole("dialog", { name: "Nueva reserva" });
   await expect(dialog).toBeVisible();
+  await chooseStaffTreatment(page);
   await expect(page.getByTestId("booking-treatment-chip-tr-lumbar")).toContainText(
     "Consulta 50 min / Domicilio 60 min",
   );
@@ -1600,6 +1621,12 @@ test("internal booking shows modality durations, strict copy and responsive moda
   }
 
   // Booking calendar shows redacted occupied/blocked states and precise partial hours.
+  await expect(page.locator('[data-testid="booking-agenda-date"]')).toHaveCount(0);
+  await page.getByTestId("booking-date").fill("2036-02-01");
+  await page.getByTestId("booking-agenda-next").click();
+  await expect(page.getByTestId("booking-date")).toHaveValue("2036-02-01");
+  await page.getByTestId("booking-agenda-today").click();
+  await expect(page.getByTestId("booking-date")).toHaveValue("2036-02-01");
   await page.getByTestId("booking-date").fill("2036-01-31");
   const occupied = page.getByTestId("booking-agenda-detail-consultation");
   await expect(occupied).toContainText("Ocupado");
@@ -1616,7 +1643,7 @@ test("internal booking shows modality durations, strict copy and responsive moda
   await expect(page.getByTestId("booking-treatment-chip-tr-lumbar")).toContainText(
     "Rehabilitación lumbar - 50 min",
   );
-  await expect(page.getByTestId("booking-duration")).toContainText("50 min");
+  await expect(page.getByTestId("booking-duration")).toHaveCount(0);
   await expect(page.getByTestId("booking-home-fields")).toHaveCount(0);
   await page.getByTestId("staff-booking-time").fill("15:20");
   await expect(page.getByTestId("staff-booking-span")).toContainText("15:20–16:10");
@@ -1625,7 +1652,7 @@ test("internal booking shows modality durations, strict copy and responsive moda
   await expect(page.getByTestId("booking-treatment-chip-tr-lumbar")).toContainText(
     "Rehabilitación lumbar - 60 min",
   );
-  await expect(page.getByTestId("booking-duration")).toContainText("60 min");
+  await expect(page.getByTestId("booking-duration")).toHaveCount(0);
   await expect(page.getByTestId("booking-home-fields")).toBeVisible();
   await expect(page.getByTestId("staff-booking-span")).toContainText("15:20–16:20");
   await page.locator("#booking-variant").selectOption("clinic");
@@ -1639,7 +1666,7 @@ test("internal booking shows modality durations, strict copy and responsive moda
   await expect(page.getByTestId("booking-treatment-chip-tr-evaluacion")).toContainText(
     "Evaluación inicial - 30 min",
   );
-  await expect(page.getByTestId("booking-duration")).toContainText("30 min");
+  await expect(page.getByTestId("booking-duration")).toHaveCount(0);
 
   await page.setViewportSize({ width: 390, height: 844 });
   await expect(dialog).toBeVisible();
@@ -1708,6 +1735,7 @@ test("internal booking keeps professional scope and excludes inactive or deleted
   await page.getByTestId("slot-2036-02-01T09:00").click();
   await page.getByTestId("slot-popover-book").click();
   await expect(dialog).toBeVisible();
+  await chooseStaffTreatment(page);
   await expect(page.getByTestId("booking-professional-chip-pro-tomas")).toBeVisible();
   await expect(page.getByTestId("booking-date")).toHaveValue("2036-02-01");
   await expect(page.getByTestId("staff-booking-time")).toHaveValue("09:00");
@@ -1744,9 +1772,11 @@ test("staff books multiple treatments with summed interval, collapsed breakdown 
   await page.getByTestId("staff-booking-open").click();
   const dialog = page.getByRole("dialog", { name: "Nueva reserva" });
   await expect(dialog).toBeVisible();
+  await chooseStaffTreatment(page);
   await expect(page.getByTestId("booking-total")).toHaveText("$30.000");
   await expect(page.getByTestId("booking-breakdown-toggle")).toContainText("Ver desglose");
   await expect(page.getByTestId("booking-breakdown-content")).toBeHidden();
+  await expect(page.getByTestId("booking-duration")).toHaveCount(0);
 
   const treatmentInput = page.locator("#booking-treatment-input");
   await treatmentInput.fill("Evaluación");
@@ -1777,7 +1807,8 @@ test("staff books multiple treatments with summed interval, collapsed breakdown 
   await expect(page.getByTestId("booking-breakdown-content")).toBeHidden();
   await page.getByTestId("booking-treatment-remove-tr-evaluacion").click();
   await expect(page.getByTestId("booking-total")).toHaveText("$30.000");
-  await expect(page.getByTestId("booking-duration")).toContainText("45 min");
+  await expect(page.getByTestId("booking-duration")).toHaveCount(0);
+  await expect(page.getByTestId("booking-treatment-chip-tr-lumbar")).toContainText("45 min");
   await page.getByTestId("booking-treatment-remove-tr-lumbar").click();
   await expect(page.getByTestId("booking-quote")).toHaveCount(0);
   await expect(page.getByTestId("booking-duration")).toHaveCount(0);
@@ -1813,6 +1844,7 @@ test("staff books multiple treatments with summed interval, collapsed breakdown 
   await expect(page.getByTestId("staff-cita-1-breakdown-item-tr-lumbar")).toContainText("$30.000");
   await expect(page.getByTestId("staff-cita-1-breakdown-item-tr-evaluacion")).toContainText("30 min");
   await expect(page.getByTestId("staff-cita-1-breakdown-item-tr-evaluacion")).toContainText("$20.000");
+  await closeDetailDialog(page);
 
   // Snapshot stays unchanged after catalog changes and ordinary reschedule success/failure.
   await switchProfile(page, "admin");
@@ -1829,7 +1861,6 @@ test("staff books multiple treatments with summed interval, collapsed breakdown 
   await expect(page.getByTestId("staff-appointment-total-cita-1")).toHaveText("$50.000");
   await page.getByTestId("staff-action-reschedule-cita-1").click();
   await page.getByTestId("staff-reschedule-date").fill("2036-02-02");
-  await page.getByTestId("staff-reschedule-search").fill("09:00");
   await page.getByTestId("staff-reschedule-slot-2036-02-02T09:00").click();
   await page.getByTestId("staff-reschedule-submit").click();
   await expect(page.getByTestId("staff-action-feedback")).toContainText("reprogramada");
@@ -1837,8 +1868,12 @@ test("staff books multiple treatments with summed interval, collapsed breakdown 
   await expect(page.getByTestId("staff-cita-1-breakdown-content")).toContainText("$30.000");
 
   await page.getByTestId("staff-action-reschedule-cita-1").click();
+  await expect(page.getByTestId("staff-reschedule-panel")).toBeVisible();
+  await expect(page.getByTestId("staff-reschedule-date")).toHaveValue("2036-02-02");
+  await expect(page.getByTestId("staff-reschedule-search")).toHaveCount(0);
+  await expect(page.getByTestId("staff-reschedule-slots-pager")).toHaveCount(0);
+  await expect(page.getByTestId("staff-reschedule-slot-2036-02-02T09:00")).toHaveCount(0);
   await page.getByTestId("staff-reschedule-date").fill("2036-02-03");
-  await page.getByTestId("staff-reschedule-search").fill("09:00");
   await page.getByTestId("staff-reschedule-slot-2036-02-03T09:00").click();
   await page.getByTestId("staff-reschedule-conflict").check();
   await page.getByTestId("staff-reschedule-submit").click();
@@ -1855,6 +1890,7 @@ test("multi-treatment overlap checks the whole summed interval and preserves dra
   await openAgenda(page, "professional");
   await page.getByTestId("staff-booking-open").click();
   const dialog = page.getByRole("dialog", { name: "Nueva reserva" });
+  await chooseStaffTreatment(page);
   await page.getByTestId("booking-date").fill("2036-02-01");
   await page.getByTestId("staff-booking-time").fill("15:50");
   await expect(page.getByTestId("staff-booking-span")).toContainText("15:50–16:35");
@@ -1865,10 +1901,12 @@ test("multi-treatment overlap checks the whole summed interval and preserves dra
   await page.getByTestId("staff-booking-open").click();
   await expect(dialog).toBeVisible();
   const treatmentInput = page.locator("#booking-treatment-input");
+  await chooseStaffTreatment(page);
   await treatmentInput.fill("Evaluación");
   await page.getByTestId("booking-treatment-option-tr-evaluacion").click();
   await page.getByTestId("booking-date").fill("2036-02-01");
   await page.getByTestId("staff-booking-time").fill("15:00");
+  await expect(page.getByTestId("staff-booking-span")).toContainText("15:00–16:15");
   await fillPatient(page, "Segunda Cita", "12.345.678-5", "segunda@demo.test", "+56 9 4444 2222");
   await page.getByTestId("booking-submit").click();
   await expect(page.getByTestId("booking-error")).toContainText("ya no está disponible");
@@ -1887,7 +1925,8 @@ test("public booking supports multiple treatments, one home fee and collapsed br
   await openPublicBooking(page);
   await expect(page.getByTestId("booking-treatment-chip-tr-lumbar")).toHaveCount(0);
   await expect(page.getByTestId("booking-professional-chip-pro-camila")).toHaveCount(0);
-  await expect(page.getByTestId("booking-slots-hint")).toContainText("tratamiento");
+  await expect(page.getByTestId("booking-date")).toHaveCount(0);
+  await expect(page.getByTestId("booking-submit")).toHaveCount(0);
 
   await selectPublicTreatment(page, "lumbar", "tr-lumbar");
   await expect(page.getByTestId("booking-treatment-chip-tr-lumbar")).toContainText(
@@ -1914,6 +1953,9 @@ test("public booking supports multiple treatments, one home fee and collapsed br
   await expect(page.getByTestId("booking-incompatibility")).toHaveCount(0);
   await expect(page.getByTestId("booking-duration")).toContainText("85 min");
   await expect(page.getByTestId("booking-total")).toHaveText("$65.000");
+  await page.getByTestId("booking-date").fill("2036-02-01");
+  await page.getByTestId("booking-slot-2036-02-01T09:00").click();
+  await page.locator("#booking-given-name").fill("Ana Catálogo");
   await treatmentInput.fill("lumbar");
   await expect(page.getByTestId("booking-treatment-option-tr-lumbar")).toHaveCount(0);
   await treatmentInput.fill("");
@@ -1922,8 +1964,18 @@ test("public booking supports multiple treatments, one home fee and collapsed br
   await selectPublicVariant(page, "home");
   await expect(page.getByTestId("booking-professional-chip-pro-tomas")).toBeVisible();
   await expect(page.getByTestId("booking-incompatibility")).toBeVisible();
+  await expect(page.getByTestId("booking-date")).toHaveCount(0);
+  await expect(page.getByTestId("booking-slots")).toHaveCount(0);
+  await expect(page.getByTestId("booking-consent")).toHaveCount(0);
+  await expect(page.getByTestId("booking-submit")).toHaveCount(0);
   await selectPublicProfessional(page, "Valentina", "pro-valentina");
   await expect(page.getByTestId("booking-home-fields")).toBeVisible();
+  await expect(page.getByTestId("booking-date")).toHaveValue("2036-02-01");
+  await expect(page.getByTestId("booking-slot-2036-02-01T09:00")).toHaveAttribute(
+    "aria-pressed",
+    "false",
+  );
+  await expect(page.getByTestId("booking-consent")).toHaveCount(0);
   await expect(page.getByTestId("booking-duration")).toContainText("120 min");
   await page.locator("#booking-address").fill("Av. Siempre Viva 123");
   await page.locator("#booking-sector").selectOption("sec-norte");
@@ -1936,7 +1988,7 @@ test("public booking supports multiple treatments, one home fee and collapsed br
   await expect(page.getByTestId("booking-breakdown-item-tr-deportiva")).toContainText("60 min");
   await expect(page.getByTestId("booking-breakdown-item-tr-deportiva")).toContainText("$50.000");
   await expect(page.getByTestId("booking-breakdown-content")).toContainText("$5.000");
-  await expect(page.getByTestId("booking-breakdown-content")).toContainText("$100.000");
+  await expect(page.getByTestId("booking-breakdown-content")).not.toContainText("Total");
   await expect(page.getByTestId("booking-base")).toHaveText("$95.000");
   await expect(page.getByTestId("booking-surcharge")).toHaveText("$5.000");
   await expect(page.getByTestId("booking-breakdown-content")).toContainText("Recargo");
@@ -1950,6 +2002,7 @@ test("public booking supports multiple treatments, one home fee and collapsed br
   await expect(page.getByTestId("booking-slots-next")).toHaveCount(0);
   await expect(page.getByTestId("booking-slot-2036-02-01T09:00")).toBeVisible();
   await page.getByTestId("booking-slot-2036-02-01T09:00").click();
+  await expect(page.locator("#booking-given-name")).toHaveValue("Ana Catálogo");
   await fillPatient(page, "Ana Multi", "12.345.678-5", "ana.multi@demo.test", "+56 9 1234 5678");
   await page.getByTestId("booking-submit").click();
   await completePublicBookingConsent(page);
@@ -2001,7 +2054,8 @@ test("multi-treatment home booking without configured sectors applies no surchar
   await selectPublicVariant(page, "home");
   await expect(page.getByTestId("booking-professional-chip-pro-valentina")).toBeVisible();
   await expect(page.getByTestId("booking-home-fields")).toBeVisible();
-  await expect(page.getByTestId("booking-flat-note")).toContainText("Sin recargos por sector");
+  await expect(page.getByTestId("booking-flat-note")).toHaveCount(0);
+  await expect(page.getByText("Sin recargos por sector")).toHaveCount(0);
   await page.locator("#booking-address").fill("Av. Siempre Viva 123");
   await page.getByTestId("booking-coverage-confirm").check();
   await expect(page.getByTestId("booking-total")).toHaveText("$95.000");
@@ -2025,6 +2079,7 @@ test("administrator edits colleague booking, sets negotiated prices and preserve
   await expect(page.getByTestId("booking-programs")).toBeVisible();
   await expect(page.getByTestId("booking-program-prog-central-002-lumbar")).toBeVisible();
   await page.getByTestId("booking-program-prog-central-002-lumbar").check();
+  await chooseStaffTreatment(page);
   await choosePredictive(page, "booking-professional", "Tomás", "pro-tomas");
   await page.getByTestId("booking-slot-2036-02-01T09:00").click();
   await page.getByTestId("booking-submit").click();
@@ -2036,6 +2091,7 @@ test("administrator edits colleague booking, sets negotiated prices and preserve
   await page.getByTestId("staff-appointment-open-cita-1").click();
   const token = (await page.getByTestId("staff-appointment-token-cita-1").textContent())?.trim() ?? "";
   expect(token).toMatch(/^gestion-central-/);
+  await closeDetailDialog(page);
 
   await switchProfile(page, "admin");
   await selectProfessional(page, "Tomás", "tomas");
@@ -2103,6 +2159,10 @@ test("administrator edits colleague booking, sets negotiated prices and preserve
   await expect(page.getByTestId("staff-appointment-cita-1")).toContainText("10:00");
   await page.getByTestId("staff-appointment-open-cita-1").click();
   await expect(page.getByTestId("staff-appointment-token-cita-1")).toHaveText(token);
+  await expect(page.getByTestId("staff-appointment-treatments-cita-1")).toContainText(
+    "Rehabilitación lumbar + Evaluación inicial",
+  );
+  await expect(page.getByTestId("staff-appointment-detail-cita-1")).toContainText("75 min");
   await expect(page.getByTestId("staff-appointment-program-cita-1")).toContainText(
     "Programa Rehabilitación respiratoria",
   );
@@ -2117,18 +2177,19 @@ test("administrator edits colleague booking, sets negotiated prices and preserve
   await expect(page.getByTestId("staff-cita-1-breakdown-item-tr-evaluacion")).toContainText(
     "$18.000",
   );
+  await openStaffHistory(page);
   await expect(page.getByTestId("staff-history")).toContainText("Reserva editada");
   await expect(page.getByTestId("staff-history")).toContainText("Camila Rojas");
   await expect(page.getByTestId("staff-history")).toContainText("Administrador/a");
   await expect(page.getByTestId("staff-history")).toContainText("Total $30.000 → $43.000");
   await page.getByTestId("staff-action-reschedule-cita-1").click();
   await page.getByTestId("staff-reschedule-date").fill("2036-02-02");
-  await page.getByTestId("staff-reschedule-search").fill("09:00");
   await page.getByTestId("staff-reschedule-slot-2036-02-02T09:00").click();
   await page.getByTestId("staff-reschedule-submit").click();
   await expect(page.getByTestId("staff-action-feedback")).toContainText("reprogramada");
   await expect(page.getByTestId("staff-appointment-total-cita-1")).toHaveText("$43.000");
   await expect(page.getByTestId("staff-cita-1-breakdown-item-tr-lumbar")).toContainText("$25.000");
+  await closeDetailDialog(page);
 
   await switchProfile(page, "admin");
   await page.getByTestId("nav-services").click();
@@ -2170,7 +2231,8 @@ test("crafted agreed-price overrides are denied for public and professional book
     "Profesional: denegado",
   );
   await page.getByTestId("nav-agenda").click();
-  await expect(page.getByTestId("staff-appointments")).toContainText("Total: 0.");
+  await expect(page.getByTestId("staff-appointments")).not.toContainText("Total:");
+  await expect(page.getByTestId("staff-appointments-empty")).toContainText("Aún no hay citas.");
 });
 
 test("administrator reassigns booking and incompatible edit preserves original and draft", async ({ page }) => {
@@ -2181,6 +2243,7 @@ test("administrator reassigns booking and incompatible edit preserves original a
   await page.getByTestId("nav-agenda").click();
   await page.getByTestId("staff-booking-open").click();
   const dialog = page.getByRole("dialog", { name: "Nueva reserva" });
+  await chooseStaffTreatment(page);
   await choosePredictive(page, "booking-professional", "Tomás", "pro-tomas");
   await page.locator("#booking-given-name").fill("Camila");
   await expect(page.getByTestId("booking-patient-option-pac-central-002")).toBeVisible();
@@ -2205,7 +2268,9 @@ test("administrator reassigns booking and incompatible edit preserves original a
   await selectProfessional(page, "Camila", "camila");
   await expect(page.getByTestId("staff-appointment-cita-1")).toContainText("Camila Muñoz");
   await page.getByTestId("agenda-detail-cita-1").click();
-  await page.getByTestId("event-edit-appointment").click();
+  await expect(page.getByTestId("staff-appointment-detail-cita-1")).toBeVisible();
+  await page.getByTestId("staff-action-edit-cita-1").click();
+  await expect(editDialog).toBeVisible();
   await expect(page.getByTestId("booking-professional-chip-pro-camila")).toBeVisible();
   await choosePredictive(page, "booking-professional", "Tomás", "pro-tomas");
   await page.locator("#booking-treatment-input").fill("Evaluación");
@@ -2217,14 +2282,17 @@ test("administrator reassigns booking and incompatible edit preserves original a
   await page.getByTestId("booking-submit").click();
   await expect(page.getByTestId("booking-error")).toContainText("Sin modalidad común");
   await expect(editDialog).toBeVisible();
-  await page.getByTestId("staff-booking-cancel").click();
+  await page.getByTestId("staff-edit-cancel").click();
   await expect(editDialog).toHaveCount(0);
-  await page.getByTestId("agenda-detail-cita-1").click();
-  await page.getByTestId("event-edit-appointment").click();
+  await expect(page.getByTestId("staff-appointment-detail-cita-1")).toBeVisible();
+  await page.getByTestId("staff-action-edit-cita-1").click();
+  await expect(editDialog).toBeVisible();
   await expect(page.getByTestId("booking-professional-chip-pro-camila")).toBeVisible();
   await expect(page.getByTestId("booking-treatment-chip-tr-lumbar")).toBeVisible();
   await expect(page.getByTestId("booking-treatment-chip-tr-evaluacion")).toHaveCount(0);
-  await page.getByTestId("staff-booking-cancel").click();
+  await page.getByTestId("staff-edit-cancel").click();
+  await expect(editDialog).toHaveCount(0);
+  await expect(page.getByTestId("staff-appointment-detail-cita-1")).toBeVisible();
 });
 
 test("professional edits own booking read-only prices and loses edit on completed history", async ({ page }) => {
@@ -2232,6 +2300,7 @@ test("professional edits own booking read-only prices and loses edit on complete
   await openAgenda(page, "professional");
   await page.getByTestId("staff-booking-open").click();
   const dialog = page.getByRole("dialog", { name: "Nueva reserva" });
+  await chooseStaffTreatment(page);
   await page.getByTestId("booking-slot-2036-02-01T11:00").click();
   await fillPatient(page, "Paciente Propio", "12.345.678-5", "propio@demo.test", "+56 9 4444 9999");
   await page.getByTestId("booking-submit").click();
@@ -2257,6 +2326,7 @@ test("professional edits own booking read-only prices and loses edit on complete
   await expect(editDialog).toHaveCount(0);
   await expect(page.getByTestId("staff-action-feedback")).toContainText("Reserva actualizada");
   await expect(page.getByTestId("staff-appointment-total-cita-1")).toHaveText("$50.000");
+  await openStaffHistory(page);
   await expect(page.getByTestId("staff-history")).toContainText("Reserva editada");
   const token = (await page.getByTestId("staff-appointment-token-cita-1").textContent())?.trim() ?? "";
   expect(token).toMatch(/^gestion-central-/);
@@ -2277,8 +2347,8 @@ test("ordinary and QA previews expose current public booking", async ({ page }) 
     await expect(page.getByTestId("booking-placeholder")).toHaveCount(0);
     await page.getByTestId("booking-button").click();
     await expect(page.getByTestId("booking-form")).toBeVisible();
-    await expect(page.getByTestId("booking-submit")).toBeVisible();
-    await expect(page.locator("#booking-given-name")).not.toHaveAttribute("role", "combobox");
+    await expect(page.getByTestId("booking-submit")).toHaveCount(0);
+    await expect(page.locator("#booking-given-name")).toHaveCount(0);
     await expect(page.locator("#booking-patient-listbox")).toHaveCount(0);
     await expect(page.getByTestId("booking-programs")).toHaveCount(0);
     const copy = await page.getByTestId("booking-form").innerText();
@@ -2440,14 +2510,19 @@ async function scrollToBookingSubmit(page: Page): Promise<void> {
 async function expectConfirmationRevealed(page: Page): Promise<void> {
   const confirmation = page.getByTestId("booking-confirmation");
   await expect(confirmation).toBeVisible();
-  await expect(page.getByTestId("booking-confirmation-summary")).toContainText("Confirmada");
+  await expect(page.getByTestId("booking-confirmation-title")).toHaveText("Reserva confirmada");
+  await expect(page.getByTestId("booking-form")).toHaveCount(0);
+  await expect(page.getByTestId("booking-consent")).toHaveCount(0);
+  const confirmationText = await confirmation.innerText();
+  expect(confirmationText).not.toContain("Confirmada");
+  expect(confirmationText).not.toContain("Reserva inicial");
   await expect(page.getByTestId("booking-manage")).toBeVisible();
   await expect(page.getByRole("dialog")).toHaveCount(0);
   await expect(page.getByTestId("booking-confirmation")).toHaveCount(1);
   await expect
     .poll(async () => confirmation.evaluate((el) => document.activeElement === el), { timeout: 10_000 })
     .toBe(true);
-  await expect(page.getByTestId("booking-submit")).not.toBeFocused();
+  await expect(page.getByTestId("booking-submit")).toHaveCount(0);
   await expect
     .poll(
       async () =>
@@ -2499,6 +2574,40 @@ async function choosePredictive(
   await expect(page.getByTestId(`${id}-chip-${value}`)).toBeVisible();
 }
 
+async function chooseStaffTreatment(page: Page): Promise<void> {
+  await choosePredictive(page, "booking-treatment", "lumbar", "tr-lumbar");
+}
+
+async function openStaffCorrection(page: Page): Promise<void> {
+  const toggle = page.getByTestId("staff-correction-disclosure-toggle");
+  if ((await toggle.getAttribute("aria-expanded")) !== "true") {
+    await toggle.click();
+  }
+}
+
+async function openManageHistory(page: Page): Promise<void> {
+  const toggle = page.getByTestId("manage-history-toggle");
+  if ((await toggle.getAttribute("aria-expanded")) !== "true") {
+    await toggle.click();
+  }
+}
+
+async function closeDetailDialog(page: Page): Promise<void> {
+  const dialog = page.getByRole("dialog", { name: "Detalle de la cita" });
+  if (await dialog.count()) {
+    await dialog.getByRole("button", { name: "Cerrar" }).click();
+  }
+  await expect(dialog).toHaveCount(0);
+}
+
+async function openStaffHistory(page: Page): Promise<void> {
+  const toggle = page.getByTestId("staff-history-disclosure-toggle");
+  if ((await toggle.getAttribute("aria-expanded")) !== "true") {
+    await toggle.click();
+  }
+  await expect(page.getByTestId("staff-history-disclosure-content")).toBeVisible();
+}
+
 const ABSENT_BOOKING_COPY = [
   "Inicio cada",
   "Reservas hasta",
@@ -2521,15 +2630,17 @@ test("public booking validates data, enforces home coverage, quotes CLP and keep
   // No arbitrary default treatment, modality or professional.
   await expect(page.getByTestId("booking-treatment-chip-tr-lumbar")).toHaveCount(0);
   await expect(page.locator("#booking-variant-clinic")).toHaveCount(0);
-  await expect(page.getByTestId("booking-slots-hint")).toContainText("tratamiento");
+  await expect(page.getByTestId("booking-date")).toHaveCount(0);
+  await expect(page.getByTestId("booking-submit")).toHaveCount(0);
   await selectPublicTreatment(page, "lumbar", "tr-lumbar");
   await expect(page.getByTestId("booking-treatment-chip-tr-lumbar")).toContainText("Rehabilitación lumbar");
+  await expect(page.locator("#booking-professional-input")).toHaveCount(0);
   await selectPublicVariant(page, "clinic");
   await expect(page.getByTestId("booking-professional-chip-pro-camila")).toHaveCount(0);
-  await expect(page.getByTestId("booking-slots-hint")).toContainText("profesional");
   await selectPublicProfessional(page, "Camila", "pro-camila");
   await expect(page.getByTestId("booking-home-fields")).toHaveCount(0);
-  await expect(page.getByTestId("booking-duration")).toContainText("45 min");
+  await expect(page.getByTestId("booking-treatment-chip-tr-lumbar")).toContainText("45 min");
+  await expect(page.getByTestId("booking-duration")).toHaveCount(0);
   await expect(page.getByTestId("booking-interval")).toHaveCount(0);
   await expect(page.getByTestId("booking-horizon")).toHaveCount(0);
   await expect(page.getByTestId("booking-date")).toHaveValue("2036-01-31");
@@ -2538,7 +2649,6 @@ test("public booking validates data, enforces home coverage, quotes CLP and keep
   // All finite daily starts are shown chronologically, grouped by morning/afternoon.
   await page.getByTestId("booking-date").fill("2036-02-01");
   await expect(page.locator('button[data-testid^="booking-slot-"]')).toHaveCount(38);
-  await expect(page.getByTestId("booking-slots-hint")).toHaveCount(0);
   await expect(page.getByTestId("booking-slot-search")).toHaveCount(0);
   await expect(page.getByTestId("booking-slots-next")).toHaveCount(0);
   await expect(page.getByText("Mañana", { exact: true })).toBeVisible();
@@ -2577,20 +2687,22 @@ test("public booking validates data, enforces home coverage, quotes CLP and keep
   await selectPublicProfessional(page, "Valentina", "pro-valentina");
   await expect(page.getByTestId("booking-home-fields")).toBeVisible();
   await expect(page.getByTestId("booking-professional-chip-pro-valentina")).toBeVisible();
-  await expect(page.getByTestId("booking-duration")).toContainText("60 min");
+  await expect(page.getByTestId("booking-treatment-chip-tr-lumbar")).toContainText("60 min");
+  await expect(page.getByTestId("booking-duration")).toHaveCount(0);
   await page.getByTestId("booking-slot-2036-02-01T09:00").click();
   await page.locator("#booking-address").fill("Av. Siempre Viva 123");
   await page.locator("#booking-sector").selectOption("outside");
   await page.getByTestId("booking-coverage-confirm").check();
   await expect(page.getByTestId("booking-quote-error")).toContainText("fuera de la cobertura");
-  await page.getByTestId("booking-submit").click();
-  await expect(page.getByTestId("booking-error")).toContainText("fuera de la cobertura");
+  await expect(page.getByTestId("booking-consent")).toHaveCount(0);
+  await expect(page.getByTestId("booking-submit")).toHaveCount(0);
   await expect(page.getByTestId("booking-confirmation")).toHaveCount(0);
 
   await page.locator("#booking-sector").selectOption("sec-norte");
-  await expect(page.getByTestId("booking-base")).toHaveText("$45.000");
-  await expect(page.getByTestId("booking-surcharge")).toHaveText("$5.000");
   await expect(page.getByTestId("booking-total")).toHaveText("$50.000");
+  await expect(page.getByTestId("booking-base")).toHaveCount(0);
+  await expect(page.getByTestId("booking-surcharge")).toHaveText("$5.000");
+  await expect(page.getByTestId("booking-consent")).toBeVisible();
   await page.getByTestId("booking-submit").click();
   await completePublicBookingConsent(page);
   await expect(page.getByTestId("booking-confirmation")).toBeVisible();
@@ -2604,7 +2716,6 @@ test("public booking validates data, enforces home coverage, quotes CLP and keep
   await expect(page.getByTestId("booking-confirmation-summary")).toContainText("Valentina Soto");
   await expect(page.getByTestId("confirmation-breakdown-total")).toContainText("$50.000");
   await expect(page.getByTestId("booking-confirmation-summary")).toContainText("60 min");
-  await expect(page.getByTestId("booking-confirmation-summary")).toContainText("Confirmada");
   const token = (await page.getByTestId("booking-token").textContent())?.trim() ?? "";
   expect(token).toMatch(/^gestion-central-/);
 
@@ -2634,9 +2745,11 @@ test("public booking validates data, enforces home coverage, quotes CLP and keep
   await expect(page.getByTestId("manage-summary")).toContainText("Rehabilitación lumbar");
   await expect(page.getByTestId("manage-summary")).toContainText("Valentina Soto");
   await expect(page.getByTestId("manage-summary")).toContainText("60 min");
-  await expect(page.getByTestId("manage-base")).toHaveText("$45.000");
-  await expect(page.getByTestId("manage-surcharge")).toHaveText("$5.000");
   await expect(page.getByTestId("manage-total")).toHaveText("$50.000");
+  await expect(page.getByTestId("manage-total")).toHaveCount(1);
+  await expect(page.getByTestId("manage-base")).toHaveCount(0);
+  await page.getByTestId("manage-breakdown-toggle").click();
+  await expect(page.getByTestId("manage-surcharge")).toHaveText("$5.000");
   await expect(page.getByTestId("manage-address")).toHaveText("Av. Siempre Viva 123");
 });
 
@@ -2673,18 +2786,20 @@ test("booking respects blocks, breaks, conflict simulation and patient cutoff/re
   await expect(page.getByTestId("booking-slot-2036-01-31T13:00")).toHaveCount(0);
   await expect(page.getByTestId("booking-slot-2036-01-31T14:00")).toBeVisible();
 
-  await fillPatient(page, "Paciente Flujo", "12.345.678-5", "flujo@demo.test", "+56 9 5555 0000");
   await page.getByTestId("booking-slot-2036-01-31T14:00").click();
+  await fillPatient(page, "Paciente Flujo", "12.345.678-5", "flujo@demo.test", "+56 9 5555 0000");
   await page.getByTestId("booking-simulate-conflict").check();
   await page.getByTestId("booking-submit").click();
   await completePublicBookingConsent(page);
   await expect(page.getByTestId("booking-error")).toContainText("ya no está disponible");
   await expect(page.getByTestId("booking-confirmation")).toHaveCount(0);
   await expect(page.getByTestId("booking-slot-2036-01-31T14:00")).toHaveCount(0);
-  await expect(page.locator("#booking-given-name")).toHaveValue("Paciente Flujo");
+  await expect(page.getByTestId("booking-consent")).toHaveCount(0);
+  await expect(page.getByTestId("booking-submit")).toHaveCount(0);
 
-  await page.getByTestId("booking-simulate-conflict").uncheck();
   await page.getByTestId("booking-slot-2036-01-31T14:45").click();
+  await expect(page.locator("#booking-given-name")).toHaveValue("Paciente Flujo");
+  await page.getByTestId("booking-simulate-conflict").uncheck();
   await page.getByTestId("booking-submit").click();
   await completePublicBookingConsent(page);
   await expect(page.getByTestId("booking-confirmation")).toBeVisible();
@@ -2699,8 +2814,8 @@ test("booking respects blocks, breaks, conflict simulation and patient cutoff/re
   // Failed patient reschedule preserves the original appointment.
   await page.getByTestId("manage-reschedule-open").click();
   await expect(page.getByTestId("manage-reschedule-panel")).toBeVisible();
-  await expect(page.getByTestId("manage-date")).toHaveValue("2036-02-01");
-  await page.getByTestId("manage-slot-search").fill("09:00");
+  await expect(page.getByTestId("manage-date")).toHaveValue("2036-01-31");
+  await page.getByTestId("manage-date").fill("2036-02-01");
   await page.getByTestId("manage-slot-2036-02-01T09:00").click();
   await page.getByTestId("manage-simulate-conflict").check();
   await page.getByTestId("manage-reschedule-submit").click();
@@ -2711,7 +2826,6 @@ test("booking respects blocks, breaks, conflict simulation and patient cutoff/re
   await expect(page.getByTestId("manage-status")).toHaveText("Confirmada");
 
   await page.getByTestId("manage-simulate-conflict").uncheck();
-  await page.getByTestId("manage-slot-search").fill("11:00");
   await page.getByTestId("manage-slot-2036-02-01T11:00").click();
   await page.getByTestId("manage-reschedule-submit").click();
   await expect(page.getByTestId("manage-feedback")).toContainText("reprogramada");
@@ -2733,9 +2847,20 @@ test("booking respects blocks, breaks, conflict simulation and patient cutoff/re
     .getByRole("button", { name: "Cerrar" })
     .click();
   await expect(page.getByRole("dialog", { name: "Gestionar mi reserva" })).toHaveCount(0);
+  await expect(page.getByTestId("booking-confirmation")).toContainText("Reserva cancelada");
+  await expect(page.getByTestId("booking-form")).toHaveCount(0);
 
-  // A booking within the default three-hour cutoff cannot be modified by the patient.
+  // A new booking starts clean, then a slot within the default three-hour cutoff cannot be modified.
+  await page.getByTestId("booking-return-home").click();
+  await page.getByTestId("booking-button").click();
+  await expect(page.getByTestId("booking-form")).toBeVisible();
+  await selectPublicTreatment(page, "lumbar", "tr-lumbar");
+  await selectPublicVariant(page, "clinic");
+  await selectPublicProfessional(page, "Tomás", "pro-tomas");
+  await page.getByTestId("booking-date").fill("2036-01-31");
   await page.getByTestId("booking-slot-2036-01-31T09:00").click();
+  await expect(page.locator("#booking-given-name")).toHaveValue("");
+  await fillPatient(page, "Paciente Flujo", "12.345.678-5", "flujo@demo.test", "+56 9 5555 0000");
   await page.getByTestId("booking-submit").click();
   await completePublicBookingConsent(page);
   await expect(page.getByTestId("booking-confirmation-summary")).toContainText(
@@ -2863,7 +2988,25 @@ test("D-084 admin manages initial booking settings, validation, prices and persi
   await expect(page.getByTestId("general-booking-summary")).toContainText(
     "Precios públicos ocultos",
   );
+  await expect(page.getByTestId("general-booking-summary")).toContainText("Cambios hasta 3 h antes");
+  await expect(page.getByText("Elige un profesional para ajustar su configuración.")).toHaveCount(0);
   await page.getByTestId("general-booking-edit").click();
+  const bookingDialog = page.getByRole("dialog", { name: "Reservas en línea" });
+  await expect(bookingDialog).toBeVisible();
+  await expect(bookingDialog.getByText("Ajustes generales")).toHaveCount(0);
+  await expect(
+    bookingDialog.getByLabel("Antelación mínima para cancelar o reprogramar (horas)"),
+  ).toBeVisible();
+  await expect(
+    bookingDialog.getByLabel("Intervalo entre horas de inicio (minutos)"),
+  ).toBeVisible();
+  await expect(
+    bookingDialog.getByText("Antelación para cambios del paciente (horas)"),
+  ).toHaveCount(0);
+  await expect(
+    bookingDialog.getByText("Intervalo de inicio (minutos, pasos de 5)"),
+  ).toHaveCount(0);
+  await expect(page.getByText("El recargo a domicilio se informa siempre.")).toHaveCount(0);
   await expect(page.getByTestId("general-booking-mode-initial")).toBeChecked();
   await expect(page.getByTestId("general-initial-duration")).toHaveValue("60");
   await expect(page.getByTestId("general-initial-clinic")).toBeChecked();
@@ -2889,6 +3032,7 @@ test("D-084 admin manages initial booking settings, validation, prices and persi
   await page.getByTestId("general-initial-duration").fill("50");
   await page.locator('label[for="general-initial-home"]').click();
   await expect(page.getByTestId("general-initial-home-fee")).toBeVisible();
+  await expect(page.getByText("El recargo a domicilio se informa siempre.")).toBeVisible();
   await page.getByTestId("general-booking-save").click();
   await expect(page.getByTestId("general-initial-home-fee-error")).toContainText("recargo");
   await page.getByTestId("general-initial-home-fee").fill("0");
@@ -2907,6 +3051,7 @@ test("D-084 admin manages initial booking settings, validation, prices and persi
   await expect(page.getByTestId("general-initial-base-price")).toHaveValue("");
   await page.getByTestId("general-initial-base-price").fill("0");
   await page.getByTestId("general-show-public-prices").click();
+  await expect(page.getByText("El recargo a domicilio se informa siempre.")).toHaveCount(0);
   await page.getByTestId("general-booking-save").click();
   await expect(page.getByTestId("general-booking-summary")).toContainText(
     "Precios públicos visibles",
@@ -3005,7 +3150,8 @@ test("D-084 public initial booking hides prices by default, always shows home fe
   await expect(dialog).toHaveCount(0);
   await expectConfirmationRevealed(page);
   const summary = page.getByTestId("booking-confirmation-summary");
-  await expect(summary).toContainText("Reserva inicial");
+  await expect(summary).not.toContainText("Reserva inicial");
+  await expect(page.getByTestId("booking-confirmation-title")).toHaveText("Reserva confirmada");
   await expect(summary).toContainText("01/02/2036 09:00");
   await expect(summary).toContainText("Domicilio");
   await expect(summary).toContainText("Camila Rojas");
@@ -3033,7 +3179,9 @@ test("D-084 public initial booking hides prices by default, always shows home fe
   await openManageFromLanding(page);
   await page.getByTestId("manage-token-input").fill(token);
   await page.getByTestId("manage-token-open").click();
-  await expect(page.getByTestId("manage-summary")).toContainText("Reserva inicial");
+  await expect(page.getByTestId("manage-summary")).not.toContainText("Reserva inicial");
+  await expect(page.getByTestId("manage-summary")).toContainText("01/02/2036 09:00");
+  await expect(page.getByTestId("manage-summary")).toContainText("Camila Rojas");
   await expect(page.getByTestId("manage-summary")).not.toContainText("60 min");
   await expect(page.getByTestId("manage-base")).toHaveText("$30.000");
   await expect(page.getByTestId("manage-surcharge")).toHaveText("$2.000");
@@ -3076,7 +3224,7 @@ test("D-084 public initial booking works for sole active collaborator with defau
   await page.getByTestId("booking-submit").click();
   await completePublicBookingConsent(page);
   await expectConfirmationRevealed(page);
-  await expect(page.getByTestId("booking-confirmation-summary")).toContainText("Reserva inicial");
+  await expect(page.getByTestId("booking-confirmation")).not.toContainText("Reserva inicial");
   await expect(page.getByTestId("booking-confirmation-summary")).toContainText("Consulta");
   await expect(page.getByTestId("booking-confirmation-summary")).toContainText("Tomás Pérez");
   await expect(page.getByTestId("booking-confirmation-summary")).not.toContainText("60 min");
@@ -3180,17 +3328,27 @@ test("D-086 multi initial chooses specialty then es-CL professional and preserve
     (await professional.locator("option").allTextContents()).map((text) => text.trim()),
   ).toEqual(["Seleccionar profesional", "Camila Rojas", "Tomás Pérez"]);
 
-  // Incompatible specialty clears only dependent professional/slot, preserving date and draft.
+  // Incompatible specialty clears dependent professional, date/slots and later controls,
+  // preserving the valid date and identity draft for repair.
   await specialty.selectOption("esp-deportiva");
   await expect(professional).toHaveValue("");
+  await expect(page.getByTestId("booking-date")).toHaveCount(0);
+  await expect(page.getByTestId("booking-slots")).toHaveCount(0);
   await expect(page.getByTestId("booking-slot-2036-02-01T09:00")).toHaveCount(0);
-  await expect(page.getByTestId("booking-date")).toHaveValue("2036-02-01");
-  await expect(page.locator("#booking-given-name")).toHaveValue("Ana Especialidad");
+  await expect(page.getByTestId("booking-consent")).toHaveCount(0);
+  await expect(page.getByTestId("booking-submit")).toHaveCount(0);
   expect(
     (await professional.locator("option").allTextContents()).map((text) => text.trim()),
   ).toEqual(["Seleccionar profesional", "Tomás Pérez"]);
   await professional.selectOption("pro-tomas");
+  await expect(page.getByTestId("booking-date")).toHaveValue("2036-02-01");
+  await expect(page.getByTestId("booking-slot-2036-02-01T09:00")).toHaveAttribute(
+    "aria-pressed",
+    "false",
+  );
+  await expect(page.getByTestId("booking-consent")).toHaveCount(0);
   await page.getByTestId("booking-slot-2036-02-01T09:00").click();
+  await expect(page.locator("#booking-given-name")).toHaveValue("Ana Especialidad");
   await page.locator("#booking-rut").fill("12.345.678-5");
   await page.locator("#booking-email").fill("ana.especialidad@demo.test");
   await page.locator("#booking-phone").fill("+56 9 5555 3333");
@@ -3206,7 +3364,7 @@ test("D-086 multi initial chooses specialty then es-CL professional and preserve
   await completePublicBookingConsent(page);
   await expectConfirmationRevealed(page);
   const summary = page.getByTestId("booking-confirmation-summary");
-  await expect(summary).toContainText("Reserva inicial");
+  await expect(summary).not.toContainText("Reserva inicial");
   await expect(summary).toContainText("Rehabilitación deportiva");
   await expect(summary).toContainText("Tomás Pérez");
   await expect(summary).toContainText("01/02/2036 09:00");
@@ -3289,6 +3447,11 @@ test("D-084 initial booking reschedule, staff edit and completion keep snapshot 
   await expect(row).toContainText("$30.000");
   await row.getByTestId("staff-appointment-open-cita-1").click();
   await expect(page.getByTestId("staff-appointment-total-cita-1")).toHaveText("$30.000");
+  await expect(page.getByTestId("staff-detail-when")).toContainText("01/02/2036 09:00–10:00");
+  await expect(page.getByTestId("staff-appointment-kind-cita-1")).toHaveText("Reserva inicial");
+  await expect(page.getByTestId("staff-appointment-modality-cita-1")).toHaveText("Consulta");
+  await expect(page.getByTestId("staff-appointment-duration-cita-1")).toHaveText("60 min");
+  await expect(page.getByTestId("staff-appointment-treatments-cita-1")).toHaveCount(0);
   await page.getByTestId("staff-action-edit-cita-1").click();
   const editDialog = page.getByRole("dialog", { name: "Editar reserva" });
   await expect(editDialog).toBeVisible();
@@ -3306,11 +3469,15 @@ test("D-084 initial booking reschedule, staff edit and completion keep snapshot 
   await page.getByTestId("booking-submit").click();
   await expect(editDialog).toHaveCount(0);
   await expect(page.getByTestId("staff-action-feedback")).toContainText("Reserva actualizada");
+  await expect(page.getByTestId("staff-detail-when")).toContainText("02/02/2036 10:00–11:00");
+  await expect(page.getByTestId("staff-appointment-kind-cita-1")).toHaveText("Reserva inicial");
+  await expect(page.getByTestId("staff-appointment-modality-cita-1")).toHaveText("Domicilio");
+  await expect(page.getByTestId("staff-appointment-duration-cita-1")).toHaveText("60 min");
   await expect(row).toContainText("02/02/2036 10:00");
   await expect(row).toContainText("Domicilio");
   await expect(row).toContainText("$32.000");
   await expect(row).toContainText("60 min");
-  await row.getByTestId("staff-action-complete-cita-1").click();
+  await page.getByTestId("staff-action-complete-cita-1").click();
   await expect(row).toContainText("Completada");
   await expect(page.getByTestId("staff-open-clinical-cita-1")).toBeVisible();
 });
@@ -3359,8 +3526,9 @@ test("D-084 completed initial appointment keeps authorized clinical recording wi
   for (const id of ["cita-1", "cita-2"]) {
     const row = page.getByTestId("staff-appointment-" + id);
     await row.getByTestId("staff-appointment-open-" + id).click();
-    await row.getByTestId("staff-action-complete-" + id).click();
+    await page.getByTestId("staff-action-complete-" + id).click();
     await expect(row).toContainText("Completada");
+    await closeDetailDialog(page);
   }
 
   // Authorized verified patient: existing clinical entry prefilled with blank treatment.
@@ -3735,7 +3903,7 @@ test("C23 public initial consent modal bounded dark narrow and desktop proof sta
   await confirm.click();
   await expect(dialog).toHaveCount(0);
   await expectConfirmationRevealed(page);
-  await expect(page.getByTestId("booking-confirmation-summary")).toContainText("Reserva inicial");
+  await expect(page.getByTestId("booking-confirmation")).not.toContainText("Reserva inicial");
   await expect(page.getByTestId("booking-confirmation-summary")).toContainText(
     "01/02/2036 09:00",
   );
@@ -3808,12 +3976,21 @@ test("C19 public initial confirmation syncs matching reschedule/cancel and isola
   await expect(page.getByTestId("booking-confirmation")).not.toContainText("$30.000");
   const tokenA = (await page.getByTestId("booking-token").textContent())?.trim() ?? "";
 
-  // Second booking B (home) becomes the visible summary while A remains modifiable.
+  // Return home for a clean second booking B while A remains modifiable by its token.
+  await page.getByTestId("booking-return-home").click();
+  await expect(page.getByTestId("booking-form")).toHaveCount(0);
+  await page.getByTestId("booking-button").click();
+  await expect(page.getByTestId("booking-form")).toBeVisible();
+  await expect(page.locator("#booking-given-name")).toHaveCount(0);
+  await expect(page.getByTestId("booking-submit")).toHaveCount(0);
   await page.locator('label[for="booking-variant-home"]').click();
+  await page.getByTestId("booking-date").fill("2036-02-01");
   await page.locator("#booking-address").fill("Av. Siempre Viva 742");
   await page.locator("#booking-sector").selectOption("sec-norte");
   await page.getByTestId("booking-coverage-confirm").check();
   await page.getByTestId("booking-slot-2036-02-01T10:00").click();
+  await expect(page.locator("#booking-given-name")).toHaveValue("");
+  await fillPatient(page, "Ana Sync", "12.345.678-5", "ana.sync@demo.test", "+56 9 5555 1111");
   await page.getByTestId("booking-submit").click();
   await completePublicBookingConsent(page);
   await expectConfirmationRevealed(page);
@@ -3829,16 +4006,16 @@ test("C19 public initial confirmation syncs matching reschedule/cancel and isola
   const manageDialog = page.getByRole("dialog", { name: "Gestionar mi reserva" });
   await page.getByTestId("booking-manage").click();
   await expect(manageDialog).toBeVisible();
+  await expect(page.getByTestId("manage-token-input")).toHaveCount(0);
+  await page.getByTestId("manage-summary").waitFor();
+  await page.getByTestId("manage-back-entry").click();
   await page.getByTestId("manage-token-input").fill(tokenA);
   await page.getByTestId("manage-token-open").click();
   await expect(page.getByTestId("manage-summary")).toContainText("01/02/2036 09:00");
   await page.getByTestId("manage-reschedule-open").click();
-  await expect(page.getByTestId("manage-reschedule-panel")).toContainText(
-    "Conserva profesional y modalidad.",
-  );
-  await expect(page.getByTestId("manage-reschedule-panel")).not.toContainText("horario.");
+  await expect(page.getByTestId("manage-reschedule-panel")).not.toContainText("Conserva profesional");
+  await expect(page.getByTestId("manage-history")).toHaveCount(0);
   await page.getByTestId("manage-date").fill("2036-02-03");
-  await page.getByTestId("manage-slot-search").fill("09:00");
   await page.getByTestId("manage-slot-2036-02-03T09:00").click();
   await page.getByTestId("manage-reschedule-submit").click();
   await expect(page.getByTestId("manage-feedback")).toContainText("reprogramada");
@@ -3849,7 +4026,6 @@ test("C19 public initial confirmation syncs matching reschedule/cancel and isola
   await expect(page.getByTestId("booking-confirmation-summary")).toContainText(
     "01/02/2036 10:00",
   );
-  await expect(page.getByTestId("booking-confirmation-summary")).toContainText("Confirmada");
   await expect(page.getByTestId("confirmation-breakdown-surcharge")).toHaveText("$2.000");
   await expect(page.getByTestId("confirmation-breakdown-total")).toHaveCount(0);
   await expect(page.getByTestId("booking-manage")).toBeFocused();
@@ -3859,7 +4035,6 @@ test("C19 public initial confirmation syncs matching reschedule/cancel and isola
   await expect(manageDialog).toBeVisible();
   await page.getByTestId("manage-reschedule-open").click();
   await page.getByTestId("manage-date").fill("2036-02-02");
-  await page.getByTestId("manage-slot-search").fill("08:00");
   await page.getByTestId("manage-slot-2036-02-02T08:00").click();
   await page.getByTestId("manage-reschedule-submit").click();
   await expect(page.getByTestId("manage-feedback")).toContainText("reprogramada");
@@ -3871,7 +4046,6 @@ test("C19 public initial confirmation syncs matching reschedule/cancel and isola
     "02/02/2036 08:00",
   );
   await expect(page.getByTestId("booking-confirmation-summary")).toContainText("Domicilio");
-  await expect(page.getByTestId("booking-confirmation-summary")).toContainText("Confirmada");
   await expect(page.getByTestId("confirmation-breakdown-surcharge")).toHaveText("$2.000");
   await expect(page.getByTestId("confirmation-breakdown-total")).toHaveCount(0);
   await expect(page.getByTestId("booking-confirmation")).not.toContainText("$30.000");
@@ -3882,7 +4056,6 @@ test("C19 public initial confirmation syncs matching reschedule/cancel and isola
   await expect(manageDialog).toBeVisible();
   await page.getByTestId("manage-reschedule-open").click();
   await page.getByTestId("manage-date").fill("2036-02-04");
-  await page.getByTestId("manage-slot-search").fill("09:00");
   await page.getByTestId("manage-slot-2036-02-04T09:00").click();
   await page.getByTestId("manage-simulate-conflict").check();
   await page.getByTestId("manage-reschedule-submit").click();
@@ -3897,7 +4070,6 @@ test("C19 public initial confirmation syncs matching reschedule/cancel and isola
   await expect(page.getByTestId("booking-confirmation-summary")).toContainText(
     "02/02/2036 08:00",
   );
-  await expect(page.getByTestId("booking-confirmation-summary")).toContainText("Confirmada");
   await expect(page.getByTestId("confirmation-breakdown-surcharge")).toHaveText("$2.000");
   await expect(page.getByTestId("confirmation-breakdown-total")).toHaveCount(0);
 
@@ -3915,8 +4087,7 @@ test("C19 public initial confirmation syncs matching reschedule/cancel and isola
     "02/02/2036 08:00",
   );
   await expect(page.getByTestId("booking-confirmation-summary")).toContainText("Domicilio");
-  await expect(page.getByTestId("booking-confirmation-summary")).toContainText("Cancelada");
-  await expect(page.getByTestId("confirmation-breakdown-surcharge")).toHaveText("$2.000");
+  await expect(page.getByTestId("confirmation-breakdown-surcharge")).toContainText("$2.000");
   await expect(page.getByTestId("confirmation-breakdown-total")).toHaveCount(0);
   await expect(page.getByTestId("booking-confirmation")).not.toContainText("$30.000");
   await expect(page.getByTestId("booking-manage")).toBeFocused();
@@ -3943,7 +4114,6 @@ test("C20 wide management modal bounded close/action and scroll in constrained n
   await expect(manageDialog).toBeVisible();
   await page.getByTestId("manage-reschedule-open").click();
   await page.getByTestId("manage-date").fill("2036-02-02");
-  await page.getByTestId("manage-slot-search").fill("08:00");
   await page.getByTestId("manage-slot-2036-02-02T08:00").click();
   await page.getByTestId("manage-simulate-conflict").check();
   await page.getByTestId("manage-reschedule-submit").click();
@@ -3959,7 +4129,7 @@ test("C20 wide management modal bounded close/action and scroll in constrained n
     expect(closeBox.y).toBeGreaterThanOrEqual(0);
     expect(closeBox.y + closeBox.height).toBeLessThanOrEqual(560);
   }
-  await expect(page.getByTestId("manage-history")).toBeVisible();
+  await expect(page.getByTestId("manage-history")).toHaveCount(0);
   await page.getByTestId("manage-reschedule-cancel").scrollIntoViewIfNeeded();
   await expect(page.getByTestId("manage-reschedule-cancel")).toBeInViewport();
   await expect(close).toBeInViewport();
@@ -3997,7 +4167,6 @@ test("C19 public catalog confirmation syncs reschedule and cancel", async ({ pag
   await expect(manageDialog).toBeVisible();
   await page.getByTestId("manage-reschedule-open").click();
   await page.getByTestId("manage-date").fill("2036-02-02");
-  await page.getByTestId("manage-slot-search").fill("08:00");
   await page.getByTestId("manage-slot-2036-02-02T08:00").click();
   await page.getByTestId("manage-reschedule-submit").click();
   await expect(page.getByTestId("manage-feedback")).toContainText("reprogramada");
@@ -4007,7 +4176,6 @@ test("C19 public catalog confirmation syncs reschedule and cancel", async ({ pag
   await expect(page.getByTestId("booking-confirmation-summary")).toContainText(
     "02/02/2036 08:00",
   );
-  await expect(page.getByTestId("booking-confirmation-summary")).toContainText("Confirmada");
 
   await page.getByTestId("booking-manage").click();
   await expect(manageDialog).toBeVisible();
@@ -4021,7 +4189,462 @@ test("C19 public catalog confirmation syncs reschedule and cancel", async ({ pag
   await expect(page.getByTestId("booking-confirmation-summary")).toContainText(
     "02/02/2036 08:00",
   );
-  await expect(page.getByTestId("booking-confirmation-summary")).toContainText("Cancelada");
+});
+
+test("C26 private management uses direct receipt entry, fresh landing entry and bounded long-history disclosure", async ({
+  page,
+}) => {
+  test.setTimeout(150_000);
+  await page.clock.setFixedTime(new Date("2036-01-31T08:00:00"));
+  await page.goto("/preview?qa=tools");
+  await openPublicBooking(page);
+  await fillPublicBookingDraft(page, "Ana Historial", "ana.historial@demo.test", "09:00");
+  await scrollToBookingSubmit(page);
+  await page.getByTestId("booking-submit").click();
+  await completePublicBookingConsent(page);
+  await expectConfirmationRevealed(page);
+  const token = (await page.getByTestId("booking-token").textContent())?.trim() ?? "";
+  expect(token).toMatch(/^gestion-central-/);
+
+  await page.getByTestId("booking-manage").click();
+  const manageDialog = page.getByRole("dialog", { name: "Gestionar mi reserva" });
+  await expect(manageDialog).toBeVisible();
+  await expect(page.getByTestId("manage-token-input")).toHaveCount(0);
+  await expect(page.getByTestId("manage-summary")).toContainText("01/02/2036 09:00");
+  await expect(page.getByTestId("manage-history-toggle")).toHaveAttribute("aria-expanded", "false");
+  await expect(page.getByTestId("manage-history-content")).toBeHidden();
+  await manageDialog.getByRole("button", { name: "Cerrar" }).click();
+  await expect(manageDialog).toHaveCount(0);
+  await expect(page.getByTestId("booking-manage")).toBeFocused();
+  await expect(page.getByTestId("booking-confirmation")).toContainText("Reserva confirmada");
+
+  await page.getByTestId("booking-return-home").click();
+  await expect(page.getByTestId("booking-form")).toHaveCount(0);
+  await page.getByTestId("manage-booking-button").click();
+  await expect(manageDialog).toBeVisible();
+  await expect(page.getByTestId("manage-token-input")).toHaveValue("");
+  await page.getByTestId("manage-token-input").fill(token);
+  await page.getByTestId("manage-token-open").click();
+  await expect(page.getByTestId("manage-token-input")).toHaveCount(0);
+  await expect(page.getByTestId("manage-summary")).toContainText("01/02/2036 09:00");
+
+  const moves = [
+    ["2036-02-02", "08:00"],
+    ["2036-02-03", "08:00"],
+    ["2036-02-04", "08:00"],
+    ["2036-02-05", "08:00"],
+    ["2036-02-06", "08:00"],
+  ] as const;
+  let expectedDate = "2036-02-01";
+  for (const [date, start] of moves) {
+    await page.getByTestId("manage-reschedule-open").click();
+    await expect(page.getByTestId("manage-date")).toHaveValue(expectedDate);
+    await page.getByTestId("manage-date").fill(date);
+    await page.getByTestId(`manage-slot-${date}T${start}`).click();
+    await page.getByTestId("manage-reschedule-submit").click();
+    await expect(page.getByTestId("manage-feedback")).toContainText("reprogramada");
+    await expect(page.getByTestId("manage-summary")).toContainText(
+      `${date.split("-").reverse().join("/")} ${start}`,
+    );
+    expectedDate = date;
+  }
+  await expect(page.getByTestId("manage-history-toggle")).toHaveAttribute("aria-expanded", "false");
+  await openManageHistory(page);
+  await expect(page.getByTestId("manage-history-search")).toBeVisible();
+  await expect(page.getByTestId("manage-history-pager")).toContainText("de 6 registros");
+  await expect(page.getByTestId("manage-history-content").locator("li")).toHaveCount(5);
+  await page.getByTestId("manage-history-next").click();
+  await expect(page.getByTestId("manage-history-content").locator("li")).toHaveCount(1);
+  await page.getByTestId("manage-history-search").fill("Reserva creada");
+  await expect(page.getByTestId("manage-history-pager")).toHaveCount(0);
+  await expect(page.getByTestId("manage-history-content").locator("li")).toHaveCount(1);
+  await expect(page.getByTestId("manage-history-content")).toContainText("Reserva creada");
+  await page.getByTestId("manage-history-search").fill("");
+  await expect(page.getByTestId("manage-history-pager")).toContainText("de 6 registros");
+});
+
+test("C28 private management focuses entry, detail and exclusive subtasks without leaking tokens", async ({
+  page,
+}) => {
+  test.setTimeout(150_000);
+  await page.setViewportSize({ width: 390, height: 560 });
+  await page.clock.setFixedTime(new Date("2036-01-31T08:00:00"));
+  await page.goto("/preview?qa=tools");
+  await openPublicBooking(page);
+  await fillPublicBookingDraft(page, "Ana C28 Primera", "ana.c28a@demo.test", "09:00");
+  await scrollToBookingSubmit(page);
+  await page.getByTestId("booking-submit").click();
+  await completePublicBookingConsent(page);
+  await expectConfirmationRevealed(page);
+  const tokenA = (await page.getByTestId("booking-token").textContent())?.trim() ?? "";
+  expect(tokenA).toMatch(/^gestion-central-/);
+
+  await page.getByTestId("booking-return-home").click();
+  await expect(page.getByTestId("booking-form")).toHaveCount(0);
+  await page.getByTestId("booking-button").click();
+  await expect(page.getByTestId("booking-form")).toBeVisible();
+  await fillPublicBookingDraft(page, "Ana C28 Segunda", "ana.c28b@demo.test", "10:00");
+  await scrollToBookingSubmit(page);
+  await page.getByTestId("booking-submit").click();
+  await completePublicBookingConsent(page);
+  await expectConfirmationRevealed(page);
+  await expect(page.getByTestId("booking-confirmation-summary")).toContainText(
+    "01/02/2036 10:00",
+  );
+
+  await page.getByTestId("booking-manage").click();
+  const manageDialog = page.getByRole("dialog", { name: "Gestionar mi reserva" });
+  await expect(manageDialog).toBeVisible();
+  await expect(page.getByTestId("manage-token-input")).toHaveCount(0);
+  await expect(page.getByTestId("manage-summary")).toBeFocused();
+  await expect(page.getByTestId("manage-summary")).toContainText("01/02/2036 10:00");
+  await expect(page.getByTestId("manage-back-entry")).toHaveCount(1);
+  await expect(page.getByTestId("manage-back-entry")).toHaveText("Gestionar otra reserva");
+
+  await page.getByTestId("manage-reschedule-open").click();
+  await expect(page.getByTestId("manage-date")).toBeFocused();
+  await expect(page.getByTestId("manage-back-entry")).toHaveCount(0);
+  await page.getByTestId("manage-reschedule-cancel").click();
+  await expect(page.getByTestId("manage-reschedule-open")).toBeFocused();
+  await expect(page.getByTestId("manage-back-entry")).toBeVisible();
+
+  await page.getByTestId("manage-cancel").click();
+  await expect(page.getByTestId("manage-cancel-heading")).toBeFocused();
+  await expect(page.getByTestId("manage-back-entry")).toHaveCount(0);
+  await page.getByTestId("manage-cancel-confirm-no").click();
+  await expect(page.getByTestId("manage-cancel")).toBeFocused();
+
+  await page.getByTestId("manage-back-entry").click();
+  await expect(page.locator("#manage-token-input")).toBeFocused();
+  await expect(page.getByTestId("manage-token-input")).toHaveValue("");
+  await expect(page.getByTestId("manage-summary")).toHaveCount(0);
+
+  await page.getByTestId("manage-token-input").fill("codigo-invalido-c28");
+  await page.getByTestId("manage-token-open").click();
+  await expect(page.getByTestId("manage-token-error")).toBeVisible();
+  await expect(page.getByTestId("manage-token-input")).toHaveValue("codigo-invalido-c28");
+  await expect(page.getByTestId("manage-token-input")).toBeFocused();
+  await expect(page.getByTestId("manage-summary")).toHaveCount(0);
+
+  await page.getByTestId("manage-token-input").fill(tokenA);
+  await page.getByTestId("manage-token-open").click();
+  await expect(page.getByTestId("manage-summary")).toBeFocused();
+  await expect(page.getByTestId("manage-summary")).toContainText("01/02/2036 09:00");
+  await expect(page.getByTestId("manage-token-input")).toHaveCount(0);
+  await expect(page.getByTestId("manage-back-entry")).toHaveCount(1);
+
+  await page.keyboard.press("Escape");
+  await expect(manageDialog).toHaveCount(0);
+  await expect(page.getByTestId("booking-manage")).toBeFocused();
+  await expect(page.getByTestId("booking-confirmation-summary")).toContainText(
+    "01/02/2036 10:00",
+  );
+
+  await page.getByTestId("booking-return-home").click();
+  await page.getByTestId("manage-booking-button").click();
+  await expect(manageDialog).toBeVisible();
+  await expect(page.locator("#manage-token-input")).toBeFocused();
+  await expect(page.getByTestId("manage-token-input")).toHaveValue("");
+  await expect(page.getByTestId("manage-token-error")).toHaveCount(0);
+  await page.keyboard.press("Escape");
+  await expect(manageDialog).toHaveCount(0);
+  await expect(page.getByTestId("manage-booking-button")).toBeFocused();
+});
+
+test("C26 all staff booking consumers keep one bounded body and visible footer actions on a short narrow viewport", async ({
+  page,
+}) => {
+  test.setTimeout(120_000);
+  await page.clock.setFixedTime(new Date("2036-01-31T08:00:00"));
+  await openAgenda(page, "professional");
+  await page.setViewportSize({ width: 390, height: 560 });
+
+  async function expectBoundedModal(dialog: Locator, cancelId: string): Promise<void> {
+    await expect(dialog).toBeVisible();
+    for (const item of [dialog.getByTestId(cancelId), dialog.getByTestId("booking-submit")]) {
+      await expect(item).toBeInViewport();
+      const box = await item.boundingBox();
+      expect(box).not.toBeNull();
+      if (box) {
+        expect(box.y).toBeGreaterThanOrEqual(0);
+        expect(box.y + box.height).toBeLessThanOrEqual(560);
+      }
+    }
+    const metrics = await dialog.evaluate((el) => {
+      const body = el.querySelector<HTMLElement>(":scope > div.flex-1");
+      return {
+        hasBody: Boolean(body),
+        nested: el.querySelectorAll('[class*="max-h-[78dvh]"]').length,
+        overflowY: body ? getComputedStyle(body).overflowY : "",
+        clientHeight: body?.clientHeight ?? 0,
+        scrollHeight: body?.scrollHeight ?? 0,
+        outerScroll: el.scrollHeight <= el.clientHeight + 1,
+      };
+    });
+    expect(metrics.hasBody).toBe(true);
+    expect(metrics.nested).toBe(0);
+    expect(metrics.overflowY).toBe("auto");
+    expect(metrics.scrollHeight).toBeGreaterThanOrEqual(metrics.clientHeight);
+    expect(metrics.outerScroll).toBe(true);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
+  }
+
+  await page.getByTestId("staff-booking-open").click();
+  const newDialog = page.getByRole("dialog", { name: "Nueva reserva" });
+  await expectBoundedModal(newDialog, "staff-booking-cancel");
+  await chooseStaffTreatment(page);
+  await page.getByTestId("staff-booking-time").fill("09:00");
+  await fillPatient(page, "Paciente Responsive", "12.345.678-5", "resp@demo.test", "+56 9 4444 0000");
+  await page.getByTestId("booking-submit").click();
+  await expect(newDialog).toHaveCount(0);
+  await expect(page.getByTestId("staff-booking-feedback")).toContainText("Paciente Responsive");
+
+  await page.getByTestId("staff-appointment-open-cita-1").click();
+  await page.getByTestId("staff-action-edit-cita-1").click();
+  const editDialog = page.getByRole("dialog", { name: "Editar reserva" });
+  await expectBoundedModal(editDialog, "staff-edit-cancel");
+  await page.keyboard.press("Escape");
+  await expect(editDialog).toHaveCount(0);
+  await expect(page.getByRole("dialog", { name: "Detalle de la cita" })).toBeVisible();
+  await closeDetailDialog(page);
+
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.getByTestId("nav-patients").click();
+  const patientRow = page.getByTestId("patients-row").filter({ hasText: "Camila Muñoz" });
+  await patientRow.getByTestId("patients-open").click();
+  await page.setViewportSize({ width: 390, height: 560 });
+  await page.getByTestId("patient-book-appointment").click();
+  const patientDialog = page.getByRole("dialog", { name: "Agendar hora" });
+  await expectBoundedModal(patientDialog, "patient-booking-cancel");
+  await patientDialog.getByTestId("patient-booking-cancel").click();
+  await expect(patientDialog).toHaveCount(0);
+});
+
+test("C27 own calendar and list share one canonical bounded detail with focus return", async ({
+  page,
+}) => {
+  test.setTimeout(120_000);
+  await page.clock.setFixedTime(new Date("2036-01-31T08:00:00"));
+  await openAgenda(page, "professional");
+
+  await page.getByTestId("staff-booking-open").click();
+  const bookingDialog = page.getByRole("dialog", { name: "Nueva reserva" });
+  await chooseStaffTreatment(page);
+  await page.getByTestId("staff-booking-time").fill("09:00");
+  await fillPatient(page, "Paciente Canon", "12.345.678-5", "canon@demo.test", "+56 9 4444 0000");
+  await page.getByTestId("booking-submit").click();
+  await expect(bookingDialog).toHaveCount(0);
+  await expect(page.getByTestId("staff-booking-feedback")).toContainText("Paciente Canon");
+
+  const rowButton = page.getByTestId("staff-appointment-open-cita-1");
+  const eventButton = page.getByTestId("agenda-detail-cita-1");
+  const detailDialog = page.getByRole("dialog", { name: "Detalle de la cita" });
+  const canonicalActions = [
+    "staff-action-complete-cita-1",
+    "staff-action-inprogress-cita-1",
+    "staff-action-noshow-cita-1",
+    "staff-action-cancel-cita-1",
+    "staff-action-edit-cita-1",
+    "staff-action-reschedule-cita-1",
+  ];
+
+  async function expectCanonicalDetail(startEnd: string): Promise<string[]> {
+    await expect(detailDialog).toBeVisible();
+    const detail = page.getByTestId("staff-appointment-detail-cita-1");
+    await expect(detail).toBeVisible();
+    await expect(page.getByTestId("staff-detail-when")).toContainText(`01/02/2036 ${startEnd}`);
+    await expect(page.getByTestId("staff-appointment-modality-cita-1")).toHaveText("Consulta");
+    await expect(page.getByTestId("staff-appointment-duration-cita-1")).toHaveText("45 min");
+    await expect(page.getByTestId("staff-appointment-treatments-cita-1")).toContainText(
+      "Rehabilitación lumbar",
+    );
+    await expect(page.getByTestId("staff-appointment-total-cita-1")).toHaveText("$30.000");
+    await expect(page.getByTestId("staff-appointment-token-cita-1")).toContainText(
+      "gestion-central-",
+    );
+    await expect(page.getByTestId("consent-status-alert")).toBeVisible();
+    await expect(page.getByTestId("staff-history-disclosure-toggle")).toHaveAttribute(
+      "aria-expanded",
+      "false",
+    );
+    await expect(page.getByTestId("staff-history-disclosure-content")).toBeHidden();
+    for (const id of canonicalActions) {
+      await expect(page.getByTestId(id)).toBeVisible();
+    }
+    return detail
+      .locator('[data-testid^="staff-action-"]')
+      .evaluateAll((elements) =>
+        elements
+          .map((element) => element.getAttribute("data-testid"))
+          .filter((value): value is string => Boolean(value))
+          .sort(),
+      );
+  }
+
+  await rowButton.click();
+  const listActions = await expectCanonicalDetail("09:00–09:45");
+  await detailDialog.getByRole("button", { name: "Cerrar" }).click();
+  await expect(detailDialog).toHaveCount(0);
+  await expect(rowButton).toBeFocused();
+
+  await eventButton.click();
+  const calendarActions = await expectCanonicalDetail("09:00–09:45");
+  await expect(page.getByTestId("agenda-event-modal")).toHaveCount(0);
+  expect(calendarActions).toEqual(listActions);
+  await page.getByTestId("staff-action-reschedule-cita-1").click();
+  await expect(page.getByTestId("staff-reschedule-date")).toHaveValue("2036-02-01");
+  await page.getByTestId("staff-reschedule-slot-2036-02-01T10:00").click();
+  await page.getByTestId("staff-reschedule-conflict").check();
+  await page.getByTestId("staff-reschedule-submit").click();
+  await expect(page.getByTestId("staff-reschedule-error")).toContainText(
+    "La reserva original se mantiene",
+  );
+  await expect(page.getByTestId("staff-detail-when")).toContainText("09:00–09:45");
+  await page.getByTestId("staff-reschedule-conflict").uncheck();
+  await page.getByTestId("staff-reschedule-slot-2036-02-01T11:00").click();
+  await page.getByTestId("staff-reschedule-submit").click();
+  await expect(page.getByTestId("staff-action-feedback")).toContainText("reprogramada");
+  await expect(page.getByTestId("staff-detail-when")).toContainText("11:00–11:45");
+  await detailDialog.getByRole("button", { name: "Cerrar" }).click();
+  await expect(detailDialog).toHaveCount(0);
+  await expect(eventButton).toBeFocused();
+
+  await eventButton.click();
+  await page.getByTestId("staff-action-edit-cita-1").click();
+  const editDialog = page.getByRole("dialog", { name: "Editar reserva" });
+  await expect(editDialog).toBeVisible();
+  await expect(detailDialog).toHaveCount(0);
+  await page.getByTestId("staff-edit-cancel").click();
+  await expect(editDialog).toHaveCount(0);
+  await expect(detailDialog).toBeVisible();
+  await expect(page.getByTestId("staff-detail-when")).toContainText("11:00–11:45");
+  await detailDialog.getByRole("button", { name: "Cerrar" }).click();
+  await expect(detailDialog).toHaveCount(0);
+  await expect(eventButton).toBeFocused();
+
+  await rowButton.click();
+  await page.getByTestId("staff-action-edit-cita-1").click();
+  await expect(editDialog).toBeVisible();
+  await expect(detailDialog).toHaveCount(0);
+  await page.getByTestId("staff-booking-time").fill("12:00");
+  await page.getByTestId("booking-submit").click();
+  await expect(editDialog).toHaveCount(0);
+  await expect(page.getByTestId("staff-action-feedback")).toContainText("Reserva actualizada");
+  await expect(page.getByTestId("staff-detail-when")).toContainText("12:00–12:45");
+  await detailDialog.getByRole("button", { name: "Cerrar" }).click();
+  await expect(detailDialog).toHaveCount(0);
+  await expect(rowButton).toBeFocused();
+
+  await eventButton.click();
+  await page.getByTestId("staff-action-complete-cita-1").click();
+  await expect(page.getByTestId("staff-action-feedback")).toContainText("Completada");
+  await expect(page.getByTestId("staff-action-edit-cita-1")).toHaveCount(0);
+  await expect(page.getByTestId("staff-action-reschedule-cita-1")).toHaveCount(0);
+  await expect(page.getByTestId("staff-action-cancel-cita-1")).toHaveCount(0);
+  await detailDialog.getByRole("button", { name: "Cerrar" }).click();
+  await expect(detailDialog).toHaveCount(0);
+  await expect(eventButton).toBeFocused();
+
+  await rowButton.click();
+  await expect(page.getByTestId("staff-detail-when")).toContainText("12:00–12:45");
+  await expect(page.getByTestId("staff-appointment-modality-cita-1")).toHaveText("Consulta");
+  await expect(page.getByTestId("staff-action-edit-cita-1")).toHaveCount(0);
+  await openStaffHistory(page);
+  await expect(page.getByTestId("staff-history")).toContainText("Reserva creada");
+  await expect(page.getByTestId("staff-history")).toContainText("Reprogramada");
+  await expect(page.getByTestId("staff-history")).toContainText("Reserva editada");
+  await expect(page.getByTestId("staff-history")).toContainText("Estado actualizado");
+  await detailDialog.getByRole("button", { name: "Cerrar" }).click();
+  await expect(detailDialog).toHaveCount(0);
+  await expect(rowButton).toBeFocused();
+});
+
+test("C28 staff detail focuses exclusive subtasks, correction state and conditional search", async ({
+  page,
+}) => {
+  test.setTimeout(150_000);
+  await page.clock.setFixedTime(new Date("2036-01-31T08:00:00"));
+  await openAgenda(page, "professional");
+  await expect(page.getByTestId("staff-appointments-search")).toHaveCount(0);
+
+  await page.getByTestId("staff-booking-open").click();
+  await chooseStaffTreatment(page);
+  await page.getByTestId("staff-booking-time").fill("09:30");
+  await fillPatient(page, "Paciente C28", "12.345.678-5", "c28@demo.test", "+56 9 4444 0000");
+  await page.getByTestId("booking-submit").click();
+  await expect(page.getByTestId("staff-booking-feedback")).toContainText("Paciente C28");
+  await expect(page.getByTestId("staff-appointments-search")).toHaveCount(0);
+
+  const rowButton = page.getByTestId("staff-appointment-open-cita-1");
+  await rowButton.click();
+  const detailDialog = page.getByRole("dialog", { name: "Detalle de la cita" });
+  await expect(detailDialog).toBeVisible();
+
+  await page.getByTestId("staff-action-cancel-cita-1").click();
+  await expect(page.getByTestId("staff-cancel-heading")).toBeFocused();
+  await expect(page.getByTestId("staff-history")).toBeHidden();
+  await expect(page.getByTestId("staff-correction-disclosure-toggle")).toBeHidden();
+  await page.getByTestId("staff-cancel-confirm-no").click();
+  await expect(page.getByTestId("staff-action-cancel-cita-1")).toBeFocused();
+  await expect(page.getByTestId("staff-history")).toBeVisible();
+
+  await page.getByTestId("staff-action-reschedule-cita-1").click();
+  await expect(page.getByTestId("staff-reschedule-date")).toBeFocused();
+  await expect(page.getByTestId("staff-history")).toBeHidden();
+  await page.getByTestId("staff-reschedule-cancel").click();
+  await expect(page.getByTestId("staff-action-reschedule-cita-1")).toBeFocused();
+
+  await page.getByTestId("staff-action-edit-cita-1").click();
+  const editDialog = page.getByRole("dialog", { name: "Editar reserva" });
+  await expect(editDialog).toBeVisible();
+  await page.getByTestId("staff-edit-cancel").click();
+  await expect(editDialog).toHaveCount(0);
+  await expect(detailDialog).toBeVisible();
+  await expect(page.getByTestId("staff-action-edit-cita-1")).toBeFocused();
+
+  await page.getByTestId("staff-action-edit-cita-1").click();
+  await expect(editDialog).toBeVisible();
+  await page.getByTestId("staff-booking-time").fill("10:00");
+  await page.getByTestId("booking-submit").click();
+  await expect(editDialog).toHaveCount(0);
+  await expect(page.getByTestId("staff-detail-summary")).toBeFocused();
+  await expect(page.getByTestId("staff-detail-when")).toContainText("10:00–10:45");
+
+  await openStaffCorrection(page);
+  const correctionToggle = page.getByTestId("staff-correction-disclosure-toggle");
+  await expect(correctionToggle).toBeVisible();
+  await page.getByTestId("staff-action-correct-cita-1").click();
+  await expect(page.getByTestId("staff-correction-heading")).toBeFocused();
+  await page.keyboard.press("Tab");
+  await expect(page.locator("#staff-correction-status")).toBeFocused();
+  await expect(page.getByTestId("staff-correction-panel")).toBeVisible();
+  await expect(correctionToggle).toBeHidden();
+  await expect(page.getByTestId("staff-history")).toBeHidden();
+  await expect(page.getByTestId("staff-action-complete-cita-1")).toHaveCount(0);
+  await page.getByTestId("staff-correction-reason").fill("Borrador que se descarta");
+  await page.getByTestId("staff-correction-cancel").click();
+  await expect(page.getByTestId("staff-action-correct-cita-1")).toBeFocused();
+  await expect(page.getByTestId("staff-correction-panel")).toHaveCount(0);
+  await expect(correctionToggle).toBeVisible();
+  await expect(page.getByTestId("staff-history")).toBeVisible();
+
+  await page.getByTestId("staff-action-correct-cita-1").click();
+  await expect(page.getByTestId("staff-correction-reason")).toHaveValue("");
+  await page.locator("#staff-correction-status").selectOption("IN_PROGRESS");
+  await page.getByTestId("staff-correction-submit").click();
+  await expect(page.getByTestId("staff-correction-error")).toContainText("motivo de la corrección");
+  await expect(page.getByTestId("staff-correction-error")).toBeFocused();
+  await expect(page.getByTestId("staff-correction-panel")).toBeVisible();
+  await page.getByTestId("staff-correction-reason").fill("C28 transición explícita");
+  await page.getByTestId("staff-correction-submit").click();
+  await expect(page.getByTestId("staff-action-feedback")).toContainText("Corrección explícita");
+  await expect(page.getByTestId("staff-correction-panel")).toHaveCount(0);
+  await expect(page.getByTestId("staff-detail-summary")).toBeFocused();
+  await expect(page.getByTestId("staff-history")).toBeVisible();
+
+  await page.keyboard.press("Escape");
+  await expect(detailDialog).toHaveCount(0);
+  await expect(rowButton).toBeFocused();
 });
 
 test("staff books own appointments, manages statuses with explicit corrections and immutable history", async ({
@@ -4030,12 +4653,15 @@ test("staff books own appointments, manages statuses with explicit corrections a
   await page.clock.setFixedTime(new Date("2036-01-31T08:00:00"));
   await openAgenda(page, "professional");
   await expect(page.getByTestId("staff-clinical-card")).toBeVisible();
-  await expect(page.getByTestId("staff-appointments")).toContainText("Total: 0.");
+  await expect(page.getByTestId("staff-appointments")).not.toContainText("Total:");
+  await expect(page.getByTestId("staff-appointments-empty")).toContainText("Aún no hay citas.");
 
   await page.getByTestId("staff-booking-open").click();
   const panel = page.getByRole("dialog", { name: "Nueva reserva" });
   await expect(panel).toBeVisible();
   await expect(page.getByTestId("booking-professional-chip-pro-tomas")).toBeVisible();
+  await expect(page.getByTestId("booking-treatment-chip-tr-lumbar")).toHaveCount(0);
+  await chooseStaffTreatment(page);
   await expect(page.getByTestId("booking-treatment-chip-tr-lumbar")).toContainText("45 min");
   await expect(page.locator("#booking-variant")).toHaveValue("clinic");
   await expect(page.getByTestId("booking-date")).toHaveValue("2036-02-01");
@@ -4049,19 +4675,33 @@ test("staff books own appointments, manages statuses with explicit corrections a
   const first = page.getByTestId("staff-appointment-cita-1");
   await first.getByTestId("staff-appointment-open-cita-1").click();
   const firstDetail = page.getByTestId("staff-appointment-detail-cita-1");
+  await expect(page.getByRole("heading", { name: "Mis citas" })).toBeVisible();
   await expect(firstDetail).toContainText("12345678-5");
   await expect(firstDetail).toContainText("uno@demo.test");
   await expect(page.getByTestId("staff-appointment-total-cita-1")).toHaveText("$30.000");
   await expect(page.getByTestId("staff-appointment-token-cita-1")).toContainText("gestion-central-");
+  await expect(page.getByTestId("staff-action-inprogress-cita-1")).toHaveText("Marcar en curso");
+  await expect(page.getByTestId("staff-action-noshow-cita-1")).toHaveText("Marcar inasistencia");
+  await expect(page.getByTestId("staff-history-disclosure-toggle")).toHaveAttribute(
+    "aria-expanded",
+    "false",
+  );
+  await expect(page.getByTestId("staff-correction-disclosure-toggle")).toHaveAttribute(
+    "aria-expanded",
+    "false",
+  );
+  await openStaffHistory(page);
   await expect(page.getByTestId("staff-history")).toContainText("Reserva creada");
 
   // Optional IN_PROGRESS: a confirmed appointment can be completed directly.
   await page.getByTestId("staff-action-complete-cita-1").click();
   await expect(page.getByTestId("staff-action-feedback")).toContainText("Completada");
   await expect(first).toContainText("Completada");
+  await openStaffHistory(page);
   await expect(page.getByTestId("staff-history")).toContainText("Estado actualizado");
 
   // Closed appointments require an explicit correction with a reason.
+  await openStaffCorrection(page);
   await page.getByTestId("staff-action-correct-cita-1").click();
   const correction = page.getByTestId("staff-correction-panel");
   await expect(correction).toBeVisible();
@@ -4083,6 +4723,7 @@ test("staff books own appointments, manages statuses with explicit corrections a
   await expect(page.getByTestId("staff-history")).toContainText("En curso → Completada");
 
   // Correct back to confirmed and record a no-show transition.
+  await openStaffCorrection(page);
   await page.getByTestId("staff-action-correct-cita-1").click();
   await page.locator("#staff-correction-status").selectOption("CONFIRMED");
   await page.getByTestId("staff-correction-reason").fill("Reabrir para registrar inasistencia");
@@ -4092,8 +4733,10 @@ test("staff books own appointments, manages statuses with explicit corrections a
   await expect(page.getByTestId("staff-history")).toContainText("No asiste");
 
   // A second appointment can be rescheduled and cancelled without deletion.
+  await closeDetailDialog(page);
   await page.getByTestId("staff-booking-open").click();
   await expect(page.getByRole("dialog", { name: "Nueva reserva" })).toBeVisible();
+  await chooseStaffTreatment(page);
   await page.locator("#booking-date").fill("2036-02-02");
   await page.getByTestId("staff-booking-time").fill("09:00");
   await fillPatient(page, "Paciente Dos", "12.345.678-5", "dos@demo.test", "+56 9 4444 1111");
@@ -4105,11 +4748,11 @@ test("staff books own appointments, manages statuses with explicit corrections a
   await page.getByTestId("staff-action-reschedule-cita-2").click();
   await expect(page.getByTestId("staff-reschedule-panel")).toBeVisible();
   await page.getByTestId("staff-reschedule-date").fill("2036-02-03");
-  await page.getByTestId("staff-reschedule-search").fill("09:00");
   await page.getByTestId("staff-reschedule-slot-2036-02-03T09:00").click();
   await page.getByTestId("staff-reschedule-submit").click();
   await expect(page.getByTestId("staff-action-feedback")).toContainText("reprogramada");
   await expect(second).toContainText("03/02/2036 09:00");
+  await openStaffHistory(page);
   await expect(page.getByTestId("staff-history")).toContainText("Reprogramada");
 
   await page.getByTestId("staff-action-cancel-cita-2").click();
@@ -4118,7 +4761,8 @@ test("staff books own appointments, manages statuses with explicit corrections a
   await expect(second).toContainText("Cancelada");
   await expect(page.getByTestId("staff-action-cancel-cita-2")).toHaveCount(0);
   await expect(page.getByTestId("staff-history")).toContainText("Cancelada");
-  await expect(page.getByTestId("staff-appointments")).toContainText("Total: 2.");
+  await expect(page.getByTestId("staff-appointments")).not.toContainText("Total:");
+  await expect(page.locator('[data-testid^="staff-appointment-cita-"]')).toHaveCount(2);
 });
 
 test("reactivation correction conflict shows feedback and preserves prior status and history", async ({
@@ -4128,6 +4772,7 @@ test("reactivation correction conflict shows feedback and preserves prior status
   await openAgenda(page, "professional");
 
   await page.getByTestId("staff-booking-open").click();
+  await chooseStaffTreatment(page);
   await page.getByTestId("staff-booking-time").fill("09:30");
   await fillPatient(
     page,
@@ -4143,9 +4788,11 @@ test("reactivation correction conflict shows feedback and preserves prior status
   await appointment.getByTestId("staff-appointment-open-cita-1").click();
   await page.getByTestId("staff-action-complete-cita-1").click();
   await expect(appointment).toContainText("Completada");
+  await openStaffHistory(page);
   const historyEntries = page.getByTestId("staff-history").locator("li");
   const historyCount = await historyEntries.count();
 
+  await openStaffCorrection(page);
   await page.getByTestId("staff-action-correct-cita-1").click();
   await expect(page.getByTestId("staff-correction-panel")).toBeVisible();
   await page.locator("#staff-correction-status").selectOption("CONFIRMED");
@@ -4191,6 +4838,7 @@ test("ordinary previews hide synthetic conflict switches outside explicit QA mod
     for (const phrase of ABSENT_BOOKING_COPY) {
       expect(internalCopy).not.toContain(phrase);
     }
+    await chooseStaffTreatment(page);
     await page.getByTestId("staff-booking-time").fill("09:30");
     await fillPatient(
       page,
@@ -4208,10 +4856,12 @@ test("ordinary previews hide synthetic conflict switches outside explicit QA mod
     await expect(page.getByTestId("staff-reschedule-panel")).toBeVisible();
     await expect(page.getByTestId("staff-reschedule-conflict")).toHaveCount(0);
     await page.getByTestId("staff-reschedule-cancel").click();
+    await openStaffCorrection(page);
     await page.getByTestId("staff-action-correct-cita-1").click();
     await expect(page.getByTestId("staff-correction-panel")).toBeVisible();
     await expect(page.getByTestId("staff-correction-conflict")).toHaveCount(0);
     await page.getByTestId("staff-correction-cancel").click();
+    await closeDetailDialog(page);
 
     await page.getByTestId("user-menu-trigger").click();
     await page.getByTestId("view-public").click();
@@ -4255,6 +4905,7 @@ test("D-082 staff booking stays independent of consent and explicit booking-only
   await openAgenda(page, "professional");
   await page.getByTestId("staff-booking-open").click();
   await expect(page.getByRole("dialog", { name: "Nueva reserva" })).toBeVisible();
+  await chooseStaffTreatment(page);
   await page.getByTestId("staff-booking-time").fill("09:30");
   await fillPatient(page, "Paciente Agenda", "12.345.678-5", "agenda@demo.test", "+56 9 4444 0000");
   await page.getByTestId("booking-submit").click();
@@ -4299,7 +4950,7 @@ test("admin booking settings govern interval and cutoff with direct completion; 
   await page.clock.setFixedTime(new Date("2036-01-31T08:00:00"));
   await openAdminAgenda(page, "admin");
   await expect(page.getByTestId("general-booking-summary")).toContainText(
-    "Inicio cada 15 min · Cancelación con 3 h de anticipación",
+    "Inicio cada 15 min · Cambios hasta 3 h antes",
   );
   await page.getByTestId("general-booking-edit").click();
   await expect(page.getByTestId("general-require-inprogress")).toHaveCount(0);
@@ -4312,7 +4963,7 @@ test("admin booking settings govern interval and cutoff with direct completion; 
   await page.getByTestId("general-booking-save").click();
   await expect(page.getByTestId("general-booking-feedback")).toContainText("actualizada");
   await expect(page.getByTestId("general-booking-summary")).toContainText(
-    "Inicio cada 30 min · Cancelación con 6 h de anticipación",
+    "Inicio cada 30 min · Cambios hasta 6 h antes",
   );
 
   // Clinical administrators have their linked professional profile and can book.
@@ -4377,6 +5028,7 @@ test("appointment lists remain bounded, searchable and isolated by practice and 
   for (let index = 0; index < dates.length; index += 1) {
     await page.getByTestId("staff-booking-open").click();
     await expect(page.getByRole("dialog", { name: "Nueva reserva" })).toBeVisible();
+    await chooseStaffTreatment(page);
     await page.locator("#booking-date").fill(dates[index]);
     await page.getByTestId("staff-booking-time").fill("09:00");
     await fillPatient(
@@ -4389,7 +5041,11 @@ test("appointment lists remain bounded, searchable and isolated by practice and 
     await page.getByTestId("booking-submit").click();
     await expect(page.getByTestId("staff-booking-feedback")).toContainText(`Paciente ${index + 1}`);
     await expect(page.getByRole("dialog", { name: "Nueva reserva" })).toHaveCount(0);
+    if (index === 4) {
+      await expect(page.getByTestId("staff-appointments-search")).toHaveCount(0);
+    }
   }
+  await expect(page.getByTestId("staff-appointments-search")).toBeVisible();
 
   // D-054: default bounded page of five, with paging and search.
   expect(await page.locator('[data-testid^="staff-appointment-cita-"]').count()).toBe(5);
@@ -4401,19 +5057,22 @@ test("appointment lists remain bounded, searchable and isolated by practice and 
   await expect(page.getByTestId("staff-appointment-cita-1")).toHaveCount(0);
   await page.getByTestId("staff-appointments-search").fill("Paciente 6");
   await expect(page.locator('[data-testid^="staff-appointment-cita-"]')).toHaveCount(1);
-  await expect(page.getByTestId("staff-appointments-status")).toContainText(
-    "Mostrando 1–1 de 1 citas · Página 1 de 1",
-  );
+  await expect(page.getByTestId("staff-appointments-status")).toHaveCount(0);
   await page.getByTestId("staff-appointments-search").fill("");
+  await expect(page.getByTestId("staff-appointments-status")).toContainText(
+    "Mostrando 1–5 de 6 citas · Página 1 de 2",
+  );
 
   // Another professional in the same practice and another practice see none of these records.
   await switchProfile(page, "dual");
-  await expect(page.getByTestId("staff-appointments")).toContainText("Total: 0.");
+  await expect(page.getByTestId("staff-appointments")).not.toContainText("Total:");
+  await expect(page.getByTestId("staff-appointments-empty")).toContainText("Aún no hay citas.");
   await expect(page.getByTestId("staff-appointment-cita-1")).toHaveCount(0);
   await expect(page.getByTestId("agenda-panel")).not.toContainText("Paciente 1");
 
   await switchProfile(page, "second_practice");
-  await expect(page.getByTestId("staff-appointments")).toContainText("Total: 0.");
+  await expect(page.getByTestId("staff-appointments")).not.toContainText("Total:");
+  await expect(page.getByTestId("staff-appointments-empty")).toContainText("Aún no hay citas.");
   await expect(page.getByTestId("staff-appointment-cita-1")).toHaveCount(0);
   await expect(page.getByTestId("agenda-panel")).not.toContainText("Paciente 1");
 
@@ -4427,6 +5086,9 @@ test("appointment lists remain bounded, searchable and isolated by practice and 
   await expect(page.getByTestId("agenda-event-modal")).toBeVisible();
   await expect(page.getByTestId("event-modal-service")).toContainText("Atención");
   await expect(page.getByTestId("event-modal-patient")).toContainText("Cita");
+  await expect(page.getByTestId("staff-appointment-detail-cita-1")).toHaveCount(0);
+  await expect(page.getByTestId("event-modal-token")).toHaveCount(0);
+  await expect(page.getByTestId("agenda-event-modal")).not.toContainText("@demo.test");
   await expect(page.getByTestId("agenda-panel")).not.toContainText("Paciente 1");
 });
 
@@ -4441,6 +5103,7 @@ test("administrator cancels and reschedules colleague bookings while collaborato
   const dialog = page.getByRole("dialog", { name: "Nueva reserva" });
   await expect(dialog).toBeVisible();
   await choosePredictive(page, "booking-professional", "Tomás", "pro-tomas");
+  await chooseStaffTreatment(page);
   await fillPatient(page, "Paciente Colaborador", "12.345.678-5", "colab@demo.test", "+56 9 4444 1234");
   await page.getByTestId("staff-booking-time").fill("09:00");
   await page.getByTestId("booking-submit").click();
@@ -4449,6 +5112,7 @@ test("administrator cancels and reschedules colleague bookings while collaborato
 
   await page.getByTestId("staff-booking-open").click();
   await expect(dialog).toBeVisible();
+  await chooseStaffTreatment(page);
   await fillPatient(page, "Paciente Propia", "12.345.678-5", "propia@demo.test", "+56 9 4444 4321");
   await page.getByTestId("staff-booking-time").fill("10:00");
   await page.getByTestId("booking-submit").click();
@@ -4461,7 +5125,8 @@ test("administrator cancels and reschedules colleague bookings while collaborato
   await expect(page.getByTestId("staff-appointments")).not.toContainText("Paciente Propia");
   await expect(page.getByTestId("agenda-panel")).not.toContainText("Paciente Propia");
   await switchProfile(page, "second_practice");
-  await expect(page.getByTestId("staff-appointments")).toContainText("Total: 0.");
+  await expect(page.getByTestId("staff-appointments")).not.toContainText("Total:");
+  await expect(page.getByTestId("staff-appointments-empty")).toContainText("Aún no hay citas.");
   await expect(page.getByTestId("agenda-panel")).not.toContainText("Paciente Colaborador");
 
   await switchProfile(page, "admin");
@@ -4473,8 +5138,11 @@ test("administrator cancels and reschedules colleague bookings while collaborato
   await expect(page.getByTestId("event-cancel-appointment")).toBeVisible();
   await page.getByTestId("event-reschedule-appointment").click();
   await expect(page.getByTestId("event-reschedule-panel")).toBeVisible();
+  await expect(page.getByTestId("event-reschedule-date")).toHaveValue("2036-02-01");
+  await expect(page.getByTestId("event-reschedule-search")).toHaveCount(0);
+  await expect(page.getByTestId("event-reschedule-slots-pager")).toHaveCount(0);
+  await expect(page.getByTestId("event-reschedule-slot-2036-02-01T09:00")).toHaveCount(0);
   await page.getByTestId("event-reschedule-date").fill("2036-02-02");
-  await page.getByTestId("event-reschedule-search").fill("09:00");
   await page.getByTestId("event-reschedule-slot-2036-02-02T09:00").click();
   await page.getByTestId("event-reschedule-submit").click();
   await expect(modal).toHaveCount(0);
@@ -4496,6 +5164,7 @@ test("administrator cancels and reschedules colleague bookings while collaborato
   await expect(page.getByTestId("staff-appointment-total-cita-1")).toHaveText("$30.000");
   const token = (await page.getByTestId("staff-appointment-token-cita-1").textContent())?.trim() ?? "";
   expect(token).toMatch(/^gestion-central-/);
+  await openStaffHistory(page);
   await expect(page.getByTestId("staff-history")).toContainText("Reprogramada");
   await expect(page.getByTestId("staff-history")).toContainText("Cancelada");
   await expect(page.getByTestId("staff-history")).toContainText("Camila Rojas");
@@ -4511,6 +5180,7 @@ test("editing only time preserves recorded home surcharge and item snapshot afte
   await page.getByTestId("staff-booking-open").click();
   const dialog = page.getByRole("dialog", { name: "Nueva reserva" });
   await expect(dialog).toBeVisible();
+  await chooseStaffTreatment(page);
   await choosePredictive(page, "booking-professional", "Valentina", "pro-valentina");
   await expect(page.getByTestId("booking-incompatibility")).toBeVisible();
   await page.locator("#booking-variant").selectOption("home");
@@ -4530,6 +5200,7 @@ test("editing only time preserves recorded home surcharge and item snapshot afte
   const token = (await page.getByTestId("staff-appointment-token-cita-1").textContent())?.trim() ?? "";
   expect(token).toMatch(/^gestion-central-/);
   await expect(page.getByTestId("staff-appointment-total-cita-1")).toHaveText("$50.000");
+  await closeDetailDialog(page);
 
   await switchProfile(page, "admin");
   await page.getByTestId("nav-services").click();
@@ -4554,8 +5225,10 @@ test("editing only time preserves recorded home surcharge and item snapshot afte
   await expect(page.getByTestId("booking-total-change")).toHaveCount(0);
   await page.getByTestId("booking-breakdown-toggle").click();
   await expect(page.getByTestId("booking-breakdown-item-tr-lumbar")).toContainText("$45.000");
-  await expect(page.getByTestId("booking-breakdown-item-tr-lumbar")).toContainText("60 min");
-  await expect(page.getByTestId("booking-base")).toHaveText("$45.000");
+  await expect(page.getByTestId("booking-breakdown-item-tr-lumbar")).not.toContainText("60 min");
+  await expect(page.getByTestId("booking-duration")).toHaveCount(0);
+  await expect(page.getByTestId("booking-treatment-chip-tr-lumbar")).toContainText("60 min");
+  await expect(page.getByTestId("booking-base")).toHaveCount(0);
   await expect(page.getByTestId("booking-surcharge")).toHaveText("$5.000");
   await page.getByTestId("staff-booking-time").fill("10:00");
   await expect(page.getByTestId("booking-total")).toHaveText("$50.000");
@@ -4616,6 +5289,7 @@ test("editing only time preserves recorded home surcharge and item snapshot afte
   await detailToggle.click();
   await expect(page.getByTestId("staff-cita-1-breakdown-item-tr-lumbar")).toContainText("$45.000");
   await expect(page.getByTestId("staff-cita-1-breakdown-content")).toContainText("$5.000");
+  await openStaffHistory(page);
   await expect(page.getByTestId("staff-history")).toContainText("Reserva editada");
   await expect(page.getByTestId("staff-history")).toContainText("Total $50.000 → $45.000");
   await expect(page.getByTestId("staff-history")).toContainText("Total $45.000 → $50.000");
@@ -4631,6 +5305,7 @@ test("patient management view exposes safe history and no internal adjustment or
   const dialog = page.getByRole("dialog", { name: "Nueva reserva" });
   await expect(dialog).toBeVisible();
   await choosePredictive(page, "booking-professional", "Tomás", "pro-tomas");
+  await chooseStaffTreatment(page);
   await fillPatient(page, "Paciente Publico", "12.345.678-5", "publico@demo.test", "+56 9 4444 5555");
   await page.getByTestId("booking-breakdown-toggle").click();
   await page.getByTestId("booking-price-tr-lumbar").fill("$25.000");
@@ -4657,12 +5332,14 @@ test("patient management view exposes safe history and no internal adjustment or
   await page.getByTestId("staff-appointment-open-cita-1").click();
   const token = (await page.getByTestId("staff-appointment-token-cita-1").textContent())?.trim() ?? "";
   expect(token).toMatch(/^gestion-central-/);
+  await openStaffCorrection(page);
   await page.getByTestId("staff-action-correct-cita-1").click();
   await expect(page.locator("#staff-correction-status")).toBeVisible();
   await page.locator("#staff-correction-status").selectOption("IN_PROGRESS");
   await page.getByTestId("staff-correction-reason").fill("Nota correccion C10 QWE");
   await page.getByTestId("staff-correction-submit").click();
   await expect(page.getByTestId("staff-action-feedback")).toContainText("Corrección explícita");
+  await closeDetailDialog(page);
 
   await page.getByTestId("mode-public").click();
   await openManageFromLanding(page);
@@ -4684,17 +5361,17 @@ test("patient management view exposes safe history and no internal adjustment or
     await expect(page.getByTestId("manage-breakdown-content")).not.toContainText(secret);
   }
   await expect(page.locator('[data-testid^="manage-price"]')).toHaveCount(0);
+  await expect(page.getByTestId("manage-history-toggle")).toHaveAttribute("aria-expanded", "false");
+  await expect(page.getByTestId("manage-history-content")).toBeHidden();
+  await expect(page.getByTestId("manage-history-search")).toHaveCount(0);
+  await expect(page.getByTestId("manage-history-next")).toHaveCount(0);
+  await openManageHistory(page);
+  await expect(page.getByTestId("manage-history-content")).toBeVisible();
   await expect(page.getByTestId("manage-history")).toContainText("Reserva editada");
   await expect(page.getByTestId("manage-history")).toContainText("Corrección explícita");
   await expect(page.getByTestId("manage-history")).not.toContainText("Estado actualizado");
-  await page.getByTestId("manage-history-search").fill("Motivo editado C10 XYZ");
-  await expect(page.getByTestId("manage-history")).toContainText("No hay registros para esa búsqueda.");
-  await page.getByTestId("manage-history-search").fill("Nota correccion C10 QWE");
-  await expect(page.getByTestId("manage-history")).toContainText("No hay registros para esa búsqueda.");
-  await page.getByTestId("manage-history-search").fill("Camila Rojas");
-  await expect(page.getByTestId("manage-history")).toContainText("No hay registros para esa búsqueda.");
-  await page.getByTestId("manage-history-search").fill("Reserva editada");
-  await expect(page.getByTestId("manage-history")).toContainText("Reserva editada");
+  await expect(page.getByTestId("manage-history-search")).toHaveCount(0);
+  await expect(page.getByTestId("manage-history-next")).toHaveCount(0);
 });
 
 test("public appointment projection allowlists returned fields and denies out-of-scope staff operations", async () => {

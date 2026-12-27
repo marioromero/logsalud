@@ -1,9 +1,9 @@
 <script setup lang="ts">
-import { computed, onMounted, reactive, ref, watch } from "vue";
+import { computed, nextTick, onMounted, reactive, ref, watch } from "vue";
 import AppAlert from "../../Components/AppAlert.vue";
+import AppAutocomplete from "../../Components/AppAutocomplete.vue";
 import AppButton from "../../Components/AppButton.vue";
 import AppCard from "../../Components/AppCard.vue";
-import AppChoice from "../../Components/AppChoice.vue";
 import AppField from "../../Components/AppField.vue";
 import AppModal from "../../Components/AppModal.vue";
 import FormSection from "../../Components/FormSection.vue";
@@ -43,8 +43,14 @@ const formError = ref("");
 const specialtyFormOpen = ref(false);
 const editingSpecialtyId = ref<string | null>(null);
 const specialtyName = ref("");
+const specialtyOriginalName = ref("");
 const specialtyFormError = ref("");
 const specialtyNotice = ref("");
+const specialtyQuery = ref("");
+const specialtyPage = ref(1);
+const specialtyDiscardOpen = ref(false);
+const specialtyPendingAction = ref<null | (() => void)>(null);
+const specialtyReturnFocus = ref<"create" | "row" | null>(null);
 
 type ConfirmAction = "toggle" | "delete";
 const confirmTarget = ref<Professional | null>(null);
@@ -77,28 +83,57 @@ const editingProfessional = computed(() =>
     ? professionals.value.find((professional) => professional.id === editingId.value)
     : undefined,
 );
-const formSpecialties = computed(() =>
-  specialties.value.filter(
-    (specialty) =>
-      specialty.active ||
-      Boolean(editingProfessional.value && professionalSpecialtyIds(editingProfessional.value).includes(specialty.id)),
-  ),
+const specialtyOptions = computed(() =>
+  specialties.value.map((specialty) => ({
+    value: specialty.id,
+    label: specialty.name,
+    ...(specialty.active ? {} : { note: "Inactiva", disabled: true }),
+  })),
 );
-const inactiveFormSpecialties = computed(() =>
-  new Set(
-    specialties.value
-      .filter(
-        (specialty) =>
-          !specialty.active &&
-          Boolean(editingProfessional.value && professionalSpecialtyIds(editingProfessional.value).includes(specialty.id)),
-      )
-      .map((specialty) => specialty.id),
-  ),
+const specialtySelection = computed<string[]>({
+  get: () => [...form.specialtyIds],
+  set: (ids) => {
+    form.specialtyIds = ids;
+  },
+});
+const filteredSpecialties = computed(() => {
+  const term = specialtyQuery.value.trim().toLowerCase();
+  if (!term) {
+    return specialties.value;
+  }
+  return specialties.value.filter((specialty) => specialty.name.toLowerCase().includes(term));
+});
+const specialtyPageCount = computed(() =>
+  Math.max(1, Math.ceil(filteredSpecialties.value.length / PAGE_SIZE)),
 );
+const pagedSpecialties = computed(() => {
+  const start = (specialtyPage.value - 1) * PAGE_SIZE;
+  return filteredSpecialties.value.slice(start, start + PAGE_SIZE);
+});
+const specialtyNeedsTools = computed(
+  () => specialties.value.length > PAGE_SIZE || specialtyQuery.value.trim().length > 0,
+);
+watch(specialtyQuery, () => {
+  specialtyPage.value = 1;
+});
+watch(specialtyPageCount, (count) => {
+  if (specialtyPage.value > count) {
+    specialtyPage.value = count;
+  }
+});
+watch(filteredSpecialties, () => {
+  if (specialtyPage.value > specialtyPageCount.value) {
+    specialtyPage.value = specialtyPageCount.value;
+  }
+});
+const professionalPageCount = computed(() => pageCount.value);
 function professionalSpecialtyLabel(professional: Professional): string {
   return professionalSpecialtyIds(professional)
-    .map((id) => specialtyNameById.value.get(id))
-    .filter((name): name is string => Boolean(name))
+    .map((id) => {
+      const specialty = specialties.value.find((item) => item.id === id);
+      return specialty ? `${specialty.name}${specialty.active ? "" : " (inactiva)"}` : "";
+    })
+    .filter(Boolean)
     .join(" · ");
 }
 
@@ -128,12 +163,6 @@ watch(pageCount, (count) => {
     page.value = count;
   }
 });
-
-function isReferenced(professionalId: string): boolean {
-  return (catalog.value?.assignments ?? []).some(
-    (assignment) => assignment.professionalId === professionalId,
-  );
-}
 
 function refreshCatalog(): void {
   if (!session.value) {
@@ -171,15 +200,7 @@ function cancelForm(): void {
   editingId.value = null;
 }
 
-function toggleFormSpecialty(specialtyId: string, checked: boolean): void {
-  if (checked) {
-    if (!form.specialtyIds.includes(specialtyId)) {
-      form.specialtyIds = [...form.specialtyIds, specialtyId];
-    }
-    return;
-  }
-  form.specialtyIds = form.specialtyIds.filter((id) => id !== specialtyId);
-}
+
 
 function save(): void {
   formError.value = "";
@@ -204,24 +225,81 @@ function save(): void {
   editingId.value = null;
 }
 
+function focusSpecialtyEditor(): void {
+  void nextTick(() => document.getElementById("team-specialty-name")?.focus());
+}
+
+function focusSpecialtyReturn(target: "create" | "row", rowId: string | null): void {
+  void nextTick(() => {
+    const row =
+      target === "row" && rowId
+        ? document.querySelector<HTMLElement>(
+            `[data-testid="team-specialty-row"][data-specialty-id="${rowId}"] [data-testid="team-specialty-edit"]`,
+          )
+        : null;
+    const fallback = document.querySelector<HTMLElement>('[data-testid="team-specialty-create"]');
+    (row ?? fallback)?.focus();
+  });
+}
+
 function startCreateSpecialty(): void {
+  if (specialtyFormOpen.value) {
+    return;
+  }
   editingSpecialtyId.value = null;
   specialtyName.value = "";
+  specialtyOriginalName.value = "";
+  specialtyReturnFocus.value = "create";
   specialtyFormError.value = "";
   specialtyFormOpen.value = true;
+  focusSpecialtyEditor();
 }
 
 function startEditSpecialty(specialty: Specialty): void {
+  if (specialtyFormOpen.value) {
+    return;
+  }
   editingSpecialtyId.value = specialty.id;
   specialtyName.value = specialty.name;
+  specialtyOriginalName.value = specialty.name;
+  specialtyReturnFocus.value = "row";
   specialtyFormError.value = "";
   specialtyFormOpen.value = true;
+  focusSpecialtyEditor();
 }
 
-function cancelSpecialtyForm(): void {
+function closeSpecialtyEditor(focusTarget: "create" | "row", rowId: string | null): void {
   specialtyFormOpen.value = false;
   specialtyFormError.value = "";
   editingSpecialtyId.value = null;
+  specialtyDiscardOpen.value = false;
+  specialtyPendingAction.value = null;
+  focusSpecialtyReturn(focusTarget, rowId);
+}
+
+function cancelSpecialtyForm(): void {
+  const target = specialtyReturnFocus.value ?? "create";
+  const rowId = editingSpecialtyId.value;
+  const dirty = specialtyName.value !== specialtyOriginalName.value;
+  if (!dirty) {
+    closeSpecialtyEditor(target, rowId);
+    return;
+  }
+  specialtyPendingAction.value = () => closeSpecialtyEditor(target, rowId);
+  specialtyDiscardOpen.value = true;
+}
+
+function keepSpecialtyEditing(): void {
+  specialtyDiscardOpen.value = false;
+  specialtyPendingAction.value = null;
+  focusSpecialtyEditor();
+}
+
+function discardSpecialtyDraft(): void {
+  const action = specialtyPendingAction.value;
+  specialtyDiscardOpen.value = false;
+  specialtyPendingAction.value = null;
+  action?.();
 }
 
 function saveSpecialty(): void {
@@ -231,26 +309,27 @@ function saveSpecialty(): void {
     specialtyFormError.value = "Inicie sesión para guardar.";
     return;
   }
+  const editingId = editingSpecialtyId.value;
   const result = adapter.saveSpecialty(
     session.value,
     props.practiceId,
     { name: specialtyName.value },
-    editingSpecialtyId.value ?? undefined,
+    editingId ?? undefined,
   );
   if (result.status !== "valid") {
     specialtyFormError.value = result.message;
+    focusSpecialtyEditor();
     return;
   }
   refreshCatalog();
-  specialtyNotice.value = editingSpecialtyId.value
+  specialtyNotice.value = editingId
     ? "Especialidad actualizada."
     : "Especialidad creada.";
-  specialtyFormOpen.value = false;
-  editingSpecialtyId.value = null;
+  closeSpecialtyEditor(editingId ? "row" : "create", editingId ?? null);
 }
 
 function toggleSpecialty(specialty: Specialty): void {
-  if (!session.value) {
+  if (!session.value || specialtyFormOpen.value) {
     return;
   }
   specialtyNotice.value = "";
@@ -368,15 +447,30 @@ function confirm(): void {
     <template v-else>
       <AppCard title="Especialidades">
         <div class="grid gap-3" data-testid="team-specialties">
-          <div class="flex flex-wrap items-center justify-between gap-2">
-            <p class="text-xs text-muted" data-testid="team-specialties-count">
-              {{ specialties.length }} especialidad(es)
-            </p>
-            <AppButton data-testid="team-specialty-create" size="sm" @click="startCreateSpecialty">
+          <div class="flex flex-wrap items-end justify-between gap-2">
+            <div v-if="specialtyNeedsTools && !specialtyFormOpen" class="min-w-0 flex-1">
+              <AppField
+                id="team-specialty-search"
+                v-model="specialtyQuery"
+                label="Buscar especialidad"
+              />
+            </div>
+            <AppButton
+              v-if="!specialtyFormOpen"
+              data-testid="team-specialty-create"
+              size="sm"
+              class="ml-auto"
+              @click="startCreateSpecialty"
+            >
               Nueva especialidad
             </AppButton>
           </div>
-          <FormSection v-if="specialtyFormOpen" legend="Datos de la especialidad">
+
+          <div
+            v-if="specialtyFormOpen && editingSpecialtyId === null"
+            data-testid="team-specialty-create-form"
+            class="grid gap-2 rounded-lg border border-line bg-canvas p-3"
+          >
             <AppField id="team-specialty-name" v-model="specialtyName" label="Nombre" required />
             <p
               v-if="specialtyFormError"
@@ -388,13 +482,14 @@ function confirm(): void {
             </p>
             <div class="flex flex-wrap gap-2">
               <AppButton data-testid="team-specialty-save" size="sm" @click="saveSpecialty">
-                Guardar especialidad
+                Guardar
               </AppButton>
               <AppButton data-testid="team-specialty-cancel" variant="ghost" size="sm" @click="cancelSpecialtyForm">
                 Cancelar
               </AppButton>
             </div>
-          </FormSection>
+          </div>
+
           <p
             v-if="specialtyNotice"
             data-testid="team-specialty-notice"
@@ -403,46 +498,107 @@ function confirm(): void {
           >
             {{ specialtyNotice }}
           </p>
-          <ul v-if="specialties.length" class="divide-y divide-line" data-testid="team-specialty-list">
+
+          <ul v-if="pagedSpecialties.length" class="divide-y divide-line" data-testid="team-specialty-list">
             <li
-              v-for="specialty in specialties"
+              v-for="specialty in pagedSpecialties"
               :key="specialty.id"
               data-testid="team-specialty-row"
               :data-specialty-id="specialty.id"
               :data-active="specialty.active ? 'true' : 'false'"
               class="flex flex-wrap items-center justify-between gap-2 py-2"
             >
-              <p data-testid="team-specialty-row-name" class="text-sm font-medium text-ink">
-                {{ specialty.name }}
-              </p>
-              <div class="flex flex-wrap items-center gap-2">
-                <StatusBadge
-                  :label="specialty.active ? 'Activa' : 'Inactiva'"
-                  :tone="specialty.active ? 'active' : 'neutral'"
-                  data-testid="team-specialty-status"
-                />
-                <AppButton
-                  data-testid="team-specialty-edit"
-                  variant="secondary"
-                  size="sm"
-                  @click="startEditSpecialty(specialty)"
-                >
-                  Editar
-                </AppButton>
-                <AppButton
-                  data-testid="team-specialty-toggle"
-                  variant="ghost"
-                  size="sm"
-                  @click="toggleSpecialty(specialty)"
-                >
-                  {{ specialty.active ? "Desactivar" : "Reactivar" }}
-                </AppButton>
-              </div>
+              <template v-if="editingSpecialtyId === specialty.id">
+                <div class="grid w-full gap-2" data-testid="team-specialty-edit-form">
+                  <AppField id="team-specialty-name" v-model="specialtyName" label="Nombre" required />
+                  <p
+                    v-if="specialtyFormError"
+                    data-testid="team-specialty-form-error"
+                    class="text-xs text-[var(--color-danger)]"
+                    role="alert"
+                  >
+                    {{ specialtyFormError }}
+                  </p>
+                  <div class="flex flex-wrap gap-2">
+                    <AppButton data-testid="team-specialty-save" size="sm" @click="saveSpecialty">
+                      Guardar
+                    </AppButton>
+                    <AppButton
+                      data-testid="team-specialty-cancel"
+                      variant="ghost"
+                      size="sm"
+                      @click="cancelSpecialtyForm"
+                    >
+                      Cancelar
+                    </AppButton>
+                  </div>
+                </div>
+              </template>
+              <template v-else>
+                <p data-testid="team-specialty-row-name" class="text-sm font-medium text-ink">
+                  {{ specialty.name }}
+                </p>
+                <div class="flex flex-wrap items-center gap-2">
+                  <StatusBadge
+                    :label="specialty.active ? 'Activa' : 'Inactiva'"
+                    :tone="specialty.active ? 'active' : 'neutral'"
+                    data-testid="team-specialty-status"
+                  />
+                  <template v-if="!specialtyFormOpen">
+                    <AppButton
+                      data-testid="team-specialty-edit"
+                      variant="secondary"
+                      size="sm"
+                      @click="startEditSpecialty(specialty)"
+                    >
+                      Editar
+                    </AppButton>
+                    <AppButton
+                      data-testid="team-specialty-toggle"
+                      variant="ghost"
+                      size="sm"
+                      @click="toggleSpecialty(specialty)"
+                    >
+                      {{ specialty.active ? "Desactivar" : "Reactivar" }}
+                    </AppButton>
+                  </template>
+                </div>
+              </template>
             </li>
           </ul>
           <p v-else data-testid="team-specialties-empty" class="text-sm text-muted">
-            Aún no hay especialidades.
+            {{
+              specialties.length
+                ? "Sin resultados para la búsqueda."
+                : "Aún no hay especialidades."
+            }}
           </p>
+          <div
+            v-if="specialtyNeedsTools && !specialtyFormOpen && specialtyPageCount > 1"
+            class="flex flex-wrap items-center justify-between gap-2 text-xs text-muted"
+          >
+            <AppButton
+              data-testid="team-specialty-page-prev"
+              variant="ghost"
+              size="sm"
+              :disabled="specialtyPage <= 1"
+              @click="specialtyPage -= 1"
+            >
+              Anterior
+            </AppButton>
+            <span data-testid="team-specialty-page-status">
+              Página {{ specialtyPage }} de {{ specialtyPageCount }}
+            </span>
+            <AppButton
+              data-testid="team-specialty-page-next"
+              variant="ghost"
+              size="sm"
+              :disabled="specialtyPage >= specialtyPageCount"
+              @click="specialtyPage += 1"
+            >
+              Siguiente
+            </AppButton>
+          </div>
         </div>
       </AppCard>
 
@@ -465,24 +621,15 @@ function confirm(): void {
           <AppField id="team-name" v-model="form.name" label="Nombre" required />
           <AppField id="team-email" v-model="form.email" label="Correo" type="email" required />
         </div>
-        <fieldset v-if="formSpecialties.length" class="grid gap-2" data-testid="team-specialties-fieldset">
-          <legend class="text-sm font-medium text-ink">Especialidades</legend>
-          <div class="flex flex-wrap gap-4">
-            <AppChoice
-              v-for="specialty in formSpecialties"
-              :id="'team-form-specialty-' + specialty.id"
-              :key="specialty.id"
-              kind="checkbox"
-              :label="
-                (specialtyNameById.get(specialty.id) ?? specialty.name) +
-                (specialty.active ? '' : ' (Inactiva)')
-              "
-              :model-value="form.specialtyIds.includes(specialty.id)"
-              :disabled="inactiveFormSpecialties.has(specialty.id)"
-              @update:model-value="toggleFormSpecialty(specialty.id, Boolean($event))"
-            />
-          </div>
-        </fieldset>
+        <AppAutocomplete
+          v-if="specialtyOptions.length"
+          id="team-professional-specialties"
+          v-model="specialtySelection"
+          label="Especialidades"
+          :options="specialtyOptions"
+          :multiple="true"
+          placeholder="Buscar especialidad"
+        />
         <p v-if="formError" data-testid="team-form-error" class="text-xs text-[var(--color-danger)]" role="alert">
           {{ formError }}
         </p>
@@ -522,13 +669,7 @@ function confirm(): void {
               >
                 {{ professionalSpecialtyLabel(professional) }}
               </p>
-              <p
-                v-if="isReferenced(professional.id)"
-                data-testid="team-referenced"
-                class="mt-1 text-xs text-primary"
-              >
-                Referenciado en asignaciones de tratamientos.
-              </p>
+
             </div>
             <div class="flex flex-wrap items-center gap-2">
               <StatusBadge
@@ -551,7 +692,7 @@ function confirm(): void {
         <p v-else data-testid="team-empty" class="text-sm text-muted">
           {{ visibleProfessionals.length ? "Sin resultados para la búsqueda." : "Aún no hay profesionales en el equipo." }}
         </p>
-        <div class="mt-3 flex flex-wrap items-center gap-2">
+        <div v-if="pageCount > 1" class="mt-3 flex flex-wrap items-center gap-2">
           <AppButton
             data-testid="team-page-prev"
             variant="ghost"
@@ -578,6 +719,32 @@ function confirm(): void {
         </div>
       </AppCard>
     </template>
+
+    <AppModal
+      :open="specialtyDiscardOpen"
+      title="Descartar cambios"
+      @close="keepSpecialtyEditing"
+    >
+      <p class="text-sm text-ink">Hay cambios sin guardar en la especialidad.</p>
+      <template #actions>
+        <AppButton
+          data-testid="team-specialty-discard-keep"
+          variant="ghost"
+          size="sm"
+          @click="keepSpecialtyEditing"
+        >
+          Seguir editando
+        </AppButton>
+        <AppButton
+          data-testid="team-specialty-discard-confirm"
+          variant="danger"
+          size="sm"
+          @click="discardSpecialtyDraft"
+        >
+          Descartar
+        </AppButton>
+      </template>
+    </AppModal>
 
     <AppModal
       :open="confirmTarget !== null"

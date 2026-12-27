@@ -437,6 +437,19 @@ test("D-080 public landing is concise and keeps booking, management and marketin
   await expect(manageDialog.getByTestId("marketing-token-input")).toHaveCount(0);
   await manageDialog.getByTestId("manage-token-open").click();
   await expect(manageDialog.getByTestId("manage-token-error")).toContainText("código de gestión");
+  await expect(manageDialog.getByTestId("manage-summary")).toHaveCount(0);
+  await manageDialog.getByTestId("manage-token-input").fill("gestion-inexistente");
+  await manageDialog.getByTestId("manage-token-open").click();
+  await expect(manageDialog.getByTestId("manage-token-error")).toContainText(
+    "No encontramos una reserva para este enlace.",
+  );
+  await expect(manageDialog.getByTestId("manage-summary")).toHaveCount(0);
+  await page.keyboard.press("Escape");
+  await expect(manageDialog).toHaveCount(0);
+  await expect(page.getByTestId("manage-booking-button")).toBeFocused();
+  await page.getByTestId("manage-booking-button").click();
+  await expect(manageDialog).toBeVisible();
+  await expect(manageDialog.getByTestId("manage-token-input")).toHaveValue("");
   await page.keyboard.press("Escape");
   await expect(manageDialog).toHaveCount(0);
   await expect(page.getByTestId("manage-booking-button")).toBeFocused();
@@ -730,7 +743,8 @@ test("persists admin identity, logo, colors and theme across reload", async ({ p
   await expect(page.getByTestId("booking-form")).toBeVisible();
   await expect(page.locator("#booking-treatment-input")).toBeVisible();
   await expect(page.getByTestId("booking-privacy-note")).toHaveCount(0);
-  await expect(page.getByTestId("booking-consent")).toBeVisible();
+  await expect(page.getByTestId("booking-consent")).toHaveCount(0);
+  await expect(page.getByTestId("booking-submit")).toHaveCount(0);
   await page.getByTestId("booking-close").click();
   await expect(page.getByTestId("public-booking")).toHaveCount(0);
   await expect(page.getByTestId("booking-button")).toBeFocused();
