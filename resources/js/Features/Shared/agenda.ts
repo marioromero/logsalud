@@ -56,7 +56,7 @@ export interface AgendaSettings {
   cutoffHours: number;
   /** Step between candidate start times, in minutes. */
   startIntervalMinutes: number;
-  /** Whether CONFIRMED -> COMPLETED requires IN_PROGRESS first. */
+  /** Legacy stored flag; ignored: authorized staff may complete directly. */
   requireInProgress: boolean;
   /** Explicit per-practice public booking mode. */
   bookingMode: BookingMode;
@@ -93,6 +93,8 @@ export interface BookingQuoteInput {
   treatmentId?: string;
   items?: BookingItemInput[];
   variant: TreatmentVariant;
+  /** Selected active specialty for multi-professional initial mode. */
+  specialtyId?: string;
   professionalId: string;
   sectorId: string;
   address: string;
@@ -118,6 +120,8 @@ export interface AppointmentPriceItem {
 
 export interface BookingQuote {
   kind: BookingKind;
+  specialtyId?: string;
+  specialtyName?: string;
   treatmentId?: string;
   treatmentName?: string;
   variant: TreatmentVariant;
@@ -141,6 +145,8 @@ export interface BookingQuote {
 /** Immutable reservation price/duration snapshot. */
 export interface AppointmentPriceSnapshot {
   kind?: BookingKind;
+  specialtyId?: string;
+  specialtyName?: string;
   treatmentId?: string;
   treatmentName?: string;
   variant: TreatmentVariant;
@@ -224,6 +230,8 @@ export interface Appointment {
   professionalName: string;
   /** Explicit kind; legacy missing records are catalog bookings. */
   kind?: BookingKind;
+  specialtyId?: string;
+  specialtyName?: string;
   treatmentId?: string;
   treatmentName?: string;
   variant: TreatmentVariant;
@@ -254,6 +262,7 @@ export interface AvailabilityRequest {
   treatmentId?: string;
   items?: { treatmentId: string }[];
   variant: TreatmentVariant;
+  specialtyId?: string;
   professionalId: string;
   /** Optional total-duration override used when preserving a reschedule snapshot. */
   durationMinutes?: number;
@@ -308,6 +317,8 @@ export interface PublicAppointment {
   professionalId: string;
   professionalName: string;
   kind?: BookingKind;
+  specialtyId?: string;
+  specialtyName?: string;
   treatmentId?: string;
   treatmentName?: string;
   variant: TreatmentVariant;

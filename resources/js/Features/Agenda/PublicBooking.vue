@@ -103,6 +103,12 @@ function publicBookingFromManaged(
     professionalId: update.professionalId,
     professionalName: update.professionalName,
     kind,
+    ...(kind === "initial" && update.specialtyId
+      ? {
+          specialtyId: update.specialtyId,
+          specialtyName: update.specialtyName,
+        }
+      : {}),
     ...(kind === "catalog"
       ? {
           treatmentId: update.treatmentId ?? "",
@@ -214,6 +220,9 @@ function formatWhen(date: string, start: string): string {
       >
         <p data-testid="booking-confirmation-summary">
           {{ formatWhen(created.date, created.start) }} · {{ confirmationTitle(created) }} ·
+          <template v-if="bookingKind(created) === 'initial' && created.specialtyName">
+            {{ created.specialtyName }} ·
+          </template>
           {{ created.variant === "home" ? "Domicilio" : "Consulta" }} ·
           {{ created.professionalName }} ·
           <template v-if="bookingKind(created) !== 'initial'">

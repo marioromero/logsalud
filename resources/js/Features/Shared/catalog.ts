@@ -16,6 +16,16 @@ export const VARIANT_LABELS: Record<TreatmentVariant, string> = {
   home: "Domicilio",
 };
 
+export interface Specialty {
+  id: string;
+  name: string;
+  active: boolean;
+}
+
+export interface SpecialtyInput {
+  name: string;
+}
+
 export interface Professional {
   id: string;
   name: string;
@@ -25,11 +35,14 @@ export interface Professional {
   deleted?: boolean;
   /** Enabled state captured at logical deletion to restore it faithfully. */
   activeBeforeDelete?: boolean;
+  /** Practice-scoped consultation specialty links; inactive links are preserved. */
+  specialtyIds?: string[];
 }
 
 export interface ProfessionalInput {
   name: string;
   email: string;
+  specialtyIds?: string[];
 }
 
 export interface TreatmentVariantConfig {
@@ -79,6 +92,7 @@ export interface Assignment {
 export interface CatalogState {
   version: 1;
   practiceId: string;
+  specialties: Specialty[];
   professionals: Professional[];
   treatments: Treatment[];
   assignments: Assignment[];
@@ -143,6 +157,18 @@ export interface CatalogAdapter {
     practiceId: string,
     professionalId: string,
   ): AdapterResult<Professional>;
+  saveSpecialty(
+    session: MockSession,
+    practiceId: string,
+    input: SpecialtyInput,
+    specialtyId?: string,
+  ): AdapterResult<Specialty>;
+  setSpecialtyActive(
+    session: MockSession,
+    practiceId: string,
+    specialtyId: string,
+    active: boolean,
+  ): AdapterResult<Specialty>;
   saveTreatment(
     session: MockSession,
     practiceId: string,
@@ -210,5 +236,32 @@ export function assignedProfessionals(
 ): Professional[] {
   return catalog.professionals.filter((professional) =>
     isEligible(catalog, treatmentId, professional.id, variant),
+  );
+}
+
+export function professionalSpecialtyIds(professional: Professional): string[] {
+  return Array.isArray(professional.specialtyIds) ? professional.specialtyIds : [];
+}
+
+/** Active specialty linked to an active, non-deleted professional in this practice. */
+export function isSpecialtyEligible(
+  catalog: CatalogState,
+  specialtyId: string,
+  professionalId: string,
+): boolean {
+  const specialty = (catalog.specialties ?? []).find((item) => item.id === specialtyId);
+  if (!specialty || !specialty.active) {
+    return false;
+  }
+  const professional = catalog.professionals.find((item) => item.id === professionalId);
+  if (!professional || !professional.active || professional.deleted) {
+    return false;
+  }
+  return professionalSpecialtyIds(professional).includes(specialtyId);
+}
+
+export function sortSpanishByName<T extends { name: string }>(items: readonly T[]): T[] {
+  return [...items].sort((left, right) =>
+    left.name.localeCompare(right.name, "es-CL", { sensitivity: "base" }),
   );
 }
