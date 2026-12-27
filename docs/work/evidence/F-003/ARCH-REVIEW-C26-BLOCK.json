@@ -1,0 +1,98 @@
+{
+  "schema": 1,
+  "group": "F-003",
+  "packet": "F-003-C26",
+  "review": "ARCH",
+  "date": "2026-12-27",
+  "verdict": "BLOCKED",
+  "issue_comment": "https://github.com/marioromero/logsalud/issues/14#issuecomment-8110401098",
+  "pr": 86,
+  "branch": "hh/f-003-c26",
+  "base": "e81c108d4698de3f1d425774e6833522644a5ffc",
+  "head": "fd9c0425f498e0ff043279eafbe9bf541db38eed",
+  "tree": "13eb3050378da13e4c7dfc00c9210f3b4e9bb4ba",
+  "paths": [
+    "resources/js/Features/Agenda/AdminAgendaPanel.vue",
+    "resources/js/Features/Agenda/AgendaPanel.vue",
+    "resources/js/Features/Agenda/BookingForm.vue",
+    "resources/js/Features/Agenda/BookingPriceBreakdown.vue",
+    "resources/js/Features/Agenda/BookingSlotGrid.vue",
+    "resources/js/Features/Agenda/PatientAppointmentManager.vue",
+    "resources/js/Features/Agenda/PublicBooking.vue",
+    "resources/js/Features/Agenda/RangeCalendar.vue",
+    "resources/js/Features/Agenda/StaffAppointments.vue",
+    "resources/js/Features/Agenda/StaffBookingForm.vue",
+    "resources/js/Features/Catalog/TeamPanel.vue",
+    "resources/js/Features/Identity/PracticeLanding.vue",
+    "resources/js/Features/Patients/PatientDetail.vue",
+    "tests/ui/agenda.spec.ts",
+    "tests/ui/catalog.spec.ts",
+    "tests/ui/clinical.spec.ts",
+    "tests/ui/identity.spec.ts",
+    "tests/ui/patients.spec.ts"
+  ],
+  "ci": {
+    "harness": {
+      "run": 52047529550,
+      "job": 160930588396,
+      "conclusion": "success",
+      "executed": [
+        "Validate project contracts",
+        "Validate candidate scope"
+      ]
+    },
+    "project": {
+      "run": 52047529517,
+      "attempt": 1,
+      "job": 160930588805,
+      "conclusion": "failure",
+      "gate": "UI-TEST",
+      "passed": 163,
+      "failed": 6
+    },
+    "base": {
+      "harness": 52043232666,
+      "project": 52043232640,
+      "conclusion": "success"
+    }
+  },
+  "failure_key": "F-003-C26:fd9c0425f498e0ff043279eafbe9bf541db38eed:52047529517:1:CI",
+  "failed_scenarios": [
+    "agenda.spec.ts:1457 administrator books eligible professionals with predictive patient, program and preserved record",
+    "agenda.spec.ts:1582 internal booking shows modality durations, strict copy and responsive modal",
+    "agenda.spec.ts:1909 public booking supports multiple treatments, one home fee and collapsed breakdown",
+    "agenda.spec.ts:2583 public booking validates data, enforces home coverage, quotes CLP and keeps an immutable snapshot",
+    "agenda.spec.ts:3218 D-086 multi initial chooses specialty then es-CL professional and preserves compatible draft",
+    "catalog.spec.ts:776 D-086 manages consultation specialties, multi-assignment and preserves disabled history"
+  ],
+  "observed": [
+    {
+      "kind": "CI_LOG_AND_SOURCE",
+      "finding": "Remote log retains last failure: catalog.spec.ts:865 getByTestId('team-specialty-search') missing. TeamPanel's actual AppField has id='team-specialty-search' but no data-testid. Check actual visible input after six records; negative count must use same real locator, exercise five/six, query and paging. Fix real UI only if needed; do not bypass actual behavior."
+    },
+    {
+      "kind": "SOURCE",
+      "finding": "D-086 multi initial test line near 3282 expects booking-date value after incompatible specialty removes professional, while BookingForm conditionally renders date only after eligibility. This conflicts with D-087. Assert date and downstream controls absent while invalid and value restored once eligible, retained data/selected valid slot as specified. Actual failure assertion for this test is not in available remote tail."
+    },
+    {
+      "kind": "SOURCE",
+      "finding": "BookingForm and StaffBookingForm moved catalog duration into BookingPriceBreakdown rendered only when valid/display quote exists. Public and staff tests still rely on booking-duration single and aggregate even in home draft before full valid quote. Resolve D-087 duration hierarchy and availability independent of a valid price quote; one item duration remains in chip, aggregate for multiple eligible items; preserve duration/end and no hidden base or fake zero, home quote actual fee/coverage. Source also duplicate single duration when quote exists. Tests assert actual corresponding visible facts, not redundant nodes."
+    },
+    {
+      "kind": "SOURCE",
+      "finding": "AgendaPanel still opens a separate own appointment modal via @open-event='activeEvent = $event' and maintains its own changeEventStatus/openEventCorrection/reprogram/cancel/clinical handlers; StaffAppointments has independent own detail and handlers. This violates explicit D-087 single own detail and can diverge. Route own actual appointments from calendar and list to the same bounded StaffAppointments detail/action state, preserving redacted other-person and placeholder behavior, underlying authorized adapter and focus return."
+    },
+    {
+      "kind": "SOURCE",
+      "finding": "Canonical staff list detail omits actual modality label and initial Reserva inicial staff label, and date/time heading only has start. Restore actual modality, staff initial label and start–end without duplicating facts; collapse history without losing readable access. Only actions authorized by existing state/role, assert same from own calendar/list."
+    }
+  ],
+  "limits": [
+    "Only last failed assertion is included in remote gate tail. The other five scenario names are confirmed; source observations are not assertions about the actual failing lines. OC must inspect/reproduce all six individually and capture exact first failing assertions before correction/publishing.",
+    "No live candidate rendering attempted; candidate not merged or hosted. Prior C25 rendered evidence remains historical. No OWNER acceptance or progress credit."
+  ],
+  "preserve": [
+    "Exact PR #86 and branch, local worktree/uncommitted evidence; no reset, force-push or deploy.",
+    "All C26 approved scope + earlier invariants."
+  ]
+}
