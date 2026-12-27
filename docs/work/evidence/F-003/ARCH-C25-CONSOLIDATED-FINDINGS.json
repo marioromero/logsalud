@@ -1,0 +1,47 @@
+{
+  "schema": 1,
+  "actor": "ARCH",
+  "status": "CHANGES_REQUIRED",
+  "group_id": "F-003",
+  "packet_id": "F-003-C25",
+  "published_sha": "ffd3dbaaadec38cbea83f53492deace93798d9c5",
+  "integrated_sha": "f0f906202a2106a7ba779b43eba68a9ab86d2fa8",
+  "control_main_sha": "b4a6ee36d2233d2d9ea951f7c39f913be7c0ab54",
+  "hosted_main_sha": "f206b95e53717b2c3af1ca23d0cd7432d2c98623",
+  "asset_version": "d8131a6e04e88de128d02ef582c00901ef6b596f01da6521459a61ea3473552e",
+  "observed_at": "2026-12-26",
+  "preview": "https://logsalud.cl/preview?qa=tools",
+  "prior_evidence": "docs/work/evidence/F-003/ARCH-RENDERED-C25-REVIEW.json",
+  "owner_feedback": [
+    "https://github.com/marioromero/logsalud/issues/14#issuecomment-8109036404",
+    "https://github.com/marioromero/logsalud/issues/14#issuecomment-8109188803"
+  ],
+  "findings": [
+    {
+      "scope": "Public entry and outcome (initial and catalog)",
+      "evidence": "1280x720 light actual both entry states. Before selection blank modal group/slots heading, date, identity and active submit shown; catalog repeated prompts. Actual initial synthetic success leaves selected professional, all slots, personal data and active submit below redundant Confirmada status. Owner catalog screenshot same. PublicBooking unconditional BookingForm and AppAlert at lines 212-267; BookingForm success clears only selectedStart. Material composition and repeat-booking error."
+    },
+    {
+      "scope": "Consent",
+      "evidence": "Current initial modal shows collapsed notice, independent choices, no routine code. Actual Escape restored prior submit and 10:30 selection. Reuse button interrupts primary sequence; first form submit claims confirmation but opens modal. Preserve consent behavior and make secondary recovery subordinate."
+    },
+    {
+      "scope": "Private management",
+      "evidence": "Actual direct manager repeats resolved private code/entry form; one history entry still search and disabled Prev/Next, repeated total/page; rescheduling shows 5 of 37 starts with search, date defaults tomorrow not actual booking day; overview cancel/reprogram still present; cancellation repeats question/outcome. Actual Escape restores Gestionar mi reserva. PracticeLanding openManage retains previous token if no prefill; PatientAppointmentManager defaultRescheduleDate and pagedSlots confirm causes."
+    },
+    {
+      "scope": "Admin and Team",
+      "evidence": "Actual Admin initial and catalog labels, General badges repeated, modal subtitle, visibility help while prices ON. Valid catalog fields correctly hidden. Equipo one specialty literal especialidad(es), repeated count/empty confirmed prior. Edit opens above row while focus remains Editar; actual temporary rename propagated both professional assignments; disable retained associations but rendered same label in professional row without inactive marker; public no usable association single actionable contact state passed. Reactivated and restored original synthetic name and mode. Persistent Referenciado en asignaciones de tratamientos implementation copy. Team checkbox wall source unbounded."
+    },
+    {
+      "scope": "Catalog domicile/price",
+      "evidence": "Actual public catalog with eligible home variant/sector quote $50,000, collapsed price; expanded repeats Total $50,000 from top, subtotal repeats single item $45,000. BookingPriceBreakdown lines 182-185 duplicate all consumers; public separate Duración and chip. Approved coverage confirmation real prerequisite, must not remove; review real restriction and remove generic no-sector filler."
+    },
+    {
+      "scope": "Staff",
+      "evidence": "Actual own Agenda list duplicate headings/count/pager, opens expanding row; own detail contains same patient/specialty and action clutter; source AgendaPanel has separate calendar detail and redacted role path. StaffBookingForm initialize selects first eligible even when multiple. Actual desktop wide new form has duplicate professional subtitle, date inputs, nested scroll and only Cancelar footer. Narrow dark 390x560 actual two vertical scroll containers: outer 409/469, inner 437/1812 extends bottom 533 beyond outer bottom 474; submit in scrolling body, Cancelar fixed. Source AgendaPanel, StaffAppointments, PatientDetail all max-h-[78dvh] overflow wrappers. Source RangeCalendar booking date input and staff appointment date duplicate; staff quick rescheduling repeats finite-time paging in both consumers. Source current ConsentStatusAlert remains scope-driven; do not mark all C25 staff/clinical/representative cases directly verified here."
+    }
+  ],
+  "limitations": "Same-runtime synthetic testing; exact versioned resources observed. Existing C25 full CI and partial receipt retained, no complete review/approval. New C26 will require fresh technical/source/rendered review, including previously outstanding staff manual/representative/stale recipient/clinical and sole-active scenarios. Earlier actual findings plus source evidence, no claim all permutations manually exercised. No production or user real data; temporary settings restored. External research in D-087 spec.",
+  "conclusion": "Material UX changes required before OWNER review. Consolidate causes and cross-consumers in one bounded F-003 correction; no F-007, no progress credit, preserve correction epoch. Existing generic ARCH-UX already required whole-flow review; add project-specific operational gate and test absences; not a core harness/generator rewrite."
+}

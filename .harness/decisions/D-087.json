@@ -1,0 +1,33 @@
+{
+  "id": "D-087",
+  "status": "APPROVED",
+  "actor": "ARCH",
+  "observed_at": "2026-12-26",
+  "receipt": "OWNER issue #14 feedback comments 8109036404/8109188803 and explicit request to review all necessary design aspects under harness; ARCH consolidated observed findings docs/work/evidence/F-003/ARCH-C25-CONSOLIDATED-FINDINGS.json",
+  "reason": "Resolve recurring UX failures in current reservation journey; no domain/permission/brand/phase change, use actual complete state composition and explicit absence checks.",
+  "affected_requirements": [
+    "R-002",
+    "R-003",
+    "R-004",
+    "R-005"
+  ],
+  "affected_groups": [
+    "F-002",
+    "F-003",
+    "F-004",
+    "F-005"
+  ],
+  "changes": {},
+  "refs": [
+    "D-068",
+    "D-071",
+    "D-075",
+    "D-080",
+    "D-082",
+    "D-084",
+    "D-086",
+    "docs/project/architecture/views/public-booking-d087.md",
+    "docs/project/UX.md"
+  ],
+  "selection": "ARCH selects progressive dependent form, exclusive receipt, focused private manager, consistent finite slot grid and bounded staff overlays, minimal copy and stable active controls. Preserve all domain, privacy/authorization, historical evidence and staged scope. F-003-C26 only; no new group, no OWNER acceptance inferred."
+}
