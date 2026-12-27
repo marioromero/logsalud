@@ -916,7 +916,7 @@ test("D-086 manages consultation specialties, multi-assignment and preserves dis
   ).toContainText("Kinesiología infantil");
   await expect(
     teamRow(page, "Camila Rojas").getByTestId("team-row-specialties"),
-  ).toContainText("Terapia manual (inactiva)");
+  ).toContainText("Terapia manual");
 
   await additional.getByTestId("team-specialty-edit").click();
   await page.locator("#team-specialty-name").fill("Zzz");

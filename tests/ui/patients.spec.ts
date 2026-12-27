@@ -2559,7 +2559,7 @@ test("CI-only candidate visual evidence for booking, agenda and attendance conse
   await expect(page.getByTestId("agenda-summary")).toBeVisible();
   const indicator = page.getByTestId("consent-indicator-cita-1");
   await expect(indicator).toHaveCount(0);
-  await page.getByTestId("staff-appointments-search").fill("Ana");
+  await expect(page.getByTestId("staff-appointments-search")).toHaveCount(0);
   const row = page.getByTestId("staff-appointment-cita-1");
   await expect(row).toContainText("Confirmada");
   await expect(row).not.toContainText("Consentimientos");
