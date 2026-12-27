@@ -17,6 +17,7 @@ const props = withDefaults(
     totalTestId?: string;
     baseTestId?: string;
     surchargeTestId?: string;
+    durationTestId?: string;
     audience?: "patient" | "collaborator" | "admin";
     kind?: BookingKind;
     showPrices?: boolean;
@@ -33,6 +34,7 @@ const props = withDefaults(
     totalTestId: "",
     baseTestId: "",
     surchargeTestId: "",
+    durationTestId: "",
     audience: "patient",
     kind: "catalog",
     showPrices: true,
@@ -48,7 +50,9 @@ const showBase = computed(
   () => props.showPrices && props.totalClp !== null && props.totalClp !== undefined,
 );
 const initialVisible = computed(() => showBase.value || props.showSurcharge);
-const catalogVisible = computed(() => props.showPrices || props.showSurcharge);
+const catalogVisible = computed(
+  () => props.showPrices || props.showSurcharge || props.durationMinutes > 0,
+);
 </script>
 
 <template>
@@ -92,6 +96,9 @@ const catalogVisible = computed(() => props.showPrices || props.showSurcharge);
           </span>
         </div>
       </div>
+      <p v-if="durationMinutes" class="mt-2 text-xs text-muted">
+        <span :data-testid="durationTestId || undefined">{{ durationMinutes }} min</span>
+      </p>
     </template>
 
     <template v-else>
@@ -105,7 +112,11 @@ const catalogVisible = computed(() => props.showPrices || props.showSurcharge);
             >
               {{ formatClp(totalClp ?? 0) }}
             </strong>
-            <span v-if="durationMinutes" class="text-xs text-muted">{{ durationMinutes }} min</span>
+            <span
+              v-if="durationMinutes"
+              :data-testid="durationTestId || undefined"
+              class="text-xs text-muted"
+            >{{ durationMinutes }} min</span>
           </div>
           <button
             type="button"
@@ -138,7 +149,9 @@ const catalogVisible = computed(() => props.showPrices || props.showSurcharge);
             class="grid gap-1 border-t border-line pt-2 first:border-t-0 first:pt-0"
           >
             <div class="flex items-start justify-between gap-3">
-              <span class="text-ink">{{ item.treatmentName }} · {{ item.durationMinutes }} min</span>
+              <span class="text-ink">
+                {{ item.treatmentName }}<template v-if="items.length > 1"> · {{ item.durationMinutes }} min</template>
+              </span>
               <span class="text-right font-medium text-ink">{{ formatClp(item.agreedPriceClp) }}</span>
             </div>
             <div v-if="item.adjustmentClp !== 0" class="text-muted">
@@ -160,7 +173,7 @@ const catalogVisible = computed(() => props.showPrices || props.showSurcharge);
           </div>
           <slot name="editor" />
           <div
-            v-if="subtotalClp !== undefined && subtotalClp !== null"
+            v-if="items.length > 1 && subtotalClp !== undefined && subtotalClp !== null"
             class="flex justify-between gap-3 border-t border-line pt-2 text-muted"
           >
             <span>Subtotal</span>
@@ -179,22 +192,26 @@ const catalogVisible = computed(() => props.showPrices || props.showSurcharge);
               {{ formatClp(surchargeClp) }}
             </span>
           </div>
-          <div class="flex justify-between gap-3 border-t border-line pt-2 font-semibold text-ink">
-            <span>Total</span>
-            <span>{{ formatClp(totalClp ?? 0) }}</span>
-          </div>
         </div>
       </template>
-      <div v-else-if="showSurcharge" class="flex justify-between gap-3 text-xs">
-        <span class="text-muted">
-          Recargo sector{{ sectorDescription ? ` (${sectorDescription})` : "" }}
-        </span>
-        <span
-          :data-testid="surchargeTestId || prefix + '-breakdown-surcharge'"
-          class="font-medium text-ink"
-        >
-          {{ formatClp(surchargeClp) }}
-        </span>
+      <div v-else class="grid gap-2 text-xs">
+        <div v-if="durationMinutes" class="flex justify-between gap-3">
+          <span class="text-muted">Duración</span>
+          <span :data-testid="durationTestId || undefined" class="font-medium text-ink">
+            {{ durationMinutes }} min
+          </span>
+        </div>
+        <div v-if="showSurcharge" class="flex justify-between gap-3">
+          <span class="text-muted">
+            Recargo sector{{ sectorDescription ? ` (${sectorDescription})` : "" }}
+          </span>
+          <span
+            :data-testid="surchargeTestId || prefix + '-breakdown-surcharge'"
+            class="font-medium text-ink"
+          >
+            {{ formatClp(surchargeClp) }}
+          </span>
+        </div>
       </div>
     </template>
   </section>

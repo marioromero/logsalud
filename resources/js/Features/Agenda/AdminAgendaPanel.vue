@@ -65,7 +65,7 @@ const generalBookingSummary = computed(() => {
   const priceLabel = settings.showPublicPrices
     ? "Precios públicos visibles"
     : "Precios públicos ocultos";
-  return `${modeLabel} · ${priceLabel} · Inicio cada ${settings.startIntervalMinutes} min · Cancelación con ${settings.cutoffHours} h de anticipación`;
+  return `${modeLabel} · ${priceLabel} · Inicio cada ${settings.startIntervalMinutes} min · Cambios hasta ${settings.cutoffHours} h antes`;
 });
 const generalCutoff = ref(savedBookingSettings.value.cutoffHours);
 const generalInterval = ref(savedBookingSettings.value.startIntervalMinutes);
@@ -96,6 +96,12 @@ const generalBookingFeedback = ref("");
 const generalModeIssue = computed(() =>
   generalBookingMode.value === "initial"
     ? initialBookingStaffingIssue(props.practiceId)
+    : "",
+);
+const generalVisibilityHelp = computed(() =>
+  !generalShowPublicPrices.value &&
+  (generalBookingMode.value === "catalog" || generalInitialHome.value)
+    ? "El recargo a domicilio se informa siempre."
     : "",
 );
 
@@ -525,7 +531,6 @@ const generalPolicySummary = computed(() => policySummary(generalPolicyView.valu
               <p class="text-xs text-muted" data-testid="general-hours-summary">{{ generalHours }}</p>
             </div>
             <div class="flex items-center gap-2">
-              <span class="rounded-full bg-canvas px-2 py-0.5 text-[11px] text-muted">General</span>
               <AppButton
                 size="sm"
                 variant="secondary"
@@ -553,7 +558,6 @@ const generalPolicySummary = computed(() => policySummary(generalPolicyView.valu
               <p class="text-xs text-muted" data-testid="general-lead-summary">{{ limitText(generalLimit) }}</p>
             </div>
             <div class="flex items-center gap-2">
-              <span class="rounded-full bg-canvas px-2 py-0.5 text-[11px] text-muted">General</span>
               <AppButton
                 size="sm"
                 variant="secondary"
@@ -581,7 +585,6 @@ const generalPolicySummary = computed(() => policySummary(generalPolicyView.valu
               <p class="text-xs text-muted" data-testid="general-booking-summary">{{ generalBookingSummary }}</p>
             </div>
             <div class="flex items-center gap-2">
-              <span class="rounded-full bg-canvas px-2 py-0.5 text-[11px] text-muted">General</span>
               <AppButton
                 size="sm"
                 variant="secondary"
@@ -609,7 +612,6 @@ const generalPolicySummary = computed(() => policySummary(generalPolicyView.valu
               <p class="text-xs text-muted" data-testid="general-permissions-summary">{{ generalPolicySummary }}</p>
             </div>
             <div class="flex items-center gap-2">
-              <span class="rounded-full bg-canvas px-2 py-0.5 text-[11px] text-muted">General</span>
               <AppButton
                 size="sm"
                 variant="secondary"
@@ -644,11 +646,7 @@ const generalPolicySummary = computed(() => policySummary(generalPolicyView.valu
       />
       <p v-else class="text-sm text-muted">Sin profesionales disponibles en esta consulta.</p>
 
-      <p v-if="!target" class="text-sm text-muted" data-testid="admin-agenda-empty">
-        Elige un profesional para ajustar su configuración.
-      </p>
-
-      <template v-else-if="person">
+      <template v-if="target && person">
         <p class="text-sm font-medium text-ink" data-testid="admin-agenda-target">
           {{ person.name }}
         </p>
@@ -781,7 +779,6 @@ const generalPolicySummary = computed(() => policySummary(generalPolicyView.valu
     <AppModal
       :open="openEditor === 'general-hours'"
       title="Horario semanal"
-      description="Ajustes generales"
       @close="cancelGeneralHours"
     >
       <div v-if="openEditor === 'general-hours'" data-testid="general-hours-editor" class="modal-body">
@@ -836,7 +833,6 @@ const generalPolicySummary = computed(() => policySummary(generalPolicyView.valu
     <AppModal
       :open="openEditor === 'general-lead'"
       title="Anticipación de reservas"
-      description="Ajustes generales"
       @close="cancelGeneralLead"
     >
       <div v-if="openEditor === 'general-lead'" data-testid="general-lead-editor" class="grid gap-2 text-sm">
@@ -858,7 +854,6 @@ const generalPolicySummary = computed(() => policySummary(generalPolicyView.valu
     <AppModal
       :open="openEditor === 'general-booking'"
       title="Reservas en línea"
-      description="Ajustes generales"
       bounded
       @close="cancelGeneralBooking"
     >
@@ -1007,11 +1002,11 @@ const generalPolicySummary = computed(() => policySummary(generalPolicyView.valu
           v-model="generalShowPublicPrices"
           kind="switch"
           label="Mostrar precios en reservas públicas"
-          help="El recargo a domicilio se informa siempre."
+          :help="generalVisibilityHelp"
         />
 
         <label class="grid gap-1">
-          Antelación para cambios del paciente (horas)
+          Antelación mínima para cancelar o reprogramar (horas)
           <input
             v-model.number="generalCutoff"
             data-testid="general-cutoff-input"
@@ -1023,7 +1018,7 @@ const generalPolicySummary = computed(() => policySummary(generalPolicyView.valu
           />
         </label>
         <label class="grid gap-1">
-          Intervalo de inicio (minutos, pasos de 5)
+          Intervalo entre horas de inicio (minutos)
           <input
             v-model.number="generalInterval"
             data-testid="general-interval-input"
@@ -1051,7 +1046,6 @@ const generalPolicySummary = computed(() => policySummary(generalPolicyView.valu
     <AppModal
       :open="openEditor === 'general-policy'"
       title="Permisos de bloqueo"
-      description="Ajustes generales"
       @close="cancelGeneralPolicy"
     >
       <div
