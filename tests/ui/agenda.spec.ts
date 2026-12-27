@@ -3163,6 +3163,8 @@ test("D-086 multi initial chooses specialty then es-CL professional and preserve
     (await professional.locator("option").allTextContents()).map((text) => text.trim()),
   ).toEqual(["Seleccionar profesional", "Camila Rojas"]);
   await professional.selectOption("pro-camila");
+  await page.locator('label[for="booking-variant-clinic"]').click();
+  await expect(page.locator("#booking-variant-clinic")).toBeChecked();
   await page.getByTestId("booking-date").fill("2036-02-01");
   await page.getByTestId("booking-slot-2036-02-01T09:00").click();
   await page.locator("#booking-given-name").fill("Ana Especialidad");
@@ -3218,10 +3220,7 @@ test("D-086 admin saves valid multi Fecha y hora without redundant copy", async 
   await seedCentralPractice(
     page,
     ["pro-camila", "pro-tomas"],
-    agendaSettingsFixture({
-      bookingMode: "catalog",
-      showPublicPrices: true,
-    }),
+    undefined,
     {
       specialties: [
         { id: "esp-kinesiologia", name: "Kinesiología", active: true },
