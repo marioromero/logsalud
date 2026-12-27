@@ -626,6 +626,9 @@ test("completed appointment opens linked clinical context; forced states, respon
   await expect(page.getByTestId("staff-clinical-card")).toBeVisible();
   await page.getByTestId("staff-booking-open").click();
   await expect(page.getByRole("dialog", { name: "Nueva reserva" })).toBeVisible();
+  await page.locator("#booking-treatment-input").fill("lumbar");
+  await expect(page.getByTestId("booking-treatment-option-tr-lumbar")).toBeVisible();
+  await page.getByTestId("booking-treatment-option-tr-lumbar").click();
   await page.locator("#booking-date").fill("2036-02-01");
   await page.getByTestId("staff-booking-time").fill("09:00");
   await page.locator("#booking-given-name").fill("Camila");

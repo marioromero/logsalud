@@ -7,6 +7,7 @@ import BrandMark from "../../Components/BrandMark.vue";
 import ThemeToggle from "../../Components/ThemeToggle.vue";
 import PatientAppointmentManager from "../Agenda/PatientAppointmentManager.vue";
 import PublicBooking from "../Agenda/PublicBooking.vue";
+import { createMockAgendaAdapter } from "../Agenda/appointments";
 import type { PatientAppointmentView } from "../Shared/agenda";
 import { WEEKDAY_NAMES, defaultWeek, practiceWeek } from "../Agenda/weekly";
 import InvitationEnrollment from "../Patients/InvitationEnrollment.vue";
@@ -17,6 +18,7 @@ import { useIdentityPreview } from "./useIdentityPreview";
 
 const preview = useIdentityPreview();
 const { activePractice, setMode } = preview;
+const manageAdapter = createMockAgendaAdapter();
 const focusedConsent = computed(() => consentRouteToken.value);
 const focusedMarketing = computed(() => marketingRouteToken.value);
 const focusedRoute = computed(() => Boolean(focusedConsent.value || focusedMarketing.value));
@@ -89,14 +91,27 @@ function closeBooking(): void {
 function openManage(prefill?: string): void {
   manageTokenError.value = "";
   if (typeof prefill === "string" && prefill.trim()) {
-    manageTokenInput.value = prefill.trim();
+    manageTokenInput.value = "";
     manageToken.value = prefill.trim();
+  } else {
+    manageTokenInput.value = "";
+    manageToken.value = "";
   }
   manageOpen.value = true;
 }
 
 function closeManage(): void {
   manageOpen.value = false;
+  manageToken.value = "";
+  manageTokenInput.value = "";
+  manageTokenError.value = "";
+}
+
+function backToManageEntry(): void {
+  manageToken.value = "";
+  manageTokenInput.value = "";
+  manageTokenError.value = "";
+  void nextTick(() => document.getElementById("manage-token-input")?.focus());
 }
 
 function onManagedAppointmentUpdated(payload: {
@@ -115,6 +130,12 @@ function submitManageToken(): void {
   const token = manageTokenInput.value.trim();
   if (!token) {
     manageTokenError.value = "Ingresa el código de gestión de tu reserva.";
+    return;
+  }
+  const result = manageAdapter.patientView(token, new Date());
+  if (result.status !== "valid") {
+    manageToken.value = "";
+    manageTokenError.value = result.message;
     return;
   }
   manageTokenError.value = "";
@@ -291,36 +312,48 @@ function leavePublic(): void {
       @close="closeManage"
     >
       <div data-testid="manage-panel" class="grid gap-3 text-sm">
-        <form class="flex flex-wrap items-end gap-2" @submit.prevent="submitManageToken">
-          <label class="min-w-0 flex-1 text-sm font-medium text-ink">
-            Código de gestión
-            <input
-              v-model="manageTokenInput"
-              data-testid="manage-token-input"
-              type="text"
-              autocomplete="off"
-              placeholder="gestion-…"
-              class="field mt-1.5"
-            />
-          </label>
-          <AppButton data-testid="manage-token-open" type="submit" size="sm" variant="secondary">
-            Abrir gestión
-          </AppButton>
-        </form>
-        <p
-          v-if="manageTokenError"
-          data-testid="manage-token-error"
-          role="alert"
-          class="text-xs text-[var(--color-danger)]"
-        >
-          {{ manageTokenError }}
-        </p>
-        <PatientAppointmentManager
-          v-if="manageToken"
-          :key="manageToken"
-          :token="manageToken"
-          @updated="onManagedAppointmentUpdated"
-        />
+        <template v-if="!manageToken">
+          <form class="flex flex-wrap items-end gap-2" @submit.prevent="submitManageToken">
+            <label class="min-w-0 flex-1 text-sm font-medium text-ink">
+              Código de gestión
+              <input
+                v-model="manageTokenInput"
+                data-testid="manage-token-input"
+                type="text"
+                autocomplete="off"
+                class="field mt-1.5"
+              />
+            </label>
+            <AppButton data-testid="manage-token-open" type="submit" size="sm">
+              Abrir gestión
+            </AppButton>
+          </form>
+          <p
+            v-if="manageTokenError"
+            data-testid="manage-token-error"
+            role="alert"
+            class="text-xs text-[var(--color-danger)]"
+          >
+            {{ manageTokenError }}
+          </p>
+        </template>
+        <template v-else>
+          <div class="flex justify-end">
+            <AppButton
+              size="sm"
+              variant="ghost"
+              data-testid="manage-back-entry"
+              @click="backToManageEntry"
+            >
+              Volver
+            </AppButton>
+          </div>
+          <PatientAppointmentManager
+            :key="manageToken"
+            :token="manageToken"
+            @updated="onManagedAppointmentUpdated"
+          />
+        </template>
       </div>
     </AppModal>
 

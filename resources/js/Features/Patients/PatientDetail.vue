@@ -314,20 +314,22 @@ const programsPanelKey = computed(
       </template>
     </AppTabs>
 
-    <AppModal :open="bookingOpen" title="Agendar hora" :description="currentPatient.fullName" size="wide" @close="bookingOpen = false">
-      <div v-if="bookingOpen" class="max-h-[78dvh] overflow-y-auto pr-1">
-        <StaffBookingForm
-          :practice-id="practiceId"
-          :session="session"
-          :initial-patient="bookingPatient"
-          :initial-patient-id="currentPatient.id"
-          patient-locked
-          @booked="onBooked"
-        />
-      </div>
+    <AppModal :open="bookingOpen" title="Agendar hora" size="wide" @close="bookingOpen = false">
+      <StaffBookingForm
+        v-if="bookingOpen"
+        :practice-id="practiceId"
+        :session="session"
+        :initial-patient="bookingPatient"
+        :initial-patient-id="currentPatient.id"
+        patient-locked
+        @booked="onBooked"
+      />
       <template #actions>
         <AppButton variant="ghost" data-testid="patient-booking-cancel" @click="bookingOpen = false">
           Cancelar
+        </AppButton>
+        <AppButton type="submit" form="staff-booking-form" data-testid="booking-submit">
+          Confirmar reserva
         </AppButton>
       </template>
     </AppModal>
