@@ -42,6 +42,7 @@ import { bookingHorizon, publicBookingConfiguration } from "./availability";
 import { isQaMode } from "../Identity/qa";
 import { useIdentityPreview } from "../Identity/useIdentityPreview";
 import BookingPriceBreakdown from "./BookingPriceBreakdown.vue";
+import BookingSlotGrid from "./BookingSlotGrid.vue";
 
 const props = withDefaults(
   defineProps<{
@@ -252,6 +253,9 @@ const compatibilityError = computed(() => {
   if (!selectedItemIds.value.length) {
     return "";
   }
+  if (!allowedVariants.value.length) {
+    return "Los tratamientos seleccionados no tienen una modalidad disponible. Ajusta los tratamientos.";
+  }
   if (variant.value && !allowedVariants.value.includes(variant.value)) {
     return "La modalidad seleccionada no es compatible con los tratamientos elegidos.";
   }
@@ -261,8 +265,74 @@ const compatibilityError = computed(() => {
       .join(", ");
     return `Revisa: ${names}. El profesional seleccionado no es compatible con la modalidad y los tratamientos.`;
   }
+  if (
+    variant.value &&
+    !professionalId.value &&
+    candidatesFor(selectedItemIds.value, variant.value).length === 0
+  ) {
+    return "No hay profesionales disponibles para la modalidad y los tratamientos seleccionados.";
+  }
   return "";
 });
+
+const initialReadyForScheduling = computed(() => {
+  if (!initialMode.value || !publicConfig.value.available || !professionalId.value) {
+    return false;
+  }
+  if (!initialRequiresSelection.value) {
+    return true;
+  }
+  return (
+    Boolean(specialtyId.value) &&
+    initialProfessionalCandidates.value.some((person) => person.id === professionalId.value)
+  );
+});
+
+const catalogReadyForScheduling = computed(
+  () =>
+    !initialMode.value &&
+    selectedItemIds.value.length > 0 &&
+    Boolean(variant.value) &&
+    Boolean(professionalId.value) &&
+    !compatibilityError.value,
+);
+
+const schedulingReady = computed(() =>
+  initialMode.value ? initialReadyForScheduling.value : catalogReadyForScheduling.value,
+);
+
+const selectedVariantReady = computed(() =>
+  initialMode.value ? Boolean(variant.value) : Boolean(variant.value) && Boolean(professionalId.value),
+);
+
+const homeFieldsVisible = computed(
+  () =>
+    variant.value === "home" &&
+    (initialMode.value ? initialReadyForScheduling.value : catalogReadyForScheduling.value),
+);
+
+const showIdentityAndAction = computed(
+  () =>
+    schedulingReady.value &&
+    selectedVariantReady.value &&
+    Boolean(selectedStart.value) &&
+    quoteResult.value?.status === "valid" &&
+    (initialMode.value || !compatibilityError.value),
+);
+
+const directBookingReady = computed(() => {
+  const context = selfBookingContext.value;
+  return Boolean(
+    proofVerified.value &&
+      context &&
+      !context.needsConsent &&
+      proofContactKey.value === contactKey(),
+  );
+});
+
+const actionLabel = computed(() =>
+  directBookingReady.value ? "Confirmar reserva" : "Continuar",
+);
 
 const treatmentSelection = computed<string[]>({
   get: () => selectedItemIds.value,
@@ -406,23 +476,7 @@ const quoteError = computed(() => {
   return quoteResult.value.message;
 });
 
-const hasPrerequisites = computed(() => {
-  if (initialMode.value) {
-    if (!publicConfig.value.available || !date.value || !professionalId.value) {
-      return false;
-    }
-    if (initialRequiresSelection.value && !specialtyId.value) {
-      return false;
-    }
-    return true;
-  }
-  return (
-    !compatibilityError.value &&
-    selectedItemIds.value.length > 0 &&
-    Boolean(variant.value) &&
-    Boolean(professionalId.value)
-  );
-});
+const hasPrerequisites = computed(() => schedulingReady.value);
 
 const slotsResult = computed(() => {
   if (!hasPrerequisites.value || !date.value) {
@@ -1099,85 +1153,147 @@ function submit(): void {
             required
           />
         </template>
-        <label class="block text-sm font-medium text-ink">
-          Fecha
-          <input
-            id="booking-date"
-            v-model="date"
-            data-testid="booking-date"
-            type="date"
-            required
-            :min="today"
-            :max="maxDate || undefined"
-            class="field mt-1.5"
-            @change="clampDate"
-          />
-        </label>
+        <template v-if="initialReadyForScheduling">
+          <label class="block text-sm font-medium text-ink">
+            Fecha
+            <input
+              id="booking-date"
+              v-model="date"
+              data-testid="booking-date"
+              type="date"
+              required
+              :min="today"
+              :max="maxDate || undefined"
+              class="field mt-1.5"
+              @change="clampDate"
+            />
+          </label>
 
-        <section data-testid="booking-slots" class="grid gap-2">
-          <h2 class="text-sm font-semibold text-ink">Horarios disponibles</h2>
-          <AppAlert
-            v-if="slotsError"
-            data-testid="booking-slots-error"
-            title="No se pudieron cargar horarios"
-            tone="danger"
-            role="alert"
+          <section data-testid="booking-slots" class="grid gap-2">
+            <h2 class="text-sm font-semibold text-ink">Horarios disponibles</h2>
+            <AppAlert
+              v-if="slotsError"
+              data-testid="booking-slots-error"
+              title="No se pudieron cargar horarios"
+              tone="danger"
+              role="alert"
+            >
+              {{ slotsError }}
+            </AppAlert>
+            <p
+              v-else-if="slotsResult && slotsResult.status === 'valid' && allSlots.length === 0"
+              data-testid="booking-no-slots"
+              class="rounded-lg border border-line bg-canvas p-3 text-xs text-muted"
+            >
+              No hay horarios para esta fecha. Elige otra.
+            </p>
+            <BookingSlotGrid
+              v-else
+              :slots="allSlots"
+              :selected-start="selectedStart"
+              prefix="booking-slot-"
+              @select="selectedStart = $event"
+            />
+          </section>
+
+          <fieldset
+            v-if="variantOptions.length > 1"
+            data-testid="booking-variant"
+            class="grid min-w-0 gap-1.5"
           >
-            {{ slotsError }}
-          </AppAlert>
-          <p
-            v-else-if="slotsResult && slotsResult.status === 'valid' && allSlots.length === 0"
-            data-testid="booking-no-slots"
-            class="rounded-lg border border-line bg-canvas p-3 text-xs text-muted"
-          >
-            No hay horarios disponibles.
-          </p>
-          <fieldset v-if="morningSlots.length" class="grid min-w-0 gap-2">
-            <legend class="text-xs font-medium text-muted">Mañana</legend>
-            <div class="grid grid-cols-3 gap-2 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-6">
-              <button
-                v-for="slot in morningSlots"
-                :key="slot.date + 'T' + slot.start"
-                type="button"
-                :data-testid="'booking-slot-' + slot.date + 'T' + slot.start"
-                :aria-pressed="selectedStart === slot.start"
-                class="rounded-lg border px-2 py-2 text-sm font-medium transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ls-focus)]"
-                :class="
-                  selectedStart === slot.start
-                    ? 'border-transparent bg-brand text-[var(--ls-primary-ink)]'
-                    : 'border-line bg-surface text-ink hover:tint-primary'
-                "
-                @click="selectedStart = slot.start"
-              >
-                {{ slot.start }}
-              </button>
+            <legend class="text-sm font-medium text-ink">Modalidad</legend>
+            <div class="grid grid-cols-2 gap-2">
+              <AppChoice
+                v-for="option in variantOptions"
+                :id="'booking-variant-' + option.value"
+                :key="option.value"
+                kind="radio"
+                variant="segmented"
+                name="booking-variant"
+                :value="option.value"
+                :model-value="variant"
+                :label="option.label"
+                @update:model-value="setVariant"
+              />
             </div>
           </fieldset>
-          <fieldset v-if="afternoonSlots.length" class="grid min-w-0 gap-2">
-            <legend class="text-xs font-medium text-muted">Tarde</legend>
-            <div class="grid grid-cols-3 gap-2 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-6">
-              <button
-                v-for="slot in afternoonSlots"
-                :key="slot.date + 'T' + slot.start"
-                type="button"
-                :data-testid="'booking-slot-' + slot.date + 'T' + slot.start"
-                :aria-pressed="selectedStart === slot.start"
-                class="rounded-lg border px-2 py-2 text-sm font-medium transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ls-focus)]"
-                :class="
-                  selectedStart === slot.start
-                    ? 'border-transparent bg-brand text-[var(--ls-primary-ink)]'
-                    : 'border-line bg-surface text-ink hover:tint-primary'
-                "
-                @click="selectedStart = slot.start"
-              >
-                {{ slot.start }}
-              </button>
-            </div>
-          </fieldset>
-        </section>
+
+          <div
+            v-if="homeFieldsVisible"
+            data-testid="booking-home-fields"
+            class="grid gap-3 rounded-lg border border-line bg-canvas p-3"
+          >
+            <p class="text-sm font-semibold text-ink">Información domiciliaria</p>
+            <AppField id="booking-address" v-model="address" label="Dirección" required />
+            <AppSelect
+              v-if="sectors.length > 0"
+              id="booking-sector"
+              v-model="sectorId"
+              label="Sector"
+              :options="sectorOptions"
+              placeholder="Seleccionar sector"
+              required
+            />
+            <label class="flex items-start gap-2 text-sm text-ink">
+              <input
+                id="booking-coverage-confirm"
+                v-model="coverageConfirmed"
+                data-testid="booking-coverage-confirm"
+                type="checkbox"
+                class="mt-0.5 size-4 accent-[var(--ls-brand-primary)]"
+              />
+              <span>Dirección dentro de la cobertura.</span>
+            </label>
+            <AppAlert
+              v-if="quoteError"
+              data-testid="booking-quote-error"
+              title="Cobertura no confirmada"
+              tone="warning"
+              role="alert"
+            >
+              {{ quoteError }}
+            </AppAlert>
+          </div>
+
+          <div
+            v-if="selectedVariantReady && initialPriceVisible"
+            data-testid="booking-quote"
+            class="grid gap-2"
+          >
+            <BookingPriceBreakdown
+              prefix="booking"
+              audience="patient"
+              kind="initial"
+              :show-prices="showPublicPrices"
+              :items="[]"
+              :total-clp="initialTotalClp"
+              :subtotal-clp="publicConfig.basePriceClp ?? null"
+              :surcharge-clp="publicConfig.homeSurchargeClp ?? 0"
+              :show-surcharge="
+                variant === 'home' &&
+                publicConfig.homeSurchargeClp !== null &&
+                publicConfig.homeSurchargeClp !== undefined
+              "
+              total-test-id="booking-total"
+              base-test-id="booking-base"
+              surcharge-test-id="booking-surcharge"
+            />
+          </div>
+        </template>
+      </template>
+
+      <template v-else>
+        <AppAutocomplete
+          id="booking-treatment"
+          v-model="treatmentSelection"
+          label="Tratamientos"
+          :options="treatmentOptions"
+          :multiple="true"
+          placeholder="Buscar tratamiento"
+        />
 
         <fieldset
-          v-if="variantOptions.length > 1"
+          v-if="selectedItemIds.length && variantOptions.length"
           data-testid="booking-variant"
           class="grid min-w-0 gap-1.5"
         >
@@ -1198,8 +1314,27 @@ function submit(): void {
           </div>
         </fieldset>
 
+        <AppAutocomplete
+          v-if="selectedItemIds.length && variant && (professionalOptions.length > 0 || professionalId)"
+          id="booking-professional"
+          v-model="professionalSelection"
+          label="Profesional"
+          :options="professionalOptions"
+          :multiple="false"
+          placeholder="Buscar profesional"
+        />
+
+        <p
+          v-if="compatibilityError"
+          data-testid="booking-incompatibility"
+          role="alert"
+          class="text-xs text-[var(--color-danger)]"
+        >
+          {{ compatibilityError }}
+        </p>
+
         <div
-          v-if="variant === 'home'"
+          v-if="homeFieldsVisible"
           data-testid="booking-home-fields"
           class="grid gap-3 rounded-lg border border-line bg-canvas p-3"
         >
@@ -1235,232 +1370,84 @@ function submit(): void {
           </AppAlert>
         </div>
 
-        <div v-if="initialPriceVisible" data-testid="booking-quote" class="grid gap-2">
-          <BookingPriceBreakdown
-            prefix="booking"
-            audience="patient"
-            kind="initial"
-            :show-prices="showPublicPrices"
-            :items="[]"
-            :total-clp="initialTotalClp"
-            :subtotal-clp="publicConfig.basePriceClp ?? null"
-            :surcharge-clp="publicConfig.homeSurchargeClp ?? 0"
-            :show-surcharge="
-              variant === 'home' &&
-              publicConfig.homeSurchargeClp !== null &&
-              publicConfig.homeSurchargeClp !== undefined
-            "
-            total-test-id="booking-total"
-            base-test-id="booking-base"
-            surcharge-test-id="booking-surcharge"
-          />
-        </div>
+        <p
+          v-if="selectedItemIds.length > 1 && durationMinutes > 0"
+          class="text-xs text-muted"
+        >
+          Duración total:
+          <span data-testid="booking-duration" class="font-medium text-ink">{{ durationMinutes }} min</span>
+        </p>
+
+        <template v-if="catalogReadyForScheduling">
+          <label class="block text-sm font-medium text-ink">
+            Fecha
+            <input
+              id="booking-date"
+              v-model="date"
+              data-testid="booking-date"
+              type="date"
+              required
+              :min="today"
+              :max="maxDate || undefined"
+              class="field mt-1.5"
+              @change="clampDate"
+            />
+          </label>
+
+          <section data-testid="booking-slots" class="grid gap-2">
+            <h2 class="text-sm font-semibold text-ink">Horarios disponibles</h2>
+            <AppAlert
+              v-if="slotsError"
+              data-testid="booking-slots-error"
+              title="No se pudieron cargar horarios"
+              tone="danger"
+              role="alert"
+            >
+              {{ slotsError }}
+            </AppAlert>
+            <p
+              v-else-if="slotsResult && slotsResult.status === 'valid' && allSlots.length === 0"
+              data-testid="booking-no-slots"
+              class="rounded-lg border border-line bg-canvas p-3 text-xs text-muted"
+            >
+              No hay horarios para esta fecha. Elige otra.
+            </p>
+            <BookingSlotGrid
+              v-else
+              :slots="allSlots"
+              :selected-start="selectedStart"
+              prefix="booking-slot-"
+              @select="selectedStart = $event"
+            />
+          </section>
+
+          <div
+            v-if="quote && hasVisibleQuote"
+            data-testid="booking-quote"
+            class="grid gap-2"
+          >
+            <BookingPriceBreakdown
+              v-model:open="breakdownOpen"
+              prefix="booking"
+              audience="patient"
+              kind="catalog"
+              :show-prices="showPublicPrices"
+              :items="quote.items"
+              :total-clp="quote.totalClp ?? null"
+              :subtotal-clp="quote.subtotalClp ?? quote.baseClp ?? null"
+              :surcharge-clp="quote.surchargeClp ?? 0"
+              :sector-description="quote.sectorDescription ?? null"
+              :show-surcharge="quote.variant === 'home' && quote.surchargeClp !== undefined"
+              total-test-id="booking-total"
+              base-test-id="booking-base"
+              surcharge-test-id="booking-surcharge"
+            />
+          </div>
+        </template>
       </template>
 
-      <template v-else>
-        <AppAutocomplete
-          id="booking-treatment"
-      v-model="treatmentSelection"
-      label="Tratamientos"
-      :options="treatmentOptions"
-      :multiple="true"
-      placeholder="Buscar tratamiento"
-    />
-
-    <fieldset data-testid="booking-variant" class="grid min-w-0 gap-1.5">
-      <legend class="text-sm font-medium text-ink">Modalidad</legend>
-      <div v-if="variantOptions.length" class="grid grid-cols-2 gap-2">
-        <AppChoice
-          v-for="option in variantOptions"
-          :id="'booking-variant-' + option.value"
-          :key="option.value"
-          kind="radio"
-          variant="segmented"
-          name="booking-variant"
-          :value="option.value"
-          :model-value="variant"
-          :label="option.label"
-          @update:model-value="setVariant"
-        />
-      </div>
-      <p
-        v-else-if="selectedItemIds.length"
-        data-testid="booking-no-modalities"
-        class="text-xs text-muted"
-      >
-        Sin modalidades disponibles.
-      </p>
-    </fieldset>
-
-    <AppAutocomplete
-      id="booking-professional"
-      v-model="professionalSelection"
-      label="Profesional"
-      :options="professionalOptions"
-      :multiple="false"
-      placeholder="Buscar profesional"
-    />
-
-    <p
-      v-if="compatibilityError"
-      data-testid="booking-incompatibility"
-      role="alert"
-      class="text-xs text-[var(--color-danger)]"
-    >
-      {{ compatibilityError }}
-    </p>
-
     <div
-      v-if="variant === 'home'"
-      data-testid="booking-home-fields"
-      class="grid gap-3 rounded-lg border border-line bg-canvas p-3"
-    >
-      <p class="text-sm font-semibold text-ink">Información domiciliaria</p>
-      <AppField id="booking-address" v-model="address" label="Dirección" required />
-      <AppSelect
-        v-if="sectors.length > 0"
-        id="booking-sector"
-        v-model="sectorId"
-        label="Sector"
-        :options="sectorOptions"
-        placeholder="Seleccionar sector"
-        required
-      />
-      <p v-else data-testid="booking-flat-note" class="text-xs text-muted">Sin recargos por sector.</p>
-      <label class="flex items-start gap-2 text-sm text-ink">
-        <input
-          id="booking-coverage-confirm"
-          v-model="coverageConfirmed"
-          data-testid="booking-coverage-confirm"
-          type="checkbox"
-          class="mt-0.5 size-4 accent-[var(--ls-brand-primary)]"
-        />
-        <span>Dirección dentro de la cobertura.</span>
-      </label>
-      <AppAlert
-        v-if="quoteError"
-        data-testid="booking-quote-error"
-        title="Cobertura no confirmada"
-        tone="warning"
-        role="alert"
-      >
-        {{ quoteError }}
-      </AppAlert>
-    </div>
-
-    <label class="block text-sm font-medium text-ink">
-      Fecha
-      <input
-        id="booking-date"
-        v-model="date"
-        data-testid="booking-date"
-        type="date"
-        required
-        :min="today"
-        :max="maxDate || undefined"
-        class="field mt-1.5"
-        @change="clampDate"
-      />
-    </label>
-
-    <section data-testid="booking-slots" class="grid gap-2">
-      <h2 class="text-sm font-semibold text-ink">Horarios disponibles</h2>
-      <AppAlert
-        v-if="slotsError"
-        data-testid="booking-slots-error"
-        title="No se pudieron cargar horarios"
-        tone="danger"
-        role="alert"
-      >
-        {{ slotsError }}
-      </AppAlert>
-      <p
-        v-else-if="slotsHint"
-        data-testid="booking-slots-hint"
-        class="rounded-lg border border-line bg-canvas p-3 text-xs text-muted"
-      >
-        {{ slotsHint }}
-      </p>
-      <p
-        v-else-if="slotsResult && slotsResult.status === 'valid' && allSlots.length === 0"
-        data-testid="booking-no-slots"
-        class="rounded-lg border border-line bg-canvas p-3 text-xs text-muted"
-      >
-        No hay horarios disponibles.
-      </p>
-      <fieldset v-if="morningSlots.length" class="grid min-w-0 gap-2">
-        <legend class="text-xs font-medium text-muted">Mañana</legend>
-        <div class="grid grid-cols-3 gap-2 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-6">
-          <button
-            v-for="slot in morningSlots"
-            :key="slot.date + 'T' + slot.start"
-            type="button"
-            :data-testid="'booking-slot-' + slot.date + 'T' + slot.start"
-            :aria-pressed="selectedStart === slot.start"
-            class="rounded-lg border px-2 py-2 text-sm font-medium transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ls-focus)]"
-            :class="
-              selectedStart === slot.start
-                ? 'border-transparent bg-brand text-[var(--ls-primary-ink)]'
-                : 'border-line bg-surface text-ink hover:tint-primary'
-            "
-            @click="selectedStart = slot.start"
-          >
-            {{ slot.start }}
-          </button>
-        </div>
-      </fieldset>
-      <fieldset v-if="afternoonSlots.length" class="grid min-w-0 gap-2">
-        <legend class="text-xs font-medium text-muted">Tarde</legend>
-        <div class="grid grid-cols-3 gap-2 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-6">
-          <button
-            v-for="slot in afternoonSlots"
-            :key="slot.date + 'T' + slot.start"
-            type="button"
-            :data-testid="'booking-slot-' + slot.date + 'T' + slot.start"
-            :aria-pressed="selectedStart === slot.start"
-            class="rounded-lg border px-2 py-2 text-sm font-medium transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ls-focus)]"
-            :class="
-              selectedStart === slot.start
-                ? 'border-transparent bg-brand text-[var(--ls-primary-ink)]'
-                : 'border-line bg-surface text-ink hover:tint-primary'
-            "
-            @click="selectedStart = slot.start"
-          >
-            {{ slot.start }}
-          </button>
-        </div>
-      </fieldset>
-    </section>
-
-    <p v-if="durationMinutes" class="text-xs text-muted">
-      Duración <span data-testid="booking-duration">{{ durationMinutes }} min</span>
-    </p>
-
-    <div
-      v-if="hasVisibleQuote && quote"
-      data-testid="booking-quote"
-      class="grid gap-2"
-    >
-      <BookingPriceBreakdown
-        v-model:open="breakdownOpen"
-        prefix="booking"
-        audience="patient"
-        kind="catalog"
-        :show-prices="showPublicPrices"
-        :items="quote.items"
-        :total-clp="quote.totalClp ?? null"
-        :subtotal-clp="quote.subtotalClp ?? quote.baseClp ?? null"
-        :surcharge-clp="quote.surchargeClp ?? 0"
-        :sector-description="quote.sectorDescription ?? null"
-        :show-surcharge="quote.variant === 'home' && quote.surchargeClp !== undefined"
-        total-test-id="booking-total"
-        base-test-id="booking-base"
-        surcharge-test-id="booking-surcharge"
-      />
-    </div>
-      </template>
-
-    <section
+      v-if="showIdentityAndAction"
       data-testid="booking-consent"
       class="grid gap-3 rounded-lg border border-line bg-canvas p-3"
     >
@@ -1496,29 +1483,31 @@ function submit(): void {
           autocomplete="tel"
         />
       </div>
-    </section>
-
-    <label
-      v-if="qaMode"
-      class="flex items-start gap-2 rounded-lg border border-line p-3 text-xs text-ink"
-    >
-      <input
-        v-model="simulateConflict"
-        data-testid="booking-simulate-conflict"
-        type="checkbox"
-        class="mt-0.5 size-4 accent-[var(--ls-brand-primary)]"
-      />
-      <span>Simular conflicto de horario (QA)</span>
-    </label>
+    </div>
 
     <AppAlert v-if="submitError" data-testid="booking-error" title="No se pudo confirmar la reserva" tone="danger" role="alert">
       {{ submitError }}
     </AppAlert>
-    <div class="flex flex-wrap items-center gap-2">
-      <AppButton data-testid="booking-submit" type="submit" :loading="false">
-        Confirmar reserva
-      </AppButton>
-    </div>
+
+    <template v-if="showIdentityAndAction">
+      <label
+        v-if="qaMode"
+        class="flex items-start gap-2 rounded-lg border border-line p-3 text-xs text-ink"
+      >
+        <input
+          v-model="simulateConflict"
+          data-testid="booking-simulate-conflict"
+          type="checkbox"
+          class="mt-0.5 size-4 accent-[var(--ls-brand-primary)]"
+        />
+        <span>Simular conflicto de horario (QA)</span>
+      </label>
+      <div class="flex flex-wrap items-center gap-2">
+        <AppButton data-testid="booking-submit" type="submit" :loading="false">
+          {{ actionLabel }}
+        </AppButton>
+      </div>
+    </template>
     </template>
   </form>
 
@@ -1571,16 +1560,6 @@ function submit(): void {
         </div>
       </template>
       <template v-else>
-        <div v-if="!selfBookingContext" class="flex flex-wrap gap-2">
-          <AppButton
-            data-testid="booking-consent-use-existing"
-            size="sm"
-            variant="secondary"
-            @click="startConsentReuse"
-          >
-            Usar consentimientos vigentes
-          </AppButton>
-        </div>
         <div
           v-if="visibleConsentPurposes.length"
           data-testid="booking-consent-choices"
@@ -1618,6 +1597,16 @@ function submit(): void {
               />
             </div>
           </fieldset>
+        </div>
+        <div v-if="!selfBookingContext" class="flex flex-wrap gap-2">
+          <AppButton
+            data-testid="booking-consent-use-existing"
+            size="sm"
+            variant="ghost"
+            @click="startConsentReuse"
+          >
+            Usar consentimientos vigentes
+          </AppButton>
         </div>
       </template>
       <label

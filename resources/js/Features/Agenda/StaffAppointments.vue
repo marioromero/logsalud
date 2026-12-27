@@ -1,7 +1,8 @@
 <script setup lang="ts">
-import { computed, ref, watch } from "vue";
+import { computed, nextTick, ref, watch } from "vue";
 import AppAlert from "../../Components/AppAlert.vue";
 import AppButton from "../../Components/AppButton.vue";
+import AppDisclosure from "../../Components/AppDisclosure.vue";
 import AppModal from "../../Components/AppModal.vue";
 import AppSelect from "../../Components/AppSelect.vue";
 import StatusBadge from "../../Components/StatusBadge.vue";
@@ -22,7 +23,9 @@ import { createMockAgendaAdapter } from "./appointments";
 import { isQaMode } from "../Identity/qa";
 import { bookingHorizon } from "./availability";
 import { requestClinicalOpen } from "../Clinical/navigation";
+import { minutes, time } from "./blocks";
 import BookingPriceBreakdown from "./BookingPriceBreakdown.vue";
+import BookingSlotGrid from "./BookingSlotGrid.vue";
 import ListPager from "./ListPager.vue";
 import StaffBookingForm from "./StaffBookingForm.vue";
 import ConsentStatusAlert from "../Patients/ConsentStatusAlert.vue";
@@ -44,8 +47,6 @@ const cancelling = ref(false);
 const rescheduling = ref(false);
 const rescheduleDate = ref("");
 const rescheduleStart = ref("");
-const rescheduleQuery = ref("");
-const reschedulePage = ref(1);
 const rescheduleConflict = ref(false);
 const rescheduleError = ref("");
 const correcting = ref(false);
@@ -54,7 +55,10 @@ const correctionReason = ref("");
 const correctionConflict = ref(false);
 const correctionError = ref("");
 const editingAppointment = ref<Appointment | null>(null);
+const returnDetailId = ref("");
 const detailBreakdownOpen = ref(false);
+const originElement = ref<HTMLElement | null>(null);
+const originTestId = ref("");
 
 function appointmentItems(appointment: Appointment): AppointmentPriceItem[] {
   if (bookingKind(appointment) === "initial") {
@@ -90,23 +94,70 @@ function canEditAppointment(appointment: Appointment): boolean {
   );
 }
 
+function focusStaffTestId(testId: string, afterModalTransition = false): void {
+  const run = () => {
+    const target = document.querySelector<HTMLElement>(`[data-testid="${testId}"]`);
+    if (target && target.getClientRects().length > 0) {
+      target.focus();
+      return;
+    }
+    document.querySelector<HTMLElement>('[data-testid="staff-detail-summary"]')?.focus();
+  };
+  if (afterModalTransition) {
+    void nextTick(() => void nextTick(run));
+  } else {
+    void nextTick(run);
+  }
+}
+
+function returnFromAction(action: "cancel" | "reschedule" | "correct" | "edit"): void {
+  const id = selected.value?.id;
+  if (!id) {
+    focusStaffTestId("staff-detail-summary");
+    return;
+  }
+  focusStaffTestId(`staff-action-${action}-${id}`);
+}
+
 function openEditCurrent(): void {
   if (!selected.value || !canEditAppointment(selected.value)) {
     return;
   }
   feedback.value = "";
   actionError.value = "";
+  returnDetailId.value = selected.value.id;
   editingAppointment.value = selected.value;
+  selectedId.value = "";
 }
 
-function onEdited(_appointment: Appointment): void {
+function onEdited(appointment: Appointment): void {
   editingAppointment.value = null;
   feedback.value = "Reserva actualizada.";
+  if (returnDetailId.value) {
+    selectedId.value = appointment.id;
+    returnDetailId.value = "";
+  }
+  focusStaffTestId("staff-detail-summary", true);
+}
+
+function cancelEdit(): void {
+  const detailId = returnDetailId.value;
+  editingAppointment.value = null;
+  returnDetailId.value = "";
+  feedback.value = "";
+  actionError.value = "";
+  if (detailId) {
+    selectedId.value = detailId;
+    focusStaffTestId(`staff-action-edit-${detailId}`, true);
+  }
 }
 
 const listResult = computed(() => adapter.listForStaff(props.session, props.practiceId));
 const appointments = computed(() =>
   listResult.value.status === "valid" ? listResult.value.data : [],
+);
+const showListSearch = computed(
+  () => appointments.value.length > PAGE_SIZE || search.value.trim().length > 0,
 );
 const consentIndicators = computed(() => {
   const map: Record<string, { label: string; tone: "warning" | "danger" }> = {};
@@ -130,6 +181,14 @@ function statusLabel(status: AppointmentStatus): string {
 
 function formatWhen(date: string, start: string): string {
   return `${date.split("-").reverse().join("/")} ${start}`;
+}
+
+function appointmentEnd(appointment: Appointment): string {
+  return time(minutes(appointment.start) + appointment.price.durationMinutes);
+}
+
+function formatWhenRange(appointment: Appointment): string {
+  return `${formatWhen(appointment.date, appointment.start)}–${appointmentEnd(appointment)}`;
 }
 
 const filtered = computed(() => {
@@ -180,8 +239,6 @@ watch(filtered, () => {
 const selected = computed(() => appointments.value.find((item) => item.id === selectedId.value) ?? null);
 
 watch(selectedId, () => {
-  feedback.value = "";
-  actionError.value = "";
   cancelling.value = false;
   rescheduling.value = false;
   correcting.value = false;
@@ -233,48 +290,44 @@ const rescheduleSlotsResult = computed(() => {
     now(),
   );
 });
-const allSlots = computed(() =>
-  rescheduleSlotsResult.value?.status === "valid" ? rescheduleSlotsResult.value.data : [],
-);
+const allSlots = computed(() => {
+  if (rescheduleSlotsResult.value?.status !== "valid") {
+    return [];
+  }
+  const current = selected.value;
+  return rescheduleSlotsResult.value.data
+    .filter((slot) => !(current && slot.date === current.date && slot.start === current.start))
+    .slice()
+    .sort((a, b) => a.start.localeCompare(b.start));
+});
+const rescheduleSlots = computed(() => rescheduleSlotsResult.value?.status === "valid" ? allSlots.value : null);
 const slotsError = computed(() =>
   rescheduleSlotsResult.value && rescheduleSlotsResult.value.status !== "valid"
     ? rescheduleSlotsResult.value.message
     : "",
 );
-const filteredSlots = computed(() => {
-  const term = rescheduleQuery.value.trim();
-  return term ? allSlots.value.filter((slot) => slot.start.includes(term)) : allSlots.value;
+const rescheduleCanSubmit = computed(() => {
+  const current = selected.value;
+  return (
+    Boolean(current) &&
+    Boolean(rescheduleDate.value) &&
+    Boolean(rescheduleStart.value) &&
+    !(rescheduleDate.value === current!.date && rescheduleStart.value === current!.start)
+  );
 });
-const slotPageCount = computed(() => Math.max(1, Math.ceil(filteredSlots.value.length / PAGE_SIZE)));
-const pagedSlots = computed(() =>
-  filteredSlots.value.slice((reschedulePage.value - 1) * PAGE_SIZE, reschedulePage.value * PAGE_SIZE),
-);
-watch([rescheduleDate, rescheduleQuery], () => {
-  reschedulePage.value = 1;
+watch(rescheduleDate, () => {
   rescheduleStart.value = "";
   rescheduleError.value = "";
-});
-watch(slotPageCount, (count) => {
-  if (reschedulePage.value > count) {
-    reschedulePage.value = count;
-  }
-});
-watch(filteredSlots, () => {
-  if (reschedulePage.value > slotPageCount.value) {
-    reschedulePage.value = slotPageCount.value;
-  }
 });
 
 function defaultRescheduleDate(): string {
   if (!selected.value) {
     return today;
   }
-  const base = new Date(`${today}T12:00:00`);
-  base.setDate(base.getDate() + 1);
-  const candidate = dateKey(base);
   const limit = bookingHorizon(selected.value.practiceId, selected.value.professionalId, today);
-  if (candidate >= today && (!limit || candidate <= limit)) {
-    return candidate;
+  const booked = selected.value.date;
+  if (booked >= today && (!limit || booked <= limit)) {
+    return booked;
   }
   return limit && limit >= today ? limit : today;
 }
@@ -284,10 +337,31 @@ function openReschedule(): void {
   actionError.value = "";
   rescheduleError.value = "";
   rescheduleStart.value = "";
-  rescheduleQuery.value = "";
-  reschedulePage.value = 1;
+  cancelling.value = false;
+  correcting.value = false;
   rescheduleDate.value = defaultRescheduleDate();
   rescheduling.value = true;
+  focusStaffTestId("staff-reschedule-date");
+}
+
+function closeRescheduleSubtask(): void {
+  rescheduling.value = false;
+  rescheduleError.value = "";
+  returnFromAction("reschedule");
+}
+
+function openCancel(): void {
+  feedback.value = "";
+  actionError.value = "";
+  rescheduling.value = false;
+  correcting.value = false;
+  cancelling.value = true;
+  focusStaffTestId("staff-cancel-heading");
+}
+
+function closeCancelSubtask(): void {
+  cancelling.value = false;
+  returnFromAction("cancel");
 }
 
 function openCorrection(): void {
@@ -300,7 +374,16 @@ function openCorrection(): void {
   correctionReason.value = "";
   correctionConflict.value = false;
   correctionStatus.value = selected.value.status;
+  cancelling.value = false;
+  rescheduling.value = false;
   correcting.value = true;
+  focusStaffTestId("staff-correction-heading");
+}
+
+function closeCorrectionSubtask(): void {
+  correcting.value = false;
+  correctionError.value = "";
+  returnFromAction("correct");
 }
 
 function changeStatus(status: AppointmentStatus): void {
@@ -318,9 +401,11 @@ function changeStatus(status: AppointmentStatus): void {
   );
   if (result.status !== "valid") {
     actionError.value = result.message;
+    focusStaffTestId("staff-action-error");
     return;
   }
   feedback.value = `Estado actualizado a ${statusLabel(result.data.status)}.`;
+  focusStaffTestId("staff-detail-summary");
 }
 
 function submitCorrection(): void {
@@ -344,11 +429,13 @@ function submitCorrection(): void {
   );
   if (result.status !== "valid") {
     correctionError.value = result.message;
+    focusStaffTestId("staff-correction-error");
     return;
   }
   correctionConflict.value = false;
   correcting.value = false;
   feedback.value = "Corrección explícita registrada en el historial.";
+  focusStaffTestId("staff-detail-summary");
 }
 
 function confirmCancel(): void {
@@ -358,12 +445,14 @@ function confirmCancel(): void {
   feedback.value = "";
   actionError.value = "";
   const result = adapter.cancelAsStaff(props.session, props.practiceId, selected.value.id, now());
-  cancelling.value = false;
   if (result.status !== "valid") {
     actionError.value = result.message;
+    focusStaffTestId("staff-action-error");
     return;
   }
+  cancelling.value = false;
   feedback.value = "Cita cancelada. El historial se mantiene.";
+  focusStaffTestId("staff-detail-summary");
 }
 
 function submitReschedule(): void {
@@ -375,6 +464,7 @@ function submitReschedule(): void {
   actionError.value = "";
   if (!rescheduleDate.value || !rescheduleStart.value) {
     rescheduleError.value = "Selecciona una fecha y un nuevo horario.";
+    focusStaffTestId("staff-reschedule-error");
     return;
   }
   const result = adapter.rescheduleAsStaff(
@@ -390,15 +480,14 @@ function submitReschedule(): void {
   );
   if (result.status !== "valid") {
     rescheduleError.value = result.message;
-    if (result.field === "slot") {
-      rescheduleStart.value = "";
-    }
+    focusStaffTestId("staff-reschedule-error");
     return;
   }
   rescheduleConflict.value = false;
   rescheduling.value = false;
   rescheduleStart.value = "";
-  feedback.value = "Cita reprogramada. Se conservan precio, duración e historial.";
+  feedback.value = "Cita reprogramada.";
+  focusStaffTestId("staff-detail-summary");
 }
 
 function historyAction(entry: AppointmentHistoryEntry): string {
@@ -431,11 +520,56 @@ const correctionOptions = computed(() =>
   })),
 );
 
-function selectAppointment(appointment: Appointment): void {
-  selectedId.value = selectedId.value === appointment.id ? "" : appointment.id;
+function rememberOrigin(trigger?: HTMLElement | null): void {
+  const target =
+    trigger ??
+    (document.activeElement instanceof HTMLElement ? document.activeElement : null);
+  originElement.value = target;
+  originTestId.value = target?.getAttribute("data-testid") ?? "";
 }
 
+function selectAppointment(appointment: Appointment, event?: MouseEvent): void {
+  feedback.value = "";
+  actionError.value = "";
+  rememberOrigin(
+    event?.currentTarget instanceof HTMLElement ? event.currentTarget : null,
+  );
+  selectedId.value = appointment.id;
+}
+
+function openAppointment(appointmentId: string, trigger?: HTMLElement | null): boolean {
+  const appointment = appointments.value.find((item) => item.id === appointmentId);
+  if (!appointment) {
+    return false;
+  }
+  feedback.value = "";
+  actionError.value = "";
+  rememberOrigin(trigger ?? null);
+  selectedId.value = appointmentId;
+  return true;
+}
+
+async function closeDetail(): Promise<void> {
+  const appointmentId = selectedId.value;
+  const target = originElement.value;
+  const testId = originTestId.value;
+  selectedId.value = "";
+  await nextTick();
+  if (target && document.contains(target)) {
+    target.focus();
+    return;
+  }
+  const fallback =
+    (testId ? document.querySelector<HTMLElement>(`[data-testid="${testId}"]`) : null) ??
+    document.querySelector<HTMLElement>(`[data-testid="agenda-detail-${appointmentId}"]`) ??
+    document.querySelector<HTMLElement>(`[data-testid="staff-appointment-open-${appointmentId}"]`);
+  fallback?.focus();
+}
+
+defineExpose({ openAppointment });
+
 function openClinicalForAppointment(appointment: Appointment): void {
+  selectedId.value = "";
   requestClinicalOpen({
     appointmentId: appointment.id,
     patientRut: appointment.patient.rut,
@@ -456,11 +590,8 @@ function openClinicalForAppointment(appointment: Appointment): void {
     </AppAlert>
     <template v-else>
       <div class="flex flex-wrap items-end justify-between gap-2">
-        <div>
-          <h3 class="text-sm font-semibold text-ink">Citas de mi agenda</h3>
-          <p class="mt-1 text-xs text-muted">Total: {{ appointments.length }}.</p>
-        </div>
-        <label class="text-xs text-muted">
+        <h3 class="text-sm font-semibold text-ink">Mis citas</h3>
+        <label v-if="showListSearch" class="text-xs text-muted">
           Buscar cita
           <input
             v-model="search"
@@ -473,7 +604,11 @@ function openClinicalForAppointment(appointment: Appointment): void {
       </div>
 
       <p v-if="filtered.length === 0" data-testid="staff-appointments-empty" class="text-xs text-muted">
-        No hay citas que coincidan con la búsqueda.
+        {{
+          appointments.length === 0
+            ? "Aún no hay citas."
+            : "No hay citas que coincidan con la búsqueda."
+        }}
       </p>
 
       <div v-if="paged.length" class="grid gap-2">
@@ -487,8 +622,8 @@ function openClinicalForAppointment(appointment: Appointment): void {
             type="button"
             :data-testid="'staff-appointment-open-' + appointment.id"
             class="flex w-full flex-wrap items-center justify-between gap-2 text-left"
-            :aria-expanded="selectedId === appointment.id"
-            @click="selectAppointment(appointment)"
+            aria-haspopup="dialog"
+            @click="selectAppointment(appointment, $event)"
           >
             <span class="min-w-0">
               <span class="block font-medium text-ink">
@@ -513,339 +648,11 @@ function openClinicalForAppointment(appointment: Appointment): void {
             </span>
           </button>
 
-          <div
-            v-if="selectedId === appointment.id"
-            :data-testid="'staff-appointment-detail-' + appointment.id"
-            class="mt-3 grid gap-3 border-t border-line pt-3"
-          >
-            <dl class="grid grid-cols-2 gap-x-4 gap-y-1 text-xs">
-              <dt class="text-muted">Paciente</dt>
-              <dd class="text-right text-ink">{{ appointment.patient.givenName }}</dd>
-              <dt class="text-muted">RUT</dt>
-              <dd class="text-right text-ink">{{ appointment.patient.rut }}</dd>
-              <dt class="text-muted">Correo</dt>
-              <dd class="break-all text-right text-ink">{{ appointment.patient.email }}</dd>
-              <dt class="text-muted">Teléfono</dt>
-              <dd class="text-right text-ink">{{ appointment.patient.phone }}</dd>
-              <dt class="text-muted">Profesional</dt>
-              <dd class="text-right text-ink">{{ appointment.professionalName }}</dd>
-              <template v-if="appointment.specialtyName">
-                <dt class="text-muted">Especialidad</dt>
-                <dd
-                  class="text-right text-ink"
-                  :data-testid="'staff-appointment-specialty-' + appointment.id"
-                >
-                  {{ appointment.specialtyName }}
-                </dd>
-              </template>
-              <template v-if="appointment.programName">
-                <dt class="text-muted">Programa</dt>
-                <dd class="text-right text-ink" :data-testid="'staff-appointment-program-' + appointment.id">
-                  {{ appointment.programName }}
-                </dd>
-              </template>
-              <template v-if="appointment.variant === 'home'">
-                <dt class="text-muted">Dirección</dt>
-                <dd class="break-words text-right text-ink">{{ appointment.price.address }}</dd>
-              </template>
-            </dl>
-
-            <ConsentStatusAlert
-              :practice-id="practiceId"
-              :session="session"
-              :appointment="appointment"
-            />
-
-            <BookingPriceBreakdown
-              v-model:open="detailBreakdownOpen"
-              :prefix="'staff-' + appointment.id"
-              :audience="session.role === 'administrator' || session.role === 'dual' ? 'admin' : 'collaborator'"
-              :kind="bookingKind(appointment)"
-              :show-prices="true"
-              :items="appointmentItems(appointment)"
-              :total-clp="appointment.price.totalClp ?? null"
-              :subtotal-clp="appointment.price.subtotalClp ?? appointment.price.baseClp ?? null"
-              :surcharge-clp="appointment.price.surchargeClp ?? 0"
-              :sector-description="appointment.price.sectorDescription ?? null"
-              :show-surcharge="appointment.variant === 'home'"
-              :total-test-id="'staff-appointment-total-' + appointment.id"
-            />
-
-            <p class="text-xs text-muted">
-              Código privado para el paciente:
-              <code :data-testid="'staff-appointment-token-' + appointment.id" class="break-all rounded bg-surface px-1 py-0.5 text-ink">{{ appointment.privateToken }}</code>
-            </p>
-
-            <div class="flex flex-wrap gap-2">
-              <AppButton
-                v-if="appointment.status === 'CONFIRMED'"
-                size="sm"
-                variant="secondary"
-                :data-testid="'staff-action-inprogress-' + appointment.id"
-                @click="changeStatus('IN_PROGRESS')"
-              >
-                Iniciar atención
-              </AppButton>
-              <AppButton
-                v-if="appointment.status === 'CONFIRMED' || appointment.status === 'IN_PROGRESS'"
-                size="sm"
-                variant="secondary"
-                :data-testid="'staff-action-complete-' + appointment.id"
-                @click="changeStatus('COMPLETED')"
-              >
-                Completar
-              </AppButton>
-              <AppButton
-                v-if="appointment.status === 'CONFIRMED' || appointment.status === 'IN_PROGRESS'"
-                size="sm"
-                variant="ghost"
-                :data-testid="'staff-action-noshow-' + appointment.id"
-                @click="changeStatus('NO_SHOW')"
-              >
-                Marcar no asiste
-              </AppButton>
-              <AppButton
-                v-if="appointment.status === 'CONFIRMED'"
-                size="sm"
-                variant="ghost"
-                :data-testid="'staff-action-cancel-' + appointment.id"
-                @click="cancelling = true"
-              >
-                Cancelar cita
-              </AppButton>
-              <AppButton
-                v-if="canEditAppointment(appointment)"
-                size="sm"
-                variant="secondary"
-                :data-testid="'staff-action-edit-' + appointment.id"
-                @click="openEditCurrent"
-              >
-                Editar reserva
-              </AppButton>
-              <AppButton
-                v-if="appointment.status === 'CONFIRMED'"
-                size="sm"
-                variant="ghost"
-                :data-testid="'staff-action-reschedule-' + appointment.id"
-                @click="openReschedule"
-              >
-                Reprogramar
-              </AppButton>
-              <AppButton
-                size="sm"
-                variant="ghost"
-                :data-testid="'staff-action-correct-' + appointment.id"
-                @click="openCorrection"
-              >
-                Corregir estado
-              </AppButton>
-              <AppButton
-                v-if="appointment.status === 'COMPLETED'"
-                size="sm"
-                variant="secondary"
-                :data-testid="'staff-open-clinical-' + appointment.id"
-                @click="openClinicalForAppointment(appointment)"
-              >
-                Registrar atención clínica
-              </AppButton>
-            </div>
-
-            <AppAlert v-if="actionError" data-testid="staff-action-error" title="No se pudo completar la acción" tone="danger" role="alert">
-              {{ actionError }}
-            </AppAlert>
-            <p v-if="feedback" data-testid="staff-action-feedback" role="status" class="text-xs text-primary">
-              {{ feedback }}
-            </p>
-
-            <div
-              v-if="cancelling"
-              data-testid="staff-cancel-confirm"
-              role="alert"
-              class="rounded-lg border border-line bg-surface p-3"
-            >
-              <p class="font-medium text-ink">¿Confirmas cancelar esta cita?</p>
-              <div class="mt-2 flex flex-wrap gap-2">
-                <AppButton size="sm" variant="danger" data-testid="staff-cancel-confirm-yes" @click="confirmCancel">
-                  Confirmar cancelación
-                </AppButton>
-                <AppButton size="sm" variant="ghost" data-testid="staff-cancel-confirm-no" @click="cancelling = false">
-                  Volver
-                </AppButton>
-              </div>
-            </div>
-
-            <div
-              v-if="rescheduling"
-              data-testid="staff-reschedule-panel"
-              class="grid gap-3 rounded-lg border border-line bg-surface p-3"
-            >
-              <p class="font-semibold text-ink">Reprogramar cita</p>
-              <label class="block text-sm font-medium text-ink">
-                Nueva fecha
-                <input
-                  v-model="rescheduleDate"
-                  data-testid="staff-reschedule-date"
-                  type="date"
-                  :min="today"
-                  :max="rescheduleMax"
-                  class="field mt-1.5"
-                />
-              </label>
-              <div class="flex flex-wrap items-end justify-between gap-2">
-                <p class="text-sm font-semibold text-ink">Horarios disponibles</p>
-                <label class="text-xs text-muted">
-                  Buscar hora
-                  <input
-                    v-model="rescheduleQuery"
-                    data-testid="staff-reschedule-search"
-                    type="search"
-                    placeholder="Ej. 09:00"
-                    class="field mt-1"
-                  />
-                </label>
-              </div>
-              <AppAlert v-if="slotsError" data-testid="staff-reschedule-slots-error" title="Horarios no disponibles" tone="danger" role="alert">
-                {{ slotsError }}
-              </AppAlert>
-              <p
-                v-else-if="rescheduleSlotsResult && rescheduleSlotsResult.status === 'valid' && filteredSlots.length === 0"
-                class="text-xs text-muted"
-              >
-                No hay horarios disponibles para esa fecha o búsqueda.
-              </p>
-              <div v-if="pagedSlots.length" class="grid grid-cols-3 gap-2 sm:grid-cols-5">
-                <button
-                  v-for="slot in pagedSlots"
-                  :key="slot.date + 'T' + slot.start"
-                  type="button"
-                  :data-testid="'staff-reschedule-slot-' + slot.date + 'T' + slot.start"
-                  :aria-pressed="rescheduleStart === slot.start"
-                  class="rounded-lg border px-2 py-2 text-sm font-medium"
-                  :class="
-                    rescheduleStart === slot.start
-                      ? 'border-transparent bg-brand text-[var(--ls-primary-ink)]'
-                      : 'border-line bg-canvas text-ink hover:tint-primary'
-                  "
-                  @click="rescheduleStart = slot.start"
-                >
-                  {{ slot.start }}
-                </button>
-              </div>
-              <ListPager
-                v-if="filteredSlots.length > 0"
-                prefix="staff-reschedule-slots"
-                :page="reschedulePage"
-                :page-count="slotPageCount"
-                :total="filteredSlots.length"
-                :page-size="PAGE_SIZE"
-                label="horarios"
-                @update:page="reschedulePage = $event"
-              />
-              <label v-if="qaMode" class="flex items-start gap-2 text-xs text-ink">
-                <input
-                  v-model="rescheduleConflict"
-                  data-testid="staff-reschedule-conflict"
-                  type="checkbox"
-                  class="mt-0.5 size-4 accent-[var(--ls-brand-primary)]"
-                />
-                <span>Simular que el nuevo horario se ocupó justo antes de confirmar.</span>
-              </label>
-              <AppAlert
-                v-if="rescheduleError"
-                data-testid="staff-reschedule-error"
-                title="No se pudo reprogramar"
-                tone="danger"
-                role="alert"
-              >
-                {{ rescheduleError }}
-              </AppAlert>
-              <div class="flex flex-wrap gap-2">
-                <AppButton size="sm" data-testid="staff-reschedule-submit" @click="submitReschedule">
-                  Confirmar reprogramación
-                </AppButton>
-                <AppButton size="sm" variant="ghost" data-testid="staff-reschedule-cancel" @click="rescheduling = false">
-                  Volver
-                </AppButton>
-              </div>
-            </div>
-
-            <div
-              v-if="correcting"
-              data-testid="staff-correction-panel"
-              class="grid gap-3 rounded-lg border border-line bg-surface p-3"
-            >
-              <p class="font-semibold text-ink">Corrección explícita de estado</p>
-              <AppSelect
-                id="staff-correction-status"
-                v-model="correctionStatus"
-                label="Nuevo estado"
-                :options="correctionOptions"
-                required
-              />
-              <label class="block text-sm font-medium text-ink">
-                Motivo de la corrección
-                <input
-                  v-model="correctionReason"
-                  data-testid="staff-correction-reason"
-                  type="text"
-                  maxlength="200"
-                  class="field mt-1.5"
-                />
-              </label>
-              <label
-                v-if="qaMode && correctionStatus === 'CONFIRMED'"
-                class="flex items-start gap-2 text-xs text-ink"
-              >
-                <input
-                  v-model="correctionConflict"
-                  data-testid="staff-correction-conflict"
-                  type="checkbox"
-                  class="mt-0.5 size-4 accent-[var(--ls-brand-primary)]"
-                />
-                <span>Simular que el horario ya está ocupado por otra reserva al reactivar.</span>
-              </label>
-              <AppAlert v-if="correctionError" data-testid="staff-correction-error" title="No se pudo corregir" tone="danger" role="alert">
-                {{ correctionError }}
-              </AppAlert>
-              <div class="flex flex-wrap gap-2">
-                <AppButton size="sm" data-testid="staff-correction-submit" @click="submitCorrection">
-                  Guardar corrección
-                </AppButton>
-                <AppButton size="sm" variant="ghost" data-testid="staff-correction-cancel" @click="correcting = false">
-                  Volver
-                </AppButton>
-              </div>
-            </div>
-
-            <section data-testid="staff-history" class="grid gap-2">
-              <p class="text-xs font-semibold text-ink">Historial</p>
-              <ol class="grid gap-2">
-                <li
-                  v-for="entry in appointment.history"
-                  :key="entry.id"
-                  :data-testid="'staff-history-entry-' + entry.id"
-                  class="rounded-lg border border-line bg-surface p-2 text-xs"
-                >
-                  <p class="font-medium text-ink">{{ historyAction(entry) }} · {{ historyActor(entry) }}</p>
-                  <p class="text-muted">
-                    {{ new Date(entry.at).toLocaleString("es-CL") }}
-                    <template v-if="entry.fromStatus && entry.toStatus">
-                      · {{ statusLabel(entry.fromStatus) }} → {{ statusLabel(entry.toStatus) }}
-                    </template>
-                    <template v-if="entry.fromDate && entry.toDate">
-                      · {{ formatWhen(entry.fromDate, entry.fromStart ?? "") }} → {{ formatWhen(entry.toDate, entry.toStart ?? "") }}
-                    </template>
-                  </p>
-                  <p v-if="entry.note" class="break-words text-muted">{{ entry.note }}</p>
-                </li>
-              </ol>
-            </section>
-          </div>
         </div>
       </div>
 
       <ListPager
-        v-if="filtered.length > 0"
+        v-if="pageCount > 1"
         prefix="staff-appointments"
         :page="page"
         :page-count="pageCount"
@@ -857,23 +664,410 @@ function openClinicalForAppointment(appointment: Appointment): void {
     </template>
 
     <AppModal
-      :open="!!editingAppointment"
-      title="Editar reserva"
-      :description="editingAppointment?.professionalName"
+      :open="!!selected"
+      title="Detalle de la cita"
       size="wide"
-      @close="editingAppointment = null"
+      @close="closeDetail"
     >
-      <div v-if="editingAppointment" class="max-h-[78dvh] overflow-y-auto pr-1">
-        <StaffBookingForm
+      <div
+        v-if="selected"
+        :data-testid="'staff-appointment-detail-' + selected.id"
+        class="grid gap-3 text-sm"
+      >
+        <div
+          data-testid="staff-detail-summary"
+          tabindex="-1"
+          aria-label="Detalle de la cita"
+          class="flex flex-wrap items-start justify-between gap-2 rounded-lg outline-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ls-focus)]"
+        >
+          <div class="min-w-0">
+            <p data-testid="staff-detail-when" class="font-semibold text-ink">
+              {{ formatWhenRange(selected) }}
+            </p>
+            <p
+              v-if="bookingKind(selected) === 'initial'"
+              :data-testid="'staff-appointment-kind-' + selected.id"
+              class="text-xs font-medium text-muted"
+            >
+              Reserva inicial
+            </p>
+          </div>
+          <StatusBadge
+            data-testid="staff-detail-status"
+            :label="APPOINTMENT_STATUS_LABELS[selected.status]"
+            :tone="APPOINTMENT_STATUS_TONES[selected.status]"
+          />
+        </div>
+
+        <dl class="grid grid-cols-2 gap-x-4 gap-y-1 text-xs">
+          <dt class="text-muted">Paciente</dt>
+          <dd class="text-right text-ink">{{ selected.patient.givenName }}</dd>
+          <dt class="text-muted">RUT</dt>
+          <dd class="text-right text-ink">{{ selected.patient.rut }}</dd>
+          <dt class="text-muted">Correo</dt>
+          <dd class="break-all text-right text-ink">{{ selected.patient.email }}</dd>
+          <dt class="text-muted">Teléfono</dt>
+          <dd class="text-right text-ink">{{ selected.patient.phone }}</dd>
+          <dt class="text-muted">Profesional</dt>
+          <dd class="text-right text-ink">{{ selected.professionalName }}</dd>
+          <template v-if="bookingKind(selected) !== 'initial'">
+            <dt class="text-muted">Tratamiento</dt>
+            <dd
+              class="text-right text-ink"
+              :data-testid="'staff-appointment-treatments-' + selected.id"
+            >
+              {{ appointmentItems(selected).map((item) => item.treatmentName).join(" + ") }}
+            </dd>
+          </template>
+          <dt class="text-muted">Modalidad</dt>
+          <dd
+            class="text-right text-ink"
+            :data-testid="'staff-appointment-modality-' + selected.id"
+          >
+            {{ selected.variant === "home" ? "Domicilio" : "Consulta" }}
+          </dd>
+          <dt class="text-muted">Duración</dt>
+          <dd
+            class="text-right text-ink"
+            :data-testid="'staff-appointment-duration-' + selected.id"
+          >
+            {{ selected.price.durationMinutes }} min
+          </dd>
+          <template v-if="selected.specialtyName">
+            <dt class="text-muted">Especialidad</dt>
+            <dd
+              class="text-right text-ink"
+              :data-testid="'staff-appointment-specialty-' + selected.id"
+            >
+              {{ selected.specialtyName }}
+            </dd>
+          </template>
+          <template v-if="selected.programName">
+            <dt class="text-muted">Programa</dt>
+            <dd class="text-right text-ink" :data-testid="'staff-appointment-program-' + selected.id">
+              {{ selected.programName }}
+            </dd>
+          </template>
+          <template v-if="selected.variant === 'home'">
+            <dt class="text-muted">Dirección</dt>
+            <dd class="break-words text-right text-ink">{{ selected.price.address }}</dd>
+          </template>
+        </dl>
+
+        <ConsentStatusAlert
           :practice-id="practiceId"
           :session="session"
-          :editing-appointment="editingAppointment"
-          @booked="onEdited"
+          :appointment="selected"
         />
+
+        <BookingPriceBreakdown
+          v-model:open="detailBreakdownOpen"
+          :prefix="'staff-' + selected.id"
+          :audience="session.role === 'administrator' || session.role === 'dual' ? 'admin' : 'collaborator'"
+          :kind="bookingKind(selected)"
+          :show-prices="true"
+          :items="appointmentItems(selected)"
+          :total-clp="selected.price.totalClp ?? null"
+          :subtotal-clp="selected.price.subtotalClp ?? selected.price.baseClp ?? null"
+          :surcharge-clp="selected.price.surchargeClp ?? 0"
+          :sector-description="selected.price.sectorDescription ?? null"
+          :show-surcharge="selected.variant === 'home'"
+          :total-test-id="'staff-appointment-total-' + selected.id"
+        />
+
+        <p class="text-xs text-muted">
+          Código privado para el paciente:
+          <code :data-testid="'staff-appointment-token-' + selected.id" class="break-all rounded bg-surface px-1 py-0.5 text-ink">{{ selected.privateToken }}</code>
+        </p>
+
+        <AppAlert v-if="actionError" data-testid="staff-action-error" title="No se pudo completar la acción" tone="danger" role="alert" tabindex="-1">
+          {{ actionError }}
+        </AppAlert>
+        <p v-if="feedback" data-testid="staff-action-feedback" role="status" class="text-xs text-primary">
+          {{ feedback }}
+        </p>
+
+        <div
+          v-if="!cancelling && !rescheduling && !correcting"
+          class="flex flex-wrap gap-2"
+        >
+          <AppButton
+            v-if="selected.status === 'CONFIRMED' || selected.status === 'IN_PROGRESS'"
+            size="sm"
+            :data-testid="'staff-action-complete-' + selected.id"
+            @click="changeStatus('COMPLETED')"
+          >
+            Completar
+          </AppButton>
+          <AppButton
+            v-if="selected.status === 'CONFIRMED'"
+            size="sm"
+            variant="secondary"
+            :data-testid="'staff-action-inprogress-' + selected.id"
+            @click="changeStatus('IN_PROGRESS')"
+          >
+            Marcar en curso
+          </AppButton>
+          <AppButton
+            v-if="selected.status === 'CONFIRMED' || selected.status === 'IN_PROGRESS'"
+            size="sm"
+            variant="ghost"
+            :data-testid="'staff-action-noshow-' + selected.id"
+            @click="changeStatus('NO_SHOW')"
+          >
+            Marcar inasistencia
+          </AppButton>
+          <AppButton
+            v-if="canEditAppointment(selected)"
+            size="sm"
+            variant="ghost"
+            :data-testid="'staff-action-cancel-' + selected.id"
+            @click="openCancel"
+          >
+            Cancelar cita
+          </AppButton>
+          <AppButton
+            v-if="canEditAppointment(selected)"
+            size="sm"
+            variant="secondary"
+            :data-testid="'staff-action-edit-' + selected.id"
+            @click="openEditCurrent"
+          >
+            Editar reserva
+          </AppButton>
+          <AppButton
+            v-if="canEditAppointment(selected)"
+            size="sm"
+            variant="ghost"
+            :data-testid="'staff-action-reschedule-' + selected.id"
+            @click="openReschedule"
+          >
+            Reprogramar
+          </AppButton>
+          <AppButton
+            v-if="selected.status === 'COMPLETED'"
+            size="sm"
+            variant="secondary"
+            :data-testid="'staff-open-clinical-' + selected.id"
+            @click="openClinicalForAppointment(selected)"
+          >
+            Registrar atención clínica
+          </AppButton>
+        </div>
+
+        <div
+          v-if="cancelling"
+          data-testid="staff-cancel-confirm"
+          role="alert"
+          class="rounded-lg border border-line bg-surface p-3"
+        >
+          <p
+            data-testid="staff-cancel-heading"
+            tabindex="-1"
+            class="font-medium text-ink outline-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ls-focus)]"
+          >
+            ¿Cancelar esta cita?
+          </p>
+          <div class="mt-2 flex flex-wrap gap-2">
+            <AppButton size="sm" variant="danger" data-testid="staff-cancel-confirm-yes" @click="confirmCancel">
+              Confirmar cancelación
+            </AppButton>
+            <AppButton size="sm" variant="ghost" data-testid="staff-cancel-confirm-no" @click="closeCancelSubtask">
+              Volver
+            </AppButton>
+          </div>
+        </div>
+
+        <div
+          v-if="rescheduling"
+          data-testid="staff-reschedule-panel"
+          class="grid gap-3 rounded-lg border border-line bg-surface p-3"
+        >
+          <p class="font-semibold text-ink">Reprogramar cita</p>
+          <label class="block text-sm font-medium text-ink">
+            Nueva fecha
+            <input
+              v-model="rescheduleDate"
+              data-testid="staff-reschedule-date"
+              type="date"
+              :min="today"
+              :max="rescheduleMax"
+              class="field mt-1.5"
+            />
+          </label>
+          <div class="grid gap-2">
+            <p class="text-sm font-semibold text-ink">Horarios disponibles</p>
+            <AppAlert v-if="slotsError" data-testid="staff-reschedule-slots-error" title="Horarios no disponibles" tone="danger" role="alert">
+              {{ slotsError }}
+            </AppAlert>
+            <p
+              v-else-if="rescheduleSlots && rescheduleSlots.length === 0"
+              data-testid="staff-reschedule-no-slots"
+              class="text-xs text-muted"
+            >
+              No hay horarios para esta fecha. Elige otra.
+            </p>
+            <BookingSlotGrid
+              v-else-if="rescheduleSlots"
+              :slots="rescheduleSlots"
+              :selected-start="rescheduleStart"
+              prefix="staff-reschedule-slot-"
+              @select="rescheduleStart = $event"
+            />
+          </div>
+          <label v-if="qaMode" class="flex items-start gap-2 text-xs text-ink">
+            <input
+              v-model="rescheduleConflict"
+              data-testid="staff-reschedule-conflict"
+              type="checkbox"
+              class="mt-0.5 size-4 accent-[var(--ls-brand-primary)]"
+            />
+            <span>Simular que el nuevo horario se ocupó justo antes de confirmar.</span>
+          </label>
+          <AppAlert
+            v-if="rescheduleError"
+            data-testid="staff-reschedule-error"
+            title="No se pudo reprogramar"
+            tone="danger"
+            role="alert"
+            tabindex="-1"
+          >
+            {{ rescheduleError }}
+          </AppAlert>
+          <div class="flex flex-wrap gap-2">
+            <AppButton
+              size="sm"
+              data-testid="staff-reschedule-submit"
+              :disabled="!rescheduleCanSubmit"
+              @click="submitReschedule"
+            >
+              Confirmar reprogramación
+            </AppButton>
+            <AppButton size="sm" variant="ghost" data-testid="staff-reschedule-cancel" @click="closeRescheduleSubtask">
+              Volver
+            </AppButton>
+          </div>
+        </div>
+
+        <AppDisclosure
+          v-show="!cancelling && !rescheduling && !correcting"
+          id="staff-correction-disclosure"
+          title="Corrección de estado"
+          :initially-open="false"
+        >
+          <div class="grid gap-2">
+            <AppButton
+              v-if="!correcting && !cancelling && !rescheduling"
+              size="sm"
+              variant="ghost"
+              :data-testid="'staff-action-correct-' + selected.id"
+              @click="openCorrection"
+            >
+              Corregir estado
+            </AppButton>
+          </div>
+        </AppDisclosure>
+
+        <div
+          v-if="correcting"
+          data-testid="staff-correction-panel"
+          class="grid gap-3 rounded-lg border border-line bg-surface p-3"
+        >
+          <p
+            data-testid="staff-correction-heading"
+            tabindex="-1"
+            class="font-semibold text-ink outline-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ls-focus)]"
+          >
+            Corrección explícita de estado
+          </p>
+          <AppSelect
+            id="staff-correction-status"
+            v-model="correctionStatus"
+            label="Nuevo estado"
+            :options="correctionOptions"
+            required
+          />
+          <label class="block text-sm font-medium text-ink">
+            Motivo de la corrección
+            <input
+              v-model="correctionReason"
+              data-testid="staff-correction-reason"
+              type="text"
+              maxlength="200"
+              class="field mt-1.5"
+            />
+          </label>
+          <label
+            v-if="qaMode && correctionStatus === 'CONFIRMED'"
+            class="flex items-start gap-2 text-xs text-ink"
+          >
+            <input
+              v-model="correctionConflict"
+              data-testid="staff-correction-conflict"
+              type="checkbox"
+              class="mt-0.5 size-4 accent-[var(--ls-brand-primary)]"
+            />
+            <span>Simular que el horario ya está ocupado por otra reserva al reactivar.</span>
+          </label>
+          <AppAlert v-if="correctionError" data-testid="staff-correction-error" title="No se pudo corregir" tone="danger" role="alert" tabindex="-1">
+            {{ correctionError }}
+          </AppAlert>
+          <div class="flex flex-wrap gap-2">
+            <AppButton size="sm" data-testid="staff-correction-submit" @click="submitCorrection">
+              Guardar corrección
+            </AppButton>
+            <AppButton size="sm" variant="ghost" data-testid="staff-correction-cancel" @click="closeCorrectionSubtask">
+              Volver
+            </AppButton>
+          </div>
+        </div>
+
+        <section v-show="!cancelling && !rescheduling && !correcting" data-testid="staff-history">
+          <AppDisclosure id="staff-history-disclosure" title="Historial" :initially-open="false">
+            <ol class="grid gap-2">
+              <li
+                v-for="entry in selected.history"
+                :key="entry.id"
+                :data-testid="'staff-history-entry-' + entry.id"
+                class="rounded-lg border border-line bg-surface p-2 text-xs"
+              >
+                <p class="font-medium text-ink">{{ historyAction(entry) }} · {{ historyActor(entry) }}</p>
+                <p class="text-muted">
+                  {{ new Date(entry.at).toLocaleString("es-CL") }}
+                  <template v-if="entry.fromStatus && entry.toStatus">
+                    · {{ statusLabel(entry.fromStatus) }} → {{ statusLabel(entry.toStatus) }}
+                  </template>
+                  <template v-if="entry.fromDate && entry.toDate">
+                    · {{ formatWhen(entry.fromDate, entry.fromStart ?? "") }} → {{ formatWhen(entry.toDate, entry.toStart ?? "") }}
+                  </template>
+                </p>
+                <p v-if="entry.note" class="break-words text-muted">{{ entry.note }}</p>
+              </li>
+            </ol>
+          </AppDisclosure>
+        </section>
       </div>
+    </AppModal>
+
+    <AppModal
+      :open="!!editingAppointment"
+      title="Editar reserva"
+      size="wide"
+      @close="cancelEdit"
+    >
+      <StaffBookingForm
+        v-if="editingAppointment"
+        :practice-id="practiceId"
+        :session="session"
+        :editing-appointment="editingAppointment"
+        @booked="onEdited"
+      />
       <template #actions>
-        <AppButton variant="ghost" data-testid="staff-edit-cancel" @click="editingAppointment = null">
+        <AppButton variant="ghost" data-testid="staff-edit-cancel" @click="cancelEdit">
           Cancelar
+        </AppButton>
+        <AppButton type="submit" form="staff-booking-form" data-testid="booking-submit">
+          Guardar reserva
         </AppButton>
       </template>
     </AppModal>

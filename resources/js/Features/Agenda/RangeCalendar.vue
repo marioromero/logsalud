@@ -422,7 +422,7 @@ watch(() => props.initialAnchor, (value) => {
       </div>
     </div>
     <div class="flex flex-wrap items-center gap-3 text-xs text-muted">
-      <input aria-label="Elegir fecha" type="date" :value="anchor" :data-testid="testPrefix + 'agenda-date'"
+      <input v-if="!booking" aria-label="Elegir fecha" type="date" :value="anchor" :data-testid="testPrefix + 'agenda-date'"
         class="rounded-md border border-line bg-surface px-2 py-1.5 text-ink" @change="changeDay(($event.target as HTMLInputElement).value, view)" />
       <label v-if="hourly && !blocking && !booking" class="flex items-center gap-2"><input v-model="showFree" type="checkbox" :data-testid="testPrefix + 'agenda-availability'" />Mostrar disponibilidad</label>
       <div v-if="!booking" class="ml-auto flex items-center gap-2">
@@ -458,7 +458,7 @@ watch(() => props.initialAnchor, (value) => {
     </div>
     <div ref="grid" class="select-none" :class="{ selectable: blocking }"
       @pointerdown="begin" @pointermove="move" @pointerup="finish" @pointercancel="cancel" @lostpointercapture="cancel" @keydown.esc="cancel">
-      <p v-if="view === 'day' && !days[0].events.length && !days[0].blocks.length" :data-testid="testPrefix + 'agenda-empty'" class="mb-2 text-xs text-muted">Sin sesiones ni bloqueos para esta fecha.</p>
+      <p v-if="!booking && view === 'day' && !days[0].events.length && !days[0].blocks.length" :data-testid="testPrefix + 'agenda-empty'" class="mb-2 text-xs text-muted">Sin sesiones ni bloqueos para esta fecha.</p>
       <p v-if="hourly && !hours.length" :data-testid="testPrefix + 'agenda-no-hours'" class="mb-2 text-xs text-muted">No hay horario de atención para este período.</p>
       <div v-if="hourly" class="grid gap-1.5" :class="view === 'week' ? 'grid-cols-1 lg:grid-cols-7' : 'grid-cols-1'">
         <section v-for="day in columns" :key="day.key" :data-day="day.key" :data-closed="day.closed ? 'true' : 'false'"
