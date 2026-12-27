@@ -782,7 +782,7 @@ test("D-086 manages consultation specialties, multi-assignment and preserves dis
   await openSection(page, "team");
   await expect(page.getByTestId("team-specialty-row")).toHaveCount(4);
   await expect(page.locator('[data-testid^="team-specialty-delete"]')).toHaveCount(0);
-  await expect(page.getByTestId("team-specialty-search")).toHaveCount(0);
+  await expect(page.locator("#team-specialty-search")).toHaveCount(0);
   await expect(page.getByTestId("team-specialty-page-next")).toHaveCount(0);
   await expect(page.getByTestId("team-specialties")).not.toContainText("especialidad(es)");
   await expect(page.getByTestId("team-specialty-create")).toHaveText("Nueva especialidad");
@@ -862,15 +862,19 @@ test("D-086 manages consultation specialties, multi-assignment and preserves dis
   await page.getByTestId("team-specialty-create").click();
   await page.locator("#team-specialty-name").fill("Especialidad adicional");
   await page.getByTestId("team-specialty-save").click();
-  await expect(page.getByTestId("team-specialty-search")).toBeVisible();
+  await expect(page.locator("#team-specialty-search")).toBeVisible();
   await expect(page.getByTestId("team-specialty-row")).toHaveCount(5);
   await page.locator("#team-specialty-search").fill("Terapia manual");
   await expect(page.getByTestId("team-specialty-row")).toHaveCount(1);
   await expect(page.getByTestId("team-specialty-page-next")).toHaveCount(0);
+  await expect(page.getByTestId("team-specialty-page-status")).toHaveCount(0);
   await page.locator("#team-specialty-search").fill("");
   await expect(page.getByTestId("team-specialty-page-status")).toContainText("Página 1 de 2");
   await page.getByTestId("team-specialty-page-next").click();
   await expect(page.getByTestId("team-specialty-page-status")).toContainText("Página 2 de 2");
+  await expect(
+    page.getByTestId("team-specialty-row").filter({ hasText: "Especialidad adicional" }),
+  ).toBeVisible();
 });
 
 test("D-086 rejects non-admin specialty mutations and invalid professional specialty links", async () => {

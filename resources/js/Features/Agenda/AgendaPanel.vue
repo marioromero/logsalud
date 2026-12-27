@@ -5,9 +5,7 @@ import AppAlert from "../../Components/AppAlert.vue";
 import AppAutocomplete from "../../Components/AppAutocomplete.vue";
 import AppButton from "../../Components/AppButton.vue";
 import AppCard from "../../Components/AppCard.vue";
-import AppDisclosure from "../../Components/AppDisclosure.vue";
 import AppModal from "../../Components/AppModal.vue";
-import AppSelect from "../../Components/AppSelect.vue";
 import type { MockSession } from "../Shared/identity";
 import { dateKey } from "../../Data/agenda";
 import type { AgendaEvent } from "../../Types";
@@ -26,16 +24,11 @@ import BookingSlotGrid from "./BookingSlotGrid.vue";
 import StaffBookingForm from "./StaffBookingForm.vue";
 import StaffAppointments from "./StaffAppointments.vue";
 import {
-  APPOINTMENT_STATUSES,
   APPOINTMENT_STATUS_LABELS,
   bookingKind,
   type Appointment,
-  type AppointmentHistoryEntry,
   type AppointmentPriceItem,
-  type AppointmentStatus,
 } from "../Shared/agenda";
-import { requestClinicalOpen } from "../Clinical/navigation";
-import ConsentStatusAlert from "../Patients/ConsentStatusAlert.vue";
 import { resolveAppointmentConsent } from "../Patients/consentStatus";
 
 const props = defineProps<{ practiceId: string; session: MockSession }>();
@@ -99,6 +92,7 @@ const bookingStart = ref("");
 const bookingProfessional = ref("");
 const bookingFeedback = ref("");
 const editingAppointment = ref<Appointment | null>(null);
+const staffAppointmentsRef = ref<InstanceType<typeof StaffAppointments> | null>(null);
 const canEditActiveEvent = computed(() => {
   const appointment = activeEventAppointment.value;
   if (!appointment || !(access.admin || canManageClinical.value)) {
@@ -127,6 +121,17 @@ function openEditBooking(appointment: Appointment) {
 function closeBooking() {
   bookingOpen.value = false;
   editingAppointment.value = null;
+}
+function handleCalendarEvent(event: AgendaEvent) {
+  if (!redactedTarget.value && canManageClinical.value && event.id.startsWith("cita-")) {
+    const trigger = document.querySelector<HTMLElement>(
+      `[data-testid="agenda-detail-${event.id}"]`,
+    );
+    trigger?.focus();
+    staffAppointmentsRef.value?.openAppointment(event.id, trigger);
+    return;
+  }
+  activeEvent.value = event;
 }
 function editActiveEvent() {
   if (!activeEvent.value) {
@@ -163,14 +168,8 @@ const eventBreakdownOpen = ref(false);
 const qaMode = isQaMode();
 const PAGE_SIZE = 5;
 const eventActionError = ref("");
-const eventActionFeedback = ref("");
 const eventCancelling = ref(false);
 const eventRescheduling = ref(false);
-const eventCorrecting = ref(false);
-const eventCorrectionStatus = ref<AppointmentStatus>("CONFIRMED");
-const eventCorrectionReason = ref("");
-const eventCorrectionConflict = ref(false);
-const eventCorrectionError = ref("");
 const eventRescheduleDate = ref("");
 const eventRescheduleStart = ref("");
 const eventRescheduleConflict = ref(false);
@@ -214,21 +213,6 @@ const activeEventItems = computed<AppointmentPriceItem[]>(() => {
       adjustmentClp: 0,
     },
   ];
-});
-
-const eventServiceLabel = computed(() => {
-  if (!activeEvent.value) {
-    return "";
-  }
-  const appointment = activeEventAppointment.value;
-  if (!appointment || redactedTarget.value) {
-    return activeEvent.value.service;
-  }
-  if (bookingKind(appointment) === "initial") {
-    return "Reserva inicial";
-  }
-  const names = activeEventItems.value.map((item) => item.treatmentName).filter(Boolean);
-  return names.length ? names.join(" + ") : activeEvent.value.service;
 });
 
 const canOperateEventAppointment = computed(() => {
@@ -293,12 +277,6 @@ const eventRescheduleSlots = computed(() => {
     .slice()
     .sort((a, b) => a.start.localeCompare(b.start));
 });
-const eventCorrectionOptions = computed(() =>
-  APPOINTMENT_STATUSES.map((status) => ({
-    value: status,
-    label: APPOINTMENT_STATUS_LABELS[status],
-  })),
-);
 const eventSlotsError = computed(() =>
   eventRescheduleSlotsResult.value && eventRescheduleSlotsResult.value.status !== "valid"
     ? eventRescheduleSlotsResult.value.message
@@ -324,13 +302,8 @@ watch(eventRescheduleDate, () => {
 
 function resetEventActions(): void {
   eventActionError.value = "";
-  eventActionFeedback.value = "";
   eventCancelling.value = false;
   eventRescheduling.value = false;
-  eventCorrecting.value = false;
-  eventCorrectionError.value = "";
-  eventCorrectionReason.value = "";
-  eventCorrectionConflict.value = false;
   eventRescheduleDate.value = "";
   eventRescheduleStart.value = "";
   eventRescheduleConflict.value = false;
@@ -352,119 +325,9 @@ function defaultEventRescheduleDate(): string {
 
 function openEventCancel(): void {
   eventActionError.value = "";
-  eventActionFeedback.value = "";
   eventRescheduleError.value = "";
   eventRescheduling.value = false;
-  eventCorrecting.value = false;
   eventCancelling.value = true;
-}
-
-function openEventCorrection(): void {
-  const appointment = activeEventAppointment.value;
-  if (!appointment || redactedTarget.value) {
-    return;
-  }
-  eventActionError.value = "";
-  eventActionFeedback.value = "";
-  eventCorrectionError.value = "";
-  eventCorrectionReason.value = "";
-  eventCorrectionConflict.value = false;
-  eventCorrectionStatus.value = appointment.status;
-  eventCancelling.value = false;
-  eventRescheduling.value = false;
-  eventCorrecting.value = true;
-}
-
-function submitEventCorrection(): void {
-  const appointment = activeEventAppointment.value;
-  if (!appointment || redactedTarget.value) {
-    return;
-  }
-  eventCorrectionError.value = "";
-  eventActionError.value = "";
-  eventActionFeedback.value = "";
-  const result = agendaAdapter.changeStatus(
-    props.session,
-    props.practiceId,
-    appointment.id,
-    {
-      status: eventCorrectionStatus.value,
-      correction: true,
-      reason: eventCorrectionReason.value,
-      simulateConflict: qaMode && eventCorrectionConflict.value,
-    },
-    new Date(),
-  );
-  if (result.status !== "valid") {
-    eventCorrectionError.value = result.message;
-    return;
-  }
-  eventCorrectionConflict.value = false;
-  eventCorrecting.value = false;
-  activeEventAppointment.value = result.data;
-  eventActionFeedback.value = "Corrección explícita registrada en el historial.";
-}
-
-function changeEventStatus(status: "IN_PROGRESS" | "COMPLETED" | "NO_SHOW"): void {
-  const appointment = activeEventAppointment.value;
-  if (!appointment || redactedTarget.value) {
-    return;
-  }
-  eventActionError.value = "";
-  eventActionFeedback.value = "";
-  const result = agendaAdapter.changeStatus(
-    props.session,
-    props.practiceId,
-    appointment.id,
-    { status },
-    new Date(),
-  );
-  if (result.status !== "valid") {
-    eventActionError.value = result.message;
-    return;
-  }
-  activeEventAppointment.value = result.data;
-  eventActionFeedback.value = `Estado actualizado a ${APPOINTMENT_STATUS_LABELS[result.data.status]}.`;
-}
-
-function eventHistoryAction(entry: AppointmentHistoryEntry): string {
-  if (entry.action === "created") return "Reserva creada";
-  if (entry.action === "cancelled") return "Cancelada";
-  if (entry.action === "rescheduled") return "Reprogramada";
-  if (entry.action === "edited") return "Reserva editada";
-  if (entry.action === "corrected") return "Corrección explícita";
-  return "Estado actualizado";
-}
-
-function eventHistoryActor(entry: AppointmentHistoryEntry): string {
-  if (entry.actor === "patient") return "Paciente";
-  if (entry.actor === "staff") {
-    const roleLabel =
-      entry.actorRole === "administrator"
-        ? "Administrador/a"
-        : entry.actorRole === "dual"
-          ? "Administrador/a y profesional"
-          : "Profesional";
-    return entry.actorName ? `${entry.actorName} · ${roleLabel}` : roleLabel;
-  }
-  return "Sistema";
-}
-
-function formatEventWhen(date: string, start: string): string {
-  return `${date.split("-").reverse().join("/")} ${start}`;
-}
-
-function openClinicalFromEvent(): void {
-  const appointment = activeEventAppointment.value;
-  if (!appointment || redactedTarget.value) {
-    return;
-  }
-  activeEvent.value = null;
-  activeEventAppointment.value = null;
-  requestClinicalOpen({
-    appointmentId: appointment.id,
-    patientRut: appointment.patient.rut,
-  });
 }
 
 function confirmEventCancel(): void {
@@ -491,10 +354,8 @@ function confirmEventCancel(): void {
 
 function openEventReschedule(): void {
   eventActionError.value = "";
-  eventActionFeedback.value = "";
   eventRescheduleError.value = "";
   eventCancelling.value = false;
-  eventCorrecting.value = false;
   eventRescheduleStart.value = "";
   eventRescheduleConflict.value = false;
   eventRescheduleDate.value = defaultEventRescheduleDate();
@@ -688,7 +549,7 @@ function onHoursSaved(message: string) {
     <RangeCalendar :key="target" v-model:blocking="blocking" :events="events" :blocks="blocks" :can-block="canBlock"
       :can-book="canBook" :block-count="blocks.length" :today="today" :latest="latest" :week="week"
       :consent-indicators="consentIndicators"
-      @create="create" @open-event="activeEvent = $event" @open-block="openBlock"
+      @create="create" @open-event="handleCalendarEvent" @open-block="openBlock"
       @open-blocks="blocksOpen = true" @book="onBookSlot" />
     </template>
   </AppCard>
@@ -710,7 +571,11 @@ function onHoursSaved(message: string) {
           Nueva reserva
         </AppButton>
       </div>
-      <StaffAppointments :practice-id="practiceId" :session="session" />
+      <StaffAppointments
+        ref="staffAppointmentsRef"
+        :practice-id="practiceId"
+        :session="session"
+      />
     </div>
   </AppCard>
 
@@ -762,48 +627,13 @@ function onHoursSaved(message: string) {
       <dt class="text-muted">Duración</dt>
       <dd data-testid="event-modal-duration" class="text-ink">{{ activeEvent.duration }} min</dd>
       <dt class="text-muted">Servicio</dt>
-      <dd data-testid="event-modal-service" class="text-ink">{{ eventServiceLabel }}</dd>
+      <dd data-testid="event-modal-service" class="text-ink">{{ activeEvent.service }}</dd>
       <dt class="text-muted">Estado</dt>
       <dd data-testid="event-modal-status" class="text-ink">
         {{ activeEventAppointment ? APPOINTMENT_STATUS_LABELS[activeEventAppointment.status] : activeEvent.status }}
       </dd>
-      <template v-if="!redactedTarget && activeEventAppointment">
-        <dt class="text-muted">RUT</dt>
-        <dd class="text-ink">{{ activeEventAppointment.patient.rut }}</dd>
-        <dt class="text-muted">Correo</dt>
-        <dd class="break-all text-ink">{{ activeEventAppointment.patient.email }}</dd>
-        <dt class="text-muted">Teléfono</dt>
-        <dd class="text-ink">{{ activeEventAppointment.patient.phone }}</dd>
-        <dt class="text-muted">Profesional</dt>
-        <dd class="text-ink">{{ activeEventAppointment.professionalName }}</dd>
-        <template v-if="activeEventAppointment.specialtyName">
-          <dt class="text-muted">Especialidad</dt>
-          <dd class="text-ink">{{ activeEventAppointment.specialtyName }}</dd>
-        </template>
-        <template v-if="activeEventAppointment.programName">
-          <dt class="text-muted">Programa</dt>
-          <dd class="text-ink">{{ activeEventAppointment.programName }}</dd>
-        </template>
-        <template v-if="activeEventAppointment.variant === 'home'">
-          <dt class="text-muted">Dirección</dt>
-          <dd class="break-words text-ink">{{ activeEventAppointment.price.address }}</dd>
-        </template>
-      </template>
     </dl>
     <div v-if="activeEventAppointment" class="mt-3 grid gap-3">
-      <p v-if="!redactedTarget" class="text-xs text-muted">
-        Código privado para el paciente:
-        <code
-          data-testid="event-modal-token"
-          class="break-all rounded bg-surface px-1 py-0.5 text-ink"
-        >{{ activeEventAppointment.privateToken }}</code>
-      </p>
-      <ConsentStatusAlert
-        v-if="!redactedTarget"
-        :practice-id="practiceId"
-        :session="session"
-        :appointment="activeEventAppointment"
-      />
       <BookingPriceBreakdown
         v-model:open="eventBreakdownOpen"
         :prefix="'event-' + activeEventAppointment.id"
@@ -826,54 +656,6 @@ function onHoursSaved(message: string) {
       >
         {{ eventActionError }}
       </AppAlert>
-      <p
-        v-if="eventActionFeedback"
-        data-testid="event-action-feedback"
-        role="status"
-        class="text-xs text-primary"
-      >
-        {{ eventActionFeedback }}
-      </p>
-      <div
-        v-if="!redactedTarget && activeEventAppointment && !eventCancelling && !eventRescheduling && !eventCorrecting"
-        class="flex flex-wrap gap-2"
-      >
-        <AppButton
-          v-if="activeEventAppointment.status === 'CONFIRMED' || activeEventAppointment.status === 'IN_PROGRESS'"
-          size="sm"
-          :data-testid="'event-action-complete-' + activeEventAppointment.id"
-          @click="changeEventStatus('COMPLETED')"
-        >
-          Completar
-        </AppButton>
-        <AppButton
-          v-if="activeEventAppointment.status === 'CONFIRMED'"
-          size="sm"
-          variant="secondary"
-          :data-testid="'event-action-inprogress-' + activeEventAppointment.id"
-          @click="changeEventStatus('IN_PROGRESS')"
-        >
-          Marcar en curso
-        </AppButton>
-        <AppButton
-          v-if="activeEventAppointment.status === 'CONFIRMED' || activeEventAppointment.status === 'IN_PROGRESS'"
-          size="sm"
-          variant="ghost"
-          :data-testid="'event-action-noshow-' + activeEventAppointment.id"
-          @click="changeEventStatus('NO_SHOW')"
-        >
-          Marcar inasistencia
-        </AppButton>
-        <AppButton
-          v-if="activeEventAppointment.status === 'COMPLETED'"
-          size="sm"
-          variant="secondary"
-          :data-testid="'event-action-clinical-' + activeEventAppointment.id"
-          @click="openClinicalFromEvent"
-        >
-          Registrar atención clínica
-        </AppButton>
-      </div>
       <div
         v-if="eventCancelling"
         data-testid="event-cancel-confirm"
@@ -980,118 +762,10 @@ function onHoursSaved(message: string) {
           </AppButton>
         </div>
       </div>
-      <AppDisclosure
-        v-if="!redactedTarget && activeEventAppointment && !eventCancelling && !eventRescheduling"
-        id="event-correction"
-        title="Corrección de estado"
-        :initially-open="false"
-      >
-        <div class="grid gap-2">
-          <AppButton
-            v-if="!eventCorrecting"
-            size="sm"
-            variant="ghost"
-            :data-testid="'event-action-correct-' + activeEventAppointment.id"
-            @click="openEventCorrection"
-          >
-            Corregir estado
-          </AppButton>
-          <div
-            v-if="eventCorrecting"
-            data-testid="event-correction-panel"
-            class="grid gap-3 rounded-lg border border-line bg-surface p-3"
-          >
-            <p class="font-semibold text-ink">Corrección explícita de estado</p>
-            <AppSelect
-              id="event-correction-status"
-              v-model="eventCorrectionStatus"
-              label="Nuevo estado"
-              :options="eventCorrectionOptions"
-              required
-            />
-            <label class="block text-sm font-medium text-ink">
-              Motivo de la corrección
-              <input
-                v-model="eventCorrectionReason"
-                data-testid="event-correction-reason"
-                type="text"
-                maxlength="200"
-                class="field mt-1.5"
-              />
-            </label>
-            <label
-              v-if="qaMode && eventCorrectionStatus === 'CONFIRMED'"
-              class="flex items-start gap-2 text-xs text-ink"
-            >
-              <input
-                v-model="eventCorrectionConflict"
-                data-testid="event-correction-conflict"
-                type="checkbox"
-                class="mt-0.5 size-4 accent-[var(--ls-brand-primary)]"
-              />
-              <span>Simular que el horario ya está ocupado por otra reserva al reactivar.</span>
-            </label>
-            <AppAlert
-              v-if="eventCorrectionError"
-              data-testid="event-correction-error"
-              title="No se pudo corregir"
-              tone="danger"
-              role="alert"
-            >
-              {{ eventCorrectionError }}
-            </AppAlert>
-            <div class="flex flex-wrap gap-2">
-              <AppButton
-                size="sm"
-                data-testid="event-correction-submit"
-                @click="submitEventCorrection"
-              >
-                Guardar corrección
-              </AppButton>
-              <AppButton
-                size="sm"
-                variant="ghost"
-                data-testid="event-correction-cancel"
-                @click="eventCorrecting = false"
-              >
-                Volver
-              </AppButton>
-            </div>
-          </div>
-        </div>
-      </AppDisclosure>
-      <AppDisclosure
-        v-if="!redactedTarget && activeEventAppointment && !eventCancelling && !eventRescheduling"
-        id="event-history"
-        title="Historial"
-        :initially-open="false"
-      >
-        <ol class="grid gap-2">
-          <li
-            v-for="entry in activeEventAppointment.history"
-            :key="entry.id"
-            class="rounded-lg border border-line bg-surface p-2 text-xs"
-          >
-            <p class="font-medium text-ink">
-              {{ eventHistoryAction(entry) }} · {{ eventHistoryActor(entry) }}
-            </p>
-            <p class="text-muted">
-              {{ new Date(entry.at).toLocaleString("es-CL") }}
-              <template v-if="entry.fromStatus && entry.toStatus">
-                · {{ APPOINTMENT_STATUS_LABELS[entry.fromStatus] }} → {{ APPOINTMENT_STATUS_LABELS[entry.toStatus] }}
-              </template>
-              <template v-if="entry.fromDate && entry.toDate">
-                · {{ formatEventWhen(entry.fromDate, entry.fromStart ?? "") }} → {{ formatEventWhen(entry.toDate, entry.toStart ?? "") }}
-              </template>
-            </p>
-            <p v-if="entry.note" class="break-words text-muted">{{ entry.note }}</p>
-          </li>
-        </ol>
-      </AppDisclosure>
     </div>
     <template #actions>
       <AppButton
-        v-if="canOperateEventAppointment && !eventCancelling && !eventRescheduling && !eventCorrecting"
+        v-if="canOperateEventAppointment && !eventCancelling && !eventRescheduling"
         data-testid="event-reschedule-appointment"
         variant="secondary"
         @click="openEventReschedule"
@@ -1099,7 +773,7 @@ function onHoursSaved(message: string) {
         Reprogramar
       </AppButton>
       <AppButton
-        v-if="canOperateEventAppointment && !eventCancelling && !eventRescheduling && !eventCorrecting"
+        v-if="canOperateEventAppointment && !eventCancelling && !eventRescheduling"
         data-testid="event-cancel-appointment"
         variant="danger"
         @click="openEventCancel"
@@ -1107,7 +781,7 @@ function onHoursSaved(message: string) {
         Cancelar cita
       </AppButton>
       <AppButton
-        v-if="canEditActiveEvent && !eventCancelling && !eventRescheduling && !eventCorrecting"
+        v-if="canEditActiveEvent && !eventCancelling && !eventRescheduling"
         data-testid="event-edit-appointment"
         variant="secondary"
         @click="editActiveEvent"

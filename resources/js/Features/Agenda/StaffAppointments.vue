@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref, watch } from "vue";
+import { computed, nextTick, ref, watch } from "vue";
 import AppAlert from "../../Components/AppAlert.vue";
 import AppButton from "../../Components/AppButton.vue";
 import AppDisclosure from "../../Components/AppDisclosure.vue";
@@ -23,6 +23,7 @@ import { createMockAgendaAdapter } from "./appointments";
 import { isQaMode } from "../Identity/qa";
 import { bookingHorizon } from "./availability";
 import { requestClinicalOpen } from "../Clinical/navigation";
+import { minutes, time } from "./blocks";
 import BookingPriceBreakdown from "./BookingPriceBreakdown.vue";
 import BookingSlotGrid from "./BookingSlotGrid.vue";
 import ListPager from "./ListPager.vue";
@@ -56,6 +57,8 @@ const correctionError = ref("");
 const editingAppointment = ref<Appointment | null>(null);
 const returnDetailId = ref("");
 const detailBreakdownOpen = ref(false);
+const originElement = ref<HTMLElement | null>(null);
+const originTestId = ref("");
 
 function appointmentItems(appointment: Appointment): AppointmentPriceItem[] {
   if (bookingKind(appointment) === "initial") {
@@ -148,6 +151,14 @@ function statusLabel(status: AppointmentStatus): string {
 
 function formatWhen(date: string, start: string): string {
   return `${date.split("-").reverse().join("/")} ${start}`;
+}
+
+function appointmentEnd(appointment: Appointment): string {
+  return time(minutes(appointment.start) + appointment.price.durationMinutes);
+}
+
+function formatWhenRange(appointment: Appointment): string {
+  return `${formatWhen(appointment.date, appointment.start)}–${appointmentEnd(appointment)}`;
 }
 
 const filtered = computed(() => {
@@ -450,11 +461,52 @@ const correctionOptions = computed(() =>
   })),
 );
 
-function selectAppointment(appointment: Appointment): void {
+function rememberOrigin(trigger?: HTMLElement | null): void {
+  const target =
+    trigger ??
+    (document.activeElement instanceof HTMLElement ? document.activeElement : null);
+  originElement.value = target;
+  originTestId.value = target?.getAttribute("data-testid") ?? "";
+}
+
+function selectAppointment(appointment: Appointment, event?: MouseEvent): void {
   feedback.value = "";
   actionError.value = "";
+  rememberOrigin(
+    event?.currentTarget instanceof HTMLElement ? event.currentTarget : null,
+  );
   selectedId.value = appointment.id;
 }
+
+function openAppointment(appointmentId: string, trigger?: HTMLElement | null): void {
+  const appointment = appointments.value.find((item) => item.id === appointmentId);
+  if (!appointment) {
+    return;
+  }
+  feedback.value = "";
+  actionError.value = "";
+  rememberOrigin(trigger ?? null);
+  selectedId.value = appointmentId;
+}
+
+async function closeDetail(): Promise<void> {
+  const appointmentId = selectedId.value;
+  const target = originElement.value;
+  const testId = originTestId.value;
+  selectedId.value = "";
+  await nextTick();
+  if (target && document.contains(target)) {
+    target.focus();
+    return;
+  }
+  const fallback =
+    (testId ? document.querySelector<HTMLElement>(`[data-testid="${testId}"]`) : null) ??
+    document.querySelector<HTMLElement>(`[data-testid="agenda-detail-${appointmentId}"]`) ??
+    document.querySelector<HTMLElement>(`[data-testid="staff-appointment-open-${appointmentId}"]`);
+  fallback?.focus();
+}
+
+defineExpose({ openAppointment });
 
 function openClinicalForAppointment(appointment: Appointment): void {
   selectedId.value = "";
@@ -511,7 +563,7 @@ function openClinicalForAppointment(appointment: Appointment): void {
             :data-testid="'staff-appointment-open-' + appointment.id"
             class="flex w-full flex-wrap items-center justify-between gap-2 text-left"
             aria-haspopup="dialog"
-            @click="selectAppointment(appointment)"
+            @click="selectAppointment(appointment, $event)"
           >
             <span class="min-w-0">
               <span class="block font-medium text-ink">
@@ -555,7 +607,7 @@ function openClinicalForAppointment(appointment: Appointment): void {
       :open="!!selected"
       title="Detalle de la cita"
       size="wide"
-      @close="selectedId = ''"
+      @close="closeDetail"
     >
       <div
         v-if="selected"
@@ -563,9 +615,18 @@ function openClinicalForAppointment(appointment: Appointment): void {
         class="grid gap-3 text-sm"
       >
         <div class="flex flex-wrap items-start justify-between gap-2">
-          <p data-testid="staff-detail-when" class="font-semibold text-ink">
-            {{ formatWhen(selected.date, selected.start) }}
-          </p>
+          <div class="min-w-0">
+            <p data-testid="staff-detail-when" class="font-semibold text-ink">
+              {{ formatWhenRange(selected) }}
+            </p>
+            <p
+              v-if="bookingKind(selected) === 'initial'"
+              :data-testid="'staff-appointment-kind-' + selected.id"
+              class="text-xs font-medium text-muted"
+            >
+              Reserva inicial
+            </p>
+          </div>
           <StatusBadge
             data-testid="staff-detail-status"
             :label="APPOINTMENT_STATUS_LABELS[selected.status]"
@@ -593,6 +654,20 @@ function openClinicalForAppointment(appointment: Appointment): void {
               {{ appointmentItems(selected).map((item) => item.treatmentName).join(" + ") }}
             </dd>
           </template>
+          <dt class="text-muted">Modalidad</dt>
+          <dd
+            class="text-right text-ink"
+            :data-testid="'staff-appointment-modality-' + selected.id"
+          >
+            {{ selected.variant === "home" ? "Domicilio" : "Consulta" }}
+          </dd>
+          <dt class="text-muted">Duración</dt>
+          <dd
+            class="text-right text-ink"
+            :data-testid="'staff-appointment-duration-' + selected.id"
+          >
+            {{ selected.price.durationMinutes }} min
+          </dd>
           <template v-if="selected.specialtyName">
             <dt class="text-muted">Especialidad</dt>
             <dd
@@ -632,7 +707,6 @@ function openClinicalForAppointment(appointment: Appointment): void {
           :surcharge-clp="selected.price.surchargeClp ?? 0"
           :sector-description="selected.price.sectorDescription ?? null"
           :show-surcharge="selected.variant === 'home'"
-          :duration-minutes="selected.price.durationMinutes"
           :total-test-id="'staff-appointment-total-' + selected.id"
         />
 

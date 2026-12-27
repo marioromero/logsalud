@@ -113,7 +113,7 @@ const catalogVisible = computed(
               {{ formatClp(totalClp ?? 0) }}
             </strong>
             <span
-              v-if="durationMinutes"
+              v-if="durationMinutes && items.length > 1"
               :data-testid="durationTestId || undefined"
               class="text-xs text-muted"
             >{{ durationMinutes }} min</span>
@@ -195,7 +195,7 @@ const catalogVisible = computed(
         </div>
       </template>
       <div v-else class="grid gap-2 text-xs">
-        <div v-if="durationMinutes" class="flex justify-between gap-3">
+        <div v-if="durationMinutes && items.length > 1" class="flex justify-between gap-3">
           <span class="text-muted">Duración</span>
           <span :data-testid="durationTestId || undefined" class="font-medium text-ink">
             {{ durationMinutes }} min

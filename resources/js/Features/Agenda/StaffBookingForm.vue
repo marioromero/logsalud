@@ -1424,6 +1424,14 @@ async function submit(): Promise<void> {
       </AppAlert>
     </div>
 
+    <p
+      v-if="!editingInitial && treatmentIds.length > 1 && durationMinutes > 0"
+      class="text-xs text-muted"
+    >
+      Duración total:
+      <span data-testid="booking-duration" class="font-medium text-ink">{{ durationMinutes }} min</span>
+    </p>
+
     <div v-if="displayQuote" data-testid="booking-quote" class="grid gap-2">
       <BookingPriceBreakdown
         v-model:open="breakdownOpen"
@@ -1437,7 +1445,7 @@ async function submit(): Promise<void> {
         :surcharge-clp="displayQuote.surchargeClp ?? 0"
         :sector-description="displayQuote.sectorDescription ?? null"
         :show-surcharge="displayQuote.variant === 'home'"
-        :duration-minutes="durationMinutes"
+        :duration-minutes="editingInitial ? durationMinutes : 0"
         total-test-id="booking-total"
         base-test-id="booking-base"
         surcharge-test-id="booking-surcharge"

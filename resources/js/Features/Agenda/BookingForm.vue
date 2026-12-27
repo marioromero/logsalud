@@ -1370,6 +1370,14 @@ function submit(): void {
           </AppAlert>
         </div>
 
+        <p
+          v-if="selectedItemIds.length > 1 && durationMinutes > 0"
+          class="text-xs text-muted"
+        >
+          Duración total:
+          <span data-testid="booking-duration" class="font-medium text-ink">{{ durationMinutes }} min</span>
+        </p>
+
         <template v-if="catalogReadyForScheduling">
           <label class="block text-sm font-medium text-ink">
             Fecha
@@ -1414,7 +1422,7 @@ function submit(): void {
           </section>
 
           <div
-            v-if="quote && (hasVisibleQuote || durationMinutes > 0)"
+            v-if="quote && hasVisibleQuote"
             data-testid="booking-quote"
             class="grid gap-2"
           >
@@ -1430,11 +1438,9 @@ function submit(): void {
               :surcharge-clp="quote.surchargeClp ?? 0"
               :sector-description="quote.sectorDescription ?? null"
               :show-surcharge="quote.variant === 'home' && quote.surchargeClp !== undefined"
-              :duration-minutes="durationMinutes"
               total-test-id="booking-total"
               base-test-id="booking-base"
               surcharge-test-id="booking-surcharge"
-              duration-test-id="booking-duration"
             />
           </div>
         </template>
