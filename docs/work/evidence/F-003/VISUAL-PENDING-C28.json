@@ -90,6 +90,7 @@
     "preview_required": true
   },
   "pending_rendering": [
+    "BLOCKER C29: clinical entry CTA only for existing resolvable authorized verified record; exact rendered reinspection of calendar/list provisional and authorized initial/catalog; preserve direct denial and remaining original scenarios.",
     "Consent/clinical: direct returning-patient scoped proof/reuse, invalid/old token and changed contact, representative attribution, authorized booking-bound evidence, staff consent center/manual request/clinical and redacted unauthorized roles; explicit direct Complete, legacy true and no auto-session.",
     "Initial/admin: sole/multi and empty/unassigned/disabled association, hidden base + real home fee, initial snapshot, true price visibility across role/modes, stale wrong-kind guard; admin invalid/dirty discard/restore, narrow control access and focus.",
     "Team: >=6 specialties create/rename/disable/reactivate/search/pagination lock and restored query/page while draft; multiple assignment and public filter reflection, keyboard and unauthorized role.",
@@ -99,7 +100,7 @@
   "supersedes": "docs/work/evidence/F-003/VISUAL-PENDING-C25.json",
   "design_review": {
     "actor": "ARCH",
-    "status": "SOURCE_REVIEWED_RENDERED_PARTIAL",
+    "status": "SOURCE_REVIEWED_RENDERED_BLOCKED",
     "candidate_sha": "b52e285ac6b9dc53473289ac99ea65a4b8b15a29",
     "receipt": "https://github.com/marioromero/logsalud/issues/14#issuecomment-8111744161",
     "scope": "Reviewed exact 18 in-scope final changed files, ten identical final blobs to C27, eight focused changed paths (five feature source, three UI specs). Prior C27 and C26 evidence preserved. C28 first commit combined carry and fixes without separate intermediate tree. Verified source fixes S1-S4 and final two test expectation corrections; all CI gates exact. Actual hosted rendering and explicit OWNER acceptance pending.",
@@ -121,6 +122,30 @@
         "Staff desktop admin/own and 390x700 new form single scroll/body visible footer, selected synthetic treatment/price/booking, actual same detail from calendar/list, authorized placeholder fallback, correction/reschedule/cancel exclusive and focus."
       ],
       "limits": "No 390x560, incomplete consent/proof/clinical/role, large specialty and other caller/edit/keyboard matrix. C28 exact CI is technical evidence, not visual approval. No product defect asserted for unreviewed scenarios. Synthetic created appointments cancelled and initial settings restored."
+    },
+    "rendered_review_2": {
+      "actor": "ARCH",
+      "status": "BLOCKED",
+      "observed_at": "2026-12-27",
+      "candidate_sha": "b52e285ac6b9dc53473289ac99ea65a4b8b15a29",
+      "served_main": "b1f57eb6edf7a76dd568fee8a43bc92aebbc53a6",
+      "asset_version": "4e7ffa7e315e8c1fec712f888e19385144f01d142db52ddca6244a8a4db7684a",
+      "receipt": "https://github.com/marioromero/logsalud/issues/14#issuecomment-8126675609",
+      "observed": [
+        "Team six specialties: actual search/pager locked while editing, focus/dirty continue/discard and restored page/query, save/disable/reactivate, multi assignment and filtering matched active assigned professionals.",
+        "390x560 light/dark admin overlay title/body/footer and dirty guard with Escape; 75-minute draft discarded restored 60 and entry focus. Hidden base initial domicile fee $5k visible public before/after commit; staff actual total $30k.",
+        "390x560 dark consent three neutral decisions; voluntary proof recovery invalid rejected, fresh decisions succeed, returning scoped valid proof works, exclusive booking receipt, narrow manager header/scroll/Escape return focus.",
+        "Staff own Confirmada completed directly with no En curso requirement. Blocker: completed provisional appointment offered Registrar atención clínica; clicking closed detail and opened Atenciones with Acceso clínico no disponible. Denial itself correct; no observed unauthorized disclosure."
+      ],
+      "source": [
+        "resources/js/Features/Agenda/StaffAppointments.vue:571-576,847-855",
+        "resources/js/Features/Clinical/ClinicalPanel.vue:92-114",
+        "resources/js/Features/Clinical/adapters.ts:286-299",
+        "tests/ui/agenda.spec.ts:3482,3534-3561",
+        "docs/project/architecture/views/public-booking-d087.md §5"
+      ],
+      "limits": "Clinical role/recipient/other contexts and other staff callers remain to inspect; no OWNER acceptance. Synthetic test tab only, settings/assignment restored and temporary specialties deactivated; no real data. No new CI failure.",
+      "correction_packet": ".harness/packets/F-003-C29.json"
     }
   }
 }
