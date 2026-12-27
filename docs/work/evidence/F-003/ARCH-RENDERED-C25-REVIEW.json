@@ -1,0 +1,61 @@
+{
+  "schema": 1,
+  "actor": "ARCH",
+  "status": "PARTIAL",
+  "group_id": "F-003",
+  "packet_id": "F-003-C25",
+  "published_sha": "ffd3dbaaadec38cbea83f53492deace93798d9c5",
+  "integrated_sha": "f0f906202a2106a7ba779b43eba68a9ab86d2fa8",
+  "hosted_main_sha": "f206b95e53717b2c3af1ca23d0cd7432d2c98623",
+  "observed_at": "2026-12-26",
+  "preview_operation": "https://github.com/marioromero/logsalud/issues/85#issuecomment-8108349167",
+  "preview": "https://logsalud.cl/preview?qa=tools",
+  "asset_identity": {
+    "composite": "d8131a6e04e88de128d02ef582c00901ef6b596f01da6521459a61ea3473552e",
+    "css_sha256": "f385eff266379a486406011e9bef984d2c5c97d85723f2616bd18294ef026561",
+    "js_sha256": "93ad92e8e0e621b9cfbe686fa47154f5e1608d557e1e5386e59ad4c2058fc6c5",
+    "basis": "OC served bytes verified and exact versioned links observed in live browser; hosted operation closed."
+  },
+  "observations": [
+    {
+      "viewport": "699x621",
+      "theme": "light",
+      "state": "Admin > Agenda > Reservas en línea and Equipo",
+      "finding": "Existing synthetic local data had three active professionals and no specialties. Invalid date-mode Save leaves one actionable inline error; no one-professional guard, repeated footer explanation, or require En curso setting. Discard closes. Created Kinesiología QA and assigned Camila Rojas and Tomás Pérez; third unassigned and fourth inactive excluded. Fecha y hora saved with multiple professionals. Minor copy observation: 0 especialidad(es) and Aún no hay especialidades repeat empty state; count grammar awkward at 1."
+    },
+    {
+      "viewport": "699x621",
+      "theme": "light",
+      "state": "Public date/time booking",
+      "finding": "Specialty first, professional disabled until specialty, Camila then Tomás alphabetically; actual professional-specific slots, no slots on current date, future selectable. No consent notice under Tus datos; one pre-confirmation modal with three neutral choices and collapsed notice. No routine verification code; deliberate reuse reveals QA proof; fresh choices reset. Care refusal single actionable message; required acceptance plus marketing rejection permits confirmation. Simulated failure preserves draft and slot; retry confirms once, booked interval unavailable, focused summary visible after scroll. Reprogram 09:00 Dec 28 to 08:00 Dec 27, closed overlay shows updated summary."
+    },
+    {
+      "viewport": "390x560",
+      "theme": "dark",
+      "state": "Public consent, returning booking, and Admin modal",
+      "finding": "Neutral consent modal top 29.67/bottom 530.33; footer bottom 513.67. Expanded notice top 16/bottom 544, scrollable body 409/886, footer bottom 527.33. Pointer Cancelar closes and preserves draft; deliberate reuse with legitimate synthetic QA proof confirms without re-requesting decisions. Admin modal bounded top 16/bottom 544, close and save visible, scrollable body."
+    },
+    {
+      "viewport": "699x621",
+      "theme": "light",
+      "state": "Staff direct completion and catalog",
+      "finding": "Camila authorized Confirmada directly to Completada, history recorded, no En curso prerequisite. Clinical action present; provisional patient's action routes to authorized patients list; no unverified patient auto-created. Catalog Rehabilitación lumbar clinic Camila 45 min $30,000; neutral three consent choices, care/data accepted and marketing blank, confirms once; cancel via management and close shows Reserva cancelada / Cancelada. Restored public initial mode and light viewport; synthetic settings remain local."
+    }
+  ],
+  "complementary_automated_evidence": {
+    "candidate_runs": [
+      52035061476,
+      52035061519
+    ],
+    "main_runs": [
+      52035604049,
+      52035604002
+    ],
+    "current_control_runs": [
+      52036082438,
+      52036082446
+    ],
+    "scope": "Exact full CI passed. Prior C23 live evidence retained as historical, not claimed as exact reusable on changed shared inputs. Not all variants individually replayed in current live browser."
+  },
+  "conclusion": "Core owner corrections demonstrated on deployed synthetic preview; no observed blocking defect in these paths. Fresh targeted rendered checks: Team rename/disable and keyboard return across changed dialogs; sole-active route and upstream selection/empty variants, staff reads current booking-bound consent and manual consent request, representative/stale recipient and clinical entry affected composition. C25 exact CI complements but does not replace unresolved live UX. Review remaining minor empty-specialty count duplication. Formal OWNER acceptance only after ARCH closes review; no F-007. One-time GPT implementation exception disclosed; no independent human acceptance or production/legal approval."
+}
