@@ -190,6 +190,12 @@ function snapshotFromQuote(
   const initialBase = quote.baseClp ?? quote.subtotalClp ?? null;
   return {
     kind,
+    ...(kind === "initial" && quote.specialtyId
+      ? {
+          specialtyId: quote.specialtyId,
+          specialtyName: quote.specialtyName,
+        }
+      : {}),
     ...(kind === "catalog"
       ? {
           treatmentId: quote.treatmentId ?? "",
@@ -270,6 +276,9 @@ function publicQuoteProjection(practiceId: string, quote: BookingQuote): Booking
   if (kind === "initial") {
     const result: BookingQuote = {
       kind: "initial",
+      ...(quote.specialtyId
+        ? { specialtyId: quote.specialtyId, specialtyName: quote.specialtyName }
+        : {}),
       variant: quote.variant,
       professionalId: quote.professionalId,
       professionalName: quote.professionalName,
@@ -557,6 +566,12 @@ function publicAppointment(appointment: Appointment): PublicAppointment {
     professionalId: appointment.professionalId,
     professionalName: appointment.professionalName,
     kind,
+    ...(kind === "initial" && appointment.specialtyId
+      ? {
+          specialtyId: appointment.specialtyId,
+          specialtyName: appointment.specialtyName,
+        }
+      : {}),
     ...(kind === "catalog"
       ? {
           treatmentId: appointment.treatmentId ?? "",
@@ -599,6 +614,42 @@ function findByToken(token: string): Appointment | undefined {
   return records.find((record) => record.privateToken === clean);
 }
 
+/**
+ * Synthetic capability check for consent capture on an issued public
+ * reservation. No record or patient details leave the agenda boundary.
+ */
+export function matchesPublicBookingConsentCapability(
+  practiceId: string,
+  bookingId: string,
+  privateToken: string,
+  professionalId: string,
+  patient: BookingPatientInput,
+): boolean {
+  if (!practiceId || !bookingId || !privateToken) return false;
+  const normalized = validatePatient(patient);
+  if ("error" in normalized) return false;
+  const record = records.find(
+    (item) =>
+      item.practiceId === practiceId &&
+      item.id === bookingId &&
+      item.privateToken === privateToken,
+  );
+  const created = record?.history[0];
+  return Boolean(
+    record &&
+    record.status === "CONFIRMED" &&
+    !record.patientId &&
+    record.professionalId === professionalId &&
+    created?.action === "created" &&
+    created.actor === "patient" &&
+    created.actorId === "public" &&
+    record.patient.givenName === normalized.patient.givenName &&
+    record.patient.rut === normalized.patient.rut &&
+    record.patient.email === normalized.patient.email &&
+    record.patient.phone === normalized.patient.phone,
+  );
+}
+
 function insertCompetitor(
   practiceId: string,
   price: AppointmentPriceSnapshot,
@@ -624,6 +675,9 @@ function insertCompetitor(
     professionalId: price.professionalId,
     professionalName: price.professionalName,
     kind,
+    ...(kind === "initial" && price.specialtyId
+      ? { specialtyId: price.specialtyId, specialtyName: price.specialtyName }
+      : {}),
     ...(kind === "catalog"
       ? {
           treatmentId: price.treatmentId,
@@ -819,9 +873,6 @@ function changeStatusInternal(
     return invalid("Usa la acción Cancelar cita para cancelar una reserva confirmada.");
   }
   if (oldStatus === "CONFIRMED") {
-    if (nextStatus === "COMPLETED" && agendaSettingsFor(record.practiceId).requireInProgress) {
-      return invalid("Esta consulta exige marcar la cita como En curso antes de completarla.");
-    }
     if (nextStatus !== "IN_PROGRESS" && nextStatus !== "COMPLETED" && nextStatus !== "NO_SHOW") {
       return invalid("Ese cambio de estado no está permitido.");
     }
@@ -873,6 +924,9 @@ function createRecord(
     professionalId: quote.professionalId,
     professionalName: quote.professionalName,
     kind,
+    ...(kind === "initial" && quote.specialtyId
+      ? { specialtyId: quote.specialtyId, specialtyName: quote.specialtyName }
+      : {}),
     ...(kind === "catalog"
       ? {
           treatmentId: quote.treatmentId ?? "",
@@ -993,6 +1047,7 @@ function bookInternal(
           kind: "initial" as const,
           date: input.date,
           variant: input.variant,
+          specialtyId: finalQuote.specialtyId,
           professionalId: input.professionalId,
           durationMinutes: finalQuote.durationMinutes,
         }
@@ -1175,6 +1230,9 @@ function buildEditedQuote(
     const totalClp = baseClp === null ? null : baseClp + fee;
     const quote: BookingQuote = {
       kind: "initial",
+      ...(record.specialtyId
+        ? { specialtyId: record.specialtyId, specialtyName: record.specialtyName }
+        : {}),
       variant: input.variant,
       professionalId: professional.id,
       professionalName: professional.name,
@@ -1694,6 +1752,7 @@ export function createMockAgendaAdapter(): AgendaAdapter {
               kind: "initial",
               date: input.date,
               variant: input.variant,
+              specialtyId: built.data.quote.specialtyId,
               professionalId: input.professionalId,
               durationMinutes: built.data.quote.durationMinutes,
               excludeAppointmentId: record.id,
@@ -1728,9 +1787,18 @@ export function createMockAgendaAdapter(): AgendaAdapter {
       if (kind === "catalog") {
         record.treatmentId = built.data.quote.treatmentId ?? "";
         record.treatmentName = built.data.quote.treatmentName ?? "";
+        delete record.specialtyId;
+        delete record.specialtyName;
       } else {
         delete record.treatmentId;
         delete record.treatmentName;
+        if (built.data.quote.specialtyId) {
+          record.specialtyId = built.data.quote.specialtyId;
+          record.specialtyName = built.data.quote.specialtyName;
+        } else {
+          delete record.specialtyId;
+          delete record.specialtyName;
+        }
       }
       record.variant = built.data.quote.variant;
       record.date = input.date;

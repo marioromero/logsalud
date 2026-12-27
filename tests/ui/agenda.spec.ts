@@ -2315,14 +2315,20 @@ async function seedCentralPractice(
   page: Page,
   activeIds: string[],
   settings?: Record<string, unknown>,
+  options?: {
+    specialties?: { id: string; name: string; active: boolean }[];
+    specialtyIds?: Record<string, string[]>;
+  },
 ): Promise<void> {
   const catalog = {
     version: 1,
     practiceId: "central",
+    specialties: options?.specialties ?? [],
     professionals: CENTRAL_PROFESSIONALS.map((person) => ({
       ...person,
       active: activeIds.includes(person.id),
       deleted: false,
+      specialtyIds: options?.specialtyIds?.[person.id] ?? [],
     })),
     treatments: [
       {
@@ -2383,15 +2389,7 @@ async function selectPublicProfessional(page: Page, query: string, value: string
   await choosePredictive(page, "booking-professional", query, value);
 }
 
-async function verifyPublicConsentCode(page: Page, code = "482913"): Promise<void> {
-  if (await page.getByTestId("invitation-pending").count()) {
-    await page.locator("#invitation-verify-code").fill(code);
-    await page.getByTestId("invitation-verify-submit").click();
-  }
-  await expect(page.getByTestId("invitation-verified")).toBeVisible();
-}
-
-/** Completes the single pre-confirmation proof/consent modal for public booking. */
+/** Completes the single pre-confirmation consent modal for public booking. */
 async function completePublicBookingConsent(
   page: Page,
   marketing: "accept" | "decline" | "" = "decline",
@@ -2400,21 +2398,21 @@ async function completePublicBookingConsent(
   if (!(await dialog.count())) {
     return;
   }
-  await verifyPublicConsentCode(page);
-  if (await page.getByTestId("booking-consent-confirm").count()) {
-    for (const purpose of ["care", "data"] as const) {
-      const accept = page.locator(`#invitation-consent-${purpose}-accept`);
-      if ((await accept.count()) && !(await accept.isChecked())) {
-        await accept.check();
-      }
+  for (const purpose of ["care", "data"] as const) {
+    const accept = page.locator(`#invitation-consent-${purpose}-accept`);
+    if ((await accept.count()) && !(await accept.isChecked())) {
+      await accept.check();
     }
-    if (marketing) {
-      const option = page.locator(`#invitation-consent-marketing-${marketing}`);
-      if ((await option.count()) && !(await option.isChecked())) {
-        await option.check();
-      }
+  }
+  if (marketing) {
+    const option = page.locator(`#invitation-consent-marketing-${marketing}`);
+    if ((await option.count()) && !(await option.isChecked())) {
+      await option.check();
     }
-    await page.getByTestId("booking-consent-confirm").click();
+  }
+  const confirm = page.getByTestId("booking-consent-confirm");
+  if (await confirm.count()) {
+    await confirm.click();
   }
   await expect(dialog).toHaveCount(0);
 }
@@ -2765,11 +2763,17 @@ test("public booking reveals and focuses confirmation after consent modal and on
   await page.getByTestId("booking-submit").click();
   const dialog = page.getByRole("dialog", { name: "Consentimientos" });
   await expect(dialog).toBeVisible();
-  await verifyPublicConsentCode(page);
-  await page.locator("#invitation-consent-care-accept").check();
-  await page.locator("#invitation-consent-data-accept").check();
+  await expect(page.getByTestId("invitation-pending")).toHaveCount(0);
+  await expect(page.locator("#invitation-privacy-toggle")).toHaveAttribute(
+    "aria-expanded",
+    "false",
+  );
+  await expect(page.locator("#invitation-consent-care-accept")).not.toBeChecked();
+  await expect(page.locator("#invitation-consent-data-accept")).not.toBeChecked();
   await expect(page.locator("#invitation-consent-marketing-accept")).not.toBeChecked();
   await expect(page.locator("#invitation-consent-marketing-decline")).not.toBeChecked();
+  await page.locator("#invitation-consent-care-accept").check();
+  await page.locator("#invitation-consent-data-accept").check();
   await page.getByTestId("booking-consent-confirm").click();
   await expect(dialog).toHaveCount(0);
   await expectConfirmationRevealed(page);
@@ -2777,13 +2781,18 @@ test("public booking reveals and focuses confirmation after consent modal and on
     "01/02/2036 09:00",
   );
 
-  // Fresh public component for the same verified recipient reuses consent without a modal.
+  // Deliberate reuse requests scoped proof, resolves provisional history and asks no repeated choices.
   await page.getByTestId("mode-intranet").click();
   await openPublicBooking(page);
   await fillPublicBookingDraft(page, "Ana Enfoque", "ana.enfoque@demo.test", "10:00");
   await scrollToBookingSubmit(page);
   await page.getByTestId("booking-submit").click();
-  await expect(page.getByRole("dialog", { name: "Consentimientos" })).toHaveCount(0);
+  await expect(dialog).toBeVisible();
+  await page.getByTestId("booking-consent-use-existing").click();
+  await expect(page.getByTestId("invitation-pending")).toBeVisible();
+  await page.locator("#invitation-verify-code").fill("482913");
+  await page.getByTestId("invitation-verify-submit").click();
+  await expect(dialog).toHaveCount(0);
   await expectConfirmationRevealed(page);
   await expect(page.getByTestId("booking-confirmation-summary")).toContainText(
     "01/02/2036 10:00",
@@ -2814,7 +2823,7 @@ test("public booking cancel, refusal, failed consent and retry keep draft and re
 
   await page.getByTestId("booking-submit").click();
   await expect(dialog).toBeVisible();
-  await verifyPublicConsentCode(page);
+  await expect(page.getByTestId("invitation-pending")).toHaveCount(0);
   await page.locator("#invitation-consent-care-decline").check();
   await page.locator("#invitation-consent-data-accept").check();
   await expect(page.getByTestId("booking-consent-refusal")).toBeVisible();
@@ -2833,7 +2842,6 @@ test("public booking cancel, refusal, failed consent and retry keep draft and re
 
   await page.getByTestId("booking-submit").click();
   await expect(dialog).toBeVisible();
-  await expect(page.getByTestId("invitation-verified")).toBeVisible();
   await expect(page.locator("#invitation-consent-care-accept")).toBeChecked();
   await expect(page.locator("#invitation-consent-data-accept")).toBeChecked();
   await page.getByTestId("booking-consent-simulate-failure").uncheck();
@@ -2915,7 +2923,7 @@ test("D-084 admin manages initial booking settings, validation, prices and persi
   );
 });
 
-test("D-084 admin rejects initial mode with multiple active professionals without mutating saved settings", async ({
+test("D-086 admin requires usable specialty association for multi Fecha y hora and preserves settings when invalid", async ({
   page,
 }) => {
   await seedCentralPractice(page, ["pro-camila", "pro-tomas"]);
@@ -2926,17 +2934,14 @@ test("D-084 admin rejects initial mode with multiple active professionals withou
   await expect(summary).toContainText("Precios públicos visibles");
   await page.getByTestId("general-booking-edit").click();
   await page.locator('label[for="general-booking-mode-initial"]').click();
-  await expect(page.getByTestId("general-booking-mode-error")).toContainText(
-    "exactamente un profesional activo",
-  );
+  const invalidMessage =
+    "Asigna al menos una especialidad activa a un profesional activo para usar Fecha y hora.";
+  await expect(page.getByTestId("general-booking-mode-error")).toContainText(invalidMessage);
   await page.getByTestId("general-booking-save").click();
   await expect(page.getByTestId("general-booking-editor")).toBeVisible();
-  await expect(page.getByTestId("general-booking-mode-error")).toContainText(
-    "exactamente un profesional activo",
-  );
-  await expect(
-    page.getByText("Fecha y hora requiere exactamente un profesional activo en la consulta."),
-  ).toHaveCount(1);
+  await expect(page.getByTestId("general-booking-mode-error")).toContainText(invalidMessage);
+  await expect(page.getByText(invalidMessage)).toHaveCount(1);
+  await expect(page.getByTestId("general-require-inprogress")).toHaveCount(0);
   await page.getByTestId("general-booking-cancel").click();
   await expect(page.getByTestId("admin-unsaved-confirm")).toBeVisible();
   await page.getByTestId("admin-unsaved-discard").click();
@@ -2993,7 +2998,7 @@ test("D-084 public initial booking hides prices by default, always shows home fe
   await page.getByTestId("booking-submit").click();
   const dialog = page.getByRole("dialog", { name: "Consentimientos" });
   await expect(dialog).toBeVisible();
-  await verifyPublicConsentCode(page);
+  await expect(page.getByTestId("invitation-pending")).toHaveCount(0);
   await page.locator("#invitation-consent-care-accept").check();
   await page.locator("#invitation-consent-data-accept").check();
   await page.getByTestId("booking-consent-confirm").click();
@@ -3078,7 +3083,7 @@ test("D-084 public initial booking works for sole active collaborator with defau
   await expect(page.getByTestId("confirmation-breakdown")).toHaveCount(0);
 });
 
-test("D-084 public initial mode blocks zero/multiple staffing without choosing arbitrarily", async ({
+test("D-086 multi initial without a usable specialty association stays unavailable", async ({
   page,
 }) => {
   await seedCentralPractice(
@@ -3102,6 +3107,148 @@ test("D-084 public initial mode blocks zero/multiple staffing without choosing a
   await expect(page.getByTestId("booking-treatment")).toHaveCount(0);
   await expect(page.getByTestId("booking-professional")).toHaveCount(0);
   await expect(page.getByTestId("booking-submit")).toHaveCount(0);
+});
+
+test("D-086 multi initial chooses specialty then es-CL professional and preserves compatible draft", async ({
+  page,
+}) => {
+  test.setTimeout(120_000);
+  await seedCentralPractice(
+    page,
+    ["pro-camila", "pro-tomas", "pro-valentina"],
+    agendaSettingsFixture({
+      initialHomeEnabled: true,
+      initialHomeSurchargeClp: 2000,
+      initialBasePriceClp: 30000,
+      showPublicPrices: false,
+    }),
+    {
+      specialties: [
+        { id: "esp-kinesiologia", name: "Kinesiología", active: true },
+        { id: "esp-terapia-manual", name: "Terapia manual", active: true },
+        { id: "esp-deportiva", name: "Rehabilitación deportiva", active: true },
+        { id: "esp-respiratoria", name: "Rehabilitación respiratoria", active: false },
+      ],
+      specialtyIds: {
+        "pro-camila": ["esp-kinesiologia", "esp-terapia-manual"],
+        "pro-tomas": ["esp-kinesiologia", "esp-deportiva", "esp-respiratoria"],
+      },
+    },
+  );
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.clock.setFixedTime(new Date("2036-01-31T08:00:00"));
+  await page.goto("/preview?qa=tools");
+  await openPublicBooking(page);
+
+  await expect(page.getByTestId("booking-treatment")).toHaveCount(0);
+  await expect(page.getByTestId("booking-duration")).toHaveCount(0);
+  const specialty = page.locator("#booking-specialty");
+  const professional = page.locator("#booking-professional");
+  await expect(specialty).toHaveValue("");
+  await expect(professional).toBeDisabled();
+  const specialtyOptions = (await specialty.locator("option").allTextContents()).map((text) =>
+    text.trim(),
+  );
+  expect(specialtyOptions).toEqual([
+    "Seleccionar especialidad",
+    "Kinesiología",
+    "Rehabilitación deportiva",
+    "Terapia manual",
+  ]);
+
+  await specialty.selectOption("esp-terapia-manual");
+  await expect(professional).toBeEnabled();
+  await expect(professional).toHaveValue("");
+  expect(
+    (await professional.locator("option").allTextContents()).map((text) => text.trim()),
+  ).toEqual(["Seleccionar profesional", "Camila Rojas"]);
+  await professional.selectOption("pro-camila");
+  await page.locator('label[for="booking-variant-clinic"]').click();
+  await expect(page.locator("#booking-variant-clinic")).toBeChecked();
+  await page.getByTestId("booking-date").fill("2036-02-01");
+  await page.getByTestId("booking-slot-2036-02-01T09:00").click();
+  await page.locator("#booking-given-name").fill("Ana Especialidad");
+
+  // Shared specialty keeps compatible professional, date/time and identity draft.
+  await specialty.selectOption("esp-kinesiologia");
+  await expect(professional).toHaveValue("pro-camila");
+  await expect(page.getByTestId("booking-slot-2036-02-01T09:00")).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
+  expect(
+    (await professional.locator("option").allTextContents()).map((text) => text.trim()),
+  ).toEqual(["Seleccionar profesional", "Camila Rojas", "Tomás Pérez"]);
+
+  // Incompatible specialty clears only dependent professional/slot, preserving date and draft.
+  await specialty.selectOption("esp-deportiva");
+  await expect(professional).toHaveValue("");
+  await expect(page.getByTestId("booking-slot-2036-02-01T09:00")).toHaveCount(0);
+  await expect(page.getByTestId("booking-date")).toHaveValue("2036-02-01");
+  await expect(page.locator("#booking-given-name")).toHaveValue("Ana Especialidad");
+  expect(
+    (await professional.locator("option").allTextContents()).map((text) => text.trim()),
+  ).toEqual(["Seleccionar profesional", "Tomás Pérez"]);
+  await professional.selectOption("pro-tomas");
+  await page.getByTestId("booking-slot-2036-02-01T09:00").click();
+  await page.locator("#booking-rut").fill("12.345.678-5");
+  await page.locator("#booking-email").fill("ana.especialidad@demo.test");
+  await page.locator("#booking-phone").fill("+56 9 5555 3333");
+  await scrollToBookingSubmit(page);
+  await page.getByTestId("booking-submit").click();
+  const dialog = page.getByRole("dialog", { name: "Consentimientos" });
+  await expect(dialog).toBeVisible();
+  await expect(page.getByTestId("invitation-pending")).toHaveCount(0);
+  await expect(page.getByTestId("invitation-privacy-toggle")).toHaveAttribute(
+    "aria-expanded",
+    "false",
+  );
+  await completePublicBookingConsent(page);
+  await expectConfirmationRevealed(page);
+  const summary = page.getByTestId("booking-confirmation-summary");
+  await expect(summary).toContainText("Reserva inicial");
+  await expect(summary).toContainText("Rehabilitación deportiva");
+  await expect(summary).toContainText("Tomás Pérez");
+  await expect(summary).toContainText("01/02/2036 09:00");
+  await expect(summary).not.toContainText("60 min");
+});
+
+test("D-086 admin saves valid multi Fecha y hora without redundant copy", async ({
+  page,
+}) => {
+  test.setTimeout(90_000);
+  await seedCentralPractice(
+    page,
+    ["pro-camila", "pro-tomas"],
+    undefined,
+    {
+      specialties: [
+        { id: "esp-kinesiologia", name: "Kinesiología", active: true },
+        { id: "esp-deportiva", name: "Rehabilitación deportiva", active: true },
+      ],
+      specialtyIds: {
+        "pro-camila": ["esp-kinesiologia"],
+        "pro-tomas": ["esp-kinesiologia", "esp-deportiva"],
+      },
+    },
+  );
+  await page.clock.setFixedTime(new Date("2036-01-31T08:00:00"));
+  await openAdminAgenda(page, "admin");
+  await page.getByTestId("general-booking-edit").click();
+  await page.locator('label[for="general-booking-mode-initial"]').click();
+  await expect(page.getByTestId("general-booking-mode-error")).toHaveCount(0);
+  await expect(page.getByText("Disponible cuando hay un solo profesional activo.")).toHaveCount(0);
+  await expect(page.getByTestId("general-require-inprogress")).toHaveCount(0);
+  await expect(page.getByTestId("general-initial-duration")).toBeVisible();
+  await page.getByTestId("general-booking-save").click();
+  await expect(page.getByTestId("general-booking-feedback")).toContainText("actualizada");
+  await expect(page.getByTestId("general-booking-summary")).toContainText("Fecha y hora");
+  await expect(page.getByTestId("general-booking-summary")).not.toContainText("En curso");
+  await page.reload();
+  await page.getByTestId("nav-practice_settings").click();
+  await page.getByRole("tab", { name: "Agenda" }).click();
+  await expect(page.getByTestId("admin-agenda-panel")).toBeVisible();
+  await expect(page.getByTestId("general-booking-summary")).toContainText("Fecha y hora");
 });
 
 test("D-084 initial booking reschedule, staff edit and completion keep snapshot and avoid fake clinical treatment", async ({
@@ -3183,15 +3330,9 @@ test("D-084 completed initial appointment keeps authorized clinical recording wi
   await page.getByTestId("booking-submit").click();
   const firstDialog = page.getByRole("dialog", { name: "Consentimientos" });
   await expect(firstDialog).toBeVisible();
+  await page.getByTestId("booking-consent-use-existing").click();
   await page.locator("#invitation-verify-code").fill("482913");
   await page.getByTestId("invitation-verify-submit").click();
-  if (await page.getByTestId("booking-consent-confirm").count()) {
-    for (const purpose of ["care", "data"] as const) {
-      const accept = page.locator(`#invitation-consent-${purpose}-accept`);
-      if ((await accept.count()) && !(await accept.isChecked())) await accept.check();
-    }
-    await page.getByTestId("booking-consent-confirm").click();
-  }
   await expect(firstDialog).toHaveCount(0);
   await expect(page.getByTestId("booking-confirmation")).toBeVisible();
 
@@ -3204,15 +3345,9 @@ test("D-084 completed initial appointment keeps authorized clinical recording wi
   await page.getByTestId("booking-submit").click();
   const secondDialog = page.getByRole("dialog", { name: "Consentimientos" });
   await expect(secondDialog).toBeVisible();
+  await page.getByTestId("booking-consent-use-existing").click();
   await page.locator("#invitation-verify-code").fill("482913");
   await page.getByTestId("invitation-verify-submit").click();
-  if (await page.getByTestId("booking-consent-confirm").count()) {
-    for (const purpose of ["care", "data"] as const) {
-      const accept = page.locator(`#invitation-consent-${purpose}-accept`);
-      if ((await accept.count()) && !(await accept.isChecked())) await accept.check();
-    }
-    await page.getByTestId("booking-consent-confirm").click();
-  }
   await expect(secondDialog).toHaveCount(0);
   await expect(page.getByTestId("booking-confirmation")).toBeVisible();
 
@@ -3277,7 +3412,7 @@ test("C21 admin booking settings modal stays bounded and operable at narrow ligh
   const save = page.getByTestId("general-booking-save");
   const cancel = page.getByTestId("general-booking-cancel");
   const guardText = page.getByText(
-    "Fecha y hora requiere exactamente un profesional activo en la consulta.",
+    "Asigna al menos una especialidad activa a un profesional activo para usar Fecha y hora.",
   );
   async function expectControlsVisible() {
     for (const item of [close, save, cancel]) {
@@ -3437,26 +3572,28 @@ test("C23 public consent modal stays bounded with refusal, cancel/close, Escape,
   }
 
   await expect(dialog).toBeVisible();
-  await expectChromeVisible(false);
-  await expect(confirm).toHaveCount(0);
-  const codeInput = page.locator("#invitation-verify-code");
-  await codeInput.scrollIntoViewIfNeeded();
-  await expect(codeInput).toBeInViewport();
-  await expectChromeVisible(false);
-  expect(await dialog.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
-
-  await codeInput.fill("482913");
-  await page.getByTestId("invitation-verify-submit").click();
-  await expect(page.getByTestId("invitation-verified")).toBeVisible();
-  await expect(confirm).toBeVisible();
   await expectChromeVisible();
+  await expect(confirm).toBeDisabled();
+  await expect(page.getByTestId("invitation-pending")).toHaveCount(0);
+  await expect(page.locator("#invitation-privacy-toggle")).toHaveAttribute(
+    "aria-expanded",
+    "false",
+  );
   for (const purpose of ["care", "data", "marketing"]) {
     await expect(page.locator(`#invitation-consent-${purpose}-accept`)).not.toBeChecked();
     await expect(page.locator(`#invitation-consent-${purpose}-decline`)).not.toBeChecked();
   }
+  const lastChoice = page.locator("#invitation-consent-marketing-decline");
+  await lastChoice.scrollIntoViewIfNeeded();
+  await expect(lastChoice).toBeInViewport();
+  await expectChromeVisible();
+  expect(await dialog.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
 
   await page.locator("#invitation-privacy-toggle").click();
   await expect(page.locator("#invitation-privacy-content")).toBeVisible();
+  await expect(page.getByTestId("invitation-privacy-notice")).toContainText(
+    "v1.1-borrador-2026-12",
+  );
   await expectChromeVisible();
   await page.locator("#invitation-consent-care-decline").check();
   await page.locator("#invitation-consent-data-accept").check();
@@ -3527,7 +3664,6 @@ test("C23 public consent modal stays bounded with refusal, cancel/close, Escape,
 
   await page.getByTestId("booking-submit").click();
   await expect(dialog).toBeVisible();
-  await expect(page.getByTestId("invitation-verified")).toBeVisible();
   await expect(page.locator("#invitation-consent-care-accept")).toBeChecked();
   await expect(page.locator("#invitation-consent-data-accept")).toBeChecked();
   await expect(page.locator("#invitation-consent-marketing-decline")).toBeChecked();
@@ -3573,12 +3709,19 @@ test("C23 public initial consent modal bounded dark narrow and desktop proof sta
   const cancel = page.getByTestId("booking-consent-cancel");
   const confirm = page.getByTestId("booking-consent-confirm");
   await expect(dialog).toBeVisible();
-  for (const item of [dialog.getByRole("heading", { name: "Consentimientos" }), close, cancel]) {
+  await expect(page.getByTestId("invitation-pending")).toHaveCount(0);
+  await expect(page.locator("#invitation-privacy-toggle")).toHaveAttribute(
+    "aria-expanded",
+    "false",
+  );
+  for (const item of [
+    dialog.getByRole("heading", { name: "Consentimientos" }),
+    close,
+    cancel,
+    confirm,
+  ]) {
     await expect(item).toBeInViewport();
   }
-  await page.locator("#invitation-verify-code").fill("482913");
-  await page.getByTestId("invitation-verify-submit").click();
-  await expect(page.getByTestId("invitation-verified")).toBeVisible();
   for (const purpose of ["care", "data", "marketing"]) {
     await expect(page.locator(`#invitation-consent-${purpose}-accept`)).not.toBeChecked();
     await expect(page.locator(`#invitation-consent-${purpose}-decline`)).not.toBeChecked();
@@ -3672,7 +3815,7 @@ test("C19 public initial confirmation syncs matching reschedule/cancel and isola
   await page.getByTestId("booking-coverage-confirm").check();
   await page.getByTestId("booking-slot-2036-02-01T10:00").click();
   await page.getByTestId("booking-submit").click();
-  await expect(page.getByRole("dialog", { name: "Consentimientos" })).toHaveCount(0);
+  await completePublicBookingConsent(page);
   await expectConfirmationRevealed(page);
   await expect(page.getByTestId("booking-confirmation")).toContainText("Reserva confirmada");
   await expect(page.getByTestId("booking-confirmation-summary")).toContainText(
@@ -4150,26 +4293,26 @@ test("D-082 staff booking stays independent of consent and explicit booking-only
   await expect(refusedRow).toContainText("Confirmada");
 });
 
-test("admin booking settings govern interval, cutoff and required in-progress; clinical administrator keeps own scope", async ({
+test("admin booking settings govern interval and cutoff with direct completion; clinical administrator keeps own scope", async ({
   page,
 }) => {
   await page.clock.setFixedTime(new Date("2036-01-31T08:00:00"));
   await openAdminAgenda(page, "admin");
   await expect(page.getByTestId("general-booking-summary")).toContainText(
-    "Inicio cada 15 min · Cancelación con 3 h de anticipación · En curso opcional",
+    "Inicio cada 15 min · Cancelación con 3 h de anticipación",
   );
   await page.getByTestId("general-booking-edit").click();
+  await expect(page.getByTestId("general-require-inprogress")).toHaveCount(0);
   await page.getByTestId("general-cutoff-input").fill("0");
   await page.getByTestId("general-interval-input").fill("17");
   await page.getByTestId("general-booking-save").click();
   await expect(page.getByTestId("general-booking-editor")).toContainText("entre 1 y 168 horas");
   await page.getByTestId("general-cutoff-input").fill("6");
   await page.getByTestId("general-interval-input").fill("30");
-  await page.getByTestId("general-require-inprogress").check();
   await page.getByTestId("general-booking-save").click();
   await expect(page.getByTestId("general-booking-feedback")).toContainText("actualizada");
   await expect(page.getByTestId("general-booking-summary")).toContainText(
-    "Inicio cada 30 min · Cancelación con 6 h de anticipación · En curso obligatorio",
+    "Inicio cada 30 min · Cancelación con 6 h de anticipación",
   );
 
   // Clinical administrators have their linked professional profile and can book.
@@ -4208,16 +4351,12 @@ test("admin booking settings govern interval, cutoff and required in-progress; c
     .click();
   await expect(page.getByRole("dialog", { name: "Gestionar mi reserva" })).toHaveCount(0);
 
-  // With IN_PROGRESS required, direct completion is rejected until started.
+  // Authorized staff complete directly from Confirmada; En curso remains optional.
   await page.getByTestId("mode-intranet").click();
   await switchProfile(page, "professional");
   await expect(page.getByTestId("staff-clinical-card")).toBeVisible();
   await page.getByTestId("staff-appointment-open-cita-1").click();
-  await page.getByTestId("staff-action-complete-cita-1").click();
-  await expect(page.getByTestId("staff-action-error")).toContainText("En curso");
-  await expect(page.getByTestId("staff-appointment-cita-1")).toContainText("Confirmada");
-  await page.getByTestId("staff-action-inprogress-cita-1").click();
-  await expect(page.getByTestId("staff-appointment-cita-1")).toContainText("En curso");
+  await expect(page.getByText("Esta consulta exige marcar En curso antes de Completar.")).toHaveCount(0);
   await page.getByTestId("staff-action-complete-cita-1").click();
   await expect(page.getByTestId("staff-appointment-cita-1")).toContainText("Completada");
 });
@@ -4829,12 +4968,15 @@ test("D-084 synthetic initial model enforces public price projection, snapshots,
     ],
     homeCoverage: { text: "", sectors: [] },
   };
-  const writeCatalog = (professionals: typeof catalog.professionals) => {
+  const writeCatalog = (
+    professionals: typeof catalog.professionals,
+    extras: Record<string, unknown> = {},
+  ) => {
     storage.set(
       "logsalud.catalog.preview.v1",
       JSON.stringify({
         version: 1,
-        practices: { norte: { ...catalog, professionals } },
+        practices: { norte: { ...catalog, ...extras, professionals } },
       }),
     );
   };
@@ -5251,4 +5393,132 @@ test("D-084 synthetic initial model enforces public price projection, snapshots,
   writeCatalog(catalog.professionals.map((p) => ({ ...p, active: false })));
   expect(publicBookingConfiguration("norte").available).toBe(false);
   expect(adapter.availableSlots("norte", { kind: "initial", date: "2036-02-02", variant: "clinic", professionalId: "pro-ignacio" }, now).status).not.toBe("valid");
+
+  // D-086 multi initial with active specialty associations is valid; legacy true is ignored.
+  const multiSpecialties = [
+    { id: "esp-deportiva", name: "Kinesiología deportiva", active: true },
+    { id: "esp-respiratoria", name: "Kinesiología respiratoria", active: true },
+  ];
+  const multiProfessionals = [
+    {
+      ...catalog.professionals[0]!,
+      specialtyIds: ["esp-deportiva", "esp-respiratoria"],
+    },
+    {
+      ...catalog.professionals[1]!,
+      specialtyIds: ["esp-deportiva"],
+    },
+  ].map((person) => ({ ...person, active: true }));
+  writeCatalog(multiProfessionals, { specialties: multiSpecialties });
+  const legacySaved = access.saveSettings({ ...baseSettings, requireInProgress: true });
+  expect(legacySaved).toMatchObject({ ok: true, data: { requireInProgress: false } });
+  config = publicBookingConfiguration("norte");
+  expect(config.mode).toBe("initial");
+  expect(config.available).toBe(true);
+  expect(config.requiresSelection).toBe(true);
+  expect(config.specialties.map((item) => item.name)).toEqual([
+    "Kinesiología deportiva",
+    "Kinesiología respiratoria",
+  ]);
+  expect(config.professionals.map((item) => item.name)).toEqual([
+    "Ana Morales",
+    "Ignacio Fuentes",
+  ]);
+  expect(config.professionals.find((item) => item.id === "pro-ana")?.specialtyIds).toEqual([
+    "esp-deportiva",
+  ]);
+  expect(config.professionals.find((item) => item.id === "pro-ignacio")?.specialtyIds).toEqual([
+    "esp-deportiva",
+    "esp-respiratoria",
+  ]);
+  expect(Object.prototype.hasOwnProperty.call(config, "professionalId")).toBe(false);
+
+  const beforeMulti = adapter.listForStaff(session, "norte");
+  const beforeMultiCount = beforeMulti.status === "valid" ? beforeMulti.data.length : 0;
+  expect(
+    adapter.quote("norte", {
+      kind: "initial",
+      variant: "clinic",
+      specialtyId: "esp-respiratoria",
+      professionalId: "pro-ana",
+      sectorId: "",
+      address: "",
+      coverageConfirmed: true,
+    }).status,
+  ).not.toBe("valid");
+  expect(
+    adapter.availableSlots(
+      "norte",
+      { kind: "initial", date: "2036-02-10", variant: "clinic", professionalId: "pro-ignacio" },
+      now,
+    ).status,
+  ).not.toBe("valid");
+  expect(
+    adapter.book(
+      "norte",
+      {
+        kind: "initial",
+        variant: "clinic",
+        specialtyId: "esp-respiratoria",
+        professionalId: "pro-ana",
+        date: "2036-02-10",
+        start: "09:00",
+        sectorId: "",
+        address: "",
+        coverageConfirmed: true,
+        patient: { ...patient, email: "unassociated@demo.test" },
+      },
+      now,
+    ).status,
+  ).not.toBe("valid");
+  const afterRejectedMulti = adapter.listForStaff(session, "norte");
+  expect(
+    afterRejectedMulti.status === "valid" ? afterRejectedMulti.data.length : -1,
+  ).toBe(beforeMultiCount);
+
+  const multiQuote = adapter.quote("norte", {
+    kind: "initial",
+    variant: "clinic",
+    specialtyId: "esp-deportiva",
+    professionalId: "pro-ignacio",
+    sectorId: "",
+    address: "",
+    coverageConfirmed: true,
+  });
+  expect(multiQuote.status).toBe("valid");
+  if (multiQuote.status === "valid") {
+    expect(multiQuote.data.specialtyId).toBe("esp-deportiva");
+    expect(multiQuote.data.specialtyName).toBe("Kinesiología deportiva");
+  }
+  const multiBook = adapter.book(
+    "norte",
+    {
+      kind: "initial",
+      variant: "clinic",
+      specialtyId: "esp-deportiva",
+      professionalId: "pro-ignacio",
+      date: "2036-02-10",
+      start: "09:00",
+      sectorId: "",
+      address: "",
+      coverageConfirmed: true,
+      patient: { ...patient, email: "multi@demo.test" },
+    },
+    now,
+  );
+  expect(multiBook.status).toBe("valid");
+  if (multiBook.status !== "valid") return;
+  expect(multiBook.data.specialtyId).toBe("esp-deportiva");
+  expect(multiBook.data.specialtyName).toBe("Kinesiología deportiva");
+  expect(multiBook.data.professionalId).toBe("pro-ignacio");
+  expect(multiBook.data.price.durationMinutes).toBe(60);
+  expect(
+    adapter.changeStatus(
+      session,
+      "norte",
+      multiBook.data.id,
+      { status: "COMPLETED" },
+      now,
+    ).status,
+  ).toBe("valid");
 });

@@ -1,4 +1,5 @@
 import type { CatalogState } from "../Shared/catalog";
+import { professionalSpecialtyIds } from "../Shared/catalog";
 import { defaultCatalogState } from "./fixtures";
 
 /**
@@ -24,6 +25,7 @@ function isValidState(value: unknown, practiceId: string): value is CatalogState
   return (
     value.version === 1 &&
     value.practiceId === practiceId &&
+    (value.specialties === undefined || Array.isArray(value.specialties)) &&
     Array.isArray(value.professionals) &&
     Array.isArray(value.treatments) &&
     Array.isArray(value.assignments) &&
@@ -31,6 +33,18 @@ function isValidState(value: unknown, practiceId: string): value is CatalogState
     typeof value.homeCoverage.text === "string" &&
     Array.isArray(value.homeCoverage.sectors)
   );
+}
+
+function normalizeStoredState(value: CatalogState): CatalogState {
+  const cloned = clone(value);
+  return {
+    ...cloned,
+    specialties: Array.isArray(cloned.specialties) ? cloned.specialties : [],
+    professionals: cloned.professionals.map((professional) => ({
+      ...professional,
+      specialtyIds: professionalSpecialtyIds(professional),
+    })),
+  };
 }
 
 function readStore(): StoredCatalog {
@@ -56,9 +70,9 @@ function clone<T>(value: T): T {
 export function readCatalogState(practiceId: string): CatalogState {
   const stored = readStore().practices[practiceId];
   if (isValidState(stored, practiceId)) {
-    return clone(stored);
+    return normalizeStoredState(stored);
   }
-  return defaultCatalogState(practiceId);
+  return normalizeStoredState(defaultCatalogState(practiceId));
 }
 
 export function writeCatalogState(state: CatalogState): void {

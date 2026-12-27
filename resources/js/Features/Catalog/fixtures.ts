@@ -9,6 +9,12 @@ function central(): CatalogState {
   return {
     version: 1,
     practiceId: "central",
+    specialties: [
+      { id: "esp-kinesiologia", name: "Kinesiología", active: true },
+      { id: "esp-terapia-manual", name: "Terapia manual", active: true },
+      { id: "esp-rehabilitacion-deportiva", name: "Rehabilitación deportiva", active: true },
+      { id: "esp-rehabilitacion-respiratoria", name: "Rehabilitación respiratoria", active: false },
+    ],
     professionals: [
       {
         id: "pro-camila",
@@ -16,6 +22,7 @@ function central(): CatalogState {
         email: "camila.rojas@centro-central.test",
         active: true,
         deleted: false,
+        specialtyIds: ["esp-kinesiologia", "esp-terapia-manual"],
       },
       {
         id: "pro-tomas",
@@ -23,6 +30,11 @@ function central(): CatalogState {
         email: "tomas.perez@centro-central.test",
         active: true,
         deleted: false,
+        specialtyIds: [
+          "esp-kinesiologia",
+          "esp-rehabilitacion-deportiva",
+          "esp-rehabilitacion-respiratoria",
+        ],
       },
       {
         id: "pro-valentina",
@@ -30,6 +42,7 @@ function central(): CatalogState {
         email: "valentina.soto@centro-central.test",
         active: true,
         deleted: false,
+        specialtyIds: [],
       },
       {
         id: "pro-paula",
@@ -37,6 +50,7 @@ function central(): CatalogState {
         email: "paula.fuentes@centro-central.test",
         active: false,
         deleted: false,
+        specialtyIds: ["esp-kinesiologia"],
       },
     ],
     treatments: [
@@ -115,6 +129,10 @@ function norte(): CatalogState {
   return {
     version: 1,
     practiceId: "norte",
+    specialties: [
+      { id: "esp-norte-deportiva", name: "Kinesiología deportiva", active: true },
+      { id: "esp-norte-respiratoria", name: "Kinesiología respiratoria", active: true },
+    ],
     professionals: [
       {
         id: "pro-ignacio",
@@ -122,6 +140,7 @@ function norte(): CatalogState {
         email: "ignacio.fuentes@clinica-norte.test",
         active: true,
         deleted: false,
+        specialtyIds: ["esp-norte-deportiva"],
       },
       {
         id: "pro-ana",
@@ -129,6 +148,7 @@ function norte(): CatalogState {
         email: "ana.morales@clinica-norte.test",
         active: true,
         deleted: false,
+        specialtyIds: ["esp-norte-deportiva", "esp-norte-respiratoria"],
       },
     ],
     treatments: [
@@ -174,6 +194,7 @@ export function defaultCatalogState(practiceId: string): CatalogState {
   return {
     version: 1,
     practiceId,
+    specialties: [],
     professionals: [],
     treatments: [],
     assignments: [],
