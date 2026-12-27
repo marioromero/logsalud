@@ -1,0 +1,88 @@
+{
+  "schema": 1,
+  "group": "F-003",
+  "packet": "F-003-C27",
+  "date": "2026-12-27",
+  "actor": "ARCH",
+  "verdict": "CORRECTION_REQUIRED",
+  "reply": "https://github.com/marioromero/logsalud/issues/14#issuecomment-8111242683",
+  "pr": 87,
+  "branch": "hh/f-003-c27",
+  "base": "1786946a3beadcf98a3d243b59e02b7942723231",
+  "head": "09cc805da8a4f409ff738f21953be6f5d5451d8f",
+  "tree": "1864d3def61388da0b4a0e3ed58b5c30d08580ee",
+  "carry": {
+    "prior_pr": 86,
+    "prior_head": "fd9c0425f498e0ff043279eafbe9bf541db38eed",
+    "carry_head": "5806421f91d9035641190139f276be64f7b36068",
+    "verified": "18 of 18 changed product blobs and modes identical to C26 in the carry parent; subsequent C27 changed seven approved paths only, exact PR diff remains 18 approved paths."
+  },
+  "ci": {
+    "harness": {
+      "run": 52052774594,
+      "attempt": 1,
+      "job": 160947493251,
+      "conclusion": "success",
+      "basis": "EXECUTED contract/scope"
+    },
+    "project": {
+      "run": 52052774598,
+      "attempt": 1,
+      "job": 160947493458,
+      "conclusion": "success",
+      "basis": "EXECUTED FULL",
+      "gates": [
+        "PUBLIC-BOOKING-RESULT",
+        "ADMIN-BOOKING-COPY",
+        "TEAM-SPECIALTIES",
+        "STAFF-BOOKING",
+        "AGENDA-UI",
+        "COMPOSER-VALIDATE",
+        "PHP-STYLE",
+        "PHP-TEST",
+        "UI-BUILD",
+        "UI-TEST"
+      ]
+    }
+  },
+  "source_review": {
+    "confirmed": [
+      "All C26 product carry exact. C27 corrects duration hierarchy, no redundant single-item draft duration; aggregate outside quote. Staff actual calendar/list use same own appointment detail. Canonical actual interval/modality/initial label/history/price and authorized prior scope. Six earlier failing scenarios requalified by exact full remote gates; source verifies related real expectations and adds calendar/list mutation/focus scenario. No adapters, kit, CI or other modules modified outside approved paths."
+    ],
+    "findings": [
+      {
+        "id": "C27-S1",
+        "severity": "BLOCKER",
+        "path": "resources/js/Features/Catalog/TeamPanel.vue",
+        "observation": "Inline edit is rendered only inside current pagedSpecialties row; while specialtyFormOpen search field and pagination controls remain enabled, so typing a nonmatching search or paging away removes the only editor with Save/Cancel while specialtyFormOpen remains true and disables all create/edit/toggle triggers. A draft can be stranded. Existing D-087 requires one focused editor and preservation/discard handling.",
+        "required": "While a specialty create/edit draft is open, preserve existing search and page values and hide or disable their changing controls; no other specialty action can unmount editor. Keep local Save/Cancel operative; restore search/page controls and logical focus after save/discard; clamp/filter after actual mutations; preserve scope and historical assignments."
+      },
+      {
+        "id": "C27-S2",
+        "severity": "BLOCKER",
+        "path": "resources/js/Features/Identity/PracticeLanding.vue",
+        "observation": "backToManageEntry calls document.getElementById('manage-token-input') but rendered input has only data-testid and no id. Successful submitManageToken unmounts the focused entry form without relocating focus; similarly top Volver removes itself, leaving document focus outside dialog and keyboard Escape/Tab handling unreliable. Top Volver to another token remains while local manager cancel/reprogram subtask has its own Volver, creating competing exits.",
+        "required": "Actual input id/ref, focus entry when opened or returned, focus loaded detail summary on valid manual/direct entry, keep invalid input/error and focus, focus new subtask or outcome when operation controls disappear. One explicit Gestionar otra reserva in overview only, not during local subtask; keep direct receipt bypass and same-token isolation, close focus to proper originating trigger. Eliminate ambiguous competing Volver."
+      },
+      {
+        "id": "C27-S3",
+        "severity": "IN_SCOPE",
+        "path": "resources/js/Features/Agenda/PatientAppointmentManager.vue / StaffAppointments.vue",
+        "observation": "Exclusive cancel/reschedule/correction toggles remove invoking action without explicit focus to new content/return; staff correction remains inside collapsible control that can hide its active draft while overview actions are unavailable, and staff history remains present during correction. StaffAppointments always displays Buscar cita even for zero through five appointments despite D-087 >5/active-query requirement.",
+        "required": "Make deliberate overview-to-subtask/return/failure/commit transitions keyboard reachable and focused; use collapsed disclosure only as trigger for rare correction, show active correction as exclusive focused subtask until Save or Volver, no competing history. Show staff search only underlying list >5 or nonempty query needing clear; no one-page pager. Keep actual allowed actions/state, same shared canonical staff detail, history/price/security."
+      },
+      {
+        "id": "C27-S4",
+        "severity": "IN_SCOPE",
+        "path": "resources/js/Features/Agenda/AgendaPanel.vue / StaffAppointments.vue",
+        "observation": "handleCalendarEvent returns unconditionally for own ID prefix cita- even if canonical detail openAppointment finds no authorized list record or ref unavailable; no fallback is triggered. D-087 requires separate read-only placeholder/fallback and actual authorized appointment lookup.",
+        "required": "Route by actual authorized appointment resolution; if no canonical record is opened, use existing safe read-only placeholder/fallback with no expansion of access. No clinical/status action on merely prefix-matching event."
+      }
+    ]
+  },
+  "limits": [
+    "Source and exact CI reviewed; candidate not rendered, merged or hosted. Source-based transition defects are not claims of actual live reproduction. User acceptance and progress remain pending.",
+    "No diagnosis for unobserved specific five previous failing assertions inferred from green CI; exact requalification and actual source corrections verified."
+  ],
+  "disposition": "Preserve undisputed PR #87 and primary #86 work; do not integrate/deploy. C28 exact carry from current C27 head plus narrow D-087 state/focus/filter correction; no group expansion or CI failure charge."
+}
