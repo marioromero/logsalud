@@ -1,0 +1,43 @@
+{
+  "actor": "ARCH",
+  "decision": "CHANGES_REQUIRED",
+  "packet_id": "F-003-C24",
+  "pr": 83,
+  "base": "30884e58d4f87332232e35eb0a58d35402089dce",
+  "head": "abc0f4c081e7545b769f0c7ad2fdf06de69fd8f1",
+  "tree": "72cf45794bc1462552d76694aec6d0f9b4b7da77",
+  "result_ref": "https://github.com/marioromero/logsalud/issues/14#issuecomment-8107338173",
+  "ci": {
+    "harness": {
+      "run": 52030178599,
+      "job": 160874479201,
+      "status": "SUCCESS",
+      "basis": "EXECUTED"
+    },
+    "project": {
+      "run": 52030179553,
+      "job": 160874482493,
+      "status": "SUCCESS",
+      "basis": "EXECUTED"
+    },
+    "failed": {
+      "run": 52029530965,
+      "job": 160872382579,
+      "key": "F-003-C24:b3a75e3f2cacea1a1f810404b62ceaf085f4292f:52029530965:1:CI",
+      "status": "FAILURE"
+    }
+  },
+  "files": 19,
+  "findings": [
+    {
+      "path": "resources/js/Features/Patients/adapters.ts",
+      "lines": "1815–1913",
+      "finding": "commitProvisionalSelfBookingConsent validates only nonempty practiceId/bookingId/privateToken, then checks in-memory cache keyed solely by practiceId:bookingId and returns current consent summary before checking caller binding. A wrong nonempty token or changed contact can receive existing provisional preferences. On first call arbitrary nonempty invented booking ID/token can create synthetic booking consent evidence without a real issued reservation; when a booking record already exists, no token/contact/professional equality check before writing. This violates D-086 booking-bound consent and privacy scope; minimal mock boundary correction, not real security architecture."
+    },
+    {
+      "path": "resources/js/Features/Agenda/appointments.ts; resources/js/Features/Patients/storage.ts",
+      "finding": "Both mock stores reset on actual browser reload by design. Do not assert reload duplication or introduce persistence; idempotency required within existing same runtime, wrong-token response must disclose nothing."
+    }
+  ],
+  "resolution": "Preserve exact C24 product candidate and all tests; C25 focused correction. Actual source inspection no owner acceptance, no integration, no new scope. All full C24 gates succeeded; preserve both charged keys pending independent diagnosis."
+}
