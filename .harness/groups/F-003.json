@@ -12,10 +12,12 @@
   "visual_required": true,
   "correction_budget": {
     "epoch": 3,
-    "failures": [],
+    "failures": [
+      "F-003-C28:55684f0a3ff96d8adbe49dc6ed5fbaeb4d906a77:52054704543:1:CI"
+    ],
     "reconciliation": "ARCH reconciles BLOCK 048 issue #14 comment 8110401098; full three epoch-2 keys and source/CI evidence persisted at d03a64e6bc95cde37363196a780ca31812b72a78 (docs/work/evidence/F-003/ARCH-REVIEW-C26-BLOCK.json). Exact PR #86 candidate retained. Actual 6 UI scenarios failed (163 passed); log last assertion missing specialty search test hook; source review confirms two separate own detail paths, obsolete progressive date expectation, and catalog duration tied to valid quote/duplicated single duration. Other exact failing assertions not observed; require OC reproduce/diagnose before repair. Authorize epoch 3 only for exact C26 carry and in-scope D-087 correction; preserve original local/remote work and no weakened tests."
   },
-  "status": "APPROVED",
+  "status": "VISUAL_PENDING",
   "planning_decision_refs": [
     "D-054",
     "D-064",
@@ -85,7 +87,8 @@
     "Pre-dispatch structural run 52042964973 job 160915790302 rejected a redundant packet architecture_refs entry outside the canonical architecture directory (UX.md). Corrected unpublished C26 reference; FRONTEND-CORE links the project UX acceptance gate. No OC attempt, product change, or HH1 publication occurred.",
     "BLOCK 048 issue #14 comment 8110401098: epoch 2 exhausted at three distinct CI keys; exact PR #86 head fd9c0425f498e0ff043279eafbe9bf541db38eed, base e81c108d4698de3f1d425774e6833522644a5ffc, tree 13eb3050378da13e4c7dfc00c9210f3b4e9bb4ba. Structural run 52047529550 PASS (job 160930588396); Project CI 52047529517 job 160930588805 FAIL UI-TEST 163 passed, 6 failed. Preserve candidate, no integration or preview. Exact diagnosis and review evidence docs/work/evidence/F-003/ARCH-REVIEW-C26-BLOCK.json.",
     "C27 epoch 3 reconciliation from persisted BLOCK 048. Carry exact eighteen-file C26 PR #86 diff, fix all six failed scenarios without weakening tests and consolidate actual own calendar/list appointment detail, resolve precise duration/progressive-date/search and history evidence. Existing scope and D-087 preserved, no deployment/owner acceptance/progress/F-007.",
-    "RESULT 050 consumed: exact C27 PR #87 09cc805da8a4f409ff738f21953be6f5d5451d8f base 1786946a3beadcf98a3d243b59e02b7942723231 tree 1864d3def61388da0b4a0e3ed58b5c30d08580ee exact 18/18 C26 carry blobs/modes, seven focused product/test paths, full candidate CI 52052774594/52052774598 SUCCESS. ARCH source rejects integration for stranding specialty editor via live search/page and missing focus after private entry transitions, competing manager exits; consolidated companion staff focus/correction/search/fallback. docs/work/evidence/F-003/ARCH-REVIEW-C27.json. C28 carry, preserve both #86/#87; epoch 3 unchanged [], NO owner acceptance/progress/F-007 or deployment."
+    "RESULT 050 consumed: exact C27 PR #87 09cc805da8a4f409ff738f21953be6f5d5451d8f base 1786946a3beadcf98a3d243b59e02b7942723231 tree 1864d3def61388da0b4a0e3ed58b5c30d08580ee exact 18/18 C26 carry blobs/modes, seven focused product/test paths, full candidate CI 52052774594/52052774598 SUCCESS. ARCH source rejects integration for stranding specialty editor via live search/page and missing focus after private entry transitions, competing manager exits; consolidated companion staff focus/correction/search/fallback. docs/work/evidence/F-003/ARCH-REVIEW-C27.json. C28 carry, preserve both #86/#87; epoch 3 unchanged [], NO owner acceptance/progress/F-007 or deployment.",
+    "RESULT 052 consumed: PR #88 exact b52e285ac6b9dc53473289ac99ea65a4b8b15a29, base 2ddc919b114543919982c5ac5874e440ecb30c84, tree ad39cada1f1f32f9c09f175717ce57ac370c84d1, executed full candidate CI 52055569716/52055569730 SUCCESS; exact epoch-3 prior failure 52054704543 key preserved (170 passed/2 failed, only two test expectations changed, actual product unchanged). ARCH source review https://github.com/marioromero/logsalud/issues/14#issuecomment-8111744161; first C28 commit combined carry + corrections, ten final paths identical to C27, eight focused changed paths reviewed; not independently asserting an 18/18 intermediate carry. Integrated aa307755c0c9d068beacea97e25c697442cf8d77 exact parent/tree; full main gates 52056235691/52056235607 SUCCESS (executed jobs 160958594726 and 160958594277). D-076 hosted synthetic rendered review pending, prior evidence retained, no OWNER acceptance/progress/F-007. Superseded #86/#87 retained pending archival; close obsolete PRs only after main verified."
   ],
-  "visual_pending_ref": "docs/work/evidence/F-003/VISUAL-PENDING-C25.json"
+  "visual_pending_ref": "docs/work/evidence/F-003/VISUAL-PENDING-C28.json"
 }
