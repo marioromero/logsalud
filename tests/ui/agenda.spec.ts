@@ -3479,7 +3479,15 @@ test("D-084 initial booking reschedule, staff edit and completion keep snapshot 
   await expect(row).toContainText("60 min");
   await page.getByTestId("staff-action-complete-cita-1").click();
   await expect(row).toContainText("Completada");
-  await expect(page.getByTestId("staff-open-clinical-cita-1")).toBeVisible();
+  await expect(page.getByTestId("staff-open-clinical-cita-1")).toHaveCount(0);
+  await expect(page.getByTestId("staff-appointment-detail-cita-1")).toContainText("Completada");
+  await closeDetailDialog(page);
+  await page.getByTestId("agenda-date").fill("2036-02-02");
+  await page.getByTestId("agenda-view-day").click();
+  await page.getByTestId("agenda-detail-cita-1").click();
+  await expect(page.getByTestId("staff-appointment-detail-cita-1")).toBeVisible();
+  await expect(page.getByTestId("staff-open-clinical-cita-1")).toHaveCount(0);
+  await expect(page.getByTestId("staff-appointment-detail-cita-1")).toContainText("Completada");
 });
 
 test("D-084 completed initial appointment keeps authorized clinical recording with blank treatment and denies unauthorized patient", async ({
@@ -3554,15 +3562,25 @@ test("D-084 completed initial appointment keeps authorized clinical recording wi
   );
   await expect(page.getByTestId("clinical-attendance-form")).toHaveCount(0);
 
-  // Unauthorized verified patient retains the existing denied clinical access path.
+  // Authorized verified appointment also exposes the clinical action from the calendar detail.
   await page.getByTestId("nav-agenda").click();
   await expect(page.getByTestId("agenda-summary")).toBeVisible();
+  await page.getByTestId("agenda-date").fill("2036-02-01");
+  await page.getByTestId("agenda-view-day").click();
+  await page.getByTestId("agenda-detail-cita-1").click();
+  await expect(page.getByTestId("staff-appointment-detail-cita-1")).toBeVisible();
+  await expect(page.getByTestId("staff-open-clinical-cita-1")).toBeVisible();
+  await closeDetailDialog(page);
+
+  // Unauthorized verified patient: absent clinical action from list and calendar detail.
   await page.getByTestId("staff-appointment-open-cita-2").click();
-  await page.getByTestId("staff-open-clinical-cita-2").click();
-  await expect(page.getByTestId("clinical-context-denied")).toContainText(
-    "No tiene acceso a la ficha clínica solicitada",
-  );
-  await expect(page.getByTestId("clinical-attendance-form")).toHaveCount(0);
+  await expect(page.getByTestId("staff-appointment-detail-cita-2")).toBeVisible();
+  await expect(page.getByTestId("staff-open-clinical-cita-2")).toHaveCount(0);
+  await expect(page.getByTestId("clinical-context-denied")).toHaveCount(0);
+  await closeDetailDialog(page);
+  await page.getByTestId("agenda-detail-cita-2").click();
+  await expect(page.getByTestId("staff-appointment-detail-cita-2")).toBeVisible();
+  await expect(page.getByTestId("staff-open-clinical-cita-2")).toHaveCount(0);
 });
 
 test("C21 admin booking settings modal stays bounded and operable at narrow light and dark viewports", async ({
@@ -5087,6 +5105,7 @@ test("appointment lists remain bounded, searchable and isolated by practice and 
   await expect(page.getByTestId("event-modal-service")).toContainText("Atención");
   await expect(page.getByTestId("event-modal-patient")).toContainText("Cita");
   await expect(page.getByTestId("staff-appointment-detail-cita-1")).toHaveCount(0);
+  await expect(page.getByTestId("staff-open-clinical-cita-1")).toHaveCount(0);
   await expect(page.getByTestId("event-modal-token")).toHaveCount(0);
   await expect(page.getByTestId("agenda-event-modal")).not.toContainText("@demo.test");
   await expect(page.getByTestId("agenda-panel")).not.toContainText("Paciente 1");

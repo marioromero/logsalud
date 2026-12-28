@@ -13,7 +13,11 @@ import { useIdentityPreview } from "../Identity/useIdentityPreview";
 import { createMockClinicalAdapter } from "./adapters";
 import { SYNTHETIC_PNG_MEDIA } from "./fixtures";
 import PatientDetail from "../Patients/PatientDetail.vue";
-import type { ClinicalOpenRequest } from "./navigation";
+import {
+  CLINICAL_CONTEXT_DENIED_MESSAGE,
+  resolveClinicalContextPatient,
+  type ClinicalOpenRequest,
+} from "./navigation";
 
 const props = withDefaults(
   defineProps<{
@@ -92,15 +96,7 @@ watch(
 function openFromContext(context: ClinicalOpenRequest): void {
   contextError.value = "";
   contextAppointmentId.value = context.appointmentId ?? null;
-  let match: Patient | undefined;
-  if (context.patientId) {
-    match = patients.value.find((patient) => patient.id === context.patientId);
-  } else if (context.patientRut) {
-    const key = context.patientRut.replace(/[^0-9k]/gi, "").toLowerCase();
-    match = patients.value.find(
-      (patient) => patient.rut.replace(/[^0-9k]/gi, "").toLowerCase() === key,
-    );
-  }
+  const match = resolveClinicalContextPatient(patients.value, context);
   if (match) {
     selectedPatientId.value = match.id;
     contextNonce.value += 1;
@@ -108,8 +104,7 @@ function openFromContext(context: ClinicalOpenRequest): void {
   }
   selectedPatientId.value = null;
   if (context.patientId || context.patientRut) {
-    contextError.value =
-      "No tiene acceso a la ficha clínica solicitada desde esa cita o no está disponible para su rol.";
+    contextError.value = CLINICAL_CONTEXT_DENIED_MESSAGE;
   }
 }
 

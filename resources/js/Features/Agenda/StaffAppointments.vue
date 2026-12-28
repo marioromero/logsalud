@@ -22,7 +22,13 @@ import type { MockSession } from "../Shared/identity";
 import { createMockAgendaAdapter } from "./appointments";
 import { isQaMode } from "../Identity/qa";
 import { bookingHorizon } from "./availability";
-import { requestClinicalOpen } from "../Clinical/navigation";
+import { createMockClinicalAdapter } from "../Clinical/adapters";
+import {
+  CLINICAL_CONTEXT_DENIED_MESSAGE,
+  requestClinicalOpen,
+  resolveAuthorizedClinicalPatientForAppointment,
+} from "../Clinical/navigation";
+import { patientsRevision } from "../Patients/storage";
 import { minutes, time } from "./blocks";
 import BookingPriceBreakdown from "./BookingPriceBreakdown.vue";
 import BookingSlotGrid from "./BookingSlotGrid.vue";
@@ -236,7 +242,24 @@ watch(filtered, () => {
   }
 });
 
+const clinicalAdapter = createMockClinicalAdapter();
+function loadAuthorizedClinicalPatients() {
+  void patientsRevision.value;
+  const result = clinicalAdapter.listPatients(props.session, props.practiceId);
+  return result.status === "valid" ? result.data : [];
+}
+const authorizedClinicalPatients = computed(() => loadAuthorizedClinicalPatients());
 const selected = computed(() => appointments.value.find((item) => item.id === selectedId.value) ?? null);
+const selectedClinicalPatient = computed(() =>
+  selected.value && selected.value.status === "COMPLETED"
+    ? resolveAuthorizedClinicalPatientForAppointment(
+        props.session,
+        props.practiceId,
+        selected.value,
+        authorizedClinicalPatients.value,
+      )
+    : null,
+);
 
 watch(selectedId, () => {
   cancelling.value = false;
@@ -569,10 +592,25 @@ async function closeDetail(): Promise<void> {
 defineExpose({ openAppointment });
 
 function openClinicalForAppointment(appointment: Appointment): void {
+  const patient =
+    appointment.status === "COMPLETED"
+      ? resolveAuthorizedClinicalPatientForAppointment(
+          props.session,
+          props.practiceId,
+          appointment,
+          loadAuthorizedClinicalPatients(),
+        )
+      : null;
+  if (!patient) {
+    actionError.value = CLINICAL_CONTEXT_DENIED_MESSAGE;
+    focusStaffTestId("staff-action-error");
+    return;
+  }
+  actionError.value = "";
   selectedId.value = "";
   requestClinicalOpen({
     appointmentId: appointment.id,
-    patientRut: appointment.patient.rut,
+    patientId: patient.id,
   });
 }
 </script>
@@ -845,7 +883,7 @@ function openClinicalForAppointment(appointment: Appointment): void {
             Reprogramar
           </AppButton>
           <AppButton
-            v-if="selected.status === 'COMPLETED'"
+            v-if="selectedClinicalPatient"
             size="sm"
             variant="secondary"
             :data-testid="'staff-open-clinical-' + selected.id"
