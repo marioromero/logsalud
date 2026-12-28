@@ -1,0 +1,57 @@
+{
+  "schema": 1,
+  "group": "F-003",
+  "packet": "F-003-C30",
+  "review": "ARCH",
+  "date": "2026-12-28",
+  "verdict": "BLOCKED",
+  "issue_comment": "https://github.com/marioromero/logsalud/issues/14#issuecomment-8160184119",
+  "pr": 92,
+  "branch": "hh/f-003-c30",
+  "base": "ec31b69ea20a302b334c26a93f420310cb722ce9",
+  "head": "0fa017b8be74af722d86626f7ac124c8ac4ba819",
+  "tree": "7c5661807dd361cb992c2d52e2106f9c8ae5ed86",
+  "paths": [
+    "resources/js/Features/Agenda/StaffBookingForm.vue",
+    "resources/js/Features/Identity/PracticeLanding.vue",
+    "tests/ui/agenda.spec.ts",
+    "tests/ui/patients.spec.ts"
+  ],
+  "ci": {
+    "harness": {
+      "run": 52357716628,
+      "conclusion": "success"
+    },
+    "project": {
+      "run": 52357716622,
+      "attempt": 1,
+      "job": 161941397699,
+      "conclusion": "failure",
+      "gate": "UI-TEST",
+      "passed": 174,
+      "failed": 1
+    }
+  },
+  "failure_key": "F-003-C30:0fa017b8be74af722d86626f7ac124c8ac4ba819:52357716622:1:CI",
+  "failed_scenarios": [
+    "patients.spec.ts:2514 C30 focused consent and marketing routes hide unrelated active-session branding; line 2575 getByTestId('public-logo').toBeVisible: element not found"
+  ],
+  "observed": [
+    {
+      "kind": "CI_LOG_AND_SOURCE",
+      "finding": "Prior assertions incl normal landing current practice name Clínica Norte ran successfully; only final logo selector missing. Candidate PracticeLanding passes test-id public-logo to LogoMark; LogoMark.vue only renders testId + '-image' (existing configured logo) or '-fallback' (initial + aria-label). Existing identity.spec tests public-logo-image. Current test getByTestId('public-logo') absence was vacuous. Scope fix only test to assert both real variants absent on focused routes and actual exactly one visible real logo/fallback when returning to regular landing, retaining positive practice name and exact existing recipient/proof/marketing/invalid/return assertions. No visible product changes for selector."
+    },
+    {
+      "kind": "SOURCE",
+      "finding": "Candidate changes two source paths: focusedRoute suppresses wrong institutional region and aligns neutral controls; StaffBookingForm hides unsupported QA edit simulation flag/control (resets it on edit). Actual full edit test passed among 174. Preserve both exact source blobs and agenda test; no evidence of product failure in this observed test."
+    }
+  ],
+  "limits": [
+    "No candidate rendering, integration or owner acceptance inferred from partial CI. Resolve observed test with correct real elements, rerun actual affected test/full exact CI under new reconciled epoch."
+  ],
+  "preserve": [
+    "Prior epoch 3 C28/C29 failures and all three keys at this BLOCK commit.",
+    "Exact PR #92, branch/worktree and four paths; no destructive reset/force push.",
+    "C29 integrated/hosted evidence and all 29 inherited scenarios."
+  ]
+}
