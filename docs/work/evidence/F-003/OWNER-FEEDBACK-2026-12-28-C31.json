@@ -1,0 +1,23 @@
+{
+  "actor": "OWNER",
+  "observed_at": "2026-12-28",
+  "group_id": "F-003",
+  "packet_id": "F-003-C31",
+  "prior_review_ref": "docs/work/evidence/F-003/VISUAL-PENDING-C31.json",
+  "decision": "CHANGES_REQUESTED",
+  "receipt": "OWNER: «Qué es eso de \"Usar consentimientos vigentes\"? estoy sacando hora por primera vez y me aparece.»; «Ok, anótalo para cambiar.. también elimina la estupidez de código de gestión. se su´pone que al sacar reserva, se debe avisar que se envió un mail.. si la persona despues la quiere cancelar o cambiar, puede hacerlo mediante u enlace oipcional que va a llegar en ese correo.»",
+  "issue_ref": "https://github.com/marioromero/logsalud/issues/14#issuecomment-8164971200",
+  "resolution": "Pending consolidation while OWNER reviews C31. No acceptance, dispatch, product implementation, or release credit. Formal approved correction/view and affected contracts to follow after owner completes feedback.",
+  "findings": [
+    {
+      "id": "C31-OWNER-01",
+      "observed": "Universal Usar consentimientos vigentes action on first-time booking, as explicitly required by current D-086/D-087 views.",
+      "expected": "Normal new/unverified booking shows the three independent consent decisions, no unrelated reuse action or routine verification. Existing legitimately verified identity may reuse valid decisions; request only applicable missing/renewed decisions; no account-existence leak from typed identity, preserved proof/recipient and privacy boundaries."
+    },
+    {
+      "id": "C31-OWNER-02",
+      "observed": "Public confirmation and management entry expose human-facing management code (receipt, copy/manual code).",
+      "expected": "Successful public booking receipt confirms reservation and accurately communicates confirmation-email delivery. Email contains private scoped optional management link with cancellation/rescheduling. No human-facing copy/paste code or manual code entry in ordinary public booking. Preserve internal opaque link authorization, invalid/expired links and scoped actions. FRONTEND uses local synthetic notification/link and clear QA-only preview, no false real email claim. Carry required actual email send outcome/failure/retry and link authorization tests to backend/integration; distinguish booking confirmation from consent or marketing messages."
+    }
+  ]
+}
