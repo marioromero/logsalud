@@ -4,7 +4,7 @@
   "title": "Consolidated OWNER C31: first booking, private email link, modal editing, two shared notices",
   "status": "APPROVED",
   "stage": "FRONTEND",
-  "approval_basis": "OWNER requested four corrections at docs/work/evidence/F-003/OWNER-FEEDBACK-2026-12-28-C31.json (issue #14 comments 8164971200, 8165037011, 8165357675), otherwise fine; D-088/D-089/D-090 approved. Existing exact C31 published 7368fad477a1cd9661aeb516a4c6fe17ee34474a integrated 6ee7d26ba3f0e771998ee8502ba4a998de98d0a6 and full CI/rendered evidence retained; all prior failure keys preserved, epoch 4 unchanged/no new credit. New material scope only these authorized corrections. ARCH resolved actual shared-consumer composition in docs/project/architecture/views/logsalud-c31-owner-d090.md; no product redesign, new real transport or identity feature.",
+  "approval_basis": "OWNER requested four corrections at docs/work/evidence/F-003/OWNER-FEEDBACK-2026-12-28-C31.json (issue #14 comments 8164971200, 8165037011, 8165357675), otherwise fine; D-088/D-089/D-090 approved. Existing exact C31 published 7368fad477a1cd9661aeb516a4c6fe17ee34474a integrated 6ee7d26ba3f0e771998ee8502ba4a998de98d0a6 and full CI/rendered evidence retained; all prior failure keys preserved, epoch 4 unchanged/no new credit. New material scope only these authorized corrections. ARCH resolved actual shared-consumer composition in docs/project/architecture/views/logsalud-c31-owner-d090.md; no product redesign, new real transport or identity feature. Pre-dispatch structural validation at 6add372a788d36541fc0457f242d7b94d1ab3bd4 run 52394364103 flagged planned component source absent from design_changes. Correct exact approved master-kit paths (new AppOperationFeedback source and gallery digest), no task delivered or product change.",
   "requirements": [
     "R-003",
     "R-002"
@@ -180,7 +180,10 @@
     "link_code",
     "operation_feedback"
   ],
-  "design_changes": [],
+  "design_changes": [
+    "resources/js/Components/AppOperationFeedback.vue",
+    "resources/js/Pages/Gallery.vue"
+  ],
   "new_components": [
     {
       "id": "operation_feedback",
