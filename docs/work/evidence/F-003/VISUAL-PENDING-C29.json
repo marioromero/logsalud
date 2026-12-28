@@ -91,20 +91,37 @@
     "preview_required": true
   },
   "pending_rendering": [
-    "C29 actual canonical own completed provisional/missing/unauthorized appointment: absent clinical CTA in calendar and list; actual verified authorized initial/catalog entry, blank initial treatment and no auto-session; direct complete, scoped independent denial and stale authorization. Short dark/light and desktop.",
-    "Outstanding prior C28 rendered checks retained; refer to both precise rendered observations and remaining questions in superseded receipt. Verify unchanged transitive paths before reusing prior positive evidence.",
-    "Consent/clinical: direct returning-patient scoped proof/reuse, invalid/old token and changed contact, representative attribution, authorized booking-bound evidence, staff consent center/manual request/clinical and redacted unauthorized roles; explicit direct Complete, legacy true and no auto-session.",
-    "Initial/admin: sole/multi and empty/unassigned/disabled association, hidden base + real home fee, initial snapshot, true price visibility across role/modes, stale wrong-kind guard; admin invalid/dirty discard/restore, narrow control access and focus.",
-    "Team: >=6 specialties create/rename/disable/reactivate/search/pagination lock and restored query/page while draft; multiple assignment and public filter reflection, keyboard and unauthorized role.",
-    "Staff: remaining patient-detail/new and edit caller, longest/error content and manual minute, action focus and clinical direct completion, actual own/edit/reprogram conflict/retry, other-staff redaction, role denial, history and price edge states.",
-    "Boundary rendered matrix across both modes, 390x560 light/dark, long admin/manager/consent/staff overlay header/footer, body scroll, Escape/keyboard and return focus; remaining public/manager conflict, close/return, own same-token update, prior verified proof, hidden-base and older price/history cases."
+    "C30 identity header: focused consent/marketing must not present unrelated session/default practice, actual token-authoritative body plus retained neutral controls, inspect cross-practice/ordinary/invalid and short mobile/themes; public landing actual brand preserved.",
+    "C30 QA-only edit control absent, actual occupied edit reject/retain/retry remains; new and other supported simulations unchanged. Recheck affected callers only. C29 clinical CTA direct proof passed, prior C28 evidence preserved. No OWNER acceptance until ARCH focused C30 actual result."
   ],
   "supersedes": "docs/work/evidence/F-003/VISUAL-PENDING-C28.json",
   "design_review": {
     "actor": "ARCH",
-    "status": "SOURCE_REVIEWED_RENDERED_PENDING",
+    "status": "SOURCE_REVIEWED_RENDERED_BLOCKED",
     "candidate_sha": "731a0eb2506c3b13f39c6a08248149e8436de343",
     "receipt": "https://github.com/marioromero/logsalud/issues/14#issuecomment-8159157715",
-    "scope": "All five exact changed files reviewed. Existing scoped verified list and canonical linked or booking-consent-owner resolver, practice/RUT agreement, fresh activation guard and explicit ID navigation. No adapter or rights widening; obsolete CTA assertions replaced, separate negative and positive behavior retained. Final CI fix only test isolation; prior failure evidence preserved. Actual hosted C29 and remaining prior rendered review outstanding."
+    "scope": "All five exact changed files reviewed. Existing scoped verified list and canonical linked or booking-consent-owner resolver, practice/RUT agreement, fresh activation guard and explicit ID navigation. No adapter or rights widening; obsolete CTA assertions replaced, separate negative and positive behavior retained. Final CI fix only test isolation; prior failure evidence preserved. Actual hosted C29 and remaining prior rendered review outstanding.",
+    "rendered_review": {
+      "actor": "ARCH",
+      "status": "BLOCKED_OTHER_SCOPED_FINDING",
+      "observed_at": "2026-12-28",
+      "candidate_sha": "731a0eb2506c3b13f39c6a08248149e8436de343",
+      "served_main": "8f714bb8b98670961194b2945b8980512f3b6e4c",
+      "asset_version": "457f764f0c43edf68439d45b59d8b1369991954ba7dc1e0ca7d2006fad9d74e6",
+      "operation_ref": "https://github.com/marioromero/logsalud/issues/91#issuecomment-8159752731",
+      "receipt": "https://github.com/marioromero/logsalud/issues/14#issuecomment-8159774688",
+      "observed": [
+        "C29 clinical action rule passed: linked verified catalog and public initial with legitimate proof; actual authorized form linked appointment, blank initial description; no automatic record, own list/calendar. Provisional mismatched-contact same-RUT appointment direct complete no CTA; 390x560 dark actual detail, positive CTA visible. Changed contact revoked both CTA, restored/reverified legitimate CTA returns.",
+        "Actual patient-detail new form 390x560 light with linked patient, no arbitrary treatment, one body scroll/footer, manual minute, real simulated conflict/draft/retry. Actual full edit bounded; occupied target rejected and original retained, retry valid success. Marketing-only accepted/rejected statuses independent; center manual copy and no automatic request.",
+        "Sole-active actual direct date/slots; multi no eligible association public one empty/contact, admin one invalid error/blocked save; restored state. Admin colleague actual redacted event no identity/token/clinical CTA, clinician from Norte scope probe denied. Existing C29 clinical authorization does not widen.",
+        "Fresh representative manual link denied wrong code without patient data, accepted valid proof and saved actual representative receipt; ordinary direct signed-out Central link no routine proof and correct banner."
+      ],
+      "findings": [
+        "C29-R1 focused Central consent manual link while synthetic Norte session active displays Norte practice name/logo while existing authoritative content/notice and receipt refer Central. PracticeLanding.vue:194–203/229–237, InvitationEnrollment.vue:107–120/381–394. No authorization bypass; contradictory identity in sensitive consent interaction. Fix same header consumer for consent/marketing focused routes, preserve ordinary landing.",
+        "C29-R2 full edit QA simulate checkbox had no effect on valid free target; actual overlap correctly blocked/retained/retry. StaffBookingForm.vue:1125,1142,1150,1561; appointments.ts:1682+ updateAsStaff. Remove unsupported QA edit control only; preserve supported new/reschedule tests and actual edit."
+      ],
+      "limits": "No assertion of every scenario independently rerendered; C28 direct review retained for unchanged paths, C23 earlier evidence historical where dependencies changed, exact C29 full CI complements. No OWNER acceptance. Synthetic active team, specialty and contact restored, viewport reset and temp tabs closed; no real data, mail or clinical care.",
+      "correction_packet": ".harness/packets/F-003-C30.json"
+    }
   }
 }
