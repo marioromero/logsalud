@@ -6,4 +6,6 @@ ARCH owns contracts and design (docs/harness/ARCHITECT.md). For UI, challenge th
 
 LogSalud D-083 supersedes the temporary D-081 path. On cPanel OC uses only ~/projects/logsalud-dev and python3. Preserve recovery copies, see MANUAL-SERVIDOR.md before migration. D-070 branch governance and staged OWNER pauses remain. READY alone never authorizes new features. Only D-076 HOSTED_PREVIEW on verified main may refresh ~/projects/logsalud at https://logsalud.cl/preview.
 
+LogSalud D-088 is a project-wide mandatory UI rule: every explicit edit action opens a modal, never an inline expanded editor or nonmodal edit form. ARCH and OC must apply and verify the [approved project rule](docs/project/UX.md#d-088--mandatory-modal-editing-logsalud-wide); scope corrections before changing accepted views.
+
 Use one permanent development root per project. Never promote a recovery checkout or invent a replacement branch. On conflict follow [checkout recovery](docs/harness/CHECKOUT.md).

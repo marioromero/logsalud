@@ -5,6 +5,8 @@ D-086 durable UI copy rule: use meaningful labels and actionable feedback; never
 
 D-087: apply the [operational UX acceptance gate](../UX.md#d-087--operational-ux-acceptance-gate-all-affected-logsalud-journeys) in every affected DESIGN packet. OC implements the approved state composition and explicit absence regressions; ARCH retains actual whole-flow review responsibility. Do not preserve a known defective screen under a historical layout instruction.
 
+D-088 mandatory LogSalud editing contract: all explicit Editar actions use a dedicated bounded modal, never an expanding inline form, row, accordion, drawer or nonmodal editor. Read and apply the [canonical OWNER rule and acceptance criteria](../UX.md#d-088--mandatory-modal-editing-logsalud-wide) in every affected packet; resolve conflicting historical specs before dispatch, keep actual permission/phase and draft/return behavior intact.
+
 Read for mapped FRONTEND corrections. Full ARCHITECTURE.md, PRODUCT.md, DOMAIN.md and UX.md remain authoritative on changed or uncertain contracts; FULL fallback loads the general architecture. The architect's approved packet and focus matrix define the exact behavior and dependencies. Do not re-read historical decisions solely for context.
 
 - Conventional Laravel + Inertia/Vue 3 strict TypeScript, native existing components, Tailwind tokens and Lucide. UI es-CL. Reuse existing typed boundaries, central validation/authorization/pricing, no speculative abstraction or new dependencies. FRONTEND only mock adapters and isolated tests; no real auth, API, DB, deployment, patient data or credentials. Role and practice boundaries, care access, and explicit errors remain enforced in contracts. CLP integer amounts, shared formatting, no financial engine.

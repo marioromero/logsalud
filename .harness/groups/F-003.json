@@ -35,7 +35,8 @@
     "D-084",
     "D-085",
     "D-086",
-    "D-087"
+    "D-087",
+    "D-088"
   ],
   "planning_notes": [
     "R-003: paginate growing list/agenda-list views of appointments, availability rules and exceptions when needed; keep day/week/month calendar navigation and slot selection intact. Apply D-054 general rule; carry approved list contracts into corresponding B/I.",
@@ -94,7 +95,8 @@
     "C31 epoch 4 reconciliation from persisted BLOCK 056 at 8b4bae62a472189a64adbf4e8cbc22d6f9502e06; exact C30 candidate carry (four paths) and test-only real public-logo image/fallback selectors. Preserve both production source blobs and agenda regression unchanged; correct all vacuous absence and failing positive assertions, candidate full exact CI. Retain #92 and local work. No new scope/OWNER acceptance/progress/F-007.",
     "RESULT 058 consumed: PR #93 exact candidate 7368fad477a1cd9661aeb516a4c6fe17ee34474a, base 63ed2f7ad144b874878f6e90dd729b74687765a4, tree c4f7256bbce1fbea570d8e1c07f74955f078d52b; four approved paths, candidate full CI 52359827584/52359827560 executed SUCCESS. Final three exact C30 blobs/modes, fourth test only focused logo selector correction, previous role/consent/marketing/return assertions intact. ARCH source review https://github.com/marioromero/logsalud/issues/14#issuecomment-8160644499; merge 6ee7d26ba3f0e771998ee8502ba4a998de98d0a6, exact parents/tree, post-merge full CI 52361312569/52361312551 SUCCESS. Epoch 4 empty, prior three epoch-3 keys immutable at 8b4bae62...; old PR #92 retained. D-076 hosted synthetic C31 two focused rendered checks remain after refresh; all 29 scenarios and C29 prior actual evidence retained; no OWNER acceptance, group credit/F-007.",
     "ARCH UX APPROVED exact 7368fad477a1cd9661aeb516a4c6fe17ee34474a, https://github.com/marioromero/logsalud/issues/14#issuecomment-8160999169. #94 preview closed after exact observed version and focused C31 correction proof, prior C28/C29 actual receipts and exact full candidate/main gates preserved. Active OWNER review all 29 scenarios, pending explicit acceptance; no product dispatch, group progress, F-007 or production credit.",
-    "OWNER feedback C31 CHANGES_REQUESTED retained docs/work/evidence/F-003/OWNER-FEEDBACK-2026-12-28-C31.json and https://github.com/marioromero/logsalud/issues/14#issuecomment-8164971200. First-time consent reuse control; replace human-facing management code with private confirmation-email link (accurate simulated/real delivery). Collect remaining owner feedback before consolidated correction/decision/spec and backend/integration carry. No explicit OWNER acceptance, dispatch or progress change."
+    "OWNER feedback C31 CHANGES_REQUESTED retained docs/work/evidence/F-003/OWNER-FEEDBACK-2026-12-28-C31.json and https://github.com/marioromero/logsalud/issues/14#issuecomment-8164971200. First-time consent reuse control; replace human-facing management code with private confirmation-email link (accurate simulated/real delivery). Collect remaining owner feedback before consolidated correction/decision/spec and backend/integration carry. No explicit OWNER acceptance, dispatch or progress change.",
+    "OWNER D-088 permanent modal-only editing rule and C31 third feedback recorded https://github.com/marioromero/logsalud/issues/14#issuecomment-8165037011; known TeamPanel.vue inline specialty editing confirmed in source. Audit current implemented project edit entry points, scope corrections across affected groups while preserving acceptance history and phase barriers; no implementation/dispatch/progress yet. Collect remaining C31 feedback."
   ],
   "visual_pending_ref": "docs/work/evidence/F-003/VISUAL-PENDING-C31.json"
 }

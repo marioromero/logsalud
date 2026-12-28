@@ -1,0 +1,37 @@
+{
+  "id": "D-088",
+  "status": "APPROVED",
+  "actor": "OWNER",
+  "observed_at": "2026-12-28",
+  "receipt": "OWNER: «Aplica al harness logsalud que TODOS los editar deben hacerse en modal, no desplegando nada. y anótalo como algo para revisar y corregir en el proyecto»; https://github.com/marioromero/logsalud/issues/14#issuecomment-8165037011",
+  "reason": "Mandatory uniform edit composition across LogSalud; eliminate inline expansion and layout displacement and repeated contextual usability failures.",
+  "affected_requirements": [],
+  "affected_groups": [
+    "F-001",
+    "F-002",
+    "F-003",
+    "F-004",
+    "F-005",
+    "F-006",
+    "F-007",
+    "F-008",
+    "I-001",
+    "I-002",
+    "I-003",
+    "I-004",
+    "I-005",
+    "I-006",
+    "I-007",
+    "I-008"
+  ],
+  "changes": {},
+  "refs": [
+    "D-068",
+    "D-077",
+    "D-087",
+    "docs/project/UX.md",
+    "docs/project/architecture/FRONTEND-CORE.md",
+    "docs/work/evidence/F-003/OWNER-FEEDBACK-2026-12-28-C31.json"
+  ],
+  "selection": "All explicit editing of existing entities/settings in LogSalud uses an accessible bounded modal, no inline row/accordion/panel/drawer expansion or nonmodal edit. Dedicated state inside existing modal avoids stacking. Preserve approved kit, role/data/phase contracts, drafts, save/cancel/error and focus/context; review every actual edit entry and scope corrections including existing accepted modules only through approved DESIGN packets. Existing C31 Team specialty inline edit verified in source; consolidate with current OWNER feedback before dispatch. Project-wide audit and implementation outstanding. This is LogSalud-only, no generic harness or other repository change."
+}
