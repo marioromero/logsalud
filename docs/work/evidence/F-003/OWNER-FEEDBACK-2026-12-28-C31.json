@@ -5,9 +5,9 @@
   "packet_id": "F-003-C31",
   "prior_review_ref": "docs/work/evidence/F-003/VISUAL-PENDING-C31.json",
   "decision": "CHANGES_REQUESTED",
-  "receipt": "OWNER: «Qué es eso de \"Usar consentimientos vigentes\"? estoy sacando hora por primera vez y me aparece.»; «Ok, anótalo para cambiar.. también elimina la estupidez de código de gestión. se su´pone que al sacar reserva, se debe avisar que se envió un mail.. si la persona despues la quiere cancelar o cambiar, puede hacerlo mediante u enlace oipcional que va a llegar en ese correo.»; OWNER: «Aplica al harness logsalud que TODOS los editar deben hacerse en modal, no desplegando nada. y anótalo como algo para revisar y corregir en el proyecto»",
+  "receipt": "OWNER: «Qué es eso de \"Usar consentimientos vigentes\"? estoy sacando hora por primera vez y me aparece.»; «Ok, anótalo para cambiar.. también elimina la estupidez de código de gestión. se su´pone que al sacar reserva, se debe avisar que se envió un mail.. si la persona despues la quiere cancelar o cambiar, puede hacerlo mediante u enlace oipcional que va a llegar en ese correo.»; OWNER: «Aplica al harness logsalud que TODOS los editar deben hacerse en modal, no desplegando nada. y anótalo como algo para revisar y corregir en el proyecto»; OWNER: «Anota que todos los avisos deben ser de dos formas ... mensaje volátil ... en la esquina inferior ... para los casos donde se activa o desactiva algo con un clic ... todos los otros mensajes ... formulario de creación, edición, sacada de cita, etc, deben ser modales de aceptar ... en ningún caso ... textos en pantalla ... “Profesional reactivado” ... lo demás está bien»",
   "issue_ref": "https://github.com/marioromero/logsalud/issues/14#issuecomment-8164971200",
-  "resolution": "Pending consolidation while OWNER reviews C31. No acceptance, dispatch, product implementation, or release credit. Formal approved correction/view and affected contracts to follow after owner completes feedback.",
+  "resolution": "OWNER says remaining aspects are fine; four requested changes recorded; consolidate approved correction/view contracts and backend/integration carry next. No acceptance of uncorrected C31, no product implementation or release credit.",
   "findings": [
     {
       "id": "C31-OWNER-01",
@@ -25,6 +25,13 @@
       "expected": "All explicit edits of existing records/settings in LogSalud open a bounded accessible modal (no inline rows/expanded cards/accordion/drawer or nonmodal editor). D-088 approved project-wide, review all product edit entry points and correct through scoped DESIGN packets; validate rendered modal, absence of inline editors, stable parent layout and save/cancel/errors/dirty/keyboard/responsive behavior; no implied change to creation/read-only views or historical acceptance.",
       "decision_ref": "D-088",
       "issue_ref": "https://github.com/marioromero/logsalud/issues/14#issuecomment-8165037011"
+    },
+    {
+      "id": "C31-OWNER-04",
+      "observed": "OWNER reports persistent Professional reactivation notice. Source TeamPanel.vue assigns success text including Profesional reactivado, specialty create/edit and activate/deactivate and renders inline team-notice/team-specialty-notice. Other operation feedback consumers need a project-wide audit.",
+      "expected": "D-089: brief lower-corner auto-dismissing toast on immediate one-click activate/deactivate/reactivate/equivalent; acknowledged result modal with Aceptar on form-based creation/edit/booking and substantive tasks. No persistent loose inline notices, duplicate feedback or false success. One modal/no stack; preserve actual statuses, required field validation, truthful booking receipt/email outcome and scoped draft/error recovery. Audit all current and later LogSalud modules and correct through scoped DESIGN packets in concert with D-088.",
+      "decision_ref": "D-089",
+      "issue_ref": "https://github.com/marioromero/logsalud/issues/14#issuecomment-8165357675"
     }
   ]
 }

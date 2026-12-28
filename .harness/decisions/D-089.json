@@ -1,0 +1,40 @@
+{
+  "id": "D-089",
+  "status": "APPROVED",
+  "actor": "OWNER",
+  "observed_at": "2026-12-28",
+  "receipt": "OWNER: «Anota que todos los avisos deben ser de dos formas ... mensaje volátil ... esquina inferior ... para los casos donde se activa o desactiva algo ... todos los otros mensajes ... formulario de creación, edición, sacada de cita ... modales de aceptar ... en ningún caso ... textos en pantalla ... “Profesional reactivado” ... lo demás está bien». https://github.com/marioromero/logsalud/issues/14#issuecomment-8165357675",
+  "reason": "Unify operation-result feedback throughout LogSalud, avoid persistent layout text and distinguish a direct action from completion of a substantive workflow.",
+  "affected_requirements": [],
+  "affected_groups": [
+    "F-001",
+    "F-002",
+    "F-003",
+    "F-004",
+    "F-005",
+    "F-006",
+    "F-007",
+    "F-008",
+    "I-001",
+    "I-002",
+    "I-003",
+    "I-004",
+    "I-005",
+    "I-006",
+    "I-007",
+    "I-008"
+  ],
+  "changes": {},
+  "refs": [
+    "D-068",
+    "D-069",
+    "D-078",
+    "D-086",
+    "D-087",
+    "D-088",
+    "docs/project/UX.md",
+    "docs/project/architecture/FRONTEND-CORE.md",
+    "docs/work/evidence/F-003/OWNER-FEEDBACK-2026-12-28-C31.json"
+  ],
+  "selection": "Only two operation-notice patterns: brief lower-corner toast for immediate one-click status toggles/equivalent simple operations; one focused modal with Aceptar for completion of create/edit/booking/other substantive tasks. No persistent inline operation outcome or duplicate notice. Preserve field-specific validation, actual status, truthful outcome, required safety/consent disclosures and recovery. For existing modal workflows replace/transition rather than stack; public booking receipt and email-link correction one coherent result. Audit project-wide with D-088, then scope actual correction and shared kit use; preserve existing phase/authorization and historical receipts. Applies to LogSalud only. No implementation/dispatch or C31 acceptance implied."
+}

@@ -8,4 +8,6 @@ LogSalud D-083 supersedes the temporary D-081 path. On cPanel OC uses only ~/pro
 
 LogSalud D-088 is a project-wide mandatory UI rule: every explicit edit action opens a modal, never an inline expanded editor or nonmodal edit form. ARCH and OC must apply and verify the [approved project rule](docs/project/UX.md#d-088--mandatory-modal-editing-logsalud-wide); scope corrections before changing accepted views.
 
+LogSalud D-089 is mandatory: immediate one-click activation/deactivation and equivalent actions use a short lower-corner toast; form/task result notices use an acknowledgement modal with Aceptar, not persistent inline messages. Apply the [approved feedback rule](docs/project/UX.md#d-089--two-operation-notice-patterns-logsalud-wide), preserving truthful state, necessary validation and accessibility. Scope corrections before changing accepted views.
+
 Use one permanent development root per project. Never promote a recovery checkout or invent a replacement branch. On conflict follow [checkout recovery](docs/harness/CHECKOUT.md).
