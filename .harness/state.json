@@ -1,11 +1,11 @@
 {
   "schema": 1,
   "phase": "FRONTEND",
-  "status": "READY",
-  "active_packet": null,
-  "next_actor": "ARCH",
+  "status": "VISUAL_PENDING",
+  "active_packet": "F-003-C31",
+  "next_actor": "OWNER",
   "last_consumed": "058",
-  "next_group": "F-003",
+  "next_group": null,
   "correction_epoch": 4,
   "progress_by_phase": {
     "FRONTEND": {
@@ -22,15 +22,5 @@
     }
   },
   "retired_groups": 0,
-  "issue": null,
-  "checkpoint": {
-    "kind": "VISUAL_PENDING",
-    "group": "F-003",
-    "issue": 14,
-    "packet": "F-003-C31",
-    "published_sha": "7368fad477a1cd9661aeb516a4c6fe17ee34474a",
-    "integrated_sha": "6ee7d26ba3f0e771998ee8502ba4a998de98d0a6",
-    "evidence_ref": "docs/work/evidence/F-003/VISUAL-PENDING-C31.json",
-    "outstanding": "D-076 refresh exact integrated C31 main, verify compiled asset identity, focused rendered checks: token-bound focused consent/marketing header neutral, normal public practice branding unchanged across routes; full staff edit QA-only unsupported checkbox absent, real overlap/retry and supported QA actions unchanged. Prior C29 actual clinical and C28 rendered evidence preserved; no OWNER acceptance/F-007."
-  }
+  "issue": 14
 }

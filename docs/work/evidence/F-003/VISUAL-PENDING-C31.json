@@ -52,12 +52,17 @@
       }
     ]
   },
-  "arch_ux": null,
+  "arch_ux": {
+    "actor": "ARCH",
+    "decision": "APPROVED",
+    "sha": "7368fad477a1cd9661aeb516a4c6fe17ee34474a",
+    "receipt": "https://github.com/marioromero/logsalud/issues/14#issuecomment-8160999169"
+  },
   "owner_acceptance": null,
   "visual_deferral": {
     "decision_ref": "D-076",
     "observed_at": "2026-12-28",
-    "reason": "Exact C31 candidate and integrated full CI success, source review no known material blocker. Hosted actual refresh and focused two rendered checks remain; prior C29/C28 receipts preserved; all 29 scenarios unchanged.",
+    "reason": "D-076 resolved: exact C31 hosted refresh #94 (JS and CSS composite v=be6a1cf00e280ab07b3c2757fc1d5cc4dc81189e70e1f7de557a88a7dafd37a7), observed focused consent/marketing institutional identity and staff new/full edit occupied/retry; previous C29/C28 rendered evidence and exact full CI retained. OWNER review pending for 29 inherited and focused scenarios.",
     "issue": 14,
     "scenarios": [
       "Public catalog and initial desktop/mobile light/dark: one pre-confirmation Consentimientos, three neutral decisions directly, collapsed notice, refusal correctable, marketing decline/blank permits confirmation, no routine code or duplicate notice in Tus datos; valid scoped proof reuses decisions, deliberate reuse requires proof only if needed.",
@@ -92,16 +97,13 @@
     ],
     "preview_required": true
   },
-  "pending_rendering": [
-    "C30 identity header: focused consent/marketing must not present unrelated session/default practice, actual token-authoritative body plus retained neutral controls, inspect cross-practice/ordinary/invalid and short mobile/themes; public landing actual brand preserved.",
-    "C30 QA-only edit control absent, actual occupied edit reject/retain/retry remains; new and other supported simulations unchanged. Recheck affected callers only. C29 clinical CTA direct proof passed, prior C28 evidence preserved. No OWNER acceptance until ARCH focused C30 actual result."
-  ],
+  "pending_rendering": [],
   "supersedes": "docs/work/evidence/F-003/VISUAL-PENDING-C29.json",
   "design_review": {
     "actor": "ARCH",
-    "status": "SOURCE_REVIEWED_RENDERED_PENDING",
+    "status": "SOURCE_REVIEWED_RENDERED_APPROVED",
     "candidate_sha": "7368fad477a1cd9661aeb516a4c6fe17ee34474a",
-    "receipt": "https://github.com/marioromero/logsalud/issues/14#issuecomment-8160644499",
-    "scope": "Exact final C30 carry 3/4 blobs/modes; only focused C30 patients.spec test changed to use actual logo-image and fallback absence and real one visible in ordinary landing, preserving all other assertions. Both product blobs and agenda regression identical to blocked C30. No adapter, domain or authority changes. C29 direct clinical approval and prior rendered observations preserved; C31 actual header/edit focused reinspection outstanding."
+    "receipt": "https://github.com/marioromero/logsalud/issues/14#issuecomment-8160999169",
+    "scope": "Whole-flow source review and prior direct C28/C29 evidence plus C31 fresh affected-flow render per review: cross-practice North/Central proof/invalid/marketing/direct/no QA/normal landing/return; direct mobile dark actual; new QA actual simulated conflict and full edit no control, occupied reject/retain/retry valid. Only two product inputs changed vs C29. Exact full candidate and integration CI. Not every inherited permutation replayed manually; no known material blocker. OWNER acceptance outstanding."
   }
 }
