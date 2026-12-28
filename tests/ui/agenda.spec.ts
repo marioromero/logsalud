@@ -2338,6 +2338,69 @@ test("professional edits own booking read-only prices and loses edit on complete
   await expect(page.getByTestId("staff-action-cancel-cita-1")).toHaveCount(0);
 });
 
+test("C30 QA full edit omits unsupported conflict simulator and enforces real overlap", async ({
+  page,
+}) => {
+  await page.clock.setFixedTime(new Date("2036-01-31T08:00:00"));
+  await openAgenda(page, "professional");
+  for (const [start, name] of [
+    ["11:00", "Paciente Base"],
+    ["12:00", "Paciente Ocupa"],
+  ] as const) {
+    await page.getByTestId("staff-booking-open").click();
+    const dialog = page.getByRole("dialog", { name: "Nueva reserva" });
+    await expect(dialog).toBeVisible();
+    await chooseStaffTreatment(page);
+    await page.getByTestId("booking-date").fill("2036-02-01");
+    await page.getByTestId("staff-booking-time").fill(start);
+    await fillPatient(
+      page,
+      name,
+      "12.345.678-5",
+      `${start.replace(":", "")}@demo.test`,
+      "+56 9 4444 0000",
+    );
+    await page.getByTestId("booking-submit").click();
+    await expect(dialog).toHaveCount(0);
+    await expect(page.getByTestId("staff-booking-feedback")).toContainText(name);
+  }
+
+  await page.getByTestId("staff-booking-open").click();
+  const newDialog = page.getByRole("dialog", { name: "Nueva reserva" });
+  await expect(newDialog).toBeVisible();
+  await expect(page.getByTestId("booking-simulate-conflict")).toBeVisible();
+  await page.getByTestId("staff-booking-cancel").click();
+  await expect(newDialog).toHaveCount(0);
+
+  await page.getByTestId("staff-appointment-open-cita-1").click();
+  await page.getByTestId("staff-action-edit-cita-1").click();
+  const editDialog = page.getByRole("dialog", { name: "Editar reserva" });
+  await expect(editDialog).toBeVisible();
+  await expect(page.getByTestId("booking-simulate-conflict")).toHaveCount(0);
+  await page.getByTestId("staff-booking-time").fill("12:00");
+  await page.getByTestId("booking-submit").click();
+  await expect(page.getByTestId("booking-error")).toContainText("ya no está disponible");
+  await expect(editDialog).toBeVisible();
+  await expect(page.getByTestId("staff-booking-time")).toHaveValue("12:00");
+  await page.getByTestId("staff-edit-cancel").click();
+  await expect(editDialog).toHaveCount(0);
+  await expect(page.getByTestId("staff-appointment-detail-cita-1")).toContainText("11:00–11:45");
+  await expect(page.getByTestId("staff-appointment-total-cita-1")).toHaveText("$30.000");
+  await openStaffHistory(page);
+  await expect(page.getByTestId("staff-history")).toContainText("Reserva creada");
+  await expect(page.getByTestId("staff-history")).not.toContainText("Reserva editada");
+
+  await page.getByTestId("staff-action-edit-cita-1").click();
+  await expect(editDialog).toBeVisible();
+  await page.getByTestId("staff-booking-time").fill("13:00");
+  await page.getByTestId("booking-submit").click();
+  await expect(editDialog).toHaveCount(0);
+  await expect(page.getByTestId("staff-action-feedback")).toContainText("Reserva actualizada");
+  await expect(page.getByTestId("staff-appointment-detail-cita-1")).toContainText("13:00–13:45");
+  await expect(page.getByTestId("staff-appointment-total-cita-1")).toHaveText("$30.000");
+  await expect(page.getByTestId("staff-history")).toContainText("Reserva editada");
+});
+
 test("ordinary and QA previews expose current public booking", async ({ page }) => {
   for (const url of ["/preview", "/preview?qa=1"]) {
     await page.goto(url);

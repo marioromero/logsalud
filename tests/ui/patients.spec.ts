@@ -2511,6 +2511,72 @@ test("CI-only candidate visual evidence capture for staff and recipient consent"
   await setTheme(page, "dark");
 });
 
+test("C30 focused consent and marketing routes hide unrelated active-session branding", async ({
+  page,
+}) => {
+  test.setTimeout(90_000);
+  await page.clock.setFixedTime(new Date("2026-12-15T10:00:00Z"));
+  await signIn(page, "second_practice");
+
+  await page.goto("/preview?qa=tools&consent=consent-central-pac-central-003-1");
+  const enrollment = page.getByTestId("invitation-enrollment");
+  await expect(enrollment).toBeVisible();
+  await expect(page.getByTestId("public-practice-name")).toHaveCount(0);
+  await expect(page.getByTestId("public-logo")).toHaveCount(0);
+  await expect(page.locator("header.sticky")).not.toContainText("Clínica Norte");
+  await expect(page.locator("header.sticky")).not.toContainText("Centro Kinésico Central");
+  await expect(page.getByTestId("invitation-practice-name")).toHaveText("Centro Kinésico Central");
+  await expect(page.getByTestId("invitation-privacy-summary")).toContainText(
+    "Centro Kinésico Central",
+  );
+  await expect(page.getByTestId("invitation-pending")).toBeVisible();
+  const pendingText = (await enrollment.innerText()) ?? "";
+  expect(pendingText).not.toContain("Sofía");
+  expect(pendingText).not.toContain("11111111-1");
+  expect(pendingText).not.toContain("Paula Araya");
+  await page.locator("#invitation-rep-code").fill("739148");
+  await page.getByTestId("invitation-verify-submit").click();
+  await expect(page.getByTestId("invitation-verified-name")).toHaveText("Sofía Araya");
+  await expect(page.getByTestId("invitation-privacy-notice")).toContainText(
+    "Centro Kinésico Central",
+  );
+  await expect(page.getByTestId("invitation-privacy-notice")).not.toContainText("Clínica Norte");
+  await page.locator("#invitation-consent-care-accept").check();
+  await page.locator("#invitation-consent-data-accept").check();
+  await page.locator("#invitation-consent-marketing-decline").check();
+  await page.getByTestId("invitation-consent-submit").click();
+  await expect(page.getByTestId("invitation-saved-care")).toContainText("Aceptado");
+  await expect(page.getByTestId("invitation-consent-declarant-summary")).toContainText(
+    "Paula Araya (Representante autorizado/a)",
+  );
+
+  await page.goto("/preview?qa=tools&marketing=baja-central-pac-central-002-1");
+  await expect(page.getByTestId("marketing-preferences")).toBeVisible();
+  await expect(page.getByTestId("marketing-token-input")).toHaveCount(0);
+  await expect(page.getByTestId("public-practice-name")).toHaveCount(0);
+  await expect(page.getByTestId("public-logo")).toHaveCount(0);
+  await expect(page.locator("header.sticky")).not.toContainText("Clínica Norte");
+  await expect(page.getByTestId("marketing-current")).toHaveText("Aceptado");
+  await expect(page.getByTestId("marketing-scope")).toContainText("consulta central");
+
+  await page.goto("/preview?qa=tools&consent=consent-invalid");
+  await expect(page.getByTestId("invitation-outcome")).toHaveAttribute("data-status", "invalid");
+  await expect(page.getByTestId("public-practice-name")).toHaveCount(0);
+  await expect(page.getByTestId("public-logo")).toHaveCount(0);
+  await expect(page.locator("header.sticky")).not.toContainText("Clínica Norte");
+  await expect(page.getByTestId("invitation-practice-name")).toHaveCount(0);
+  const invalidText = (await page.getByTestId("invitation-enrollment").innerText()) ?? "";
+  expect(invalidText).not.toContain("Clínica Norte");
+  expect(invalidText).not.toContain("Centro Kinésico Central");
+
+  await page.getByTestId("public-back-intranet").click();
+  await page.getByTestId("mode-public").click();
+  await expect(page.getByTestId("public-practice-name")).toHaveText("Clínica Norte");
+  await expect(page.getByTestId("public-logo")).toBeVisible();
+  await page.getByTestId("public-back-intranet").click();
+  await expect(page.getByTestId("identity-shell")).toBeVisible();
+});
+
 test("CI-only candidate visual evidence for booking, agenda and attendance consent states", async ({ page }) => {
   test.skip(process.env.CI !== "true", "CI-only visual evidence fallback");
   test.setTimeout(240_000);
