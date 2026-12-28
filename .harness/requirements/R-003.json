@@ -23,7 +23,8 @@
     "D-078: approved booking/agenda layout remains; public booking confirms when otherwise valid without requiring acceptance of the three consent purposes. Show necessary privacy notice before collecting minimum booking data, use a separately established lawful basis (if required obtain narrowly scoped booking-data authorization before collection; final legal basis/wording reviewed before production). Send consent request via verified recipient link after confirmation; badge Consentimientos pendientes independent from booking status, with same scoped status in agenda detail and Atenciones. Failed send never cancels booking. Marketing refusal never gates booking or care; consent alert nonblocking to software; care professional must respect actual rejection, lawful basis and applicable consent duties. Treatment color is presentation only. Future appointments appear as future sessions in Atenciones (authorized same patient), subtly distinguished with status/color; no completion, price or program progress inferred. Existing cancellation/reschedule/status and privacy constraints remain.",
     "D-082 supersedes D-078/D-080 post-confirmation consent: self-booking requires current applicable care/data grant before confirmation, verified direct capture when missing; no repeated valid consent or marketing gate, no automatic consent-link send. Staff booking is independent. Preserve booking conflict/draft and atomic new consent/booking in B/I; use approved view.",
     "D-084/D-085: public initial mode with exactly one active nondeleted treating professional, selectable date and valid start directly, configurable common duration, modality/explicit home surcharge, minimum four identity fields and D-082 consent; no treatment/specialty or duration presentation. Configurable price visibility off by default, public projections respect it; preserve existing catalog mode, staff and private reservation management, snapshots, scope and history. Apply approved view; B-003/I-003 carry authoritative settings, eligibility, quote/privacy and transaction enforcement.",
-    "D-086 supersedes D-084/D-085 sole-professional guard: sole implicit; multiple choose eligible specialty, filtered professional sorted Spanish alphabetical, then actual availability. Valid multi mode saves; single actionable invalid state. Remove En curso prerequisite including legacy setting; optional intermediate status retained. Preserve price visibility, snapshot, scope and reschedule. Three neutral choices one bounded dialog, collapsed notice, no routine proof for fresh booking; proof only for prior reuse per D-086. No duplicate copy."
+    "D-086 supersedes D-084/D-085 sole-professional guard: sole implicit; multiple choose eligible specialty, filtered professional sorted Spanish alphabetical, then actual availability. Valid multi mode saves; single actionable invalid state. Remove En curso prerequisite including legacy setting; optional intermediate status retained. Preserve price visibility, snapshot, scope and reschedule. Three neutral choices one bounded dialog, collapsed notice, no routine proof for fresh booking; proof only for prior reuse per D-086. No duplicate copy.",
+    "D-090 supersedes human-facing management code/manual entry and universal consent reuse action. Fresh first-time flow only ordinary consent decisions; separate deliberate returning entry, independent proof, no typed identity disclosure. Actual reservation success one acknowledgement receipt and confirmation-email delivery outcome, email contains secure scoped private link for later reschedule/cancel. Internal opaque capability only; no real send/persistence in FRONTEND, production verified delivery/failure/retry and cross-session authorized link in B-003/I-003. Preserve atomic booking/consent, conflicts, price/history/privacy and role."
   ],
   "spec_refs": [
     "docs/project/PRODUCT.md",
@@ -33,7 +34,8 @@
     "docs/project/architecture/views/booking-consents-d082.md",
     "docs/project/architecture/backend/B-003.md",
     "docs/project/architecture/views/public-booking-d084.md",
-    "docs/project/architecture/views/public-booking-d086.md"
+    "docs/project/architecture/views/public-booking-d086.md",
+    "docs/project/architecture/views/logsalud-c31-owner-d090.md"
   ],
   "decision_refs": [
     "D-002",
@@ -59,6 +61,7 @@
     "D-082",
     "D-084",
     "D-085",
-    "D-086"
+    "D-086",
+    "D-090"
   ]
 }

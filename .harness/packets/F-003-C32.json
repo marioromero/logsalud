@@ -1,0 +1,215 @@
+{
+  "id": "F-003-C32",
+  "group_id": "F-003",
+  "title": "Consolidated OWNER C31: first booking, private email link, modal editing, two shared notices",
+  "status": "APPROVED",
+  "stage": "FRONTEND",
+  "approval_basis": "OWNER requested four corrections at docs/work/evidence/F-003/OWNER-FEEDBACK-2026-12-28-C31.json (issue #14 comments 8164971200, 8165037011, 8165357675), otherwise fine; D-088/D-089/D-090 approved. Existing exact C31 published 7368fad477a1cd9661aeb516a4c6fe17ee34474a integrated 6ee7d26ba3f0e771998ee8502ba4a998de98d0a6 and full CI/rendered evidence retained; all prior failure keys preserved, epoch 4 unchanged/no new credit. New material scope only these authorized corrections. ARCH resolved actual shared-consumer composition in docs/project/architecture/views/logsalud-c31-owner-d090.md; no product redesign, new real transport or identity feature.",
+  "requirements": [
+    "R-003",
+    "R-002"
+  ],
+  "depends_on": [
+    "F-002"
+  ],
+  "allowed_paths": [
+    "resources/js/Features/Agenda/AdminAgendaPanel.vue",
+    "resources/js/Features/Agenda/AgendaPanel.vue",
+    "resources/js/Features/Agenda/BookingForm.vue",
+    "resources/js/Features/Agenda/PatientAppointmentManager.vue",
+    "resources/js/Features/Agenda/PublicBooking.vue",
+    "resources/js/Features/Agenda/StaffAppointments.vue",
+    "resources/js/Features/Agenda/StaffBookingForm.vue",
+    "resources/js/Features/Agenda/WeeklyHoursEditor.vue",
+    "resources/js/Features/Catalog/AdminRecycleBin.vue",
+    "resources/js/Features/Catalog/ServicesPanel.vue",
+    "resources/js/Features/Catalog/TeamPanel.vue",
+    "resources/js/Features/Clinical/AttendanceForm.vue",
+    "resources/js/Features/Clinical/ClinicalPanel.vue",
+    "resources/js/Features/Clinical/ClinicalRecord.vue",
+    "resources/js/Features/Identity/FirstRunSetup.vue",
+    "resources/js/Features/Identity/IdentitySettingsForm.vue",
+    "resources/js/Features/Identity/IdentityShell.vue",
+    "resources/js/Features/Identity/PracticeLanding.vue",
+    "resources/js/Features/Identity/PreviewToolbar.vue",
+    "resources/js/Features/Identity/SignInPanel.vue",
+    "resources/js/Features/Identity/useIdentityPreview.ts",
+    "resources/js/Features/Patients/ConsentStatusAlert.vue",
+    "resources/js/Features/Patients/InvitationEnrollment.vue",
+    "resources/js/Features/Patients/MarketingPreferences.vue",
+    "resources/js/Features/Patients/PatientConsentPanel.vue",
+    "resources/js/Features/Patients/PatientDetail.vue",
+    "resources/js/Features/Patients/PatientProfilePanel.vue",
+    "resources/js/Features/Patients/PatientsPanel.vue",
+    "resources/js/Features/Patients/navigation.ts",
+    "resources/js/Features/Programs/PlannedSessionEditor.vue",
+    "resources/js/Features/Programs/ProgramBoard.vue",
+    "resources/js/Features/Programs/ProgramComposer.vue",
+    "resources/js/Features/Programs/ProgramsPanel.vue",
+    "resources/js/Features/Programs/ProgramsRecord.vue",
+    "resources/js/Features/Shared/agenda.ts",
+    "resources/js/Components/AppOperationFeedback.vue",
+    "resources/js/Composables/useOperationFeedback.ts",
+    "resources/js/Features/Agenda/bookingNotifications.ts",
+    "resources/js/Pages/Gallery.vue",
+    "resources/js/Pages/Identity/Preview.vue",
+    "tests/ui/agenda.spec.ts",
+    "tests/ui/catalog.spec.ts",
+    "tests/ui/clinical.spec.ts",
+    "tests/ui/gallery.spec.ts",
+    "tests/ui/identity.spec.ts",
+    "tests/ui/patients.spec.ts",
+    "tests/ui/programs.spec.ts"
+  ],
+  "start_files": [
+    "resources/js/Features/Agenda/BookingForm.vue",
+    "resources/js/Features/Agenda/PublicBooking.vue",
+    "resources/js/Features/Identity/PracticeLanding.vue",
+    "resources/js/Features/Patients/navigation.ts",
+    "resources/js/Features/Catalog/TeamPanel.vue",
+    "resources/js/Features/Catalog/ServicesPanel.vue",
+    "resources/js/Features/Patients/PatientProfilePanel.vue",
+    "resources/js/Pages/Gallery.vue",
+    "tests/ui/agenda.spec.ts",
+    "tests/ui/catalog.spec.ts"
+  ],
+  "acceptance": [
+    "Read approved design docs/project/architecture/views/logsalud-c31-owner-d090.md, D-088/D-089/D-090 and existing scoped contracts. Start exact current clean canonical main and isolated topic; no old PR carry, no force reset. No source edits beyond authorized paths; preserve verified historical F001/F002/C31 receipts, all earlier functional/role/privacy/price/availability/clinical/consent invariants. No backend or real mail/production. Report true actual scope and unaffected consumers.",
+    "Fresh normal booking ordinary entry (both modes): no universal Usar consentimientos vigentes control, no routine code, no automatic lookup or proof based on typed data; neutral three choices/collapsed notice, refusal correctable and marketing optional. Returning secondary landing action Ya soy paciente deliberately selects same booking form and existing proof; proof only explicit after valid prerequisites, invalid/mismatch/nonexistent responses neutral with fresh fallback; no history/existence disclosure/canonical overwrite, no auto booking on proof, explicit Confirmar reserva. Legitimately verified current decisions reused, only missing/renewed choices; preserve representative/staff and atomic rollback/retry.",
+    "Successful actual public booking closes/removes original form/data and displays one bounded receipt modal with meaningful summary, actual permitted price and honest mock email outcome, Aceptar returns clean landing. No raw code, manual code form, redundant management button or second consent/result modal. QA-only same-runtime synthetic mail notification/link and controlled failure/retry; no real email or persistent storage, truthful simulated delivery, failed email does not undo successful booking, retry no duplicate booking/consent/mail. Private navigation ?manage= opaque authorized token, no manual input or raw staff code, neutral focused recipient header, no token-parsing tenant inference, valid/invalid scope and cancellation/rebooking current detail/acknowledgement. No access leak/real backend, B/I carry required.",
+    "Apply D-088 modal-only explicit edits to known rendered consumers in design inventory, every actual edit entry consistent: professional, specialty, treatment, home coverage, existing identity settings/contact, existing program and clinical editing and already modal agenda. Stable list, query/page/selection, one editor, proper draft, dirty discard, focus, actual save/cancel/validation/failure/retry and responsive footer. No inline row/card/accordion/drawer or nonmodal edit. Preserve creation and read-only context where not edit, all existing scope and domain. Report actual compliant or out-of-scope discovered edit entries, do not invent features.",
+    "Apply D-089 exactly two operation result patterns across existing modules per inventory: one-click status toggles/equivalent brief lower-corner toast, form or substantive task actual completion acknowledgement modal with Aceptar. Shared component AppOperationFeedback, gallery variants, compatible kit reuse; no loose persistent outcome sentences or duplicate toast/modal/inline, no fake success, no stacking. Preserve real current status, required field validation, loading/empty and required safety/privacy info, truthful recovery. For errors requiring action maintain draft/original and modal result/retry. Actual lower-corner, timer, accessible live status/focus, responsive both themes.",
+    "Extend existing tests for affected consumers/gallery and replace ONLY obsolete UI-mechanics assertions (raw/manual code, inline editor, receipt choreography) by actual click/authorized link/acknowledgement/modal assertions, preserve semantic and security checks. Add negative absence tests of obsolete controls, direct proof, identity isolation, email retry and real conflict, clinical access and price scope; no test-only bypass in ordinary product or weakening tests. Full exact candidate and main CI; current product and no runtime persistence. Report concise audit matrix with observed edit/notice consumers, changed/compliant/remaining scope and backend findings.",
+    "Retain all still-applicable inherited visual scenarios with explicit supersession noted in current packet; ARCH re-inspect affected flows before OWNER review (not CI-only). Original prior receipts unmodified, no OWNER acceptance or F-007 credit, no new feature/group dispatch."
+  ],
+  "gate_ids": [],
+  "file_checks": [
+    {
+      "id": "BOOKING-CONSENT",
+      "path": "resources/js/Features/Agenda/BookingForm.vue",
+      "operation": "exists",
+      "mandatory": true
+    },
+    {
+      "id": "PUBLIC-RECEIPT",
+      "path": "resources/js/Features/Agenda/PublicBooking.vue",
+      "operation": "exists",
+      "mandatory": true
+    },
+    {
+      "id": "MANAGEMENT-LINK",
+      "path": "resources/js/Features/Patients/navigation.ts",
+      "operation": "exists",
+      "mandatory": true
+    },
+    {
+      "id": "TEAM",
+      "path": "resources/js/Features/Catalog/TeamPanel.vue",
+      "operation": "exists",
+      "mandatory": true
+    },
+    {
+      "id": "OPERATION-FEEDBACK",
+      "path": "resources/js/Components/AppOperationFeedback.vue",
+      "operation": "exists",
+      "mandatory": true
+    },
+    {
+      "id": "SYNTHETIC-NOTIFICATION",
+      "path": "resources/js/Features/Agenda/bookingNotifications.ts",
+      "operation": "exists",
+      "mandatory": true
+    },
+    {
+      "id": "GALLERY",
+      "path": "resources/js/Pages/Gallery.vue",
+      "operation": "exists",
+      "mandatory": true
+    }
+  ],
+  "visual_scenarios": [
+    "Normal fresh public catalog and initial desktop/mobile light/dark: one pre-confirmation Consentimientos, three neutral decisions, collapsed notice, refusal correctable, marketing decline/blank permits confirmation, no routine code/reuse action or duplicate notice. Separate deliberately selected returning entry, legitimate scoped verified proof reuses applicable decisions only, explicit final confirmation, invalid/mismatch falls back without existence hint.",
+    "Confirmed self-booking no automatic consent email or second consent/result modal. Failed booking/availability conflict, invalid proof or close preserve draft and do not fabricate consent/reservation; repeat confirm safe. Private management and pricing obeys D-084 visibility and surcharge policy.",
+    "Professional booking without automatic consent request. Authorized agenda, consent center and attendance show current independent statuses, prior valid grant no repeat and manual link send/copy only; verify direct/manual link, receipt/refusal/marketing independent, role and token redaction, shared state reflection. Mobile and desktop light/dark.",
+    "Returning booking-only patient: deliberate reuse with legitimate scoped proof resolves prior decisions, no duplicates; fresh unverified choices never reveal history or overwrite verified identity, provisional evidence reconciles only after proof. Save failure preserves draft and no booking/event; retry succeeds once.",
+    "After patient contact update, old linked reservation cannot provide public access to patient history by regenerating a link to obsolete contact; authorized professional retains historical context and uses current legitimate recipient route. Verified representative linked response identifies actual representative and preserves attribution.",
+    "Public catalog and initial desktop/narrow: actual fresh/reused consent success exclusively removes original form and personal data and shows one bounded acknowledgement receipt modal with one heading, summary, truthful email outcome and Aceptar. No code, management entry, treatments/specialty/pro/date/slots/identity/submit draft fields, duplicate result, or post-booking consent modal. Cancel/refusal/conflict/failure keep draft, no false success; new deliberate start clean; pointer/keyboard/light/dark.",
+    "Admin Agenda existing booking modal saves valid sole/multi Fecha y hora; duration, modality, fee, price visibility, cancel/dirty/reload, one invalid-state error; no En curso prerequisite or redundant explanation. Desktop/mobile light/dark keyboard.",
+    "Initial sole active admin or collaborator date/time directly; multi choose eligible specialty then professional alphabetically and actual continuous availability; upstream change, disabled/unassigned/other practice and empty states. No treatment/duration presentation. Both modes price visibility, home fee/token redaction.",
+    "Initial confirmation modal focus/Aceptar and private email-link management and reschedule with snapshot duration; authorized staff agenda/detail/edit/status/cancellation with Reserva inicial, no raw human-facing code, fake treatment or completed session; existing catalog/staff workflows unchanged. Affected mobile/desktop light/dark.",
+    "For configured hidden initial price, actual public config omits base amount; home fee remains visible, both modes reject stale wrong-kind new public reservations. Completed initial appointment retains normal authorized clinical entry with blank treatment to record actual care; no automatic session and no scope bypass.",
+    "Actual initial/catalog result: book, acknowledge receipt, open scoped simulated email link same runtime, reprogram to another date/time, acknowledge and inspect current manager summary latest time/title/status and price; cancel and acknowledge then inspect Cancelada no success tone. Repeated management by same link accessible, other token/no mutation/failure never overwrites original; no stale receipt or manual token. Desktop/mobile light/dark keyboard; admin guard only actionable.",
+    "Wide management overlay at desktop and narrow/short mobile viewport: rescheduling conflict keeps error and draft; title/Close remain in viewport without page scroll, scroll body to see history/actions, pointer close and Escape, focus returns to originating trigger; inspect normal shorter state and other affected wide overlays/gallery. Light/dark and keyboard. No new default modal appearance.",
+    "Admin booking settings 390×560 and desktop light/dark: valid multi saves, invalid no usable association one error; title/close/footer visible, body scroll, actual Save/Close/Escape and focus/dirty discard; valid sole home fee and short catalog unchanged.",
+    "Hosted QA after refresh from previously stale browser: current versioned CSS and JS URLs refer to exact target bytes via ordinary requests; C21 bounded admin modal at 390×560 no clipping, with body scroll and visible Close/Save; existing ordinary and explicit QA and gallery render unchanged.",
+    "Public Consentimientos 390×560 light/dark: ordinary three neutral choices immediately, collapsed notice expands, no universal reuse action; returning mode optional deliberate scoped proof and fallback. Required refusal/save failure/retry; title/Close/footer visible, pointer Cancelar/Close/Escape preserves draft/focus. One pre-confirmation consent modal, only the successful acknowledgement receipt (no second consent modal/code), both modes.",
+    "Equipo specialty create/rename/disable/assign multiple, same-practice scope, prior catalog intact; public filters reflect changes, unauthorized mutation rejected. Desktop/mobile light/dark, keyboard, no repeated copy.",
+    "Authorized Confirmada directly completes; En curso optional, legacy true no gate, history and clinical scope unchanged, unauthorized denied.",
+    "C25 same-runtime provisional consent scope: complete a valid new public booking without code, authorized staff reads its own booking-bound evidence; different/wrong token or mismatched contact cannot read or mutate it, retry legitimate commit adds no events. No changed visible flow, identity verification or persistence.",
+    "Progressive public initial multi and catalog entry, selection, empty date and home path: only relevant next controls, no empty section/repeated prompt/premature contact/submit; switching upstream keeps valid prior draft; actual last and early daily slots; real required coverage, hidden price and amount visible at decision point; receipt layout and no redundant status.",
+    "Private management via actual synthetic email link same runtime: invalid/missing scope safely rejected, valid link opens focused authorized detail without raw code or manual form; return clean landing, history collapsed small/long, no simultaneous subtask actions, no duplicate cancel prose, finite day grid no pagination/search, changed date/time conflict/retry/cancel/current manager summary and acknowledgement on same token. Initial/catalog light/dark desktop/390x560, actual keyboard/pointer.",
+    "Admin exact settings labels and conditional exception/no repeated General decoration; both modes and saved summary, invalid and dirty, actual body/footer and return. Equipo name focus/edit/cancel/update/deactivate/reactivate, preserved inactive assignments and active multi autocomplete; small/large/empty list no duplicate counts; public eligibility retains true data.",
+    "All three staff new/edit modal consumers and own calendar/list detail; actual wide/390x560 dark/light long/expanded/error content one body scroll, both footer actions visible/pointer/keyboard, no arbitrary treatment, one date, manual minute and calendar navigation, focused direct complete/status/clinical/other-staff redaction and scoped edit/reprogram/cancel; history and price minimal. No nested scroll, no duplicate details or competing action regions.",
+    "Price across both modes, staff/public draft, receipt/private/authorized detail: expanded and collapsed views show current total exactly once, actual home fee even hidden-base, meaningful subtotal/item/adjustments, valid historical amounts and role restriction.",
+    "Own staff appointment actual calendar and list entrances share exact same single bounded detail, status, interval, modality, initial label, scope, action states and focus; open the same actual appointment via each route, exercise direct complete, reprogram/error/retry and edit/return, preserve separate redacted administrator/placeholder and denied collaborator.",
+    "Focused six exact failed scenarios and their actual assertions; visible duration on selected catalog item / multi aggregate before quote, actual home coverage and immutable price, dependency date absence/restoration and real specialty search/clear/pagination; collapsed history deliberately opens with existing history preserved; assert no duplicate duration or total.",
+    "C28 preserved scoped behavior under D-088/D-090: specialty edit at >5 opens modal not inline, page/query/row return and dirty/save/error/retry/keyboard/focus, small list no search; deliberately open valid/invalid private email link, focus detail, no manual entry or Gestionar otra reserva, same-token subtask Volver conflict/retry/commit/acknowledgement and Escape returns without stale token. Staff canonical focused detail, cancel/reprogram/correction/edit exclusive body/no hidden correction draft, small/large search/placeholder fallback. Default/narrow both themes.",
+    "C29 actual own completed booking-only/provisional or unauthorized clinical patient from both canonical calendar and list detail: no Registrar atención clínica action, remains own appointment detail; actual verified authorized initial/catalog retains functional clinical entry (blank initial treatment), no automatic session, direct completion/optional En curso and scoped denial maintained. Desktop and narrow dark/light; do not simulate eligibility via broadening the patient scope.",
+    "C30 focused recipient consent link: active staff session of another practice or ordinary signed-out visitor; actual token consultation/body/notice, no unrelated institutional header or unsupported identity, direct/manual valid proof and invalid safe state, verified representative attribution; focused marketing token neutral header and existing scope, ordinary public landing/booking keeps correct brand; focused management recipient route also neutral without unrelated institution. Desktop and 390x560 light/dark; return/keyboard controls.",
+    "C30 full staff edit in QA excludes unsupported conflict simulator; real occupied interval rejects with original/draft retained, valid retry succeeds and price/history maintained. New booking and existing supported quick-reprogram/correction QA simulations unchanged, ordinary UI has no QA controls. Bounded footer, desktop/mobile light/dark.",
+    "D-088 project-wide actual explicit edit entrance audit for professional, specialty, treatment, coverage, identity settings, patient contact, program/details/capacity/composition, existing clinical edits and already modal agenda; positive modal and absence of inline editor, stable parent, actual save/cancel/dirty/error/retry/focus, no permission/data regression, narrow or desktop light/dark.",
+    "D-089 project-wide shared feedback: actual one-click activate/deactivate/reactivate/simple operations lower-corner auto-dismiss toast no focus/layout shift, actual create/edit/save/booking/substantive task one modal with Aceptar, no loose persistent operation notices (including TeamPanel professional and specialty), no duplicate/stacked modal or false success, current statuses and field errors retained, responsive and keyboard/actual pointer; audit known consumers and gallery.",
+    "D-090 simulated booking-confirmation email: after actual committed normal self-booking one honest notification, no delivery claim or exposed management code, QA-only simulated inbox/link (normal UI no QA); simulated failure keeps reservation, actionable retry no duplicate booking/consent/mail, valid scoped link same runtime works, invalid fresh route no data and neutral header, authorized staff no raw code, no new persistence or transport; carry B/I real delivery and cross-session capability."
+  ],
+  "publication": "PR",
+  "components": [
+    "overlay",
+    "button",
+    "field",
+    "choice",
+    "select",
+    "date_time",
+    "autocomplete_multi",
+    "form_structure",
+    "feedback",
+    "card",
+    "status",
+    "collapsible_section",
+    "money_field",
+    "calendar",
+    "link_code",
+    "operation_feedback"
+  ],
+  "design_changes": [],
+  "new_components": [
+    {
+      "id": "operation_feedback",
+      "source": "resources/js/Components/AppOperationFeedback.vue",
+      "variants": [
+        "transient lower-corner toast, accessible live status and auto-dismiss",
+        "acknowledgement modal with Aceptar, truthful outcome and focus/return"
+      ],
+      "gallery_locator": "#control-operation_feedback"
+    }
+  ],
+  "architecture_refs": [
+    "docs/project/architecture/FRONTEND-CORE.md",
+    "docs/project/architecture/BOOKING-UX.md",
+    "docs/project/architecture/views/public-booking-d080.md",
+    "docs/project/architecture/views/public-booking-d084.md",
+    "docs/project/architecture/views/public-booking-d086.md",
+    "docs/project/architecture/views/booking-consents-d082.md",
+    "docs/project/architecture/views/public-booking-d087.md",
+    "docs/project/architecture/views/feedback-color-d078.md",
+    "docs/project/architecture/views/logsalud-c31-owner-d090.md"
+  ],
+  "risk_floor": 3,
+  "risks": [
+    "Public opaque capability, patient consent/identity, transaction and scope; no lookup leak, authorization broaden, real data/transport, persistence or duplicate booking.",
+    "Shared UI behavior across existing consumers; inspect actual source/rendered outcomes and preserve permissions and accepted unaffected flows. No unapproved source changes or speculative redesign.",
+    "Existing mock records in-memory; QA email/link only current runtime, production delivery/link across sessions is separately required B/I; truthful receipt and retry."
+  ],
+  "review_required": false,
+  "replacements": [],
+  "ui_scope": "DESIGN"
+}

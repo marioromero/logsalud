@@ -15,7 +15,7 @@
     "failures": [],
     "reconciliation": "ARCH reconciles BLOCK 056 issue #14 comment 8160184119. All three epoch-3 exact failure keys, failed run and cause persisted in immutable 8b4bae62a472189a64adbf4e8cbc22d6f9502e06 (docs/work/evidence/F-003/ARCH-REVIEW-C30-BLOCK.json). Exact rejected C30 PR #92 head 0fa017b8be74af722d86626f7ac124c8ac4ba819, base ec31b69ea20a302b334c26a93f420310cb722ce9, tree 7c5661807dd361cb992c2d52e2106f9c8ae5ed86, 174 passed/1 failed, last positive logo locator never rendered by LogoMark.vue; prior negative same invalid locator vacuous. Authorize new epoch 4 ONLY to recover exact four-file C30 candidate and repair real locator assertions, execute required gates, preserve prior evidence and no worktree reset/force-push. No new feature or group credit."
   },
-  "status": "VISUAL_PENDING",
+  "status": "APPROVED",
   "planning_decision_refs": [
     "D-054",
     "D-064",
@@ -37,7 +37,8 @@
     "D-086",
     "D-087",
     "D-088",
-    "D-089"
+    "D-089",
+    "D-090"
   ],
   "planning_notes": [
     "R-003: paginate growing list/agenda-list views of appointments, availability rules and exceptions when needed; keep day/week/month calendar navigation and slot selection intact. Apply D-054 general rule; carry approved list contracts into corresponding B/I.",
@@ -98,7 +99,7 @@
     "ARCH UX APPROVED exact 7368fad477a1cd9661aeb516a4c6fe17ee34474a, https://github.com/marioromero/logsalud/issues/14#issuecomment-8160999169. #94 preview closed after exact observed version and focused C31 correction proof, prior C28/C29 actual receipts and exact full candidate/main gates preserved. Active OWNER review all 29 scenarios, pending explicit acceptance; no product dispatch, group progress, F-007 or production credit.",
     "OWNER feedback C31 CHANGES_REQUESTED retained docs/work/evidence/F-003/OWNER-FEEDBACK-2026-12-28-C31.json and https://github.com/marioromero/logsalud/issues/14#issuecomment-8164971200. First-time consent reuse control; replace human-facing management code with private confirmation-email link (accurate simulated/real delivery). Collect remaining owner feedback before consolidated correction/decision/spec and backend/integration carry. No explicit OWNER acceptance, dispatch or progress change.",
     "OWNER D-088 permanent modal-only editing rule and C31 third feedback recorded https://github.com/marioromero/logsalud/issues/14#issuecomment-8165037011; known TeamPanel.vue inline specialty editing confirmed in source. Audit current implemented project edit entry points, scope corrections across affected groups while preserving acceptance history and phase barriers; no implementation/dispatch/progress yet. Collect remaining C31 feedback.",
-    "D-089 approved OWNER feedback https://github.com/marioromero/logsalud/issues/14#issuecomment-8165357675; project-wide two operation notice patterns: one-click status changes transient lower-corner toast, form/task completion acknowledgement modal Aceptar; no inline operation text. Confirmed TeamPanel.vue current inline notice consumers for status and specialty create/edit. Review alongside D-088, consolidate with existing first-booking consent and email management-link findings. OWNER says other aspects are fine; outstanding four corrections, no uncorrected C31 acceptance or dispatch."
-  ],
-  "visual_pending_ref": "docs/work/evidence/F-003/VISUAL-PENDING-C31.json"
+    "D-089 approved OWNER feedback https://github.com/marioromero/logsalud/issues/14#issuecomment-8165357675; project-wide two operation notice patterns: one-click status changes transient lower-corner toast, form/task completion acknowledgement modal Aceptar; no inline operation text. Confirmed TeamPanel.vue current inline notice consumers for status and specialty create/edit. Review alongside D-088, consolidate with existing first-booking consent and email management-link findings. OWNER says other aspects are fine; outstanding four corrections, no uncorrected C31 acceptance or dispatch.",
+    "C32 consolidates four explicit OWNER C31 change requests, source docs/work/evidence/F-003/OWNER-FEEDBACK-2026-12-28-C31.json, D-088/D-089/D-090, approved design docs/project/architecture/views/logsalud-c31-owner-d090.md; exact C31 source/history and epoch4 keys preserved. Current existing consumers inventoried at main 2a09a535d08d0b6788b3f7cfa3b564440ab3db25. FRONTEND only, B/I requirements recorded, no acceptance/credit. Scoped corrections in existing group #14. No reset of prior correction budget."
+  ]
 }

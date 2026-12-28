@@ -1,0 +1,31 @@
+{
+  "id": "D-090",
+  "status": "APPROVED",
+  "actor": "OWNER",
+  "observed_at": "2026-12-28",
+  "receipt": "Recorded docs/work/evidence/F-003/OWNER-FEEDBACK-2026-12-28-C31.json; issue #14 feedback 8164971200; OWNER requested eliminating first-reservation reuse action and management code, email-confirmation private optional link; remaining aspects fine with four corrections. D-088/D-089 are separate existing approvals.",
+  "reason": "Correct first-time booking composition and private reservation management access without exposing account existence or fabricated mail, consolidate with project-wide existing modal and feedback rules.",
+  "affected_requirements": [
+    "R-003",
+    "R-004"
+  ],
+  "affected_groups": [
+    "F-003",
+    "F-004",
+    "B-003",
+    "B-004",
+    "I-003",
+    "I-004"
+  ],
+  "changes": {},
+  "refs": [
+    "D-082",
+    "D-086",
+    "D-087",
+    "D-088",
+    "D-089",
+    "docs/project/architecture/views/logsalud-c31-owner-d090.md",
+    "docs/work/evidence/F-003/OWNER-FEEDBACK-2026-12-28-C31.json"
+  ],
+  "selection": "Normal first-time booking never offers reuse control. Deliberately selected returning entry separate at landing permits existing independent proof without enumeration; only verified current decisions reused, explicit booking confirmation. No human-facing management code or manual input: actual confirmation email contains scoped opaque private link, receipt accurately reflects outcome; FRONTEND synthetic in-memory testing only, production real delivery/failure/retry and recipient/authorization across session deferred B/I. Preserve historical evidence; owner feedback is not acceptance of C31."
+}
