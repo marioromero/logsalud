@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import type { MockSession } from "../../resources/js/Features/Shared/identity";
 
 const PNG_BASE64 =
   "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M/wHwAF/gL+X1vRAAAAAElFTkSuQmCC";
@@ -631,10 +632,11 @@ test("completed appointment opens linked clinical context; forced states, respon
   await page.getByTestId("booking-treatment-option-tr-lumbar").click();
   await page.locator("#booking-date").fill("2036-02-01");
   await page.getByTestId("staff-booking-time").fill("09:00");
-  await page.locator("#booking-given-name").fill("Camila");
   await page.locator("#booking-rut").fill("13.579.246-2");
-  await page.locator("#booking-email").fill("camila.munoz@demo.test");
-  await page.locator("#booking-phone").fill("+56 9 1111 0002");
+  await expect(page.getByTestId("booking-patient-option-pac-central-002")).toBeVisible();
+  await page.getByTestId("booking-patient-option-pac-central-002").click();
+  await expect(page.locator("#booking-email")).toHaveValue("camila.munoz@demo.test");
+  await expect(page.getByTestId("booking-programs")).toBeVisible();
   await page.getByTestId("booking-submit").click();
   await expect(page.getByTestId("staff-booking-feedback")).toContainText("Camila");
   const appointment = page.getByTestId("staff-appointment-cita-1");
@@ -811,4 +813,193 @@ test("attendance consent warning is nonblocking, reflects refusal and clears aft
   await expect(page.getByTestId("consent-status-alert")).toHaveCount(0);
   await page.getByTestId("clinical-attendance-new").click();
   await expect(page.getByTestId("clinical-attendance-form")).toBeVisible();
+});
+
+test("C29 authorized clinical appointment resolution enforces canonical links, scope and stale verification", async () => {
+  const storage = new Map<string, string>();
+  (globalThis as unknown as { localStorage: unknown }).localStorage = {
+    getItem: (key: string) => storage.get(key) ?? null,
+    setItem: (key: string, value: string) => {
+      storage.set(key, value);
+    },
+    removeItem: (key: string) => {
+      storage.delete(key);
+    },
+  };
+  const { createMockPatientsAdapter } = await import(
+    "../../resources/js/Features/Patients/adapters"
+  );
+  const { readPatientsState } = await import(
+    "../../resources/js/Features/Patients/storage"
+  );
+  const {
+    resolveAuthorizedClinicalPatientForAppointment,
+    resolveClinicalContextPatient,
+  } = await import("../../resources/js/Features/Clinical/navigation");
+  const patients = createMockPatientsAdapter();
+  const session = {
+    fixture: "professional",
+    token: "mock-token-pro",
+    userId: "u-pro",
+    username: "pro",
+    displayName: "Tomás Pérez",
+    role: "professional",
+    practiceId: "central",
+    practiceIds: ["central"],
+    expiresAt: "2037-01-01T00:00:00.000Z",
+  } as unknown as MockSession;
+
+  const created = patients.createPatient(session, "central", {
+    fullName: "Paciente C29",
+    rut: "12.345.678-5",
+    email: "c29@demo.test",
+    phone: "+56 9 5555 0299",
+  });
+  expect(created.status).toBe("valid");
+  if (created.status !== "valid") return;
+  const patientId = created.data.id;
+  const verified = patients.verifyPatient(session, "central", patientId, {
+    method: "email_code",
+    code: "482913",
+  });
+  expect(verified.status).toBe("valid");
+
+  const appointment = {
+    id: "cita-c29",
+    professionalId: "pro-tomas",
+    patientId,
+    patient: {
+      givenName: "Paciente",
+      rut: "12.345.678-5",
+      email: "c29@demo.test",
+      phone: "+56 9 5555 0299",
+    },
+  };
+  const loaded = patients.load(session, "central");
+  expect(loaded.status).toBe("valid");
+  if (loaded.status !== "valid") return;
+  const authorizedList = loaded.data.patients;
+  const allCentralPatients = readPatientsState("central").patients;
+  expect(
+    resolveAuthorizedClinicalPatientForAppointment(
+      session,
+      "central",
+      appointment,
+      allCentralPatients,
+    )?.id,
+  ).toBe(patientId);
+  expect(
+    resolveAuthorizedClinicalPatientForAppointment(
+      session,
+      "central",
+      { ...appointment, patientId: undefined },
+      allCentralPatients,
+    ),
+  ).toBeNull();
+  expect(
+    patients.registerBookingContext("central", {
+      id: "cita-c29-provisional",
+      privateToken: "pt-c29-provisional",
+      professionalId: "pro-tomas",
+      patient: { ...appointment.patient, email: "provisional@demo.test" },
+    }).status,
+  ).toBe("valid");
+  expect(
+    resolveAuthorizedClinicalPatientForAppointment(
+      session,
+      "central",
+      {
+        ...appointment,
+        id: "cita-c29-provisional",
+        patientId: undefined,
+        patient: { ...appointment.patient, email: "provisional@demo.test" },
+      },
+      allCentralPatients,
+    ),
+  ).toBeNull();
+
+  const proof = patients.beginSelfBookingVerification("central", {
+    professionalId: "pro-tomas",
+    patient: appointment.patient,
+  });
+  expect(proof.status).toBe("valid");
+  if (proof.status !== "valid") return;
+  expect(patients.verifySelfBookingRecipient(proof.data.proofToken, "482913").status).toBe(
+    "valid",
+  );
+  expect(
+    patients.commitSelfBookingConsent(proof.data.proofToken, {
+      bookingId: "cita-c29-linked",
+      privateToken: "pt-c29-linked",
+      professionalId: "pro-tomas",
+      patient: appointment.patient,
+      choices: { care: "accept", data: "accept", marketing: "" },
+    }).status,
+  ).toBe("valid");
+  expect(
+    resolveAuthorizedClinicalPatientForAppointment(
+      session,
+      "central",
+      { ...appointment, id: "cita-c29-linked", patientId: undefined },
+      allCentralPatients,
+    )?.id,
+  ).toBe(patientId);
+  expect(
+    resolveAuthorizedClinicalPatientForAppointment(
+      session,
+      "central",
+      { ...appointment, patient: { ...appointment.patient, rut: "11.111.111-1" } },
+      allCentralPatients,
+    ),
+  ).toBeNull();
+  expect(
+    resolveAuthorizedClinicalPatientForAppointment(
+      session,
+      "central",
+      { ...appointment, patientId: "pac-central-003" },
+      allCentralPatients,
+    ),
+  ).toBeNull();
+  expect(
+    resolveAuthorizedClinicalPatientForAppointment(
+      session,
+      "central",
+      { ...appointment, patientId: "pac-norte-001" },
+      allCentralPatients,
+    ),
+  ).toBeNull();
+  expect(
+    resolveAuthorizedClinicalPatientForAppointment(
+      session,
+      "central",
+      { ...appointment, patientId: "pac-missing" },
+      allCentralPatients,
+    ),
+  ).toBeNull();
+  expect(resolveClinicalContextPatient(authorizedList, { patientRut: "12.345.678-5" })).toBeNull();
+  expect(
+    resolveClinicalContextPatient(authorizedList, { patientId: "pac-central-003" }),
+  ).toBeNull();
+  expect(
+    resolveClinicalContextPatient(authorizedList, { patientId: "pac-norte-001" }),
+  ).toBeNull();
+  expect(resolveClinicalContextPatient(authorizedList, { patientId })).toMatchObject({
+    id: patientId,
+  });
+  expect(patients.loadPatient(session, "central", "pac-central-003").status).toBe("forbidden");
+  expect(patients.loadPatient(session, "norte", "pac-norte-001").status).toBe("forbidden");
+
+  const updated = patients.updateContact(session, "central", patientId, {
+    email: "c29.nuevo@demo.test",
+    phone: "+56 9 5555 0298",
+  });
+  expect(updated.status).toBe("valid");
+  expect(
+    resolveAuthorizedClinicalPatientForAppointment(
+      session,
+      "central",
+      appointment,
+      readPatientsState("central").patients,
+    ),
+  ).toBeNull();
 });
