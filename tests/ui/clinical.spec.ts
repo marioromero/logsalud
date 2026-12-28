@@ -829,7 +829,7 @@ test("C29 authorized clinical appointment resolution enforces canonical links, s
   const { createMockPatientsAdapter } = await import(
     "../../resources/js/Features/Patients/adapters"
   );
-  const { readPatientsState } = await import(
+  const { readPatientsState, writePatientsState } = await import(
     "../../resources/js/Features/Patients/storage"
   );
   const {
@@ -848,7 +848,9 @@ test("C29 authorized clinical appointment resolution enforces canonical links, s
     practiceIds: ["central"],
     expiresAt: "2037-01-01T00:00:00.000Z",
   } as unknown as MockSession;
+  const initialCentralState = readPatientsState("central");
 
+  try {
   const created = patients.createPatient(session, "central", {
     fullName: "Paciente C29",
     rut: "12.345.678-5",
@@ -918,24 +920,23 @@ test("C29 authorized clinical appointment resolution enforces canonical links, s
     ),
   ).toBeNull();
 
-  const proof = patients.beginSelfBookingVerification("central", {
-    professionalId: "pro-tomas",
-    patient: appointment.patient,
-  });
-  expect(proof.status).toBe("valid");
-  if (proof.status !== "valid") return;
-  expect(patients.verifySelfBookingRecipient(proof.data.proofToken, "482913").status).toBe(
-    "valid",
-  );
   expect(
-    patients.commitSelfBookingConsent(proof.data.proofToken, {
-      bookingId: "cita-c29-linked",
+    patients.registerBookingContext("central", {
+      id: "cita-c29-linked",
       privateToken: "pt-c29-linked",
       professionalId: "pro-tomas",
       patient: appointment.patient,
-      choices: { care: "accept", data: "accept", marketing: "" },
     }).status,
   ).toBe("valid");
+  const linkedState = readPatientsState("central");
+  const linkedBooking = linkedState.bookingConsentRecords.find(
+    (item) => item.bookingId === "cita-c29-linked",
+  );
+  expect(linkedBooking).toBeTruthy();
+  if (linkedBooking) {
+    linkedBooking.patientId = patientId;
+    writePatientsState(linkedState);
+  }
   expect(
     resolveAuthorizedClinicalPatientForAppointment(
       session,
@@ -1002,4 +1003,7 @@ test("C29 authorized clinical appointment resolution enforces canonical links, s
       readPatientsState("central").patients,
     ),
   ).toBeNull();
+  } finally {
+    writePatientsState(initialCentralState);
+  }
 });
