@@ -946,6 +946,7 @@ function initialize(): void {
   const activeIds = professionalOptions.value.map((item) => item.value);
   if (props.editingAppointment) {
     const appointment = props.editingAppointment;
+    simulateConflict.value = false;
     selectedPatientId.value = appointment.patientId ?? "";
     if (appointment.patientId) {
       void loadPrograms(appointment.patientId, appointment.programId ?? "");
@@ -1122,7 +1123,7 @@ async function submit(): Promise<void> {
         patient: patientInput,
         patientId: selectedPatientId.value || undefined,
         programId: selectedPatientId.value && programId.value ? programId.value : undefined,
-        simulateConflict: qaMode && simulateConflict.value,
+        ...(qaMode && !isEditing.value ? { simulateConflict: simulateConflict.value } : {}),
       }
     : {
         kind: "catalog",
@@ -1139,7 +1140,7 @@ async function submit(): Promise<void> {
         patientId: lockedPatient.value ? selectedPatientId.value || undefined : selectedPatientId.value || undefined,
         programId: selectedPatientId.value && programId.value ? programId.value : undefined,
         ...(adminBooking.value ? { priceReason: priceReason.value } : {}),
-        simulateConflict: qaMode && simulateConflict.value,
+        ...(qaMode && !isEditing.value ? { simulateConflict: simulateConflict.value } : {}),
       };
   const result = props.editingAppointment
     ? adapter.updateAsStaff(
@@ -1554,7 +1555,7 @@ async function submit(): Promise<void> {
           </p>
         </div>
         <label
-          v-if="qaMode"
+          v-if="qaMode && !isEditing"
           class="flex items-start gap-2 rounded-lg border border-line p-3 text-xs text-ink"
         >
           <input
