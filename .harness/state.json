@@ -1,11 +1,11 @@
 {
   "schema": 1,
   "phase": "FRONTEND",
-  "status": "ACTIVE",
-  "active_packet": "F-003-C29",
-  "next_actor": "OC",
-  "last_consumed": "052",
-  "next_group": null,
+  "status": "READY",
+  "active_packet": null,
+  "next_actor": "ARCH",
+  "last_consumed": "054",
+  "next_group": "F-003",
   "correction_epoch": 3,
   "progress_by_phase": {
     "FRONTEND": {
@@ -22,5 +22,15 @@
     }
   },
   "retired_groups": 0,
-  "issue": 14
+  "issue": null,
+  "checkpoint": {
+    "kind": "VISUAL_PENDING",
+    "group": "F-003",
+    "issue": 14,
+    "packet": "F-003-C29",
+    "published_sha": "731a0eb2506c3b13f39c6a08248149e8436de343",
+    "integrated_sha": "69f521f817ae633f2a92005f86cdbbf96c63cde6",
+    "evidence_ref": "docs/work/evidence/F-003/VISUAL-PENDING-C29.json",
+    "outstanding": "D-076 refresh exact current main (C29 product change), verify actual compiled asset identity, focused rendered clinical CTA negative/positive and remaining C28 consent/clinical, staff caller, sole/invalid, role and keyboard questions. Preserve prior partial rendered evidence; no OWNER acceptance or F-007."
+  }
 }
