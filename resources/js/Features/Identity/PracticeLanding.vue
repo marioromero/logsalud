@@ -190,7 +190,7 @@ function leavePublic(): void {
   <div class="min-h-dvh bg-canvas text-ink">
     <header class="sticky top-0 z-20 border-b border-line bg-surface">
       <div class="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-7">
-        <div class="flex min-w-0 items-center gap-3">
+        <div v-if="!focusedRoute" class="flex min-w-0 items-center gap-3">
           <LogoMark
             :logo="activePractice.logo"
             :dark-logo="activePractice.darkLogo"
@@ -202,7 +202,7 @@ function leavePublic(): void {
             {{ activePractice.displayName }}
           </p>
         </div>
-        <div class="flex items-center gap-2">
+        <div class="ml-auto flex items-center gap-2">
           <nav
             v-if="!focusedRoute && !bookingOpen"
             aria-label="Navegación pública de la consulta"
