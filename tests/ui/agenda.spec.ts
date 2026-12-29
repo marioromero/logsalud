@@ -64,6 +64,15 @@ async function openAdminAgendaFromAgenda(page: Page) {
   await expect(page.getByTestId("admin-agenda-panel")).toBeVisible();
 }
 
+async function enterGuestBooking(page: Page): Promise<void> {
+  await page.getByTestId("booking-button").click();
+  const dialog = page.getByRole("dialog", { name: "Reservar hora" });
+  await expect(dialog).toBeVisible();
+  await dialog.getByTestId("access-guest").click();
+  await expect(dialog).toHaveCount(0);
+  await expect(page.getByTestId("booking-form")).toBeVisible();
+}
+
 async function currentDay(page: Page): Promise<string> {
   return page.evaluate(() => {
     const now = new Date();
@@ -2291,7 +2300,7 @@ test("multi-treatment home booking without configured sectors applies no surchar
   await page.getByTestId("coverage-save").click();
   await acceptAck(page, "Cobertura a domicilio guardada");
   await page.getByTestId("mode-public").click();
-  await page.getByTestId("booking-button").click();
+  await enterGuestBooking(page);
   await expect(page.getByTestId("booking-form")).toBeVisible();
   await selectPublicTreatment(page, "lumbar", "tr-lumbar");
   await selectPublicTreatment(page, "deportiva", "tr-deportiva");
@@ -2450,7 +2459,7 @@ test("administrator edits colleague booking, sets negotiated prices and preserve
   await expect(page.getByTestId("public-practice-name")).toBeVisible();
   await expect(page.getByTestId("manage-booking-button")).toHaveCount(0);
   await expect(page.getByTestId("manage-token-input")).toHaveCount(0);
-  await expect(page.getByTestId("returning-booking-button")).toContainText("Ya soy paciente");
+  await expect(page.getByTestId("returning-booking-button")).toHaveCount(0);
   // Staff booking detail keeps no raw patient management code or internal reason.
   await page.getByTestId("mode-intranet").click();
   await page.getByTestId("nav-agenda").click();
@@ -2661,7 +2670,7 @@ test("ordinary and QA previews expose current public booking", async ({ page }) 
     await expect(page.getByTestId("public-practice-name")).toBeVisible();
     await expect(page.getByText("Reserva en línea: próximamente")).toHaveCount(0);
     await expect(page.getByTestId("booking-placeholder")).toHaveCount(0);
-    await page.getByTestId("booking-button").click();
+    await enterGuestBooking(page);
     await expect(page.getByTestId("booking-form")).toBeVisible();
     await expect(page.getByTestId("booking-submit")).toHaveCount(0);
     await expect(page.locator("#booking-given-name")).toHaveCount(0);
@@ -2755,8 +2764,20 @@ async function seedCentralPractice(
 
 async function openPublicBooking(page: Page): Promise<void> {
   await page.getByTestId("mode-public").click();
-  await page.getByTestId("booking-button").click();
+  await enterGuestBooking(page);
   await expect(page.getByTestId("public-booking")).toBeVisible();
+  await expect(page.getByTestId("booking-form")).toBeVisible();
+}
+
+async function openPatientSignInForBooking(page: Page, email: string): Promise<void> {
+  await page.getByTestId("booking-button").click();
+  const choice = page.getByRole("dialog", { name: "Reservar hora" });
+  await expect(choice).toBeVisible();
+  await choice.getByTestId("access-signin-open").click();
+  await expect(page.getByRole("dialog", { name: "Iniciar sesión" })).toBeVisible();
+  await page.locator("#patient-access-email").fill(email);
+  await page.locator("#patient-access-password").fill("demo-paciente");
+  await page.getByTestId("access-signin-submit").click();
   await expect(page.getByTestId("booking-form")).toBeVisible();
 }
 
@@ -3075,7 +3096,7 @@ test("booking respects blocks, breaks, conflict simulation and patient cutoff/re
   await expect(page.getByTestId("blocked-2036-02-01T10:00")).toBeVisible();
 
   await page.getByTestId("mode-public").click();
-  await page.getByTestId("booking-button").click();
+  await enterGuestBooking(page);
   await expect(page.getByTestId("booking-form")).toBeVisible();
   await selectPublicTreatment(page, "lumbar", "tr-lumbar");
   await selectPublicVariant(page, "clinic");
@@ -3159,7 +3180,7 @@ test("booking respects blocks, breaks, conflict simulation and patient cutoff/re
   await expect(page.getByTestId("booking-form")).toHaveCount(0);
 
   // A new booking starts clean, then a slot within the default three-hour cutoff cannot be modified.
-  await page.getByTestId("booking-button").click();
+  await enterGuestBooking(page);
   await expect(page.getByTestId("booking-form")).toBeVisible();
   await selectPublicTreatment(page, "lumbar", "tr-lumbar");
   await selectPublicVariant(page, "clinic");
@@ -3180,7 +3201,7 @@ test("booking respects blocks, breaks, conflict simulation and patient cutoff/re
   await expect(page.getByTestId("manage-cancel")).toHaveCount(0);
 });
 
-test("public booking reveals and focuses confirmation after consent modal and on direct verified return", async ({
+test("public booking reveals and focuses confirmation after consent modal and keeps repeat guest choices", async ({
   page,
 }) => {
   test.setTimeout(120_000);
@@ -3212,21 +3233,24 @@ test("public booking reveals and focuses confirmation after consent modal and on
     "01/02/2036 09:00",
   );
 
-  // Deliberate returning entry requests scoped proof, resolves provisional history and asks no repeated choices.
+  // A repeat guest booking still asks all three neutral decisions for the new reservation.
   await closeReceipt(page);
   await page.getByTestId("mode-intranet").click();
   await page.getByTestId("mode-public").click();
-  await page.getByTestId("returning-booking-button").click();
+  await enterGuestBooking(page);
   await fillPublicBookingDraft(page, "Ana Enfoque", "ana.enfoque@demo.test", "10:00");
   await scrollToBookingSubmit(page);
-  await page.getByTestId("booking-returning-verify").click();
-  const verifyDialog = page.getByRole("dialog", { name: "Verificar identidad" });
-  await expect(verifyDialog).toBeVisible();
-  await page.locator("#invitation-verify-code").fill("482913");
-  await page.getByTestId("invitation-verify-submit").click();
-  await expect(verifyDialog).toHaveCount(0);
-  await expect(page.getByTestId("booking-submit")).toHaveText("Confirmar reserva");
   await page.getByTestId("booking-submit").click();
+  const repeatDialog = page.getByRole("dialog", { name: "Consentimientos" });
+  await expect(repeatDialog).toBeVisible();
+  for (const purpose of ["care", "data", "marketing"]) {
+    await expect(page.locator(`#invitation-consent-${purpose}-accept`)).not.toBeChecked();
+    await expect(page.locator(`#invitation-consent-${purpose}-decline`)).not.toBeChecked();
+  }
+  await page.locator("#invitation-consent-care-accept").check();
+  await page.locator("#invitation-consent-data-accept").check();
+  await page.getByTestId("booking-consent-confirm").click();
+  await expect(repeatDialog).toHaveCount(0);
   await expectConfirmationRevealed(page);
   await expect(page.getByTestId("booking-confirmation-summary")).toContainText(
     "01/02/2036 10:00",
@@ -3501,7 +3525,7 @@ test("D-084 public initial booking hides prices by default, always shows home fe
     .click();
 
   // A new booking uses the new configured fee/base under the enabled visibility switch.
-  await page.getByTestId("booking-button").click();
+  await enterGuestBooking(page);
   await expect(page.getByTestId("booking-form")).toBeVisible();
   await page.getByTestId("booking-date").fill("2036-02-01");
   await page.locator('label[for="booking-variant-home"]').click();
@@ -3808,33 +3832,38 @@ test("D-084 completed initial appointment keeps authorized clinical recording wi
   await page.clock.setFixedTime(new Date("2036-01-31T08:00:00"));
   await page.goto("/preview?qa=tools");
   await page.getByTestId("mode-public").click();
-  await page.getByTestId("returning-booking-button").click();
-  await page.getByTestId("booking-date").fill("2036-02-01");
+  await openPatientSignInForBooking(page, "camila.munoz@demo.test");
+  await expect(page.locator("#booking-email")).toHaveValue("camila.munoz@demo.test");
+  await page.locator("#booking-date").fill("2036-02-01");
   await page.getByTestId("booking-slot-2036-02-01T09:00").click();
-  await fillPatient(page, "Camila", "13579246-2", "camila.munoz@demo.test", "+56 9 1111 0002");
+  await page.locator("#booking-given-name").fill("Camila");
+  await page.locator("#booking-rut").fill("13579246-2");
+  await page.locator("#booking-phone").fill("+56 9 1111 0002");
   await scrollToBookingSubmit(page);
-  await page.getByTestId("booking-returning-verify").click();
-  await expect(page.getByRole("dialog", { name: "Verificar identidad" })).toBeVisible();
-  await page.locator("#invitation-verify-code").fill("482913");
-  await page.getByTestId("invitation-verify-submit").click();
-  await expect(page.getByTestId("booking-submit")).toHaveText("Confirmar reserva");
   await page.getByTestId("booking-submit").click();
+  const camilaConsent = page.getByRole("dialog", { name: "Consentimientos" });
+  await expect(camilaConsent).toBeVisible();
+  await page.locator("#invitation-consent-care-accept").check();
+  await page.locator("#invitation-consent-data-accept").check();
+  await page.getByTestId("booking-consent-confirm").click();
+  await expect(camilaConsent).toHaveCount(0);
   await expectConfirmationRevealed(page);
   await closeReceipt(page);
-
-  await page.getByTestId("mode-intranet").click();
-  await page.getByTestId("mode-public").click();
-  await page.getByTestId("returning-booking-button").click();
-  await page.getByTestId("booking-date").fill("2036-02-01");
+  await page.getByTestId("patient-access-signout").click();
+  await openPatientSignInForBooking(page, "sofia.araya@demo.test");
+  await page.locator("#booking-date").fill("2036-02-01");
   await page.getByTestId("booking-slot-2036-02-01T11:00").click();
-  await fillPatient(page, "Sofía", "11111111-1", "sofia.araya@demo.test", "+56 9 1111 0003");
+  await page.locator("#booking-given-name").fill("Sofía");
+  await page.locator("#booking-rut").fill("11111111-1");
+  await page.locator("#booking-phone").fill("+56 9 1111 0003");
   await scrollToBookingSubmit(page);
-  await page.getByTestId("booking-returning-verify").click();
-  await expect(page.getByRole("dialog", { name: "Verificar identidad" })).toBeVisible();
-  await page.locator("#invitation-verify-code").fill("482913");
-  await page.getByTestId("invitation-verify-submit").click();
-  await expect(page.getByTestId("booking-submit")).toHaveText("Confirmar reserva");
   await page.getByTestId("booking-submit").click();
+  const sofiaConsent = page.getByRole("dialog", { name: "Consentimientos" });
+  await expect(sofiaConsent).toBeVisible();
+  await page.locator("#invitation-consent-care-accept").check();
+  await page.locator("#invitation-consent-data-accept").check();
+  await page.getByTestId("booking-consent-confirm").click();
+  await expect(sofiaConsent).toHaveCount(0);
   await expectConfirmationRevealed(page);
   await closeReceipt(page);
 
@@ -4307,7 +4336,7 @@ test("C19 public initial confirmation syncs matching reschedule/cancel and isola
   // Return home for a clean second booking B while A remains modifiable by its private link.
   await closeReceipt(page);
   await expect(page.getByTestId("booking-form")).toHaveCount(0);
-  await page.getByTestId("booking-button").click();
+  await enterGuestBooking(page);
   await expect(page.getByTestId("booking-form")).toBeVisible();
   await expect(page.locator("#booking-given-name")).toHaveCount(0);
   await expect(page.getByTestId("booking-submit")).toHaveCount(0);
@@ -4557,7 +4586,7 @@ test("C28 private management focuses entry, detail and exclusive subtasks withou
 
   await closeReceipt(page);
   await expect(page.getByTestId("booking-form")).toHaveCount(0);
-  await page.getByTestId("booking-button").click();
+  await enterGuestBooking(page);
   await expect(page.getByTestId("booking-form")).toBeVisible();
   await fillPublicBookingDraft(page, "Ana C28 Segunda", "ana.c28b@demo.test", "10:00");
   await scrollToBookingSubmit(page);
@@ -5209,7 +5238,7 @@ test("ordinary previews hide synthetic conflict switches outside explicit QA mod
     await page.getByTestId("user-menu-trigger").click();
     await page.getByTestId("view-public").click();
     await expect(page.getByTestId("public-practice-name")).toBeVisible();
-    await page.getByTestId("booking-button").click();
+    await enterGuestBooking(page);
     await expect(page.getByTestId("booking-form")).toBeVisible();
     await expect(page.getByTestId("booking-simulate-conflict")).toHaveCount(0);
     const publicCopy = await page.getByTestId("booking-form").innerText();
@@ -5326,7 +5355,7 @@ test("admin booking settings govern interval and cutoff with direct completion; 
 
   // Public booking picks up the configured interval and honors the 6-hour cutoff.
   await page.getByTestId("mode-public").click();
-  await page.getByTestId("booking-button").click();
+  await enterGuestBooking(page);
   await expect(page.getByTestId("booking-interval")).toHaveCount(0);
   await selectPublicTreatment(page, "lumbar", "tr-lumbar");
   await selectPublicVariant(page, "clinic");
