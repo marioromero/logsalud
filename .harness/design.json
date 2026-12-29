@@ -33,7 +33,8 @@
     "link_code",
     "autocomplete_multi",
     "collapsible_section",
-    "money_field"
+    "money_field",
+    "operation_feedback"
   ],
   "tokens": [
     "resources/css/app.css",
@@ -163,7 +164,7 @@
     },
     {
       "path": "resources/js/Pages/Gallery.vue",
-      "sha256": "4ccc56c2f4124f9d90703b5209dbab1eb804ceb30738d707dff5fb20b7dce62f"
+      "sha256": "7fe33274c795297cb566eb138f65e1b66b0ad005230a06fc21793c1ff6c08998"
     },
     {
       "path": "resources/js/Types/index.ts",
@@ -188,6 +189,10 @@
     {
       "path": "resources/js/Components/AppMoneyField.vue",
       "sha256": "a94facd5289095556e6bacbb0a8859b6b957ec5b670bef3479589a72d84fd7f7"
+    },
+    {
+      "path": "resources/js/Components/AppOperationFeedback.vue",
+      "sha256": "a5198681290479d2c23daf8c28cd2cdeb7be9f0d8fe16f071e2964d121ba6036"
     }
   ],
   "components": [
@@ -420,6 +425,15 @@
         "editable integer model, invalid/disabled/error"
       ],
       "gallery_locator": "#control-money_field"
+    },
+    {
+      "id": "operation_feedback",
+      "source": "resources/js/Components/AppOperationFeedback.vue",
+      "variants": [
+        "transient lower-corner toast, accessible live status and auto-dismiss",
+        "acknowledgement modal with Aceptar, truthful outcome and focus/return"
+      ],
+      "gallery_locator": "#control-operation_feedback"
     }
   ],
   "triage": {
@@ -680,6 +694,18 @@
         "autocomplete_multi",
         "collapsible_section",
         "money_field"
+      ]
+    },
+    {
+      "status": "APPROVED",
+      "actor": "ARCH",
+      "receipt": "https://github.com/marioromero/logsalud/issues/14#issuecomment-8173478203",
+      "observed_at": "2026-12-29",
+      "reason": "D-089 compatible shared operation feedback: transient status-change toast and form/task completion acknowledgement, preserving original kit/brand. C34 de-duplicates equivalent outcome text and uses existing modal variant; exact candidate source and gallery reviewed. Rendered review and owner acceptance pending.",
+      "preserves_brand": true,
+      "preserves_existing_controls": true,
+      "controls": [
+        "operation_feedback"
       ]
     }
   ],
