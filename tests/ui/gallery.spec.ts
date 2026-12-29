@@ -65,8 +65,36 @@ test("renders the master gallery and all required control sections", async ({ pa
   await page.goto("/gallery");
 
   await expect(page.getByTestId("gallery-title")).toBeVisible();
-  await expect(page.locator("[data-control]")).toHaveCount(24);
+  await expect(page.locator("[data-control]")).toHaveCount(25);
   await expect(page.getByTestId("wordmark")).toBeVisible();
+});
+
+test("demonstrates shared operation feedback toast and acknowledgement modal", async ({ page }) => {
+  await page.goto("/gallery");
+  const control = page.locator("#control-operation_feedback");
+  await control.scrollIntoViewIfNeeded();
+  await expect(control).toBeVisible();
+  await page.getByTestId("gallery-operation-toast-trigger").click();
+  await expect(page.getByTestId("operation-toast-message")).toHaveText("Profesional reactivado.");
+  await expect(page.getByTestId("operation-toast")).toBeVisible();
+  await page.getByTestId("operation-toast-close").click();
+  await expect(page.getByTestId("operation-toast")).toHaveCount(0);
+
+  await page.getByTestId("gallery-operation-ack-trigger").click();
+  const ack = page.getByRole("dialog", { name: "Cambios guardados" });
+  await expect(ack).toBeVisible();
+  await expect(ack.getByTestId("operation-ack-message")).toHaveCount(0);
+  const ackText = (await ack.innerText()).trim();
+  expect(ackText.match(/Cambios guardados/g)).toHaveLength(1);
+  await page.getByTestId("operation-ack-accept").click();
+  await expect(ack).toHaveCount(0);
+
+  await page.getByTestId("gallery-operation-ack-danger-trigger").click();
+  const danger = page.getByRole("dialog", { name: "No se pudo completar la acción" });
+  await expect(danger).toBeVisible();
+  await expect(danger.getByTestId("operation-ack-message")).toContainText("Revisa los datos");
+  await page.getByTestId("operation-ack-accept").click();
+  await expect(danger).toHaveCount(0);
 });
 
 test("loads the locked brand fonts and theme-aware wordmark without white chips", async ({
