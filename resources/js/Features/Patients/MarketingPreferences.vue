@@ -4,7 +4,9 @@ import AppAlert from "../../Components/AppAlert.vue";
 import AppButton from "../../Components/AppButton.vue";
 import AppCard from "../../Components/AppCard.vue";
 import AppModal from "../../Components/AppModal.vue";
+import AppOperationFeedback from "../../Components/AppOperationFeedback.vue";
 import StatusBadge from "../../Components/StatusBadge.vue";
+import { useOperationFeedback } from "../../Composables/useOperationFeedback";
 import {
   TRANSACTIONAL_DETAIL,
   TRANSACTIONAL_LABEL,
@@ -19,12 +21,13 @@ const props = withDefaults(defineProps<{ directToken?: string; embedded?: boolea
 });
 
 const adapter = createMockPatientsAdapter();
+const { ack, showAck, dismissToast, acknowledge } = useOperationFeedback();
 
 const token = ref("");
 const reviewedToken = ref("");
 const preference = ref<MarketingPreferenceView | null>(null);
 const error = ref("");
-const feedback = ref("");
+const reviewNote = ref("");
 const confirmOpen = ref(false);
 
 const SCOPE_LABELS: Record<MarketingPreferenceView["scope"], string> = {
@@ -51,7 +54,7 @@ function normalizedToken(raw: string): string {
 
 function reviewWith(raw: string): void {
   error.value = "";
-  feedback.value = "";
+  reviewNote.value = "";
   preference.value = null;
   const clean = normalizedToken(raw);
   if (!clean) {
@@ -66,10 +69,10 @@ function reviewWith(raw: string): void {
   reviewedToken.value = clean;
   preference.value = result.data;
   if (result.data.alreadyWithdrawn) {
-    feedback.value =
+    reviewNote.value =
       "Respuesta idempotente: este código ya fue dado de baja y no tiene comunicaciones de marketing activas.";
   } else if (!result.data.canWithdraw) {
-    feedback.value =
+    reviewNote.value =
       "No hay comunicaciones de marketing activas para este código. Las comunicaciones necesarias de reserva y atención se mantienen.";
   }
 }
@@ -103,7 +106,7 @@ function cancelConfirm(): void {
 function confirmWithdraw(): void {
   confirmOpen.value = false;
   error.value = "";
-  feedback.value = "";
+  reviewNote.value = "";
   const result = adapter.withdrawMarketing(reviewedToken.value);
   if (result.status !== "valid") {
     preference.value = null;
@@ -112,14 +115,23 @@ function confirmWithdraw(): void {
   }
   preference.value = result.data.preference;
   if (result.data.alreadyWithdrawn) {
-    feedback.value =
-      "Este código ya no tiene comunicaciones de marketing activas (respuesta idempotente; no se registró un nuevo cambio).";
+    showAck({
+      title: "Sin cambios",
+      message:
+        "Este código ya no tiene comunicaciones de marketing activas (respuesta idempotente; no se registró un nuevo cambio).",
+    });
   } else if (result.data.preference.marketing === "withdrawn") {
-    feedback.value =
-      "Baja de comunicaciones de marketing registrada. Solo se detienen las comunicaciones opcionales; las comunicaciones necesarias de la reserva y la atención se mantienen.";
+    showAck({
+      title: "Baja de marketing registrada",
+      message:
+        "Baja de comunicaciones de marketing registrada. Solo se detienen las comunicaciones opcionales; las comunicaciones necesarias de la reserva y la atención se mantienen.",
+    });
   } else {
-    feedback.value =
-      "También puedes consultar la preferencia. No hay comunicaciones de marketing activas para dar de baja.";
+    showAck({
+      title: "Preferencia de marketing",
+      message:
+        "También puedes consultar la preferencia. No hay comunicaciones de marketing activas para dar de baja.",
+    });
   }
 }
 
@@ -219,8 +231,8 @@ function preferenceTone(decision: MarketingPreferenceView["marketing"]): "succes
         </div>
       </section>
 
-      <p v-if="feedback" data-testid="marketing-feedback" class="text-xs text-primary" role="status">
-        {{ feedback }}
+      <p v-if="reviewNote" data-testid="marketing-review-note" class="text-xs text-muted" role="status">
+        {{ reviewNote }}
       </p>
 
       <AppModal
@@ -244,6 +256,12 @@ function preferenceTone(decision: MarketingPreferenceView["marketing"]): "succes
       </AppModal>
 
     </div>
+    <AppOperationFeedback
+      :ack="ack"
+      :inline-ack="props.embedded"
+      @dismiss-toast="dismissToast"
+      @acknowledge="acknowledge"
+    />
   </component>
 </template>
 

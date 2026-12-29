@@ -35,6 +35,7 @@ import SignInPanel from "../../Features/Identity/SignInPanel.vue";
 import { forcedAdapterResult } from "../../Features/Identity/adapters";
 import {
   consentRouteToken,
+  manageRouteToken,
   marketingRouteToken,
   readPublicRoutes,
   reloadPublicRoutesFromLocation,
@@ -62,14 +63,18 @@ const { theme } = useTheme();
 
 readPublicRoutes();
 function syncPublicRouteMode(): void {
-  if (consentRouteToken.value || marketingRouteToken.value) {
+  if (
+    consentRouteToken.value ||
+    marketingRouteToken.value ||
+    manageRouteToken.value
+  ) {
     if (mode.value !== "public") {
       setMode("public");
     }
   }
 }
 syncPublicRouteMode();
-watch([consentRouteToken, marketingRouteToken], syncPublicRouteMode);
+watch([consentRouteToken, marketingRouteToken, manageRouteToken], syncPublicRouteMode);
 function handlePublicPopState(): void {
   reloadPublicRoutesFromLocation();
   syncPublicRouteMode();
