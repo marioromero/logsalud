@@ -5,13 +5,14 @@ import AppAutocomplete from "../../Components/AppAutocomplete.vue";
 import AppButton from "../../Components/AppButton.vue";
 import AppCard from "../../Components/AppCard.vue";
 import AppChoice from "../../Components/AppChoice.vue";
-import AppDisclosure from "../../Components/AppDisclosure.vue";
 import AppField from "../../Components/AppField.vue";
 import AppModal from "../../Components/AppModal.vue";
 import AppMoneyField from "../../Components/AppMoneyField.vue";
+import AppOperationFeedback from "../../Components/AppOperationFeedback.vue";
 import AppSelect from "../../Components/AppSelect.vue";
 import StatusBadge from "../../Components/StatusBadge.vue";
 import { formatClp } from "../../Composables/formatClp";
+import { useOperationFeedback } from "../../Composables/useOperationFeedback";
 import {
   assignedProfessionals,
   type CatalogState,
@@ -37,7 +38,7 @@ const adapter = createMockCatalogAdapter();
 
 const catalog = ref<CatalogState | null>(null);
 const loadError = ref("");
-const notice = ref("");
+const { toast, ack, showToast, showAck, dismissToast, acknowledge } = useOperationFeedback();
 
 const query = ref("");
 const filterStatus = ref("all");
@@ -66,7 +67,7 @@ const coverage = reactive({
   sectors: [] as Array<{ uid: string; id: string; description: string; surcharge: number }>,
 });
 const coverageError = ref("");
-const coverageNotice = ref("");
+const coverageOpen = ref(false);
 const priceErrors = reactive({ clinic: "", home: "" });
 const sectorErrors = reactive<Record<string, string>>({});
 let sectorCounter = 0;
@@ -88,8 +89,6 @@ function clearPriceErrors(): void {
   priceErrors.clinic = "";
   priceErrors.home = "";
 }
-
-const confirmTarget = ref<Treatment | null>(null);
 
 const filterOptions = [
   { value: "all", label: "Todos los estados" },
@@ -258,7 +257,6 @@ function toInteger(value: string | number): number {
 
 function saveTreatment(): void {
   formError.value = "";
-  notice.value = "";
   if (priceErrors.clinic || priceErrors.home) {
     formError.value = "Corrija los montos ingresados antes de guardar.";
     return;
@@ -267,6 +265,7 @@ function saveTreatment(): void {
     formError.value = "Inicie sesión para guardar.";
     return;
   }
+  const wasEditing = Boolean(editingId.value);
   const result = adapter.saveTreatment(
     session.value,
     props.practiceId,
@@ -296,39 +295,50 @@ function saveTreatment(): void {
     return;
   }
   refreshCatalog();
-  notice.value = editingId.value ? "Tratamiento actualizado." : "Tratamiento creado.";
   editorOpen.value = false;
   editingId.value = null;
+  showAck({
+    title: wasEditing ? "Tratamiento actualizado" : "Tratamiento creado",
+    message: wasEditing ? "Tratamiento actualizado." : "Tratamiento creado.",
+  });
 }
 
-function requestToggle(treatment: Treatment): void {
-  confirmTarget.value = treatment;
-}
-
-function cancelToggle(): void {
-  confirmTarget.value = null;
-}
-
-function confirmToggle(): void {
-  const target = confirmTarget.value;
-  if (!target || !session.value) {
+function toggleTreatment(treatment: Treatment): void {
+  if (!session.value) {
     return;
   }
   const result = adapter.setTreatmentActive(
     session.value,
     props.practiceId,
-    target.id,
-    !target.active,
+    treatment.id,
+    !treatment.active,
   );
-  confirmTarget.value = null;
   if (result.status !== "valid") {
     loadError.value = result.message;
     return;
   }
   refreshCatalog();
-  notice.value = result.data.active
-    ? "Tratamiento reactivado."
-    : "Tratamiento desactivado. Las asignaciones guardadas se conservan.";
+  showToast(
+    result.data.active
+      ? "Tratamiento reactivado."
+      : "Tratamiento desactivado. Las asignaciones guardadas se conservan.",
+  );
+}
+
+function openCoverage(): void {
+  if (catalog.value) {
+    syncCoverage(catalog.value.homeCoverage);
+  }
+  coverageError.value = "";
+  coverageOpen.value = true;
+}
+
+function cancelCoverage(): void {
+  if (catalog.value) {
+    syncCoverage(catalog.value.homeCoverage);
+  }
+  coverageError.value = "";
+  coverageOpen.value = false;
 }
 
 function addSector(): void {
@@ -349,7 +359,6 @@ function removeSector(index: number): void {
 
 function saveCoverage(): void {
   coverageError.value = "";
-  coverageNotice.value = "";
   const hasSectorErrors = coverage.sectors.some((sector) =>
     Boolean(sectorErrors[sector.uid]),
   );
@@ -376,7 +385,8 @@ function saveCoverage(): void {
   }
   refreshCatalog();
   syncCoverage(result.data);
-  coverageNotice.value = "Cobertura a domicilio guardada.";
+  coverageOpen.value = false;
+  showAck({ title: "Cobertura guardada", message: "Cobertura a domicilio guardada." });
 }
 
 function eligibleCount(treatment: Treatment, variant: TreatmentVariant): number {
@@ -443,66 +453,6 @@ function variantSummary(treatment: Treatment, variant: TreatmentVariant): string
           Nuevo tratamiento
         </AppButton>
       </div>
-
-      <AppDisclosure v-if="editorOpen" id="svc-editor" title="Ficha de tratamiento">
-        <div class="grid gap-3 sm:grid-cols-2">
-          <AppField id="svc-name" v-model="draft.name" label="Nombre" required />
-          <AppChoice id="svc-active" v-model="draft.active" kind="switch" label="Tratamiento habilitado" />
-        </div>
-        <AppField id="svc-description" v-model="draft.description" label="Descripción" multiline />
-
-        <div class="grid gap-4 sm:grid-cols-2">
-          <AppDisclosure id="svc-clinic-section" title="Consulta">
-            <div class="space-y-2">
-              <AppChoice id="svc-clinic-enabled" v-model="draft.clinicEnabled" kind="switch" label="Habilitar Consulta" />
-              <AppField id="svc-clinic-duration" v-model="draft.clinicDuration" label="Minutos reservados" type="number" />
-              <AppMoneyField id="svc-clinic-price" v-model="draft.clinicPrice" label="Precio final" :error="priceErrors.clinic" @validation="priceErrors.clinic = $event ?? ''" />
-              <AppAutocomplete
-                id="svc-assign-clinic"
-                v-model="draft.assignments.clinic"
-                label="Profesionales de Consulta"
-                :options="assignmentOptions"
-                :disabled="!draft.clinicEnabled"
-                placeholder="Buscar profesional"
-              />
-              <p v-if="!draft.clinicEnabled" class="text-xs text-muted">
-                Variante deshabilitada: las asignaciones guardadas se conservan y no son elegibles.
-              </p>
-            </div>
-          </AppDisclosure>
-
-          <AppDisclosure id="svc-home-section" title="Domicilio">
-            <div class="space-y-2">
-              <AppChoice id="svc-home-enabled" v-model="draft.homeEnabled" kind="switch" label="Habilitar Domicilio" />
-              <AppField id="svc-home-duration" v-model="draft.homeDuration" label="Minutos reservados (incluye traslado)" type="number" />
-              <AppMoneyField id="svc-home-price" v-model="draft.homePrice" label="Precio final" :error="priceErrors.home" @validation="priceErrors.home = $event ?? ''" />
-              <AppAutocomplete
-                id="svc-assign-home"
-                v-model="draft.assignments.home"
-                label="Profesionales de Domicilio"
-                :options="assignmentOptions"
-                :disabled="!draft.homeEnabled"
-                placeholder="Buscar profesional"
-              />
-              <p v-if="!draft.homeEnabled" class="text-xs text-muted">
-                Variante deshabilitada: las asignaciones guardadas se conservan y no son elegibles.
-              </p>
-            </div>
-          </AppDisclosure>
-        </div>
-
-        <p v-if="formError" data-testid="svc-form-error" class="text-xs text-[var(--color-danger)]" role="alert">
-          {{ formError }}
-        </p>
-        <div class="flex flex-wrap gap-2">
-          <AppButton data-testid="svc-save" size="sm" @click="saveTreatment">Guardar tratamiento</AppButton>
-          <AppButton data-testid="svc-cancel" variant="ghost" size="sm" @click="cancelForm">Cancelar</AppButton>
-        </div>
-      </AppDisclosure>
-
-      <p v-if="notice" data-testid="svc-notice" class="text-xs text-[var(--color-success)]" role="status">
-        {{ notice }}
-      </p>
 
       <AppCard>
         <div class="grid gap-2 sm:grid-cols-[1fr_10rem_10rem]">
@@ -579,7 +529,7 @@ function variantSummary(treatment: Treatment, variant: TreatmentVariant): string
               <AppButton data-testid="svc-edit" variant="secondary" size="sm" @click="startEdit(treatment)">
                 Editar
               </AppButton>
-              <AppButton data-testid="svc-toggle" variant="ghost" size="sm" @click="requestToggle(treatment)">
+              <AppButton data-testid="svc-toggle" variant="ghost" size="sm" @click="toggleTreatment(treatment)">
                 {{ treatment.active ? "Desactivar" : "Reactivar" }}
               </AppButton>
             </div>
@@ -613,7 +563,108 @@ function variantSummary(treatment: Treatment, variant: TreatmentVariant): string
         </div>
       </AppCard>
 
-      <AppDisclosure id="svc-coverage" title="Cobertura a domicilio">
+      <AppCard title="Cobertura a domicilio" data-testid="svc-coverage">
+        <dl class="grid gap-2 text-sm">
+          <div>
+            <dt class="text-xs text-muted">Texto de cobertura</dt>
+            <dd data-testid="coverage-summary-text" class="break-words text-ink">
+              {{ catalog?.homeCoverage.text || "Sin texto configurado." }}
+            </dd>
+          </div>
+          <div>
+            <dt class="text-xs text-muted">Sectores</dt>
+            <dd>
+              <ul v-if="catalog?.homeCoverage.sectors.length" class="grid gap-1 text-xs text-ink">
+                <li
+                  v-for="sector in catalog.homeCoverage.sectors"
+                  :key="sector.id || sector.description"
+                  data-testid="coverage-summary-sector"
+                >
+                  {{ sector.description }} · +{{ formatClp(sector.surchargeClp) }}
+                </li>
+              </ul>
+              <span v-else class="text-xs text-muted">Sin sectores configurados.</span>
+            </dd>
+          </div>
+        </dl>
+        <div class="mt-3">
+          <AppButton data-testid="coverage-edit" variant="secondary" size="sm" @click="openCoverage">
+            Editar cobertura
+          </AppButton>
+        </div>
+      </AppCard>
+
+      <QuotePreview v-if="catalog" :practice-id="practiceId" :catalog="catalog" />
+    </template>
+
+    <AppModal
+      :open="editorOpen"
+      :title="editingId ? 'Editar tratamiento' : 'Nuevo tratamiento'"
+      bounded
+      @close="cancelForm"
+    >
+      <div v-if="editorOpen" data-testid="svc-editor" class="grid gap-3">
+        <div class="grid gap-3 sm:grid-cols-2">
+          <AppField id="svc-name" v-model="draft.name" label="Nombre" required />
+          <AppChoice id="svc-active" v-model="draft.active" kind="switch" label="Tratamiento habilitado" />
+        </div>
+        <AppField id="svc-description" v-model="draft.description" label="Descripción" multiline />
+
+        <div class="grid gap-4 sm:grid-cols-2">
+          <section data-testid="svc-clinic-section" class="space-y-2 rounded-lg border border-line p-2">
+            <p class="text-sm font-medium text-ink">Consulta</p>
+            <AppChoice id="svc-clinic-enabled" v-model="draft.clinicEnabled" kind="switch" label="Habilitar Consulta" />
+            <AppField id="svc-clinic-duration" v-model="draft.clinicDuration" label="Minutos reservados" type="number" />
+            <AppMoneyField id="svc-clinic-price" v-model="draft.clinicPrice" label="Precio final" :error="priceErrors.clinic" @validation="priceErrors.clinic = $event ?? ''" />
+            <AppAutocomplete
+              id="svc-assign-clinic"
+              v-model="draft.assignments.clinic"
+              label="Profesionales de Consulta"
+              :options="assignmentOptions"
+              :disabled="!draft.clinicEnabled"
+              placeholder="Buscar profesional"
+            />
+            <p v-if="!draft.clinicEnabled" class="text-xs text-muted">
+              Variante deshabilitada: las asignaciones guardadas se conservan y no son elegibles.
+            </p>
+          </section>
+
+          <section data-testid="svc-home-section" class="space-y-2 rounded-lg border border-line p-2">
+            <p class="text-sm font-medium text-ink">Domicilio</p>
+            <AppChoice id="svc-home-enabled" v-model="draft.homeEnabled" kind="switch" label="Habilitar Domicilio" />
+            <AppField id="svc-home-duration" v-model="draft.homeDuration" label="Minutos reservados (incluye traslado)" type="number" />
+            <AppMoneyField id="svc-home-price" v-model="draft.homePrice" label="Precio final" :error="priceErrors.home" @validation="priceErrors.home = $event ?? ''" />
+            <AppAutocomplete
+              id="svc-assign-home"
+              v-model="draft.assignments.home"
+              label="Profesionales de Domicilio"
+              :options="assignmentOptions"
+              :disabled="!draft.homeEnabled"
+              placeholder="Buscar profesional"
+            />
+            <p v-if="!draft.homeEnabled" class="text-xs text-muted">
+              Variante deshabilitada: las asignaciones guardadas se conservan y no son elegibles.
+            </p>
+          </section>
+        </div>
+
+        <p v-if="formError" data-testid="svc-form-error" class="text-xs text-[var(--color-danger)]" role="alert">
+          {{ formError }}
+        </p>
+      </div>
+      <template #actions>
+        <AppButton data-testid="svc-cancel" variant="ghost" size="sm" @click="cancelForm">Cancelar</AppButton>
+        <AppButton data-testid="svc-save" size="sm" @click="saveTreatment">Guardar tratamiento</AppButton>
+      </template>
+    </AppModal>
+
+    <AppModal
+      :open="coverageOpen"
+      title="Editar cobertura a domicilio"
+      bounded
+      @close="cancelCoverage"
+    >
+      <div v-if="coverageOpen" data-testid="coverage-editor" class="grid gap-3">
         <AppField id="svc-coverage-text" v-model="coverage.text" label="Texto de cobertura" multiline />
         <div class="space-y-2">
           <div
@@ -644,46 +695,30 @@ function variantSummary(treatment: Treatment, variant: TreatmentVariant): string
             </AppButton>
           </div>
         </div>
-        <div class="mt-2 flex flex-wrap gap-2">
+        <div>
           <AppButton data-testid="svc-sector-add" variant="secondary" size="sm" @click="addSector">
             Agregar sector
           </AppButton>
-          <AppButton data-testid="coverage-save" size="sm" @click="saveCoverage">
-            Guardar cobertura
-          </AppButton>
         </div>
-        <p v-if="coverageError" data-testid="coverage-error" class="mt-2 text-xs text-[var(--color-danger)]" role="alert">
+        <p v-if="coverageError" data-testid="coverage-error" class="text-xs text-[var(--color-danger)]" role="alert">
           {{ coverageError }}
         </p>
-        <p v-if="coverageNotice" data-testid="coverage-notice" class="mt-2 text-xs text-[var(--color-success)]" role="status">
-          {{ coverageNotice }}
-        </p>
-      </AppDisclosure>
-
-      <QuotePreview v-if="catalog" :practice-id="practiceId" :catalog="catalog" />
-    </template>
-
-    <AppModal
-      :open="confirmTarget !== null"
-      title="Confirmar cambio de estado"
-      :description="
-        confirmTarget
-          ? `${confirmTarget.name}: ${confirmTarget.active ? 'se desactivará' : 'se reactivará'} en el catálogo.`
-          : ''
-      "
-      @close="cancelToggle"
-    >
-      <p class="text-sm text-ink">
-        El tratamiento inactivo deja de ser cotizable; las asignaciones se conservan.
-      </p>
+      </div>
       <template #actions>
-        <AppButton data-testid="svc-cancel-confirm" variant="ghost" size="sm" @click="cancelToggle">
+        <AppButton data-testid="coverage-cancel" variant="ghost" size="sm" @click="cancelCoverage">
           Cancelar
         </AppButton>
-        <AppButton data-testid="svc-confirm" variant="danger" size="sm" @click="confirmToggle">
-          Confirmar
+        <AppButton data-testid="coverage-save" size="sm" @click="saveCoverage">
+          Guardar cobertura
         </AppButton>
       </template>
     </AppModal>
+
+    <AppOperationFeedback
+      :toast="toast"
+      :ack="ack"
+      @dismiss-toast="dismissToast"
+      @acknowledge="acknowledge"
+    />
   </div>
 </template>

@@ -6,9 +6,11 @@ import AppCard from "../../Components/AppCard.vue";
 import AppChoice from "../../Components/AppChoice.vue";
 import AppDisclosure from "../../Components/AppDisclosure.vue";
 import AppField from "../../Components/AppField.vue";
+import AppOperationFeedback from "../../Components/AppOperationFeedback.vue";
 import AppSelect from "../../Components/AppSelect.vue";
 import StatusBadge from "../../Components/StatusBadge.vue";
 import Timeline from "../../Components/Timeline.vue";
+import { useOperationFeedback } from "../../Composables/useOperationFeedback";
 import type { TimelineItem } from "../../Types";
 import { isQaMode } from "../Identity/qa";
 import {
@@ -60,6 +62,7 @@ const selfChoices = defineModel<Record<ConsentPurpose, ConsentChoice>>("selfChoi
 
 const adapter = createMockPatientsAdapter();
 const qaMode = isQaMode();
+const { ack, showAck, dismissToast, acknowledge } = useOperationFeedback();
 const selfMode = computed(() => Boolean(props.selfBookingProofToken));
 const hasVerified = computed(() =>
   Boolean(verified.value || (selfMode.value && selfContext.value)),
@@ -346,6 +349,18 @@ function submitConsent(): void {
     current: result.data.current,
     history: [...verified.value.history, ...result.data.events],
   };
+  showAck({
+    title: "Decisiones guardadas",
+    message: "Tus decisiones de consentimiento fueron guardadas.",
+    details: [
+      ...sortedPurposes.map(
+        (purpose) =>
+          `${CONSENT_PURPOSE_LABELS[purpose]}: ${CONSENT_DECISION_LABELS[result.data.choices[purpose]]}`,
+      ),
+      `Declarante: ${result.data.declarantName} (${CONSENT_DECLARANT_LABELS[result.data.declarant]}).`,
+      `Fecha: ${formatTimestamp(result.data.respondedAt)} · Versión: ${result.data.noticeVersion}`,
+    ],
+  });
 }
 
 const historyTimeline = computed<TimelineItem[]>(() => {
@@ -600,7 +615,7 @@ const sortedPurposes = CONSENT_PURPOSES;
           data-testid="invitation-consent-confirmation"
           class="grid gap-2 text-xs text-muted"
         >
-          <p class="text-sm font-semibold text-ink">Decisiones guardadas</p>
+          <p class="text-sm font-semibold text-ink">Resumen de tus decisiones</p>
           <ul class="grid gap-1">
             <li
               v-for="purpose in sortedPurposes"
@@ -644,6 +659,8 @@ const sortedPurposes = CONSENT_PURPOSES;
         </AppDisclosure>
       </section>
     </div>
+
+    <AppOperationFeedback :ack="ack" @dismiss-toast="dismissToast" @acknowledge="acknowledge" />
   </component>
 </template>
 

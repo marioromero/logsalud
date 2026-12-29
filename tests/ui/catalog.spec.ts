@@ -8,12 +8,21 @@ async function signIn(page: Page, scenario: string): Promise<void> {
   await page.getByTestId("signin-submit").click();
 }
 
+async function acceptAck(page: Page, expected?: string): Promise<void> {
+  await expect(page.getByTestId("operation-ack")).toBeVisible();
+  if (expected) {
+    await expect(page.getByTestId("operation-ack-message")).toContainText(expected);
+  }
+  await page.getByTestId("operation-ack-accept").click();
+  await expect(page.getByTestId("operation-ack")).toHaveCount(0);
+}
+
 async function completeSetup(page: Page, name: string): Promise<void> {
   await expect(page.getByTestId("setup-title")).toBeVisible();
   await page.getByTestId("setup-continue").click();
   await page.locator("#identity-name").fill(name);
   await page.getByTestId("settings-save").click();
-  await expect(page.getByTestId("settings-status")).toContainText("guardados");
+  await acceptAck(page, "Identidad aplicada");
   await page.getByTestId("setup-finish").click();
 }
 
@@ -49,7 +58,7 @@ async function createProfessional(page: Page, name: string, email: string): Prom
   await page.locator("#team-name").fill(name);
   await page.locator("#team-email").fill(email);
   await page.getByTestId("team-save").click();
-  await expect(page.getByTestId("team-notice")).toContainText("creado");
+  await acceptAck(page, "creado");
 }
 
 async function deleteProfessionalByName(page: Page, name: string): Promise<void> {
@@ -58,6 +67,7 @@ async function deleteProfessionalByName(page: Page, name: string): Promise<void>
   await expect(row).toBeVisible();
   await row.getByTestId("team-delete").click();
   await page.getByTestId("team-confirm").click();
+  await acceptAck(page, "papelera");
   await expect(teamRow(page, name)).toHaveCount(0);
   await page.locator("#team-search").fill("");
 }
@@ -101,7 +111,7 @@ test("manages professionals with validation, logical deletion, recycle bin and s
 
   await page.locator("#team-email").fill("nuevo.profesional@demo.test");
   await page.getByTestId("team-save").click();
-  await expect(page.getByTestId("team-notice")).toContainText("creado");
+  await acceptAck(page, "creado");
   await expect(teamRow(page, "Nuevo Profesional")).toBeVisible();
 
   // Search and edit.
@@ -113,23 +123,25 @@ test("manages professionals with validation, logical deletion, recycle bin and s
   await expect(page.getByTestId("team-row")).toHaveCount(5);
 
   await teamRow(page, "Nuevo Profesional").getByTestId("team-edit").click();
+  await expect(page.getByRole("dialog", { name: "Editar profesional" })).toBeVisible();
   await page.locator("#team-name").fill("Nuevo Profesional Editado");
   await page.getByTestId("team-save").click();
+  await acceptAck(page, "actualizado");
   const edited = teamRow(page, "Nuevo Profesional Editado");
   await expect(edited).toBeVisible();
 
-  // Deactivate/reactivate requires confirmation.
+  // Deactivate/reactivate are direct actions with a brief toast.
   await edited.getByTestId("team-toggle").click();
-  await page.getByTestId("team-confirm").click();
   await expect(edited.getByTestId("team-status")).toHaveText("Inactivo");
+  await expect(page.getByTestId("operation-toast-message")).toContainText("desactivado");
   await edited.getByTestId("team-toggle").click();
-  await page.getByTestId("team-confirm").click();
   await expect(edited.getByTestId("team-status")).toHaveText("Activo");
 
   // Logical deletion hides the professional from the ordinary list.
   await edited.getByTestId("team-delete").click();
-  await expect(page.getByRole("dialog")).toBeVisible();
+  await expect(page.getByRole("dialog", { name: "Eliminar profesional" })).toBeVisible();
   await page.getByTestId("team-confirm").click();
+  await acceptAck(page, "papelera");
   await expect(teamRow(page, "Nuevo Profesional Editado")).toHaveCount(0);
   await expect(page.getByTestId("team-recycle-list")).toHaveCount(0);
   await expect(page.locator("#team-recycle-search")).toHaveCount(0);
@@ -146,6 +158,7 @@ test("manages professionals with validation, logical deletion, recycle bin and s
   // Restore returns it with the previous active state.
   await recycleRow.getByTestId("team-recycle-restore").click();
   await page.getByTestId("team-confirm").click();
+  await acceptAck(page, "restaurado");
   await expect(page.getByTestId("team-recycle-row").filter({ hasText: "Nuevo Profesional Editado" })).toHaveCount(0);
   await openSection(page, "team");
   await expect(teamRow(page, "Nuevo Profesional Editado").getByTestId("team-status")).toHaveText("Activo");
@@ -155,12 +168,14 @@ test("manages professionals with validation, logical deletion, recycle bin and s
   await expect(paula.getByTestId("team-status")).toHaveText("Inactivo");
   await paula.getByTestId("team-delete").click();
   await page.getByTestId("team-confirm").click();
+  await acceptAck(page, "papelera");
   await openSection(page, "settings");
   await page.locator("#team-recycle-search").fill("Paula Fuentes");
   const paulaRecycle = page.getByTestId("team-recycle-row").filter({ hasText: "Paula Fuentes" });
   await expect(paulaRecycle.getByTestId("team-recycle-prior")).toContainText("inactivo");
   await paulaRecycle.getByTestId("team-recycle-restore").click();
   await page.getByTestId("team-confirm").click();
+  await acceptAck(page, "restaurado");
   await openSection(page, "team");
   await expect(teamRow(page, "Paula Fuentes").getByTestId("team-status")).toHaveText("Inactivo");
 
@@ -224,10 +239,12 @@ test("manages professionals with validation, logical deletion, recycle bin and s
   await expect(page.getByTestId("team-row")).toHaveCount(2);
   await teamRow(page, "Profesional Pagina Siete").getByTestId("team-delete").click();
   await page.getByTestId("team-confirm").click();
+  await acceptAck(page, "papelera");
   await expect(page.getByTestId("team-row")).toHaveCount(1);
   await expect(page.getByTestId("team-page-status")).toContainText("Página 2 de 2");
   await teamRow(page, "Profesional Pagina Seis").getByTestId("team-delete").click();
   await page.getByTestId("team-confirm").click();
+  await acceptAck(page, "papelera");
   await expect(page.getByTestId("team-row")).toHaveCount(5);
   await expect(page.getByTestId("team-page-status")).toHaveCount(0);
   await expect(page.getByTestId("team-page-next")).toHaveCount(0);
@@ -272,6 +289,7 @@ test("manages professionals with validation, logical deletion, recycle bin and s
   // Restoring the only last-page row clamps the recycle page.
   await page.getByTestId("team-recycle-row").getByTestId("team-recycle-restore").click();
   await page.getByTestId("team-confirm").click();
+  await acceptAck(page, "restaurado");
   await expect(page.getByTestId("team-recycle-row")).toHaveCount(5);
   await expect(page.getByTestId("team-recycle-page")).toContainText("Página 1 de 1");
   await expect(page.getByTestId("team-recycle-next")).toBeDisabled();
@@ -280,6 +298,7 @@ test("manages professionals with validation, logical deletion, recycle bin and s
   await openSection(page, "team");
   await tomas.getByTestId("team-delete").click();
   await page.getByTestId("team-confirm").click();
+  await acceptAck(page, "papelera");
   await expect(teamRow(page, "Tomás Pérez")).toHaveCount(0);
   await openSection(page, "services");
   await serviceRow(page, "Rehabilitación lumbar").getByTestId("svc-edit").click();
@@ -344,16 +363,12 @@ test("manages treatments with search, pagination, money, autocomplete and disclo
   await page.locator("#svc-sort").selectOption("name-asc");
 
   await page.getByTestId("svc-create").click();
-  await expect(page.getByTestId("svc-editor-content")).toBeVisible();
+  await expect(page.getByRole("dialog", { name: "Nuevo tratamiento" })).toBeVisible();
+  await expect(page.getByTestId("svc-editor")).toBeVisible();
   await page.getByTestId("svc-save").click();
   await expect(page.getByTestId("svc-form-error")).toContainText("Indique el nombre");
 
-  // Disclosure preserves entered state.
   await page.locator("#svc-name").fill("Terapia de prueba");
-  await page.getByTestId("svc-editor-toggle").click();
-  await expect(page.getByTestId("svc-editor-content")).toBeHidden();
-  await page.getByTestId("svc-editor-toggle").click();
-  await expect(page.locator("#svc-name")).toHaveValue("Terapia de prueba");
   await page.locator("#svc-description").fill("Tratamiento de prueba.");
   await page.getByTestId("svc-clinic-enabled").click();
   await page.locator("#svc-clinic-duration").fill("0");
@@ -387,7 +402,7 @@ test("manages treatments with search, pagination, money, autocomplete and disclo
   await pickAutocomplete(page, "svc-assign-home", "Valentina", "pro-valentina");
   await expect(page.getByTestId("svc-assign-home-chip-pro-valentina")).toBeVisible();
   await page.getByTestId("svc-save").click();
-  await expect(page.getByTestId("svc-notice")).toContainText("creado");
+  await acceptAck(page, "creado");
 
   await page.locator("#svc-search").fill("Terapia de prueba");
   const created = serviceRow(page, "Terapia de prueba");
@@ -405,14 +420,16 @@ test("manages treatments with search, pagination, money, autocomplete and disclo
   // Invalid money cannot be silently saved over the previous valid amount.
   await page.locator("#svc-search").fill("Terapia de prueba");
   await created.getByTestId("svc-edit").click();
+  await expect(page.getByRole("dialog", { name: "Editar tratamiento" })).toBeVisible();
   await fillMoney(page, "svc-clinic-price", "abc");
   await page.getByTestId("svc-save").click();
-  await expect(page.getByTestId("svc-editor-content")).toBeVisible();
+  await expect(page.getByTestId("svc-editor")).toBeVisible();
   await expect(page.getByTestId("svc-form-error")).toContainText("Corrija los montos");
   await expect(created.getByTestId("service-clinic-state")).toContainText("$20.000");
   await fillMoney(page, "svc-clinic-price", "$21.000");
   await page.getByTestId("svc-save").click();
-  await expect(page.getByTestId("svc-editor-content")).toHaveCount(0);
+  await acceptAck(page, "actualizado");
+  await expect(page.getByTestId("svc-editor")).toHaveCount(0);
   await expect(created.getByTestId("service-clinic-state")).toContainText("$21.000");
 
   // Duplicate treatment names are rejected.
@@ -427,6 +444,7 @@ test("manages treatments with search, pagination, money, autocomplete and disclo
   await created.getByTestId("svc-edit").click();
   await page.getByTestId("svc-clinic-enabled").click();
   await page.getByTestId("svc-save").click();
+  await acceptAck(page, "actualizado");
   await expect(created.getByTestId("service-clinic-state")).toHaveText("Consulta deshabilitada");
   await expect(created.getByTestId("service-eligible-counts")).toContainText("Consulta 0");
   await expect(created.getByTestId("service-eligible-counts")).toContainText("Domicilio 1");
@@ -443,27 +461,26 @@ test("manages treatments with search, pagination, money, autocomplete and disclo
   await expect(page.getByTestId("svc-assign-clinic-chip-pro-tomas")).toHaveCount(0);
   await pickAutocomplete(page, "svc-assign-clinic", "Tomás", "pro-tomas");
   await page.getByTestId("svc-save").click();
+  await acceptAck(page, "actualizado");
   await expect(created.getByTestId("service-clinic-state")).toContainText("Consulta · 40 min");
   await expect(created.getByTestId("service-eligible-counts")).toContainText("Consulta 1");
 
   // Money validation on sector surcharge.
-  await page.locator("#svc-coverage-toggle").click();
-  await expect(page.getByTestId("svc-coverage-content")).toBeHidden();
-  await page.getByTestId("svc-coverage-toggle").click();
-  await expect(page.getByTestId("svc-coverage-content")).toBeVisible();
+  await page.getByTestId("coverage-edit").click();
+  await expect(page.getByRole("dialog", { name: "Editar cobertura a domicilio" })).toBeVisible();
   await fillMoney(page, "svc-sector-surcharge-0", "-1");
   await expect(page.getByTestId("svc-sector-surcharge-0-error")).toBeVisible();
   await page.getByTestId("coverage-save").click();
   await expect(page.getByTestId("coverage-error")).toContainText("Corrija los recargos");
-  await expect(page.getByTestId("coverage-notice")).toHaveCount(0);
+  await expect(page.getByTestId("operation-ack")).toHaveCount(0);
   await fillMoney(page, "svc-sector-surcharge-0", "$0");
   await expect(page.getByTestId("svc-sector-surcharge-0-error")).toHaveCount(0);
   await page.getByTestId("coverage-save").click();
-  await expect(page.getByTestId("coverage-notice")).toBeVisible();
+  await acceptAck(page, "Cobertura a domicilio guardada");
 
-  // Deactivation is confirmed and records are never deleted.
+  // Deactivation is direct and records are never deleted.
   await created.getByTestId("svc-toggle").click();
-  await page.getByTestId("svc-confirm").click();
+  await expect(page.getByTestId("operation-toast-message")).toContainText("desactivado");
   await expect(created.getByTestId("service-status")).toHaveText("Inactivo");
   await expect(created.getByTestId("service-eligible-counts")).toContainText("Consulta 0");
   await expect(created.getByTestId("service-eligible-counts")).toContainText("Domicilio 0");
@@ -499,6 +516,7 @@ test("sector surcharge validation survives add/remove and blocks stale saves", a
   await completeSetup(page, "Centro Catálogo Recargos");
   await openSection(page, "services");
 
+  await page.getByTestId("coverage-edit").click();
   await expect(page.locator("#svc-sector-surcharge-0")).toHaveValue("$0");
   await expect(page.locator("#svc-sector-surcharge-1")).toHaveValue("$5.000");
 
@@ -510,27 +528,29 @@ test("sector surcharge validation survives add/remove and blocks stale saves", a
   await expect(page.getByTestId("svc-sector-surcharge-0-error")).toBeVisible();
   await page.getByTestId("coverage-save").click();
   await expect(page.getByTestId("coverage-error")).toContainText("Corrija los recargos");
-  await expect(page.getByTestId("coverage-notice")).toHaveCount(0);
+  await expect(page.getByTestId("operation-ack")).toHaveCount(0);
 
   await page.getByTestId("svc-sector-remove-2").click();
   await expect(page.getByTestId("svc-sector-row")).toHaveCount(2);
   await expect(page.getByTestId("svc-sector-surcharge-0-error")).toBeVisible();
   await page.getByTestId("coverage-save").click();
   await expect(page.getByTestId("coverage-error")).toContainText("Corrija los recargos");
-  await expect(page.getByTestId("coverage-notice")).toHaveCount(0);
+  await expect(page.getByTestId("operation-ack")).toHaveCount(0);
 
   // Stored values were not overwritten by the blocked save.
   await page.reload();
   await openSection(page, "services");
+  await page.getByTestId("coverage-edit").click();
   await expect(page.locator("#svc-sector-surcharge-0")).toHaveValue("$0");
   await expect(page.locator("#svc-sector-surcharge-1")).toHaveValue("$5.000");
 
   // Correcting the value saves successfully and persists.
   await fillMoney(page, "svc-sector-surcharge-0", "$1.000");
   await page.getByTestId("coverage-save").click();
-  await expect(page.getByTestId("coverage-notice")).toBeVisible();
+  await acceptAck(page, "Cobertura a domicilio guardada");
   await page.reload();
   await openSection(page, "services");
+  await page.getByTestId("coverage-edit").click();
   await expect(page.locator("#svc-sector-surcharge-0")).toHaveValue("$1.000");
 });
 
@@ -548,7 +568,6 @@ test("deleting or deactivating a professional updates eligibility without losing
   await openSection(page, "team");
   const tomas = teamRow(page, "Tomás Pérez");
   await tomas.getByTestId("team-toggle").click();
-  await page.getByTestId("team-confirm").click();
   await expect(tomas.getByTestId("team-status")).toHaveText("Inactivo");
 
   await openSection(page, "services");
@@ -559,12 +578,12 @@ test("deleting or deactivating a professional updates eligibility without losing
   await openSection(page, "team");
   const inactiveTomas = teamRow(page, "Tomás Pérez");
   await inactiveTomas.getByTestId("team-toggle").click();
-  await page.getByTestId("team-confirm").click();
   await expect(inactiveTomas.getByTestId("team-status")).toHaveText("Activo");
 
   // Logical deletion also removes eligibility while keeping the assignment chip.
   await inactiveTomas.getByTestId("team-delete").click();
   await page.getByTestId("team-confirm").click();
+  await acceptAck(page, "papelera");
   await expect(teamRow(page, "Tomás Pérez")).toHaveCount(0);
 
   // Deletion, activeBeforeDelete and retained links persist across reload.
@@ -591,6 +610,7 @@ test("deleting or deactivating a professional updates eligibility without losing
   const recycleTomas = page.getByTestId("team-recycle-row").filter({ hasText: "Tomás Pérez" });
   await recycleTomas.getByTestId("team-recycle-restore").click();
   await page.getByTestId("team-confirm").click();
+  await acceptAck(page, "restaurado");
   await openSection(page, "team");
   await expect(teamRow(page, "Tomás Pérez").getByTestId("team-status")).toHaveText("Activo");
 
@@ -688,6 +708,7 @@ test("quotes Consulta/Domicilio, coverage scenarios, snapshots and flat pricing"
   await page.locator("#svc-name").fill("Rehabilitación lumbar editada");
   await fillMoney(page, "svc-home-price", "$47.000");
   await page.getByTestId("svc-save").click();
+  await acceptAck(page, "actualizado");
   await page.locator("#svc-search").fill("Rehabilitación lumbar editada");
   await expect(serviceRow(page, "Rehabilitación lumbar editada")).toBeVisible();
   await expect(page.getByTestId("quote-snapshot-treatment")).toContainText("Rehabilitación lumbar");
@@ -695,12 +716,13 @@ test("quotes Consulta/Domicilio, coverage scenarios, snapshots and flat pricing"
   await expect(page.getByTestId("quote-snapshot-total")).toContainText("$50.000");
 
   // Removing every sector makes Domicilio a flat base quote (updated base 47000).
+  await page.getByTestId("coverage-edit").click();
   await expect(page.getByTestId("svc-sector-row")).toHaveCount(2);
   await page.getByTestId("svc-sector-remove-0").click();
   await page.getByTestId("svc-sector-remove-0").click();
   await expect(page.getByTestId("svc-sector-row")).toHaveCount(0);
   await page.getByTestId("coverage-save").click();
-  await expect(page.getByTestId("coverage-notice")).toBeVisible();
+  await acceptAck(page, "Cobertura a domicilio guardada");
   await expect(page.locator("#quote-sector")).toHaveCount(0);
   await expect(page.getByTestId("quote-flat-note")).toBeVisible();
   await page.getByTestId("quote-generate").click();
@@ -788,12 +810,13 @@ test("D-086 manages consultation specialties, multi-assignment and preserves dis
   await expect(page.getByTestId("team-specialty-create")).toHaveText("Nueva especialidad");
 
   await page.getByTestId("team-specialty-create").click();
+  await expect(page.getByRole("dialog", { name: "Nueva especialidad" })).toBeVisible();
   await expect(page.locator("#team-specialty-name")).toBeFocused();
   await page.getByTestId("team-specialty-save").click();
   await expect(page.getByTestId("team-specialty-form-error")).toContainText("nombre");
   await page.locator("#team-specialty-name").fill("Kinesiología pediátrica");
   await page.getByTestId("team-specialty-save").click();
-  await expect(page.getByTestId("team-specialty-notice")).toContainText("creada");
+  await acceptAck(page, "creada");
   const created = page.getByTestId("team-specialty-row").filter({ hasText: "Kinesiología pediátrica" });
   await expect(created).toBeVisible();
   const createdId = await created.getAttribute("data-specialty-id");
@@ -809,21 +832,22 @@ test("D-086 manages consultation specialties, multi-assignment and preserves dis
   await expect(page.getByTestId("team-specialty-create")).toBeFocused();
 
   await created.getByTestId("team-specialty-edit").click();
+  await expect(page.getByRole("dialog", { name: "Editar especialidad" })).toBeVisible();
   await expect(page.locator("#team-specialty-name")).toBeFocused();
-  await expect(page.getByTestId("team-specialty-edit")).toHaveCount(0);
-  await expect(page.getByTestId("team-specialty-toggle")).toHaveCount(0);
   await page.locator("#team-specialty-name").fill("Kinesiología infantil");
   await page.getByTestId("team-specialty-save").click();
+  await acceptAck(page, "actualizada");
   const renamed = page.getByTestId("team-specialty-row").filter({ hasText: "Kinesiología infantil" });
   await expect(renamed).toBeVisible();
-  await expect(renamed.getByTestId("team-specialty-edit")).toBeFocused();
 
   await page.getByTestId("team-create").click();
+  await expect(page.getByRole("dialog", { name: "Nuevo profesional" })).toBeVisible();
   await page.locator("#team-name").fill("Profesional Multi");
   await page.locator("#team-email").fill("multi.especialidades@demo.test");
   await pickAutocomplete(page, "team-professional-specialties", "Kinesiología", "esp-kinesiologia");
   await pickAutocomplete(page, "team-professional-specialties", "infantil", createdId!);
   await page.getByTestId("team-save").click();
+  await acceptAck(page, "creado");
   const professional = teamRow(page, "Profesional Multi");
   await expect(professional.getByTestId("team-row-specialties")).toContainText("Kinesiología");
   await expect(professional.getByTestId("team-row-specialties")).toContainText(
@@ -832,6 +856,7 @@ test("D-086 manages consultation specialties, multi-assignment and preserves dis
 
   const manual = page.getByTestId("team-specialty-row").filter({ hasText: "Terapia manual" });
   await manual.getByTestId("team-specialty-toggle").click();
+  await expect(page.getByTestId("operation-toast-message")).toContainText("desactivada");
   await expect(manual.getByTestId("team-specialty-status")).toHaveText("Inactiva");
   await expect(teamRow(page, "Camila Rojas").getByTestId("team-row-specialties")).toContainText(
     "Terapia manual (inactiva)",
@@ -844,6 +869,7 @@ test("D-086 manages consultation specialties, multi-assignment and preserves dis
     "Terapia manual (inactiva)",
   );
   await teamRow(page, "Camila Rojas").getByTestId("team-edit").click();
+  await expect(page.getByRole("dialog", { name: "Editar profesional" })).toBeVisible();
   await expect(
     page.getByTestId("team-professional-specialties-chip-esp-terapia-manual"),
   ).toContainText("Inactiva");
@@ -855,13 +881,17 @@ test("D-086 manages consultation specialties, multi-assignment and preserves dis
     page.getByTestId("team-professional-specialties-option-esp-terapia-manual"),
   ).toHaveCount(0);
   await page.locator("#team-professional-specialties-input").press("Escape");
-  await page.getByTestId("team-cancel").click();
+  if (await page.getByTestId("team-cancel").count()) {
+    await page.getByTestId("team-cancel").click();
+  }
+  await expect(page.getByRole("dialog", { name: "Editar profesional" })).toHaveCount(0);
   await persisted.getByTestId("team-specialty-toggle").click();
   await expect(persisted.getByTestId("team-specialty-status")).toHaveText("Activa");
 
   await page.getByTestId("team-specialty-create").click();
   await page.locator("#team-specialty-name").fill("Especialidad adicional");
   await page.getByTestId("team-specialty-save").click();
+  await acceptAck(page, "creada");
   await expect(page.locator("#team-specialty-search")).toBeVisible();
   await expect(page.getByTestId("team-specialty-row")).toHaveCount(5);
   await page.locator("#team-specialty-search").fill("Terapia manual");
@@ -885,10 +915,8 @@ test("D-086 manages consultation specialties, multi-assignment and preserves dis
   await expect(additional).toBeVisible();
 
   await page.getByTestId("team-specialty-create").click();
+  await expect(page.getByRole("dialog", { name: "Nueva especialidad" })).toBeVisible();
   await expect(page.locator("#team-specialty-name")).toBeFocused();
-  await expect(page.locator("#team-specialty-search")).toHaveCount(0);
-  await expect(page.getByTestId("team-specialty-page-next")).toHaveCount(0);
-  await expect(page.getByTestId("team-specialty-page-status")).toHaveCount(0);
   await page.getByTestId("team-specialty-cancel").click();
   await expect(page.getByTestId("team-specialty-create")).toBeFocused();
   await expect(page.locator("#team-specialty-search")).toHaveValue("a");
@@ -896,14 +924,9 @@ test("D-086 manages consultation specialties, multi-assignment and preserves dis
   await expect(additional).toBeVisible();
 
   await additional.getByTestId("team-specialty-edit").click();
+  await expect(page.getByRole("dialog", { name: "Editar especialidad" })).toBeVisible();
   await expect(page.locator("#team-specialty-name")).toBeFocused();
   await page.locator("#team-specialty-name").fill("Especialidad adicional C28");
-  await expect(page.locator("#team-specialty-search")).toHaveCount(0);
-  await expect(page.getByTestId("team-specialty-page-prev")).toHaveCount(0);
-  await expect(page.getByTestId("team-specialty-page-next")).toHaveCount(0);
-  await expect(page.getByTestId("team-specialty-create")).toHaveCount(0);
-  await expect(page.getByTestId("team-specialty-edit")).toHaveCount(0);
-  await expect(page.getByTestId("team-specialty-toggle")).toHaveCount(0);
   await page.getByTestId("team-specialty-cancel").click();
   await expect(page.getByRole("dialog", { name: "Descartar cambios" })).toBeVisible();
   await page.getByTestId("team-specialty-discard-confirm").click();
@@ -921,6 +944,7 @@ test("D-086 manages consultation specialties, multi-assignment and preserves dis
   await additional.getByTestId("team-specialty-edit").click();
   await page.locator("#team-specialty-name").fill("Zzz");
   await page.getByTestId("team-specialty-save").click();
+  await acceptAck(page, "actualizada");
   await expect(page.locator("#team-specialty-search")).toHaveValue("a");
   await expect(page.getByTestId("team-specialty-page-status")).toHaveCount(0);
   await expect(page.getByTestId("team-specialty-row").filter({ hasText: "Zzz" })).toHaveCount(0);
