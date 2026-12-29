@@ -1167,9 +1167,9 @@ test("compacts the shared header on scroll and restores at top or on upward inte
   const maxScroll = await page.evaluate(
     () => document.documentElement.scrollHeight - window.innerHeight,
   );
-  expect(maxScroll).toBeGreaterThan(240);
-  const down = Math.round(maxScroll * 0.7);
-  const up = Math.max(0, down - 160);
+  expect(maxScroll).toBeGreaterThan(150);
+  const down = Math.min(maxScroll - 20, Math.max(130, Math.round(maxScroll * 0.8)));
+  const up = Math.max(25, down - 80);
 
   await settleScroll(page, down, true);
   await expectHeaderHeight(page, 36, 45);

@@ -2251,6 +2251,8 @@ test("administrator edits colleague booking, sets negotiated prices and preserve
   await page.getByTestId("mode-intranet").click();
   await page.getByTestId("nav-agenda").click();
   await selectProfessional(page, "Tomás", "tomas");
+  await page.getByTestId("agenda-date").fill("2036-02-02");
+  await page.getByTestId("agenda-view-day").click();
   await page.getByTestId("agenda-detail-cita-1").click();
   await expect(page.getByTestId("staff-appointment-token-cita-1")).toHaveCount(0);
   await expect(page.getByRole("dialog")).not.toContainText("Convenio prepago");

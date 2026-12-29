@@ -881,7 +881,10 @@ test("D-086 manages consultation specialties, multi-assignment and preserves dis
     page.getByTestId("team-professional-specialties-option-esp-terapia-manual"),
   ).toHaveCount(0);
   await page.locator("#team-professional-specialties-input").press("Escape");
-  await page.getByTestId("team-cancel").click();
+  if (await page.getByTestId("team-cancel").count()) {
+    await page.getByTestId("team-cancel").click();
+  }
+  await expect(page.getByRole("dialog", { name: "Editar profesional" })).toHaveCount(0);
   await persisted.getByTestId("team-specialty-toggle").click();
   await expect(persisted.getByTestId("team-specialty-status")).toHaveText("Activa");
 
