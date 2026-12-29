@@ -1,7 +1,9 @@
 <script setup lang="ts">
-import { computed, ref, watch } from "vue";
+import { computed, nextTick, ref, watch } from "vue";
 import AppButton from "../../Components/AppButton.vue";
 import AppModal from "../../Components/AppModal.vue";
+import AppOperationFeedback from "../../Components/AppOperationFeedback.vue";
+import { useOperationFeedback } from "../../Composables/useOperationFeedback";
 import { dateKey } from "../../Data/agenda";
 import { minutes, team, time } from "./blocks";
 import { scheduleFor } from "./schedule";
@@ -34,17 +36,22 @@ const props = withDefaults(
 );
 
 const emit = defineEmits<{
-  (event: "saved", message: string): void;
   (event: "dirty", value: boolean): void;
   (event: "request-restore"): void;
+  (event: "ack-open", value: boolean): void;
 }>();
+
+const { ack, showAck, acknowledge } = useOperationFeedback();
+const editorRoot = ref<HTMLElement | null>(null);
+const returnFocusTestId = ref("");
+let savedScrollTop = 0;
+let savedScrollParent: HTMLElement | null = null;
 
 const now = new Date();
 const today = dateKey(now);
 const admin = props.admin;
 const draft = ref<WeekSchedule | null>(null);
 const restorePending = ref(false);
-const notice = ref("");
 const agreed = ref(false);
 const conflictOpen = ref(false);
 const conflictDay = ref<number | null>(null);
@@ -143,7 +150,6 @@ function proposedWeek(day: number): WeekSchedule {
 function resetDraft(): void {
   draft.value = cloneWeek(savedWeek.value);
   restorePending.value = false;
-  notice.value = "";
   agreed.value = false;
   conflictOpen.value = false;
   conflictDay.value = null;
@@ -165,7 +171,6 @@ function load(): void {
 function restoreHours(): void {
   restorePending.value = true;
   draft.value = cloneWeek(practiceWeek(props.practiceId));
-  notice.value = "";
   agreed.value = false;
 }
 
@@ -180,17 +185,75 @@ function requestRestore(): void {
 function cancelRestore(): void {
   restorePending.value = false;
   draft.value = cloneWeek(savedWeek.value);
-  notice.value = "";
+}
+
+function scrollableParent(): HTMLElement | null {
+  let node = editorRoot.value?.parentElement ?? null;
+  while (node) {
+    const style = window.getComputedStyle(node);
+    if (/(auto|scroll)/.test(style.overflowY)) {
+      return node;
+    }
+    node = node.parentElement;
+  }
+  return null;
+}
+
+function announceOutcome(title: string, message: string, focusTestId: string): void {
+  savedScrollParent = scrollableParent();
+  savedScrollTop = savedScrollParent?.scrollTop ?? 0;
+  returnFocusTestId.value = focusTestId;
+  showAck({ title, message });
+  emit("ack-open", true);
+  void nextTick(() => {
+    editorRoot.value
+      ?.querySelector<HTMLElement>('[data-testid="operation-ack-accept"]')
+      ?.focus();
+  });
+}
+
+function acknowledgeOutcome(): void {
+  const targetTestId = returnFocusTestId.value;
+  const scrollParent = savedScrollParent;
+  const scrollTop = savedScrollTop;
+  acknowledge();
+  emit("ack-open", false);
+  void nextTick(() => {
+    const root = editorRoot.value;
+    if (!root) {
+      return;
+    }
+    if (scrollParent) {
+      scrollParent.scrollTop = scrollTop;
+    }
+    const target = targetTestId
+      ? root.querySelector<HTMLElement>(`[data-testid="${targetTestId}"]`)
+      : null;
+    if (!target) {
+      return;
+    }
+    target.focus({ preventScroll: true });
+    if (scrollParent) {
+      const targetBox = target.getBoundingClientRect();
+      const scrollBox = scrollParent.getBoundingClientRect();
+      if (targetBox.top < scrollBox.top || targetBox.bottom > scrollBox.bottom) {
+        target.scrollIntoView({ block: "nearest" });
+      }
+    }
+  });
 }
 
 function commitRestore(): void {
   if (props.scope !== "individual") return;
   clearWeek(props.practiceId, props.professionalId);
-  const message = "Horario heredado restaurado.";
+  const person = props.professionalName.trim() || "El profesional";
   resetDraft();
-  notice.value = message;
-  emit("saved", message);
   emit("dirty", false);
+  announceOutcome(
+    "Horario heredado restaurado",
+    `${person} vuelve a usar el horario general de la consulta.`,
+    "weekly-day-0",
+  );
 }
 
 function confirmRestore(): void {
@@ -208,7 +271,6 @@ function confirmRestore(): void {
 
 function markEdited(): void {
   restorePending.value = false;
-  notice.value = "";
 }
 
 function updateRange(day: number, index: number, field: "start" | "end", value: string): void {
@@ -250,7 +312,6 @@ function removeRange(day: number, index: number): void {
 function cancelDay(day: number): void {
   if (!draft.value) return;
   draft.value[day] = cloneWeek(savedWeek.value)[day] ?? [];
-  notice.value = "";
 }
 
 function commitDay(day: number, next: WeekSchedule): void {
@@ -263,12 +324,21 @@ function commitDay(day: number, next: WeekSchedule): void {
   if (draft.value) {
     draft.value[day] = next[day]!.map((range) => ({ ...range }));
   }
-  const message =
-    props.scope === "practice"
-      ? `Horario general actualizado: ${WEEKDAY_NAMES[day]}.`
-      : `Horario personalizado guardado: ${WEEKDAY_NAMES[day]}.`;
-  notice.value = message;
-  emit("saved", message);
+  const dayName = WEEKDAY_NAMES[day]!;
+  if (props.scope === "practice") {
+    announceOutcome(
+      `Horario general del ${dayName} guardado`,
+      "La agenda de la consulta ya usa este horario.",
+      `weekly-day-${day}`,
+    );
+  } else {
+    const person = props.professionalName.trim() || "El profesional";
+    announceOutcome(
+      `Horario personalizado del ${dayName} guardado`,
+      `${person} ya usa este horario para ese día.`,
+      `weekly-day-${day}`,
+    );
+  }
 }
 
 function saveDay(day: number): void {
@@ -324,6 +394,7 @@ function applyReplicate(): void {
     return;
   }
   const source = draft.value[replicateSource.value]!.map((range) => ({ ...range }));
+  const firstTarget = replicateTargets.value[0]!;
   for (const day of replicateTargets.value) {
     if (day !== replicateSource.value) {
       draft.value[day] = source.map((range) => ({ ...range }));
@@ -331,7 +402,11 @@ function applyReplicate(): void {
   }
   replicateOpen.value = false;
   replicateTargets.value = [];
-  notice.value = "Horario replicado. Guarda cada día para confirmar.";
+  announceOutcome(
+    "Horario replicado en borrador",
+    "Guarda cada día para confirmar.",
+    `weekly-day-${firstTarget}`,
+  );
 }
 
 watch(
@@ -348,7 +423,8 @@ load();
 </script>
 
 <template>
-  <div v-if="draft" data-testid="weekly-editor" class="grid gap-3.5 text-sm">
+  <div ref="editorRoot" v-if="draft" data-testid="weekly-editor" class="grid gap-3.5 text-sm">
+    <template v-if="!ack">
     <div
       v-if="scope === 'individual'"
       class="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-line px-2 py-1.5 text-xs"
@@ -379,14 +455,11 @@ load();
       </div>
     </div>
 
-    <p v-if="notice" data-testid="weekly-notice" role="status" class="text-xs text-primary">
-      {{ notice }}
-    </p>
-
     <section
       v-for="(ranges, day) in draft"
       :key="day"
-      class="rounded-lg border border-line p-2"
+      tabindex="-1"
+      class="rounded-lg border border-line p-2 outline-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ls-focus)]"
       :data-testid="'weekly-day-' + day"
     >
       <div class="flex flex-wrap items-center justify-between gap-2">
@@ -547,6 +620,13 @@ load();
         </AppButton>
       </template>
     </AppModal>
+    </template>
+    <AppOperationFeedback
+      v-else
+      :ack="ack"
+      inline-ack
+      @acknowledge="acknowledgeOutcome"
+    />
   </div>
 </template>
 

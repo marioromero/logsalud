@@ -28,7 +28,12 @@ const props = defineProps<{
 }>();
 
 const emit = defineEmits<{
-  (event: "updated", program: Program, notice: string): void;
+  (
+    event: "updated",
+    program: Program,
+    notice: string,
+    mode?: "ack" | "toast",
+  ): void;
 }>();
 
 const adapter = createMockProgramsAdapter();
@@ -36,8 +41,10 @@ const adapter = createMockProgramsAdapter();
 const name = ref(props.program.name);
 const objective = ref(props.program.objective);
 const detailsError = ref("");
+const detailsOpen = ref(false);
 const capacityInput = ref(String(props.program.plannedSessions));
 const capacityError = ref("");
+const capacityOpen = ref(false);
 const statusError = ref("");
 const pendingAction = ref<Extract<ProgramStatusAction, "complete" | "cancel"> | null>(null);
 
@@ -62,6 +69,20 @@ const confirmDescription = computed(() => {
     : "El programa pasará a Completado sin sesiones planificadas restantes. Podrá reabrirlo si lo necesita.";
 });
 
+function openDetails(): void {
+  name.value = props.program.name;
+  objective.value = props.program.objective;
+  detailsError.value = "";
+  detailsOpen.value = true;
+}
+
+function cancelDetails(): void {
+  name.value = props.program.name;
+  objective.value = props.program.objective;
+  detailsError.value = "";
+  detailsOpen.value = false;
+}
+
 function saveDetails(): void {
   detailsError.value = "";
   const result = adapter.updateProgramDetails(
@@ -75,7 +96,20 @@ function saveDetails(): void {
     detailsError.value = result.message;
     return;
   }
-  emit("updated", result.data, "Datos del programa actualizados.");
+  detailsOpen.value = false;
+  emit("updated", result.data, "Datos del programa actualizados.", "ack");
+}
+
+function openCapacity(): void {
+  capacityInput.value = String(props.program.plannedSessions);
+  capacityError.value = "";
+  capacityOpen.value = true;
+}
+
+function cancelCapacity(): void {
+  capacityInput.value = String(props.program.plannedSessions);
+  capacityError.value = "";
+  capacityOpen.value = false;
 }
 
 function saveCapacity(): void {
@@ -94,13 +128,14 @@ function saveCapacity(): void {
     return;
   }
   capacityInput.value = String(result.data.plannedSessions);
+  capacityOpen.value = false;
   const notice =
     result.data.plannedSessions === previous
       ? "Capacidad sin cambios."
       : result.data.plannedSessions > previous
         ? `Capacidad ampliada a ${result.data.plannedSessions} sesiones planificadas.`
         : `Capacidad actualizada a ${result.data.plannedSessions} sesiones planificadas.`;
-  emit("updated", result.data, notice);
+  emit("updated", result.data, notice, "ack");
 }
 
 function runAction(action: ProgramStatusAction): void {
@@ -127,7 +162,7 @@ function runAction(action: ProgramStatusAction): void {
     reopen: "Programa reabierto y activo.",
     cancel: "Programa cancelado; permanece en el historial sin reapertura.",
   };
-  emit("updated", result.data, notices[action]);
+  emit("updated", result.data, notices[action], "toast");
 }
 
 function requestAction(action: ProgramStatusAction): void {
@@ -147,8 +182,12 @@ function confirmAction(): void {
   }
 }
 
-function onSessionUpdated(program: Program, notice: string): void {
-  emit("updated", program, notice);
+function onSessionUpdated(
+  program: Program,
+  notice: string,
+  mode: "ack" | "toast" = "ack",
+): void {
+  emit("updated", program, notice, mode);
 }
 </script>
 
@@ -247,74 +286,44 @@ function onSessionUpdated(program: Program, notice: string): void {
       </div>
 
       <section class="grid gap-2 rounded-lg border border-line bg-canvas p-3">
-        <p class="text-sm font-semibold text-ink">Datos del programa</p>
-        <div class="grid gap-3 sm:grid-cols-2">
-          <AppField
-            id="program-details-name"
-            v-model="name"
-            label="Nombre del programa"
-            :disabled="!editable"
-            required
-          />
-          <AppField
-            id="program-details-objective"
-            v-model="objective"
-            label="Objetivo"
-            :disabled="!editable"
-            required
-          />
-        </div>
-        <p
-          v-if="detailsError"
-          data-testid="program-details-error"
-          class="text-xs text-[var(--color-danger)]"
-          role="alert"
-        >
-          {{ detailsError }}
-        </p>
-        <div>
-          <AppButton
-            size="sm"
-            :disabled="!editable"
-            data-testid="program-details-save"
-            @click="saveDetails"
-          >
-            Guardar datos del programa
-          </AppButton>
-        </div>
-      </section>
-
-      <section class="grid gap-2 rounded-lg border border-line bg-canvas p-3">
-        <p class="text-sm font-semibold text-ink">Capacidad de sesiones planificadas</p>
-        <div class="flex flex-wrap items-end gap-2">
-          <div class="w-48">
-            <AppField
-              id="program-capacity-input"
-              v-model="capacityInput"
-              type="number"
-              label="Sesiones planificadas"
-              :disabled="!editable"
-              required
-            />
+        <div class="flex flex-wrap items-start justify-between gap-2">
+          <div class="min-w-0">
+            <p class="text-sm font-semibold text-ink">Datos del programa</p>
+            <p data-testid="program-details-name-value" class="text-sm text-ink">{{ program.name }}</p>
+            <p data-testid="program-details-objective-value" class="break-words text-xs text-muted">
+              {{ program.objective }}
+            </p>
           </div>
           <AppButton
             size="sm"
             variant="secondary"
             :disabled="!editable"
-            data-testid="program-capacity-save"
-            @click="saveCapacity"
+            data-testid="program-details-edit"
+            @click="openDetails"
           >
-            Actualizar capacidad
+            Editar datos
           </AppButton>
         </div>
-        <p
-          v-if="capacityError"
-          data-testid="program-capacity-error"
-          class="text-xs text-[var(--color-danger)]"
-          role="alert"
-        >
-          {{ capacityError }}
-        </p>
+      </section>
+
+      <section class="grid gap-2 rounded-lg border border-line bg-canvas p-3">
+        <div class="flex flex-wrap items-start justify-between gap-2">
+          <div>
+            <p class="text-sm font-semibold text-ink">Capacidad de sesiones planificadas</p>
+            <p data-testid="program-capacity-value" class="text-sm text-ink">
+              {{ program.plannedSessions }} sesiones planificadas
+            </p>
+          </div>
+          <AppButton
+            size="sm"
+            variant="secondary"
+            :disabled="!editable"
+            data-testid="program-capacity-edit"
+            @click="openCapacity"
+          >
+            Editar capacidad
+          </AppButton>
+        </div>
       </section>
 
       <section data-testid="program-composition" class="grid gap-3">
@@ -345,6 +354,77 @@ function onSessionUpdated(program: Program, notice: string): void {
         <ProgramHistory :key="program.id + '-history'" :program="program" />
       </section>
     </div>
+
+    <AppModal
+      :open="detailsOpen"
+      title="Editar datos del programa"
+      bounded
+      @close="cancelDetails"
+    >
+      <div v-if="detailsOpen" class="grid gap-3">
+        <AppField
+          id="program-details-name"
+          v-model="name"
+          label="Nombre del programa"
+          required
+        />
+        <AppField
+          id="program-details-objective"
+          v-model="objective"
+          label="Objetivo"
+          required
+        />
+        <p
+          v-if="detailsError"
+          data-testid="program-details-error"
+          class="text-xs text-[var(--color-danger)]"
+          role="alert"
+        >
+          {{ detailsError }}
+        </p>
+      </div>
+      <template #actions>
+        <AppButton size="sm" variant="ghost" data-testid="program-details-cancel" @click="cancelDetails">
+          Cancelar
+        </AppButton>
+        <AppButton size="sm" data-testid="program-details-save" @click="saveDetails">
+          Guardar datos del programa
+        </AppButton>
+      </template>
+    </AppModal>
+
+    <AppModal
+      :open="capacityOpen"
+      title="Editar capacidad de sesiones"
+      bounded
+      @close="cancelCapacity"
+    >
+      <div v-if="capacityOpen" class="grid gap-3">
+        <AppField
+          id="program-capacity-input"
+          v-model="capacityInput"
+          type="number"
+          label="Sesiones planificadas"
+          required
+        />
+        <p
+          v-if="capacityError"
+          data-testid="program-capacity-error"
+          class="text-xs text-[var(--color-danger)]"
+          role="alert"
+        >
+          {{ capacityError }}
+        </p>
+      </div>
+      <template #actions>
+        <AppButton size="sm" variant="ghost" data-testid="program-capacity-cancel" @click="cancelCapacity">
+          Cancelar
+        </AppButton>
+        <AppButton size="sm" data-testid="program-capacity-save" @click="saveCapacity">
+          Actualizar capacidad
+        </AppButton>
+      </template>
+    </AppModal>
 
     <AppModal
       :open="pendingAction !== null"

@@ -6,10 +6,13 @@ import AppCard from "../../Components/AppCard.vue";
 import AppDate from "../../Components/AppDate.vue";
 import AppDisclosure from "../../Components/AppDisclosure.vue";
 import AppField from "../../Components/AppField.vue";
+import AppModal from "../../Components/AppModal.vue";
+import AppOperationFeedback from "../../Components/AppOperationFeedback.vue";
 import AppSelect from "../../Components/AppSelect.vue";
 import MediaThumb from "../../Components/MediaThumb.vue";
 import StatusBadge from "../../Components/StatusBadge.vue";
 import { formatClp } from "../../Composables/formatClp";
+import { useOperationFeedback } from "../../Composables/useOperationFeedback";
 import ListPager from "../Agenda/ListPager.vue";
 import { createMockAgendaAdapter } from "../Agenda/appointments";
 import { representativeRelationshipLabel } from "../Shared/patients";
@@ -50,13 +53,14 @@ const emit = defineEmits<{
 const adapter = createMockClinicalAdapter();
 const agenda = createMockAgendaAdapter();
 const PAGE_SIZE = 5;
+const { ack, showAck, dismissToast, acknowledge } = useOperationFeedback();
 
 const data = ref<ClinicalPatientRecord | null>(null);
 const loadError = ref("");
 const refreshError = ref("");
 const intakeForm = reactive<ClinicalIntakeInput>(emptyClinicalIntake());
 const intakeError = ref("");
-const intakeNotice = ref("");
+const intakeOpen = ref(false);
 
 const attendanceSearch = ref("");
 const attendancePage = ref(1);
@@ -70,8 +74,6 @@ const createDraft = ref<{
   appointmentId?: string | null;
 } | undefined>(undefined);
 const correctingId = ref<string | null>(null);
-const attendanceNotice = ref("");
-const attendanceFormError = ref("");
 const savedPreview = ref<{
   id: string;
   url: string | null;
@@ -118,14 +120,12 @@ function loadRecord(resetIntake: boolean): void {
   if (resetIntake) {
     applyIntakeDefaults(result.data.patient, result.data.record);
     intakeError.value = "";
-    intakeNotice.value = "";
+    intakeOpen.value = false;
     attendanceSearch.value = "";
     attendancePage.value = 1;
     expandedId.value = null;
     creating.value = false;
     correctingId.value = null;
-    attendanceNotice.value = "";
-    attendanceFormError.value = "";
     savedPreview.value = null;
     autoOpenedAppointment.value = false;
   }
@@ -267,36 +267,42 @@ function toggleAttendance(id: string): void {
   savedPreview.value = null;
 }
 
+const correctingAttendance = computed<Attendance | null>(
+  () => sortedAttendances.value.find((attendance) => attendance.id === correctingId.value) ?? null,
+);
+
 function openCreate(): void {
   createDraft.value = undefined;
   creating.value = true;
   correctingId.value = null;
-  attendanceFormError.value = "";
-  attendanceNotice.value = "";
 }
 
 function openCorrection(id: string): void {
   correctingId.value = id;
   creating.value = false;
-  attendanceFormError.value = "";
-  attendanceNotice.value = "";
+}
+
+function openIntakeEdit(): void {
+  applyIntakeDefaults(patient.value!, record.value);
+  intakeError.value = "";
+  intakeOpen.value = true;
 }
 
 function onAttendanceSaved(notice: string): void {
   creating.value = false;
   correctingId.value = null;
   createDraft.value = undefined;
-  attendanceNotice.value = notice;
   attendanceSearch.value = "";
   attendancePage.value = 1;
   reloadAfterAttendanceChange();
+  showAck({ title: "Atención registrada", message: notice });
   emit("attendance-changed");
 }
 
 function onCorrectionSaved(notice: string): void {
   correctingId.value = null;
-  attendanceNotice.value = notice;
   reloadAfterAttendanceChange();
+  showAck({ title: "Corrección registrada", message: notice });
   emit("attendance-changed");
 }
 
@@ -306,7 +312,6 @@ function reloadAfterAttendanceChange(): void {
 
 function saveIntake(): void {
   intakeError.value = "";
-  intakeNotice.value = "";
   if (!data.value) {
     intakeError.value = "No fue posible cargar la ficha clínica.";
     return;
@@ -325,7 +330,11 @@ function saveIntake(): void {
     data.value = { ...data.value, record: result.data };
   }
   Object.assign(intakeForm, result.data.intake);
-  intakeNotice.value = `Ficha de ingreso guardada · Identificador ${result.data.id}.`;
+  intakeOpen.value = false;
+  showAck({
+    title: "Ficha de ingreso guardada",
+    message: `Ficha de ingreso guardada · Identificador ${result.data.id}.`,
+  });
 }
 
 function openPrograms(): void {
@@ -470,7 +479,138 @@ function previewSavedMedia(attendance: Attendance, media: AttendanceMedia): void
             </section>
           </div>
 
-          <AppDisclosure id="clinical-intake-identification" title="Identificación, contacto y representante" :initially-open="false">
+          <template v-if="record">
+            <div data-testid="clinical-intake-summary" class="grid gap-2 rounded-lg border border-line bg-canvas p-3 text-xs">
+              <p class="text-sm font-semibold text-ink">Ficha de ingreso registrada</p>
+              <dl class="grid gap-2 sm:grid-cols-2">
+                <div>
+                  <dt class="text-muted">Documento</dt>
+                  <dd class="break-words text-ink">{{ record.intake.documentNumber || "—" }} · {{ record.intake.admissionDate || "—" }}</dd>
+                </div>
+                <div>
+                  <dt class="text-muted">Diagnóstico</dt>
+                  <dd class="whitespace-pre-wrap break-words text-ink">{{ record.intake.diagnosis || "—" }}</dd>
+                </div>
+                <div class="sm:col-span-2">
+                  <dt class="text-muted">Evaluación</dt>
+                  <dd class="whitespace-pre-wrap break-words text-ink">{{ record.intake.evaluation || "—" }}</dd>
+                </div>
+              </dl>
+              <div>
+                <AppButton
+                  size="sm"
+                  variant="secondary"
+                  data-testid="clinical-intake-edit"
+                  @click="openIntakeEdit"
+                >
+                  Editar ficha de ingreso
+                </AppButton>
+              </div>
+            </div>
+          </template>
+
+          <template v-else>
+            <AppDisclosure id="clinical-intake-identification" title="Identificación, contacto y representante" :initially-open="false">
+              <div class="grid gap-3 sm:grid-cols-2">
+                <AppSelect
+                  id="clinical-document-type"
+                  v-model="intakeForm.documentType"
+                  label="Tipo de documento"
+                  :options="CLINICAL_DOCUMENT_TYPE_OPTIONS"
+                  placeholder="Seleccionar tipo"
+                />
+                <AppField
+                  id="clinical-document-number"
+                  v-model="intakeForm.documentNumber"
+                  label="Número de documento"
+                />
+                <AppField
+                  id="clinical-address"
+                  v-model="intakeForm.address"
+                  label="Domicilio"
+                />
+                <AppDate
+                  id="clinical-admission-date"
+                  v-model="intakeForm.admissionDate"
+                  label="Fecha de ingreso"
+                  required
+                />
+                <AppDate
+                  id="clinical-birth-date"
+                  v-model="intakeForm.birthDate"
+                  label="Fecha de nacimiento"
+                />
+                <AppField
+                  id="clinical-sex"
+                  v-model="intakeForm.sex"
+                  label="Sexo"
+                />
+                <AppField
+                  id="clinical-occupation"
+                  v-model="intakeForm.occupation"
+                  label="Ocupación"
+                />
+                <AppField
+                  id="clinical-health-system"
+                  v-model="intakeForm.healthSystem"
+                  label="Sistema de salud"
+                />
+                <AppField
+                  id="clinical-rep-name"
+                  v-model="intakeForm.representativeName"
+                  label="Representante o agente (si aplica)"
+                />
+                <AppField
+                  id="clinical-rep-relationship"
+                  v-model="intakeForm.representativeRelationship"
+                  label="Vínculo o autoridad del representante"
+                />
+              </div>
+            </AppDisclosure>
+
+            <AppDisclosure id="clinical-intake-evaluation" title="Evaluación clínica" :initially-open="true">
+              <div class="grid gap-3 sm:grid-cols-2">
+                <AppField id="clinical-diagnosis" v-model="intakeForm.diagnosis" label="Diagnóstico" multiline />
+                <AppField id="clinical-evaluation" v-model="intakeForm.evaluation" label="Evaluación" multiline />
+                <AppField id="clinical-anthropometry" v-model="intakeForm.anthropometry" label="Antropometría" multiline />
+                <AppField id="clinical-physical-exam" v-model="intakeForm.physicalExamination" label="Exploración física" multiline />
+                <AppField id="clinical-special-tests" v-model="intakeForm.specialTests" label="Pruebas especiales" multiline />
+                <AppField id="clinical-exams-images" v-model="intakeForm.examsImages" label="Exámenes e imágenes" multiline />
+                <AppField id="clinical-symptoms" v-model="intakeForm.symptoms" label="Sintomatología" multiline />
+                <AppField id="clinical-therapy-objective" v-model="intakeForm.therapyObjective" label="Objetivo de la terapia" multiline />
+                <div class="sm:col-span-2">
+                  <AppField id="clinical-observations" v-model="intakeForm.observations" label="Observaciones" multiline />
+                </div>
+              </div>
+            </AppDisclosure>
+
+            <AppAlert
+              v-if="intakeError"
+              data-testid="clinical-intake-error"
+              title="No se pudo guardar la ficha de ingreso"
+              tone="danger"
+              role="alert"
+            >
+              {{ intakeError }}
+            </AppAlert>
+            <div>
+              <AppButton size="sm" data-testid="clinical-intake-save" @click="saveIntake">
+                Guardar ficha de ingreso
+              </AppButton>
+            </div>
+          </template>
+        </div>
+      </AppCard>
+
+      <AppModal
+        :open="intakeOpen"
+        title="Editar ficha de ingreso"
+        size="wide"
+        bounded
+        @close="intakeOpen = false"
+      >
+        <div v-if="intakeOpen" class="grid gap-3">
+          <AppDisclosure id="clinical-intake-edit-identification" title="Identificación, contacto y representante" :initially-open="false">
             <div class="grid gap-3 sm:grid-cols-2">
               <AppSelect
                 id="clinical-document-type"
@@ -479,56 +619,18 @@ function previewSavedMedia(attendance: Attendance, media: AttendanceMedia): void
                 :options="CLINICAL_DOCUMENT_TYPE_OPTIONS"
                 placeholder="Seleccionar tipo"
               />
-              <AppField
-                id="clinical-document-number"
-                v-model="intakeForm.documentNumber"
-                label="Número de documento"
-              />
-              <AppField
-                id="clinical-address"
-                v-model="intakeForm.address"
-                label="Domicilio"
-              />
-              <AppDate
-                id="clinical-admission-date"
-                v-model="intakeForm.admissionDate"
-                label="Fecha de ingreso"
-                required
-              />
-              <AppDate
-                id="clinical-birth-date"
-                v-model="intakeForm.birthDate"
-                label="Fecha de nacimiento"
-              />
-              <AppField
-                id="clinical-sex"
-                v-model="intakeForm.sex"
-                label="Sexo"
-              />
-              <AppField
-                id="clinical-occupation"
-                v-model="intakeForm.occupation"
-                label="Ocupación"
-              />
-              <AppField
-                id="clinical-health-system"
-                v-model="intakeForm.healthSystem"
-                label="Sistema de salud"
-              />
-              <AppField
-                id="clinical-rep-name"
-                v-model="intakeForm.representativeName"
-                label="Representante o agente (si aplica)"
-              />
-              <AppField
-                id="clinical-rep-relationship"
-                v-model="intakeForm.representativeRelationship"
-                label="Vínculo o autoridad del representante"
-              />
+              <AppField id="clinical-document-number" v-model="intakeForm.documentNumber" label="Número de documento" />
+              <AppField id="clinical-address" v-model="intakeForm.address" label="Domicilio" />
+              <AppDate id="clinical-admission-date" v-model="intakeForm.admissionDate" label="Fecha de ingreso" required />
+              <AppDate id="clinical-birth-date" v-model="intakeForm.birthDate" label="Fecha de nacimiento" />
+              <AppField id="clinical-sex" v-model="intakeForm.sex" label="Sexo" />
+              <AppField id="clinical-occupation" v-model="intakeForm.occupation" label="Ocupación" />
+              <AppField id="clinical-health-system" v-model="intakeForm.healthSystem" label="Sistema de salud" />
+              <AppField id="clinical-rep-name" v-model="intakeForm.representativeName" label="Representante o agente (si aplica)" />
+              <AppField id="clinical-rep-relationship" v-model="intakeForm.representativeRelationship" label="Vínculo o autoridad del representante" />
             </div>
           </AppDisclosure>
-
-          <AppDisclosure id="clinical-intake-evaluation" title="Evaluación clínica" :initially-open="true">
+          <AppDisclosure id="clinical-intake-edit-evaluation" title="Evaluación clínica" :initially-open="true">
             <div class="grid gap-3 sm:grid-cols-2">
               <AppField id="clinical-diagnosis" v-model="intakeForm.diagnosis" label="Diagnóstico" multiline />
               <AppField id="clinical-evaluation" v-model="intakeForm.evaluation" label="Evaluación" multiline />
@@ -543,7 +645,6 @@ function previewSavedMedia(attendance: Attendance, media: AttendanceMedia): void
               </div>
             </div>
           </AppDisclosure>
-
           <AppAlert
             v-if="intakeError"
             data-testid="clinical-intake-error"
@@ -553,16 +654,16 @@ function previewSavedMedia(attendance: Attendance, media: AttendanceMedia): void
           >
             {{ intakeError }}
           </AppAlert>
-          <p v-if="intakeNotice" data-testid="clinical-intake-notice" class="text-xs text-primary" role="status">
-            {{ intakeNotice }}
-          </p>
-          <div>
-            <AppButton size="sm" data-testid="clinical-intake-save" @click="saveIntake">
-              Guardar ficha de ingreso
-            </AppButton>
-          </div>
         </div>
-      </AppCard>
+        <template #actions>
+          <AppButton variant="ghost" data-testid="clinical-intake-cancel" @click="intakeOpen = false">
+            Cancelar
+          </AppButton>
+          <AppButton data-testid="clinical-intake-save" @click="saveIntake">
+            Guardar ficha de ingreso
+          </AppButton>
+        </template>
+      </AppModal>
 
       <AppCard data-testid="clinical-attendance-card" title="Atenciones completadas">
         <div class="grid gap-3">
@@ -613,13 +714,6 @@ function previewSavedMedia(attendance: Attendance, media: AttendanceMedia): void
             @saved="onAttendanceSaved"
             @cancel="creating = false; createDraft = undefined"
           />
-
-          <p v-if="attendanceNotice" data-testid="clinical-attendance-notice" class="text-xs text-primary" role="status">
-            {{ attendanceNotice }}
-          </p>
-          <p v-if="attendanceFormError" data-testid="clinical-attendance-form-error" class="text-xs text-[var(--color-danger)]" role="alert">
-            {{ attendanceFormError }}
-          </p>
 
           <p v-if="!filteredAttendances.length" data-testid="clinical-attendance-empty" class="text-xs text-muted">
             {{ sortedAttendances.length
@@ -823,21 +917,6 @@ function previewSavedMedia(attendance: Attendance, media: AttendanceMedia): void
                     Corregir atención con motivo
                   </AppButton>
                 </div>
-
-                <AttendanceForm
-                  v-if="correctingId === attendance.id"
-                  mode="correct"
-                  :practice-id="practiceId"
-                  :patient-id="patientId"
-                  :session="session"
-                  :patient="patient"
-                  :attendance-id="attendance.id"
-                  :initial-snapshot="attendance.current"
-                  :linked-appointment-id="attendance.appointmentId"
-                  :completed-appointments="completedAppointments"
-                  @saved="onCorrectionSaved"
-                  @cancel="correctingId = null"
-                />
               </div>
             </li>
           </ul>
@@ -852,10 +931,34 @@ function previewSavedMedia(attendance: Attendance, media: AttendanceMedia): void
             label="atenciones"
             @update:page="attendancePage = $event"
           />
-
-
         </div>
       </AppCard>
     </template>
+
+    <AppModal
+      :open="Boolean(correctingId && correctingAttendance)"
+      title="Corregir atención con motivo"
+      size="wide"
+      bounded
+      @close="correctingId = null"
+    >
+      <AttendanceForm
+        v-if="correctingId && correctingAttendance && patient"
+        :key="correctingId"
+        mode="correct"
+        :practice-id="practiceId"
+        :patient-id="patientId"
+        :session="session"
+        :patient="patient"
+        :attendance-id="correctingId"
+        :initial-snapshot="correctingAttendance.current"
+        :linked-appointment-id="correctingAttendance.appointmentId"
+        :completed-appointments="completedAppointments"
+        @saved="onCorrectionSaved"
+        @cancel="correctingId = null"
+      />
+    </AppModal>
+
+    <AppOperationFeedback :ack="ack" @dismiss-toast="dismissToast" @acknowledge="acknowledge" />
   </div>
 </template>

@@ -12,6 +12,11 @@ import type { TreatmentInput } from "../Shared/catalog";
 import type { BookingInput } from "../Shared/agenda";
 import { dateKey } from "../../Data/agenda";
 import { useIdentityPreview } from "./useIdentityPreview";
+import {
+  syntheticBookingEmails,
+  type SyntheticBookingEmail,
+} from "../Agenda/bookingNotifications";
+import { openManageRoute } from "../Patients/navigation";
 
 const preview = useIdentityPreview();
 const {
@@ -236,6 +241,23 @@ function probeCatalogAccess(): void {
   qaProbe.value = result;
 }
 
+function openSyntheticManagementLink(email: SyntheticBookingEmail): void {
+  if (email.status !== "sent") {
+    return;
+  }
+  setMode("public");
+  openManageRoute(email.token);
+}
+
+function maskedEmail(value: string): string {
+  const [local, domain] = value.split("@");
+  if (!domain) {
+    return value;
+  }
+  const visible = local && local.length > 1 ? local.slice(0, 1) : "";
+  return `${visible}***@${domain}`;
+}
+
 const scenarioOptions = SESSION_FIXTURES.map((fixture) => ({
   value: fixture.id,
   label: fixture.label,
@@ -342,6 +364,39 @@ const sessionLabel = computed(() => {
           admin/demo-admin · pro/demo-pro · dual/demo-dual · norte/demo-norte
         </p>
       </div>
+      <section
+        data-testid="qa-synthetic-inbox"
+        aria-label="Bandeja de correo sintética (QA)"
+        class="max-h-16 overflow-y-auto rounded-lg border border-line bg-surface px-3 py-2 text-xs"
+      >
+        <p class="font-medium text-ink">Bandeja sintética (QA) · solo esta ejecución</p>
+        <ul v-if="syntheticBookingEmails.length" class="mt-1 grid gap-1">
+          <li
+            v-for="email in syntheticBookingEmails"
+            :key="email.bookingId"
+            :data-testid="'qa-synthetic-email-' + email.bookingId"
+            class="flex flex-wrap items-center justify-between gap-1 rounded border border-line bg-canvas px-2 py-1"
+          >
+            <span class="min-w-0 break-all text-ink">
+              {{ maskedEmail(email.recipientEmail) }} ·
+              {{ email.status === "sent" ? "Correo simulado enviado" : "Fallo simulado" }}
+              · intento {{ email.attempts }}
+            </span>
+            <AppButton
+              v-if="email.status === 'sent'"
+              size="sm"
+              variant="secondary"
+              :data-testid="'qa-synthetic-email-link-' + email.bookingId"
+              @click="openSyntheticManagementLink(email)"
+            >
+              Abrir enlace de gestión
+            </AppButton>
+          </li>
+        </ul>
+        <p v-else data-testid="qa-synthetic-inbox-empty" class="mt-1 text-muted">
+          Sin correos simulados en esta ejecución.
+        </p>
+      </section>
     </div>
 
     <p v-if="scenarioNotice" data-testid="scenario-notice" class="mt-2 text-xs" role="status">

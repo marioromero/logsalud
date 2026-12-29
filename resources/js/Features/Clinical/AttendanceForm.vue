@@ -7,10 +7,12 @@ import AppChoice from "../../Components/AppChoice.vue";
 import AppDate from "../../Components/AppDate.vue";
 import AppField from "../../Components/AppField.vue";
 import AppMoneyField from "../../Components/AppMoneyField.vue";
+import AppOperationFeedback from "../../Components/AppOperationFeedback.vue";
 import AppSelect from "../../Components/AppSelect.vue";
 import FileField, { type FileSelection } from "../../Components/FileField.vue";
 import MediaThumb from "../../Components/MediaThumb.vue";
 import { formatClp } from "../../Composables/formatClp";
+import { useOperationFeedback } from "../../Composables/useOperationFeedback";
 import { isQaMode } from "../Identity/qa";
 import { ownProfile } from "../Agenda/blocks";
 import { readCatalogState } from "../Catalog/storage";
@@ -55,6 +57,7 @@ const emit = defineEmits<{
 
 const adapter = createMockClinicalAdapter();
 const qaMode = isQaMode();
+const { toast, showToast, dismissToast } = useOperationFeedback();
 const prefix = computed(() =>
   props.mode === "create" ? "clinical-attendance" : "clinical-correction",
 );
@@ -134,7 +137,6 @@ const simulateDeniedAmount = ref(false);
 const mediaList = ref<AttendanceMedia[]>([...(props.initialSnapshot?.media ?? [])]);
 const selectedFile = ref<FileSelection | null>(null);
 const mediaVisibility = ref<ClinicalMediaVisibility>("private");
-const mediaFeedback = ref("");
 const mediaError = ref("");
 const mediaPreview = ref<{ id: string; url: string | null; text: string } | null>(null);
 const mediaPreviewError = ref("");
@@ -407,7 +409,8 @@ function applyAmount(treatmentId: string): void {
         : item,
     );
     amountDrafts[treatmentId] = result.data.agreedAmountClp;
-    itemMessages[treatmentId] = { tone: "ok", text: result.data.message };
+    delete itemMessages[treatmentId];
+    showToast(result.data.message);
     return;
   }
   const previous = row.agreedAmountClp;
@@ -420,7 +423,6 @@ function applyAmount(treatmentId: string): void {
 
 function addPhoto(): void {
   mediaError.value = "";
-  mediaFeedback.value = "";
   if (!selectedFile.value) {
     mediaError.value = "Seleccione una fotografía local para agregar como adjunto.";
     return;
@@ -441,12 +443,11 @@ function addPhoto(): void {
   }
   mediaList.value = [...mediaList.value, result.data];
   selectedFile.value = null;
-  mediaFeedback.value = `Adjunto agregado como ${CLINICAL_MEDIA_VISIBILITY_LABELS[result.data.visibility].toLowerCase()}.`;
+  showToast(`Adjunto agregado como ${CLINICAL_MEDIA_VISIBILITY_LABELS[result.data.visibility].toLowerCase()}.`);
 }
 
 function addSyntheticDocument(): void {
   mediaError.value = "";
-  mediaFeedback.value = "";
   const documentCount = mediaList.value.filter((item) => item.kind === "document").length;
   const result = adapter.addMedia(props.session, props.practiceId, props.patientId, {
     name: `documento-sintetico-${documentCount + 1}.pdf`,
@@ -462,7 +463,7 @@ function addSyntheticDocument(): void {
     return;
   }
   mediaList.value = [...mediaList.value, result.data];
-  mediaFeedback.value = "Documento agregado como privado (sin archivo real).";
+  showToast("Documento agregado como privado (sin archivo real).");
 }
 
 function toggleMediaVisibility(media: AttendanceMedia): void {
@@ -470,7 +471,7 @@ function toggleMediaVisibility(media: AttendanceMedia): void {
   mediaList.value = mediaList.value.map((item) =>
     item.id === media.id ? { ...item, visibility: next } : item,
   );
-  mediaFeedback.value = `Visibilidad de ${media.name} actualizada a ${CLINICAL_MEDIA_VISIBILITY_LABELS[next].toLowerCase()}.`;
+  showToast(`Visibilidad de ${media.name} actualizada a ${CLINICAL_MEDIA_VISIBILITY_LABELS[next].toLowerCase()}.`);
 }
 
 function removeMedia(id: string): void {
@@ -703,13 +704,8 @@ function submit(): void {
           <p
             v-if="itemMessages[item.treatmentId]"
             :data-testid="prefix + '-item-response-' + item.treatmentId"
-            class="text-xs"
-            :class="
-              itemMessages[item.treatmentId]!.tone === 'ok'
-                ? 'text-primary'
-                : 'text-[var(--color-danger)]'
-            "
-            :role="itemMessages[item.treatmentId]!.tone === 'ok' ? 'status' : 'alert'"
+            class="text-xs text-[var(--color-danger)]"
+            role="alert"
           >
             {{ itemMessages[item.treatmentId]!.text }}
           </p>
@@ -769,14 +765,6 @@ function submit(): void {
           Agregar documento (PDF)
         </AppButton>
       </div>
-      <p
-        v-if="mediaFeedback"
-        :data-testid="prefix + '-media-feedback'"
-        class="text-xs text-primary"
-        role="status"
-      >
-        {{ mediaFeedback }}
-      </p>
       <p
         v-if="mediaError"
         :data-testid="prefix + '-media-rejection'"
@@ -880,5 +868,7 @@ function submit(): void {
         Cancelar
       </AppButton>
     </div>
+
+    <AppOperationFeedback :toast="toast" @dismiss-toast="dismissToast" />
   </div>
 </template>

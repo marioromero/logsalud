@@ -5,9 +5,12 @@ import { useTheme } from "../../Composables/useTheme";
 import AppButton from "../../Components/AppButton.vue";
 import AppCard from "../../Components/AppCard.vue";
 import AppField from "../../Components/AppField.vue";
+import AppModal from "../../Components/AppModal.vue";
+import AppOperationFeedback from "../../Components/AppOperationFeedback.vue";
 import ColorField from "../../Components/ColorField.vue";
 import FileField, { type FileSelection } from "../../Components/FileField.vue";
 import FormSection from "../../Components/FormSection.vue";
+import { useOperationFeedback } from "../../Composables/useOperationFeedback";
 import type { IdentitySettingsInput, PracticeIdentity } from "../Shared/identity";
 import { validateIdentityInput } from "./adapters";
 import { LOGO_FORMAT_HINT, toFileSelection, toLogoAsset } from "./logo";
@@ -38,8 +41,9 @@ const draft = reactive({
 });
 
 const errors = ref<Partial<Record<keyof IdentitySettingsInput, string>>>({});
-const status = ref("");
 const saveError = ref("");
+const editOpen = ref(false);
+const { ack, showAck, dismissToast, acknowledge } = useOperationFeedback();
 const logoError = ref<string | null>(null);
 const darkLogoError = ref<string | null>(null);
 
@@ -110,15 +114,25 @@ function clearDarkLogo(): void {
   darkLogoError.value = null;
 }
 
+function openEdit(): void {
+  syncFromPractice(props.practice);
+  errors.value = {};
+  saveError.value = "";
+  editOpen.value = true;
+}
+
 function cancelEdit(): void {
   syncFromPractice(props.practice);
   errors.value = {};
-  status.value = "";
   saveError.value = "";
+  editOpen.value = false;
+  emit("preview", {
+    primary: props.practice.primaryColor,
+    secondary: props.practice.secondaryColor,
+  });
 }
 
 function submit(): void {
-  status.value = "";
   saveError.value = "";
 
   if (logoError.value || darkLogoError.value) {
@@ -146,8 +160,11 @@ function submit(): void {
 
   const result = preview.savePractice(input);
   if (result.status === "valid") {
-    status.value = "Cambios guardados.";
     emit("saved", result.data);
+    if (props.mode === "settings") {
+      editOpen.value = false;
+      showAck({ title: "Cambios guardados", message: "Cambios guardados." });
+    }
     return;
   }
   if (result.status === "invalid") {
@@ -190,159 +207,344 @@ function submit(): void {
       </dl>
     </AppCard>
 
-    <form class="space-y-4" @submit.prevent="submit">
-      <FormSection
-        legend="Identidad y contacto"
-        :step="mode === 'setup' ? 'Paso 2' : ''"
-      >
-        <AppField
-          id="identity-name"
-          v-model="draft.displayName"
-          label="Nombre visible"
-          :error="errors.displayName"
-          required
-        />
-        <AppField
-          id="identity-description"
-          v-model="draft.description"
-          label="Descripción"
-          multiline
-        />
-        <div class="grid gap-3 sm:grid-cols-2">
+    <template v-if="mode === 'setup'">
+      <form class="space-y-4" @submit.prevent="submit">
+        <FormSection legend="Identidad y contacto" step="Paso 2">
           <AppField
-            id="identity-email"
-            v-model="draft.email"
-            label="Correo de contacto"
-            type="email"
-            autocomplete="email"
-            :error="errors.email"
+            id="identity-name"
+            v-model="draft.displayName"
+            label="Nombre visible"
+            :error="errors.displayName"
             required
           />
           <AppField
-            id="identity-phone"
-            v-model="draft.phone"
-            label="Teléfono de contacto"
-            type="tel"
-            autocomplete="tel"
-            :error="errors.phone"
-            required
+            id="identity-description"
+            v-model="draft.description"
+            label="Descripción"
+            multiline
           />
-        </div>
-      </FormSection>
+          <div class="grid gap-3 sm:grid-cols-2">
+            <AppField
+              id="identity-email"
+              v-model="draft.email"
+              label="Correo de contacto"
+              type="email"
+              autocomplete="email"
+              :error="errors.email"
+              required
+            />
+            <AppField
+              id="identity-phone"
+              v-model="draft.phone"
+              label="Teléfono de contacto"
+              type="tel"
+              autocomplete="tel"
+              :error="errors.phone"
+              required
+            />
+          </div>
+        </FormSection>
 
-      <FormSection legend="Logo de la consulta">
-        <FileField
-          id="identity-logo"
-          v-model="draft.logo"
-          label="Archivo de logo"
-          :help="LOGO_FORMAT_HINT"
-          :error="logoError ?? ''"
-          @validation="logoError = $event"
-        />
-        <div class="flex flex-wrap items-center gap-2">
-          <p class="text-xs text-muted">
-            {{ draft.logo ? "Logo guardado." : "Sin logo: monograma neutro." }}
-          </p>
-          <AppButton
-            v-if="draft.logo"
-            variant="ghost"
-            size="sm"
-            data-testid="logo-clear"
-            @click="clearLogo"
-          >
-            Quitar logo guardado
-          </AppButton>
-        </div>
-        <div class="grid gap-4 sm:grid-cols-3">
-          <figure v-for="ratio in ratios" :key="ratio.id" class="space-y-1">
-            <figcaption class="text-xs font-medium text-ink">{{ ratio.label }}</figcaption>
-            <div
-              :data-testid="'logo-ratio-' + ratio.id"
-              :data-ratio="ratio.id"
-              class="flex items-center justify-center rounded-lg border border-dashed border-line p-1 tint-primary"
-              :class="ratio.boxClass"
-            >
-              <img
-                v-if="previewLogo"
-                :src="previewLogo.dataUrl"
-                :data-testid="'logo-ratio-' + ratio.id + '-img'"
-                alt="Vista proporcional del logo"
-                class="max-h-full max-w-full object-contain"
-              />
-              <span v-else class="px-2 text-center text-xs text-primary">Sin logo</span>
-            </div>
-            <p class="text-xs text-muted">{{ ratio.caption }}</p>
-          </figure>
-        </div>
-
-        <div class="space-y-2 rounded-lg border border-line p-3">
-          <p class="text-sm font-medium text-ink">Logo para tema oscuro (opcional)</p>
+        <FormSection legend="Logo de la consulta">
           <FileField
-            id="identity-dark-logo"
-            v-model="draft.darkLogo"
-            label="Archivo de logo para tema oscuro"
+            id="identity-logo"
+            v-model="draft.logo"
+            label="Archivo de logo"
             :help="LOGO_FORMAT_HINT"
-            :error="darkLogoError ?? ''"
-            @validation="darkLogoError = $event"
+            :error="logoError ?? ''"
+            @validation="logoError = $event"
           />
           <div class="flex flex-wrap items-center gap-2">
             <p class="text-xs text-muted">
-              {{ draft.darkLogo ? "Logo oscuro guardado." : "Sin logo oscuro: se usa el logo normal." }}
+              {{ draft.logo ? "Logo guardado." : "Sin logo: monograma neutro." }}
             </p>
             <AppButton
-              v-if="draft.darkLogo"
+              v-if="draft.logo"
               variant="ghost"
               size="sm"
-              data-testid="dark-logo-clear"
-              @click="clearDarkLogo"
+              data-testid="logo-clear"
+              @click="clearLogo"
             >
-              Quitar logo oscuro
+              Quitar logo guardado
             </AppButton>
           </div>
-        </div>
-      </FormSection>
+          <div class="grid gap-4 sm:grid-cols-3">
+            <figure v-for="ratio in ratios" :key="ratio.id" class="space-y-1">
+              <figcaption class="text-xs font-medium text-ink">{{ ratio.label }}</figcaption>
+              <div
+                :data-testid="'logo-ratio-' + ratio.id"
+                :data-ratio="ratio.id"
+                class="flex items-center justify-center rounded-lg border border-dashed border-line p-1 tint-primary"
+                :class="ratio.boxClass"
+              >
+                <img
+                  v-if="previewLogo"
+                  :src="previewLogo.dataUrl"
+                  :data-testid="'logo-ratio-' + ratio.id + '-img'"
+                  alt="Vista proporcional del logo"
+                  class="max-h-full max-w-full object-contain"
+                />
+                <span v-else class="px-2 text-center text-xs text-primary">Sin logo</span>
+              </div>
+              <p class="text-xs text-muted">{{ ratio.caption }}</p>
+            </figure>
+          </div>
 
-      <FormSection legend="Colores de la marca">
-        <div class="grid gap-3 sm:grid-cols-2">
-          <ColorField
-            id="identity-primary"
-            v-model="draft.primaryColor"
-            label="Color primario"
-            :error="errors.primaryColor"
-          />
-          <ColorField
-            id="identity-secondary"
-            v-model="draft.secondaryColor"
-            label="Color secundario"
-            :error="errors.secondaryColor"
-          />
+          <div class="space-y-2 rounded-lg border border-line p-3">
+            <p class="text-sm font-medium text-ink">Logo para tema oscuro (opcional)</p>
+            <FileField
+              id="identity-dark-logo"
+              v-model="draft.darkLogo"
+              label="Archivo de logo para tema oscuro"
+              :help="LOGO_FORMAT_HINT"
+              :error="darkLogoError ?? ''"
+              @validation="darkLogoError = $event"
+            />
+            <div class="flex flex-wrap items-center gap-2">
+              <p class="text-xs text-muted">
+                {{ draft.darkLogo ? "Logo oscuro guardado." : "Sin logo oscuro: se usa el logo normal." }}
+              </p>
+              <AppButton
+                v-if="draft.darkLogo"
+                variant="ghost"
+                size="sm"
+                data-testid="dark-logo-clear"
+                @click="clearDarkLogo"
+              >
+                Quitar logo oscuro
+              </AppButton>
+            </div>
+          </div>
+        </FormSection>
+
+        <FormSection legend="Colores de la marca">
+          <div class="grid gap-3 sm:grid-cols-2">
+            <ColorField
+              id="identity-primary"
+              v-model="draft.primaryColor"
+              label="Color primario"
+              :error="errors.primaryColor"
+            />
+            <ColorField
+              id="identity-secondary"
+              v-model="draft.secondaryColor"
+              label="Color secundario"
+              :error="errors.secondaryColor"
+            />
+          </div>
+          <div class="rounded-lg border border-line bg-canvas px-3 py-2 text-xs text-muted">
+            <p data-testid="color-contrast">
+              Contraste texto/fondo: {{ contrast.toFixed(2) }}:1 (mínimo 4.5:1).
+            </p>
+          </div>
+        </FormSection>
+
+        <div class="flex flex-wrap items-center gap-2">
+          <AppButton type="submit" data-testid="settings-save">
+            Guardar configuración inicial
+          </AppButton>
         </div>
-        <div class="rounded-lg border border-line bg-canvas px-3 py-2 text-xs text-muted">
-          <p data-testid="color-contrast">
-            Contraste texto/fondo: {{ contrast.toFixed(2) }}:1 (mínimo 4.5:1).
+        <p v-if="saveError" data-testid="settings-error" class="text-xs text-[var(--color-danger)]" role="alert">
+          {{ saveError }}
+        </p>
+      </form>
+    </template>
+
+    <template v-else>
+      <AppCard title="Identidad y contacto" data-testid="identity-settings-summary">
+        <dl class="grid gap-3 text-sm sm:grid-cols-2">
+          <div>
+            <dt class="text-xs text-muted">Nombre visible</dt>
+            <dd class="font-medium text-ink">{{ practice.displayName }}</dd>
+          </div>
+          <div>
+            <dt class="text-xs text-muted">Correo de contacto</dt>
+            <dd class="break-all text-ink">{{ practice.email }}</dd>
+          </div>
+          <div>
+            <dt class="text-xs text-muted">Teléfono de contacto</dt>
+            <dd class="text-ink">{{ practice.phone }}</dd>
+          </div>
+          <div>
+            <dt class="text-xs text-muted">Logo</dt>
+            <dd class="text-ink">{{ practice.logo || practice.darkLogo ? "Logo configurado." : "Sin logo: monograma neutro." }}</dd>
+          </div>
+          <div class="sm:col-span-2">
+            <dt class="text-xs text-muted">Descripción</dt>
+            <dd class="break-words text-ink">{{ practice.description || "Sin descripción." }}</dd>
+          </div>
+          <div>
+            <dt class="text-xs text-muted">Color primario</dt>
+            <dd class="font-mono text-xs text-ink" data-testid="settings-primary-value">{{ practice.primaryColor }}</dd>
+          </div>
+          <div>
+            <dt class="text-xs text-muted">Color secundario</dt>
+            <dd class="font-mono text-xs text-ink" data-testid="settings-secondary-value">{{ practice.secondaryColor }}</dd>
+          </div>
+        </dl>
+        <div class="mt-3">
+          <AppButton data-testid="settings-edit" variant="secondary" size="sm" @click="openEdit">
+            Editar identidad y contacto
+          </AppButton>
+        </div>
+      </AppCard>
+
+      <AppModal
+        :open="editOpen"
+        title="Editar identidad y contacto"
+        bounded
+        @close="cancelEdit"
+      >
+        <form v-if="editOpen" id="identity-settings-form" class="space-y-4" @submit.prevent="submit">
+          <FormSection legend="Identidad y contacto">
+            <AppField
+              id="identity-name"
+              v-model="draft.displayName"
+              label="Nombre visible"
+              :error="errors.displayName"
+              required
+            />
+            <AppField
+              id="identity-description"
+              v-model="draft.description"
+              label="Descripción"
+              multiline
+            />
+            <div class="grid gap-3 sm:grid-cols-2">
+              <AppField
+                id="identity-email"
+                v-model="draft.email"
+                label="Correo de contacto"
+                type="email"
+                autocomplete="email"
+                :error="errors.email"
+                required
+              />
+              <AppField
+                id="identity-phone"
+                v-model="draft.phone"
+                label="Teléfono de contacto"
+                type="tel"
+                autocomplete="tel"
+                :error="errors.phone"
+                required
+              />
+            </div>
+          </FormSection>
+
+          <FormSection legend="Logo de la consulta">
+            <FileField
+              id="identity-logo"
+              v-model="draft.logo"
+              label="Archivo de logo"
+              :help="LOGO_FORMAT_HINT"
+              :error="logoError ?? ''"
+              @validation="logoError = $event"
+            />
+            <div class="flex flex-wrap items-center gap-2">
+              <p class="text-xs text-muted">
+                {{ draft.logo ? "Logo guardado." : "Sin logo: monograma neutro." }}
+              </p>
+              <AppButton
+                v-if="draft.logo"
+                variant="ghost"
+                size="sm"
+                data-testid="logo-clear"
+                @click="clearLogo"
+              >
+                Quitar logo guardado
+              </AppButton>
+            </div>
+            <div class="grid gap-4 sm:grid-cols-3">
+              <figure v-for="ratio in ratios" :key="ratio.id" class="space-y-1">
+                <figcaption class="text-xs font-medium text-ink">{{ ratio.label }}</figcaption>
+                <div
+                  :data-testid="'logo-ratio-' + ratio.id"
+                  :data-ratio="ratio.id"
+                  class="flex items-center justify-center rounded-lg border border-dashed border-line p-1 tint-primary"
+                  :class="ratio.boxClass"
+                >
+                  <img
+                    v-if="previewLogo"
+                    :src="previewLogo.dataUrl"
+                    :data-testid="'logo-ratio-' + ratio.id + '-img'"
+                    alt="Vista proporcional del logo"
+                    class="max-h-full max-w-full object-contain"
+                  />
+                  <span v-else class="px-2 text-center text-xs text-primary">Sin logo</span>
+                </div>
+                <p class="text-xs text-muted">{{ ratio.caption }}</p>
+              </figure>
+            </div>
+
+            <div class="space-y-2 rounded-lg border border-line p-3">
+              <p class="text-sm font-medium text-ink">Logo para tema oscuro (opcional)</p>
+              <FileField
+                id="identity-dark-logo"
+                v-model="draft.darkLogo"
+                label="Archivo de logo para tema oscuro"
+                :help="LOGO_FORMAT_HINT"
+                :error="darkLogoError ?? ''"
+                @validation="darkLogoError = $event"
+              />
+              <div class="flex flex-wrap items-center gap-2">
+                <p class="text-xs text-muted">
+                  {{ draft.darkLogo ? "Logo oscuro guardado." : "Sin logo oscuro: se usa el logo normal." }}
+                </p>
+                <AppButton
+                  v-if="draft.darkLogo"
+                  variant="ghost"
+                  size="sm"
+                  data-testid="dark-logo-clear"
+                  @click="clearDarkLogo"
+                >
+                  Quitar logo oscuro
+                </AppButton>
+              </div>
+            </div>
+          </FormSection>
+
+          <FormSection legend="Colores de la marca">
+            <div class="grid gap-3 sm:grid-cols-2">
+              <ColorField
+                id="identity-primary"
+                v-model="draft.primaryColor"
+                label="Color primario"
+                :error="errors.primaryColor"
+              />
+              <ColorField
+                id="identity-secondary"
+                v-model="draft.secondaryColor"
+                label="Color secundario"
+                :error="errors.secondaryColor"
+              />
+            </div>
+            <div class="rounded-lg border border-line bg-canvas px-3 py-2 text-xs text-muted">
+              <p data-testid="color-contrast">
+                Contraste texto/fondo: {{ contrast.toFixed(2) }}:1 (mínimo 4.5:1).
+              </p>
+            </div>
+          </FormSection>
+
+          <p v-if="saveError" data-testid="settings-error" class="text-xs text-[var(--color-danger)]" role="alert">
+            {{ saveError }}
           </p>
-        </div>
-      </FormSection>
+        </form>
+        <template #actions>
+          <AppButton
+            variant="ghost"
+            data-testid="settings-cancel"
+            @click="cancelEdit"
+          >
+            Cancelar
+          </AppButton>
+          <AppButton type="submit" form="identity-settings-form" data-testid="settings-save">
+            Guardar cambios
+          </AppButton>
+        </template>
+      </AppModal>
+    </template>
 
-      <div class="flex flex-wrap items-center gap-2">
-        <AppButton type="submit" data-testid="settings-save">
-          {{ mode === "setup" ? "Guardar configuración inicial" : "Guardar cambios" }}
-        </AppButton>
-        <AppButton
-          v-if="mode === 'settings'"
-          variant="ghost"
-          data-testid="settings-cancel"
-          @click="cancelEdit"
-        >
-          Cancelar
-        </AppButton>
-        <span v-if="status" data-testid="settings-status" class="text-xs text-[var(--color-success)]" role="status">
-          {{ status }}
-        </span>
-      </div>
-      <p v-if="saveError" data-testid="settings-error" class="text-xs text-[var(--color-danger)]" role="alert">
-        {{ saveError }}
-      </p>
-    </form>
+    <AppOperationFeedback :ack="ack" @dismiss-toast="dismissToast" @acknowledge="acknowledge" />
   </div>
 </template>

@@ -43,21 +43,27 @@ import { isQaMode } from "../Identity/qa";
 import { useIdentityPreview } from "../Identity/useIdentityPreview";
 import BookingPriceBreakdown from "./BookingPriceBreakdown.vue";
 import BookingSlotGrid from "./BookingSlotGrid.vue";
+import {
+  sendBookingConfirmationEmail,
+  type BookingEmailOutcome,
+} from "./bookingNotifications";
 
 const props = withDefaults(
   defineProps<{
     practiceId: string;
     mode?: "public";
     initialPatient?: BookingPatientInput;
+    returning?: boolean;
   }>(),
   {
     mode: "public",
     initialPatient: undefined,
+    returning: false,
   },
 );
 
 const emit = defineEmits<{
-  (event: "booked", appointment: PublicBookingView): void;
+  (event: "booked", appointment: PublicBookingView, email: BookingEmailOutcome): void;
 }>();
 
 const adapter = createMockAgendaAdapter();
@@ -129,6 +135,7 @@ const selfBookingChoices = ref<Record<ConsentPurpose, ConsentChoice>>({
 const consentCommitError = ref("");
 const consentConfirming = ref(false);
 const simulateConsentFailure = ref(false);
+const simulateEmailFailure = ref(false);
 const CONSENT_REFUSAL_MESSAGE =
   "Para reservar en línea, se requieren las autorizaciones de atención y datos. Puedes contactar a la consulta.";
 
@@ -330,9 +337,7 @@ const directBookingReady = computed(() => {
   );
 });
 
-const actionLabel = computed(() =>
-  directBookingReady.value ? "Confirmar reserva" : "Continuar",
-);
+const returningMode = computed(() => Boolean(props.returning));
 
 const treatmentSelection = computed<string[]>({
   get: () => selectedItemIds.value,
@@ -613,6 +618,7 @@ watch(
     selfBookingChoices.value = { care: "", data: "", marketing: "" };
     consentCommitError.value = "";
     simulateConsentFailure.value = false;
+    simulateEmailFailure.value = false;
     initialize();
   },
 );
@@ -651,20 +657,34 @@ watch(professionalId, (next, previous) => {
   clampDate();
 });
 
+function clearStaleProof(): void {
+  if (!proofToken.value && !proofVerified.value && !selfBookingContext.value) {
+    return;
+  }
+  proofToken.value = "";
+  proofContactKey.value = "";
+  proofVerified.value = false;
+  consentProofCode.value = "";
+  consentProofError.value = "";
+  selfBookingContext.value = null;
+  selfBookingChoices.value = { care: "", data: "", marketing: "" };
+  consentCommitError.value = "";
+}
+
 watch(
   () => contactKey(),
   (key) => {
     if (!proofContactKey.value || proofContactKey.value === key) {
       return;
     }
-    proofToken.value = "";
-    proofContactKey.value = "";
-    proofVerified.value = false;
-    consentProofCode.value = "";
-    consentProofError.value = "";
-    selfBookingContext.value = null;
-    selfBookingChoices.value = { care: "", data: "", marketing: "" };
-    consentCommitError.value = "";
+    clearStaleProof();
+  },
+);
+
+watch(
+  () => [professionalId.value, specialtyId.value, selectedItemIds.value.join("|"), variant.value],
+  () => {
+    clearStaleProof();
   },
 );
 
@@ -897,18 +917,34 @@ function applyReuseContext(context: SelfBookingConsentContext): void {
   consentProofError.value = "";
   selfBookingChoices.value = { care: "", data: "", marketing: "" };
   consentCommitError.value = "";
+  // Proof never commits by itself: if no missing decisions remain, return to the
+  // form where the patient explicitly presses Confirmar reserva.
   if (!context.needsConsent) {
     consentOpen.value = false;
-    finalizeBooking();
   }
 }
 
-function startConsentReuse(): void {
+function openFreshConsent(resetChoices = true): void {
+  resetProofChallenge();
+  selfBookingContext.value = null;
+  if (resetChoices) {
+    selfBookingChoices.value = { care: "", data: "", marketing: "" };
+  }
+  consentCommitError.value = "";
+  consentProofError.value = "";
+  consentOpen.value = true;
+}
+
+function startReturningVerification(): void {
   if (consentConfirming.value) {
+    return;
+  }
+  if (!validateDraft()) {
     return;
   }
   consentProofError.value = "";
   consentCommitError.value = "";
+  submitError.value = "";
   const key = contactKey();
   const begun = patientsAdapter.beginSelfBookingVerification(props.practiceId, {
     professionalId: professionalId.value,
@@ -916,6 +952,7 @@ function startConsentReuse(): void {
   });
   if (begun.status !== "valid") {
     consentProofError.value = begun.message;
+    consentOpen.value = true;
     return;
   }
   proofToken.value = begun.data.proofToken;
@@ -930,11 +967,14 @@ function startConsentReuse(): void {
     );
     if (validated.status !== "valid") {
       resetProofChallenge();
-      consentProofError.value = validated.message;
+      submitError.value = validated.message;
+      openFreshConsent();
       return;
     }
     applyReuseContext(validated.data);
+    return;
   }
+  consentOpen.value = true;
 }
 
 function verifyConsentProof(): void {
@@ -955,13 +995,12 @@ function verifyConsentProof(): void {
 }
 
 function useFreshConsent(): void {
-  const hadContext = Boolean(selfBookingContext.value);
   resetProofChallenge();
   selfBookingContext.value = null;
-  if (hadContext) {
-    selfBookingChoices.value = { care: "", data: "", marketing: "" };
-  }
+  selfBookingChoices.value = { care: "", data: "", marketing: "" };
   consentCommitError.value = "";
+  consentProofError.value = "";
+  consentOpen.value = true;
 }
 
 function closeConsentModal(): void {
@@ -990,20 +1029,18 @@ function finalizeBooking(): void {
       normalizedContact(),
     );
     if (preflight.status !== "valid") {
-      consentConfirming.value = false;
+      resetConsentState();
+      consentOpen.value = true;
       consentCommitError.value = preflight.message;
-      selfBookingContext.value = null;
-      selfBookingChoices.value = { care: "", data: "", marketing: "" };
-      resetProofChallenge();
       return;
     }
     preflightContext = preflight.data;
+    selfBookingContext.value = preflight.data;
     if (preflight.data.needsConsent) {
       const requiredAccepted = preflight.data.requiredPurposes.every(
         (purpose) => selfBookingChoices.value[purpose] === "accept",
       );
       if (!requiredAccepted) {
-        selfBookingContext.value = preflight.data;
         consentOpen.value = true;
         consentConfirming.value = false;
         return;
@@ -1052,13 +1089,21 @@ function finalizeBooking(): void {
     consentOpen.value = false;
     return;
   }
+  const email = sendBookingConfirmationEmail({
+    practiceId: props.practiceId,
+    bookingId: result.data.id,
+    recipientEmail: normalizedContact().email,
+    token: result.data.privateToken,
+    simulateFailure: qaMode && simulateEmailFailure.value,
+  });
   consentConfirming.value = false;
   simulateConflict.value = false;
   simulateConsentFailure.value = false;
+  simulateEmailFailure.value = false;
   selectedStart.value = "";
   consentOpen.value = false;
   resetConsentState();
-  emit("booked", result.data);
+  emit("booked", result.data, email);
 }
 
 function confirmConsent(): void {
@@ -1090,12 +1135,14 @@ function submit(): void {
       return;
     }
     resetConsentState();
-  } else if (proofToken.value && !proofVerified.value) {
-    resetProofChallenge();
+    consentOpen.value = true;
+    consentCommitError.value = validated.message;
+    return;
   }
-  consentCommitError.value = "";
-  consentProofError.value = "";
-  consentOpen.value = true;
+  // Any explicit path without a valid scoped proof enters the fresh three-choice
+  // consent flow; typed contact data is never used for automatic lookup.
+  // Reopening after cancel/conflict keeps the already chosen draft decisions.
+  openFreshConsent(false);
 }
 </script>
 
@@ -1502,16 +1549,41 @@ function submit(): void {
         />
         <span>Simular conflicto de horario (QA)</span>
       </label>
-      <div class="flex flex-wrap items-center gap-2">
+      <label
+        v-if="qaMode"
+        class="flex items-start gap-2 rounded-lg border border-line p-3 text-xs text-ink"
+      >
+        <input
+          v-model="simulateEmailFailure"
+          data-testid="booking-simulate-email-failure"
+          type="checkbox"
+          class="mt-0.5 size-4 accent-[var(--ls-brand-primary)]"
+        />
+        <span>Simular fallo del correo de confirmación (QA)</span>
+      </label>
+      <div v-if="returningMode && !directBookingReady" class="flex flex-wrap items-center gap-2">
+        <AppButton data-testid="booking-returning-verify" @click="startReturningVerification">
+          Verificar identidad
+        </AppButton>
+        <AppButton data-testid="booking-submit" type="submit" variant="secondary">
+          Continuar sin verificar
+        </AppButton>
+      </div>
+      <div v-else class="flex flex-wrap items-center gap-2">
         <AppButton data-testid="booking-submit" type="submit" :loading="false">
-          {{ actionLabel }}
+          {{ directBookingReady ? "Confirmar reserva" : "Continuar" }}
         </AppButton>
       </div>
     </template>
     </template>
   </form>
 
-  <AppModal :open="consentOpen" title="Consentimientos" bounded @close="closeConsentModal">
+  <AppModal
+    :open="consentOpen"
+    :title="reuseProofPending ? 'Verificar identidad' : 'Consentimientos'"
+    bounded
+    @close="closeConsentModal"
+  >
     <div class="grid gap-3">
       <ConsentNotice
         id="invitation-privacy"
@@ -1524,6 +1596,10 @@ function submit(): void {
           data-status="verification_required"
           class="grid gap-3"
         >
+          <p data-testid="returning-verification-hint" class="text-xs text-muted">
+            Ingresa el código de verificación para confirmar tu identidad. También puedes
+            continuar sin verificar y completar tus decisiones nuevas.
+          </p>
           <AppField
             id="invitation-verify-code"
             v-model="consentProofCode"
@@ -1554,7 +1630,7 @@ function submit(): void {
               variant="ghost"
               @click="useFreshConsent"
             >
-              Usar decisiones nuevas
+              Continuar sin verificar
             </AppButton>
           </div>
         </div>
@@ -1597,16 +1673,6 @@ function submit(): void {
               />
             </div>
           </fieldset>
-        </div>
-        <div v-if="!selfBookingContext" class="flex flex-wrap gap-2">
-          <AppButton
-            data-testid="booking-consent-use-existing"
-            size="sm"
-            variant="ghost"
-            @click="startConsentReuse"
-          >
-            Usar consentimientos vigentes
-          </AppButton>
         </div>
       </template>
       <label

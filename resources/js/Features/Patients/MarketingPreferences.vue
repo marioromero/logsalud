@@ -1,10 +1,12 @@
 <script setup lang="ts">
-import { ref, watch } from "vue";
+import { nextTick, ref, watch } from "vue";
 import AppAlert from "../../Components/AppAlert.vue";
 import AppButton from "../../Components/AppButton.vue";
 import AppCard from "../../Components/AppCard.vue";
 import AppModal from "../../Components/AppModal.vue";
+import AppOperationFeedback from "../../Components/AppOperationFeedback.vue";
 import StatusBadge from "../../Components/StatusBadge.vue";
+import { useOperationFeedback } from "../../Composables/useOperationFeedback";
 import {
   TRANSACTIONAL_DETAIL,
   TRANSACTIONAL_LABEL,
@@ -19,12 +21,12 @@ const props = withDefaults(defineProps<{ directToken?: string; embedded?: boolea
 });
 
 const adapter = createMockPatientsAdapter();
+const { ack, showAck, dismissToast, acknowledge } = useOperationFeedback();
 
 const token = ref("");
 const reviewedToken = ref("");
 const preference = ref<MarketingPreferenceView | null>(null);
 const error = ref("");
-const feedback = ref("");
 const confirmOpen = ref(false);
 
 const SCOPE_LABELS: Record<MarketingPreferenceView["scope"], string> = {
@@ -51,7 +53,6 @@ function normalizedToken(raw: string): string {
 
 function reviewWith(raw: string): void {
   error.value = "";
-  feedback.value = "";
   preference.value = null;
   const clean = normalizedToken(raw);
   if (!clean) {
@@ -65,13 +66,6 @@ function reviewWith(raw: string): void {
   }
   reviewedToken.value = clean;
   preference.value = result.data;
-  if (result.data.alreadyWithdrawn) {
-    feedback.value =
-      "Respuesta idempotente: este código ya fue dado de baja y no tiene comunicaciones de marketing activas.";
-  } else if (!result.data.canWithdraw) {
-    feedback.value =
-      "No hay comunicaciones de marketing activas para este código. Las comunicaciones necesarias de reserva y atención se mantienen.";
-  }
 }
 
 function review(): void {
@@ -103,7 +97,6 @@ function cancelConfirm(): void {
 function confirmWithdraw(): void {
   confirmOpen.value = false;
   error.value = "";
-  feedback.value = "";
   const result = adapter.withdrawMarketing(reviewedToken.value);
   if (result.status !== "valid") {
     preference.value = null;
@@ -112,15 +105,43 @@ function confirmWithdraw(): void {
   }
   preference.value = result.data.preference;
   if (result.data.alreadyWithdrawn) {
-    feedback.value =
-      "Este código ya no tiene comunicaciones de marketing activas (respuesta idempotente; no se registró un nuevo cambio).";
+    showAck({
+      title: "Sin cambios",
+      message: "Este código ya no tiene comunicaciones de marketing activas; no se realizó un nuevo cambio.",
+    });
   } else if (result.data.preference.marketing === "withdrawn") {
-    feedback.value =
-      "Baja de comunicaciones de marketing registrada. Solo se detienen las comunicaciones opcionales; las comunicaciones necesarias de la reserva y la atención se mantienen.";
+    showAck({
+      title: "Baja de marketing registrada",
+      message:
+        "Baja de comunicaciones de marketing registrada. Solo se detienen las comunicaciones opcionales; las comunicaciones necesarias de la reserva y la atención se mantienen.",
+    });
   } else {
-    feedback.value =
-      "También puedes consultar la preferencia. No hay comunicaciones de marketing activas para dar de baja.";
+    showAck({
+      title: "Preferencia de marketing",
+      message:
+        "También puedes consultar la preferencia. No hay comunicaciones de marketing activas para dar de baja.",
+    });
   }
+}
+
+watch(ack, (value) => {
+  if (!props.embedded || !value) {
+    return;
+  }
+  void nextTick(() => {
+    window.setTimeout(() => {
+      document.querySelector<HTMLElement>('[data-testid="operation-ack-accept"]')?.focus();
+    }, 0);
+  });
+});
+
+function acknowledgeMarketing(): void {
+  acknowledge();
+  void nextTick(() => {
+    window.setTimeout(() => {
+      document.querySelector<HTMLElement>('[data-testid="marketing-preference"]')?.focus();
+    }, 0);
+  });
 }
 
 function preferenceTone(decision: MarketingPreferenceView["marketing"]): "success" | "warning" | "danger" | "neutral" {
@@ -144,7 +165,7 @@ function preferenceTone(decision: MarketingPreferenceView["marketing"]): "succes
     data-testid="marketing-preferences"
     :class="props.embedded ? 'grid gap-4' : ''"
   >
-    <div class="grid gap-4">
+    <div v-if="!(props.embedded && ack)" class="grid gap-4">
       <form
         v-if="!props.directToken"
         class="flex flex-wrap items-end gap-2"
@@ -177,7 +198,8 @@ function preferenceTone(decision: MarketingPreferenceView["marketing"]): "succes
       <section
         v-if="preference"
         data-testid="marketing-preference"
-        class="grid gap-3 rounded-lg border border-line bg-canvas p-3"
+        tabindex="-1"
+        class="grid gap-3 rounded-lg border border-line bg-canvas p-3 outline-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ls-focus)]"
       >
         <dl class="grid gap-x-4 gap-y-1 text-sm sm:grid-cols-2">
           <div>
@@ -219,10 +241,6 @@ function preferenceTone(decision: MarketingPreferenceView["marketing"]): "succes
         </div>
       </section>
 
-      <p v-if="feedback" data-testid="marketing-feedback" class="text-xs text-primary" role="status">
-        {{ feedback }}
-      </p>
-
       <AppModal
         :open="confirmOpen"
         title="Confirmar baja de comunicaciones de marketing"
@@ -244,6 +262,12 @@ function preferenceTone(decision: MarketingPreferenceView["marketing"]): "succes
       </AppModal>
 
     </div>
+    <AppOperationFeedback
+      :ack="ack"
+      :inline-ack="props.embedded"
+      @dismiss-toast="dismissToast"
+      @acknowledge="acknowledgeMarketing"
+    />
   </component>
 </template>
 
