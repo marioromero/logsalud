@@ -6,9 +6,12 @@ import AppCard from "../../Components/AppCard.vue";
 import AppChoice from "../../Components/AppChoice.vue";
 import AppDisclosure from "../../Components/AppDisclosure.vue";
 import AppField from "../../Components/AppField.vue";
+import AppModal from "../../Components/AppModal.vue";
+import AppOperationFeedback from "../../Components/AppOperationFeedback.vue";
 import AppSelect from "../../Components/AppSelect.vue";
 import CopyCode from "../../Components/CopyCode.vue";
 import StatusBadge from "../../Components/StatusBadge.vue";
+import { useOperationFeedback } from "../../Composables/useOperationFeedback";
 import type { MockSession } from "../Shared/identity";
 import {
   INVITATION_STATUS_LABELS,
@@ -41,14 +44,11 @@ const relationshipOptions = REPRESENTATIVE_RELATIONSHIPS.map((option) => ({
   label: option.label,
 }));
 
+const { toast, ack, showToast, showAck, dismissToast, acknowledge } = useOperationFeedback();
 const contactOpen = ref(false);
 const contactForm = reactive({ email: "", phone: "" });
 const contactError = ref("");
-const contactNotice = ref("");
-const revokedCodes = ref<string[]>([]);
 
-const invitationError = ref("");
-const invitationNotice = ref("");
 const simulateFailure = ref(false);
 
 const verifyMethod = ref<"email_code" | "representative">("email_code");
@@ -60,7 +60,6 @@ const verifyMethodModel = computed<string>({
 });
 const verifyCode = ref("");
 const verifyError = ref("");
-const verifyNotice = ref("");
 const repName = ref("");
 const repRelationship = ref("");
 const repDeclaration = ref(false);
@@ -69,8 +68,6 @@ function startContactEdit(): void {
   contactForm.email = props.patient.email;
   contactForm.phone = props.patient.phone;
   contactError.value = "";
-  contactNotice.value = "";
-  revokedCodes.value = [];
   contactOpen.value = true;
 }
 
@@ -81,7 +78,6 @@ function cancelContactEdit(): void {
 
 function saveContact(): void {
   contactError.value = "";
-  contactNotice.value = "";
   const previousInvitation = props.patient.invitation?.token ?? "";
   const previousUnsubscribe = props.patient.unsubscribeToken ?? "";
   const wasVerified = props.patient.status === "verified";
@@ -110,37 +106,36 @@ function saveContact(): void {
   } else if (revoked.length > 0) {
     text = "Contacto actualizado. Se revocaron los enlaces anteriores y se emitieron nuevos códigos.";
   }
-  revokedCodes.value = revoked;
-  contactNotice.value = text;
   contactOpen.value = false;
+  showAck({
+    title: "Contacto actualizado",
+    message: text,
+    details: revoked.length ? [`Códigos revocados: ${revoked.join(", ")}`] : undefined,
+  });
   emit("changed", updated, text);
 }
 
 function sendInvitation(): void {
-  invitationError.value = "";
-  invitationNotice.value = "";
   const hadInvitation = props.patient.invitation !== null;
   const result = adapter.sendInvitation(props.session, props.practiceId, props.patient.id, {
     simulateFailure: qaMode && simulateFailure.value,
   });
   if (result.status !== "valid") {
-    invitationError.value = result.message;
+    showAck({
+      title: "No se pudo enviar la invitación",
+      message: result.message,
+      tone: "danger",
+    });
     return;
   }
   simulateFailure.value = false;
   const text = hadInvitation ? "Invitación reenviada." : "Invitación enviada.";
-  invitationNotice.value = text;
+  showAck({ title: hadInvitation ? "Invitación reenviada" : "Invitación enviada", message: text });
   emit("changed", result.data, text);
-}
-
-function retryInvitation(): void {
-  simulateFailure.value = false;
-  sendInvitation();
 }
 
 function verify(): void {
   verifyError.value = "";
-  verifyNotice.value = "";
   const input: VerifyPatientInput =
     verifyMethod.value === "email_code"
       ? { method: "email_code", code: verifyCode.value }
@@ -166,13 +161,12 @@ function verify(): void {
     verifyMethod.value === "email_code"
       ? "Identidad y contacto verificados."
       : "Autoridad del representante verificada. Paciente verificado.";
-  verifyNotice.value = text;
+  showAck({ title: "Verificación completada", message: text });
   emit("changed", result.data, text);
 }
 
 function onVerifyMethod(): void {
   verifyError.value = "";
-  verifyNotice.value = "";
 }
 </script>
 
@@ -191,59 +185,49 @@ function onVerifyMethod(): void {
           </div>
         </dl>
 
-        <div v-if="!contactOpen" class="flex flex-wrap gap-2">
+        <div class="flex flex-wrap gap-2">
           <AppButton data-testid="patient-contact-edit" variant="secondary" size="sm" @click="startContactEdit">
             Editar contacto
           </AppButton>
         </div>
-
-        <form v-else class="grid gap-3 rounded-lg border border-line bg-canvas p-3" @submit.prevent="saveContact">
-          <p v-if="patient.status === 'verified'" data-testid="patient-contact-verified-warning" class="text-xs text-muted">
-            Al cambiar el contacto se revocarán los códigos anteriores y se reemitirá la
-            verificación; el historial clínico quedará oculto hasta verificar.
-          </p>
-          <div class="grid gap-3 sm:grid-cols-2">
-            <AppField
-              id="patient-contact-email"
-              v-model="contactForm.email"
-              label="Correo electrónico"
-              type="email"
-              required
-            />
-            <AppField
-              id="patient-contact-phone"
-              v-model="contactForm.phone"
-              label="Teléfono"
-              type="tel"
-              required
-            />
-          </div>
-          <p v-if="contactError" data-testid="patient-contact-error" class="text-xs text-[var(--color-danger)]" role="alert">
-            {{ contactError }}
-          </p>
-          <div class="flex flex-wrap gap-2">
-            <AppButton data-testid="patient-contact-save" type="submit" size="sm">
-              Guardar contacto
-            </AppButton>
-            <AppButton data-testid="patient-contact-cancel" variant="ghost" size="sm" @click="cancelContactEdit">
-              Cancelar
-            </AppButton>
-          </div>
-        </form>
-
-        <p v-if="contactNotice" data-testid="patient-contact-notice" class="text-xs text-primary" role="status">
-          {{ contactNotice }}
-        </p>
-        <div v-if="revokedCodes.length" data-testid="patient-revoked-codes" class="rounded-lg border border-line bg-canvas p-2 text-xs text-muted">
-          <p class="font-medium text-ink">Códigos revocados:</p>
-          <ul class="mt-1 space-y-0.5">
-            <li v-for="code in revokedCodes" :key="code">
-              <code class="break-all rounded bg-surface px-1 py-0.5 text-ink">{{ code }}</code>
-            </li>
-          </ul>
-        </div>
       </div>
     </AppCard>
+
+    <AppModal :open="contactOpen" title="Editar contacto" bounded @close="cancelContactEdit">
+      <form v-if="contactOpen" id="patient-contact-form" class="grid gap-3" @submit.prevent="saveContact">
+        <p v-if="patient.status === 'verified'" data-testid="patient-contact-verified-warning" class="text-xs text-muted">
+          Al cambiar el contacto se revocarán los códigos anteriores y se reemitirá la
+          verificación; el historial clínico quedará oculto hasta verificar.
+        </p>
+        <div class="grid gap-3 sm:grid-cols-2">
+          <AppField
+            id="patient-contact-email"
+            v-model="contactForm.email"
+            label="Correo electrónico"
+            type="email"
+            required
+          />
+          <AppField
+            id="patient-contact-phone"
+            v-model="contactForm.phone"
+            label="Teléfono"
+            type="tel"
+            required
+          />
+        </div>
+        <p v-if="contactError" data-testid="patient-contact-error" class="text-xs text-[var(--color-danger)]" role="alert">
+          {{ contactError }}
+        </p>
+      </form>
+      <template #actions>
+        <AppButton data-testid="patient-contact-cancel" variant="ghost" size="sm" @click="cancelContactEdit">
+          Cancelar
+        </AppButton>
+        <AppButton data-testid="patient-contact-save" type="submit" form="patient-contact-form" size="sm">
+          Guardar contacto
+        </AppButton>
+      </template>
+    </AppModal>
 
     <AppCard title="Verificación e invitación" data-testid="patient-verify-card">
       <div class="grid gap-4">
@@ -311,9 +295,6 @@ function onVerifyMethod(): void {
                 Verificar
               </AppButton>
             </div>
-            <p v-if="verifyNotice" data-testid="patient-verify-notice" class="text-xs text-primary" role="status">
-              {{ verifyNotice }}
-            </p>
           </template>
         </div>
 
@@ -365,21 +346,6 @@ function onVerifyMethod(): void {
                 </AppButton>
               </div>
 
-              <AppAlert
-                v-if="invitationError"
-                data-testid="patient-invitation-error"
-                title="No se pudo enviar la invitación"
-                tone="danger"
-                role="alert"
-              >
-                <p>{{ invitationError }}</p>
-                <AppButton data-testid="patient-invite-retry" size="sm" variant="secondary" class="mt-2" @click="retryInvitation">
-                  Reintentar envío
-                </AppButton>
-              </AppAlert>
-              <p v-if="invitationNotice" data-testid="patient-invitation-notice" class="text-xs text-primary" role="status">
-                {{ invitationNotice }}
-              </p>
               <p v-if="qaMode" class="text-xs text-muted" data-testid="patient-invitation-no-mail">
                 QA: los códigos nuevos funcionan solo mientras esta vista siga abierta y se reinician
                 al recargar. No se envían correos reales.
@@ -429,5 +395,12 @@ function onVerifyMethod(): void {
         </div>
       </div>
     </AppCard>
+
+    <AppOperationFeedback
+      :toast="toast"
+      :ack="ack"
+      @dismiss-toast="dismissToast"
+      @acknowledge="acknowledge"
+    />
   </div>
 </template>

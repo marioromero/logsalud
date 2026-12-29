@@ -17,6 +17,7 @@ import AppCard from "../Components/AppCard.vue";
 import StatusBadge from "../Components/StatusBadge.vue";
 import AppTabs from "../Components/AppTabs.vue";
 import AppModal from "../Components/AppModal.vue";
+import AppOperationFeedback from "../Components/AppOperationFeedback.vue";
 import AppAlert from "../Components/AppAlert.vue";
 import AppAutocomplete from "../Components/AppAutocomplete.vue";
 import AppDisclosure from "../Components/AppDisclosure.vue";
@@ -31,6 +32,7 @@ import SessionBoard from "../Components/SessionBoard.vue";
 import CatalogIcon from "../Components/CatalogIcon.vue";
 import { useBrand } from "../Composables/useBrand";
 import { formatClp } from "../Composables/formatClp";
+import { useOperationFeedback } from "../Composables/useOperationFeedback";
 import {
   allSections,
   controlSections,
@@ -165,6 +167,14 @@ const activity: TimelineItem[] = [
 
 const toastVisible = ref(false);
 const retryState = ref<"idle" | "loading" | "done">("idle");
+const {
+  toast: operationToast,
+  ack: operationAck,
+  showToast: showOperationToast,
+  showAck: showOperationAck,
+  dismissToast: dismissOperationToast,
+  acknowledge: acknowledgeOperation,
+} = useOperationFeedback();
 
 const autocompleteOptions = [
   { value: "ana", label: "Ana Morales" },
@@ -396,7 +406,7 @@ const remaining = computed(() =>
               </button>
             </div>
             <dl class="mt-6 grid max-w-lg grid-cols-3 gap-3 text-sm">
-              <div><dt class="text-xs text-muted">Controles</dt><dd class="text-xl font-semibold text-ink">21</dd></div>
+              <div><dt class="text-xs text-muted">Controles</dt><dd class="text-xl font-semibold text-ink">22</dd></div>
               <div><dt class="text-xs text-muted">Temas</dt><dd class="text-xl font-semibold text-ink">2</dd></div>
               <div><dt class="text-xs text-muted">Grupos</dt><dd class="text-xl font-semibold text-ink">3</dd></div>
             </dl>
@@ -410,7 +420,7 @@ const remaining = computed(() =>
               <h2 class="mt-1 text-2xl font-bold tracking-tight text-ink">Explora la biblioteca</h2>
               <p class="mt-1 text-sm text-muted">Una referencia práctica para diseñar y construir con LogSalud.</p>
             </div>
-            <span class="rounded-full border border-line tint-secondary px-3 py-1 text-xs font-medium text-secondary">21 familias de componentes</span>
+            <span class="rounded-full border border-line tint-secondary px-3 py-1 text-xs font-medium text-secondary">22 familias de componentes</span>
           </div>
           <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
             <button
@@ -860,6 +870,49 @@ const remaining = computed(() =>
             </AppAlert>
           </div>
         </AppCard>
+      </SectionPanel>
+
+      <SectionPanel
+        id="operation_feedback"
+        control="operation_feedback"
+        title="Resultado de operaciones"
+        description="Toast breve en esquina inferior para acciones directas y modal de reconocimiento con Aceptar para tareas con formulario."
+        tone="blend"
+        icon-name="feedback"
+      >
+        <AppCard title="Patrones compartidos D-089" caption="Un solo resultado por operación; sin avisos permanentes ni modales apilados.">
+          <div class="flex flex-wrap gap-2">
+            <AppButton
+              size="sm"
+              data-testid="gallery-operation-toast-trigger"
+              @click="showOperationToast('Profesional reactivado.')"
+            >
+              Mostrar toast breve
+            </AppButton>
+            <AppButton
+              size="sm"
+              variant="secondary"
+              data-testid="gallery-operation-ack-trigger"
+              @click="showOperationAck({ title: 'Cambios guardados', message: 'Cambios guardados.' })"
+            >
+              Mostrar reconocimiento
+            </AppButton>
+            <AppButton
+              size="sm"
+              variant="danger"
+              data-testid="gallery-operation-ack-danger-trigger"
+              @click="showOperationAck({ title: 'No se pudo completar la acción', message: 'Revisa los datos e inténtalo nuevamente.', tone: 'danger' })"
+            >
+              Mostrar error con reconocimiento
+            </AppButton>
+          </div>
+        </AppCard>
+        <AppOperationFeedback
+          :toast="operationToast"
+          :ack="operationAck"
+          @dismiss-toast="dismissOperationToast"
+          @acknowledge="acknowledgeOperation"
+        />
       </SectionPanel>
 
       <SectionPanel id="portal" title="Portal del paciente" description="Composición de resumen de planes y sesiones, sin datos clínicos." tone="blend" icon-name="portal">

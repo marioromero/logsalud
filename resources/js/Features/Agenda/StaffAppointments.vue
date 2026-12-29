@@ -4,9 +4,11 @@ import AppAlert from "../../Components/AppAlert.vue";
 import AppButton from "../../Components/AppButton.vue";
 import AppDisclosure from "../../Components/AppDisclosure.vue";
 import AppModal from "../../Components/AppModal.vue";
+import AppOperationFeedback from "../../Components/AppOperationFeedback.vue";
 import AppSelect from "../../Components/AppSelect.vue";
 import StatusBadge from "../../Components/StatusBadge.vue";
 import { formatClp } from "../../Composables/formatClp";
+import { useOperationFeedback } from "../../Composables/useOperationFeedback";
 import { dateKey } from "../../Data/agenda";
 import {
   APPOINTMENT_STATUSES,
@@ -47,7 +49,8 @@ const now = () => new Date();
 const search = ref("");
 const page = ref(1);
 const selectedId = ref("");
-const feedback = ref("");
+const { ack, toast, showAck, showToast, dismissToast, acknowledge } = useOperationFeedback();
+const reopenAfterAckId = ref("");
 const actionError = ref("");
 const cancelling = ref(false);
 const rescheduling = ref(false);
@@ -125,11 +128,28 @@ function returnFromAction(action: "cancel" | "reschedule" | "correct" | "edit"):
   focusStaffTestId(`staff-action-${action}-${id}`);
 }
 
+function acknowledgeOperation(): void {
+  acknowledge();
+  const reopen = reopenAfterAckId.value;
+  reopenAfterAckId.value = "";
+  if (reopen) {
+    selectedId.value = reopen;
+    focusStaffTestId("staff-detail-summary", true);
+  }
+}
+
+function closeDetailForAck(title: string, message: string, reopenId: string): void {
+  selectedId.value = "";
+  editingAppointment.value = null;
+  reopenAfterAckId.value = reopenId;
+  actionError.value = "";
+  showAck({ title, message });
+}
+
 function openEditCurrent(): void {
   if (!selected.value || !canEditAppointment(selected.value)) {
     return;
   }
-  feedback.value = "";
   actionError.value = "";
   returnDetailId.value = selected.value.id;
   editingAppointment.value = selected.value;
@@ -137,20 +157,17 @@ function openEditCurrent(): void {
 }
 
 function onEdited(appointment: Appointment): void {
+  const detailId = returnDetailId.value || appointment.id;
+  returnDetailId.value = "";
   editingAppointment.value = null;
-  feedback.value = "Reserva actualizada.";
-  if (returnDetailId.value) {
-    selectedId.value = appointment.id;
-    returnDetailId.value = "";
-  }
-  focusStaffTestId("staff-detail-summary", true);
+  reopenAfterAckId.value = detailId;
+  showAck({ title: "Reserva actualizada", message: "Reserva actualizada." });
 }
 
 function cancelEdit(): void {
   const detailId = returnDetailId.value;
   editingAppointment.value = null;
   returnDetailId.value = "";
-  feedback.value = "";
   actionError.value = "";
   if (detailId) {
     selectedId.value = detailId;
@@ -217,7 +234,6 @@ const filtered = computed(() => {
       appointment.professionalName,
       appointment.programName ?? "",
       statusLabel(appointment.status),
-      appointment.privateToken,
     ]
       .join(" ")
       .toLowerCase();
@@ -356,7 +372,6 @@ function defaultRescheduleDate(): string {
 }
 
 function openReschedule(): void {
-  feedback.value = "";
   actionError.value = "";
   rescheduleError.value = "";
   rescheduleStart.value = "";
@@ -374,7 +389,6 @@ function closeRescheduleSubtask(): void {
 }
 
 function openCancel(): void {
-  feedback.value = "";
   actionError.value = "";
   rescheduling.value = false;
   correcting.value = false;
@@ -391,7 +405,6 @@ function openCorrection(): void {
   if (!selected.value) {
     return;
   }
-  feedback.value = "";
   actionError.value = "";
   correctionError.value = "";
   correctionReason.value = "";
@@ -413,7 +426,6 @@ function changeStatus(status: AppointmentStatus): void {
   if (!selected.value) {
     return;
   }
-  feedback.value = "";
   actionError.value = "";
   const result = adapter.changeStatus(
     props.session,
@@ -427,7 +439,7 @@ function changeStatus(status: AppointmentStatus): void {
     focusStaffTestId("staff-action-error");
     return;
   }
-  feedback.value = `Estado actualizado a ${statusLabel(result.data.status)}.`;
+  showToast(`Estado actualizado a ${statusLabel(result.data.status)}.`);
   focusStaffTestId("staff-detail-summary");
 }
 
@@ -436,12 +448,12 @@ function submitCorrection(): void {
     return;
   }
   correctionError.value = "";
-  feedback.value = "";
   actionError.value = "";
+  const detailId = selected.value.id;
   const result = adapter.changeStatus(
     props.session,
     props.practiceId,
-    selected.value.id,
+    detailId,
     {
       status: correctionStatus.value,
       correction: true,
@@ -457,25 +469,27 @@ function submitCorrection(): void {
   }
   correctionConflict.value = false;
   correcting.value = false;
-  feedback.value = "Corrección explícita registrada en el historial.";
-  focusStaffTestId("staff-detail-summary");
+  closeDetailForAck(
+    "Corrección registrada",
+    "Corrección explícita registrada en el historial.",
+    detailId,
+  );
 }
 
 function confirmCancel(): void {
   if (!selected.value) {
     return;
   }
-  feedback.value = "";
   actionError.value = "";
-  const result = adapter.cancelAsStaff(props.session, props.practiceId, selected.value.id, now());
+  const detailId = selected.value.id;
+  const result = adapter.cancelAsStaff(props.session, props.practiceId, detailId, now());
   if (result.status !== "valid") {
     actionError.value = result.message;
     focusStaffTestId("staff-action-error");
     return;
   }
   cancelling.value = false;
-  feedback.value = "Cita cancelada. El historial se mantiene.";
-  focusStaffTestId("staff-detail-summary");
+  closeDetailForAck("Cita cancelada", "Cita cancelada. El historial se mantiene.", detailId);
 }
 
 function submitReschedule(): void {
@@ -483,17 +497,17 @@ function submitReschedule(): void {
     return;
   }
   rescheduleError.value = "";
-  feedback.value = "";
   actionError.value = "";
   if (!rescheduleDate.value || !rescheduleStart.value) {
     rescheduleError.value = "Selecciona una fecha y un nuevo horario.";
     focusStaffTestId("staff-reschedule-error");
     return;
   }
+  const detailId = selected.value.id;
   const result = adapter.rescheduleAsStaff(
     props.session,
     props.practiceId,
-    selected.value.id,
+    detailId,
     {
       date: rescheduleDate.value,
       start: rescheduleStart.value,
@@ -509,8 +523,7 @@ function submitReschedule(): void {
   rescheduleConflict.value = false;
   rescheduling.value = false;
   rescheduleStart.value = "";
-  feedback.value = "Cita reprogramada.";
-  focusStaffTestId("staff-detail-summary");
+  closeDetailForAck("Cita reprogramada", "Cita reprogramada.", detailId);
 }
 
 function historyAction(entry: AppointmentHistoryEntry): string {
@@ -552,7 +565,6 @@ function rememberOrigin(trigger?: HTMLElement | null): void {
 }
 
 function selectAppointment(appointment: Appointment, event?: MouseEvent): void {
-  feedback.value = "";
   actionError.value = "";
   rememberOrigin(
     event?.currentTarget instanceof HTMLElement ? event.currentTarget : null,
@@ -565,7 +577,6 @@ function openAppointment(appointmentId: string, trigger?: HTMLElement | null): b
   if (!appointment) {
     return false;
   }
-  feedback.value = "";
   actionError.value = "";
   rememberOrigin(trigger ?? null);
   selectedId.value = appointmentId;
@@ -813,17 +824,9 @@ function openClinicalForAppointment(appointment: Appointment): void {
           :total-test-id="'staff-appointment-total-' + selected.id"
         />
 
-        <p class="text-xs text-muted">
-          Código privado para el paciente:
-          <code :data-testid="'staff-appointment-token-' + selected.id" class="break-all rounded bg-surface px-1 py-0.5 text-ink">{{ selected.privateToken }}</code>
-        </p>
-
         <AppAlert v-if="actionError" data-testid="staff-action-error" title="No se pudo completar la acción" tone="danger" role="alert" tabindex="-1">
           {{ actionError }}
         </AppAlert>
-        <p v-if="feedback" data-testid="staff-action-feedback" role="status" class="text-xs text-primary">
-          {{ feedback }}
-        </p>
 
         <div
           v-if="!cancelling && !rescheduling && !correcting"
@@ -1109,6 +1112,13 @@ function openClinicalForAppointment(appointment: Appointment): void {
         </AppButton>
       </template>
     </AppModal>
+
+    <AppOperationFeedback
+      :toast="toast"
+      :ack="ack"
+      @dismiss-toast="dismissToast"
+      @acknowledge="acknowledgeOperation"
+    />
   </div>
 </template>
 

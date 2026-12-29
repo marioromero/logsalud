@@ -6,8 +6,10 @@ import AppAutocomplete from "../../Components/AppAutocomplete.vue";
 import AppButton from "../../Components/AppButton.vue";
 import AppCard from "../../Components/AppCard.vue";
 import AppModal from "../../Components/AppModal.vue";
+import AppOperationFeedback from "../../Components/AppOperationFeedback.vue";
 import type { MockSession } from "../Shared/identity";
 import { dateKey } from "../../Data/agenda";
+import { useOperationFeedback } from "../../Composables/useOperationFeedback";
 import type { AgendaEvent } from "../../Types";
 import { scheduleFor } from "./schedule";
 import { bookingLimit } from "./booking";
@@ -34,6 +36,7 @@ import { resolveAppointmentConsent } from "../Patients/consentStatus";
 const props = defineProps<{ practiceId: string; session: MockSession }>();
 const access = agendaAccess(props.session, props.practiceId);
 const roster = team(props.practiceId).filter(p => access.admin || p.id === access.own);
+const { toast, ack, showAck, dismissToast, acknowledge } = useOperationFeedback();
 const target = ref(roster.find(p => p.id === access.own)?.id ?? roster.find(p => p.active)?.id ?? roster[0]?.id ?? "");
 const options = roster.map(p => ({ value: p.id, label: p.name, note: p.active ? "" : "Inactivo" }));
 const chosen = computed({
@@ -90,7 +93,6 @@ const bookingOpen = ref(false);
 const bookingDate = ref("");
 const bookingStart = ref("");
 const bookingProfessional = ref("");
-const bookingFeedback = ref("");
 const editingAppointment = ref<Appointment | null>(null);
 const staffAppointmentsRef = ref<InstanceType<typeof StaffAppointments> | null>(null);
 const canEditActiveEvent = computed(() => {
@@ -149,17 +151,20 @@ function editActiveEvent() {
     openEditBooking(result.data);
     return;
   }
-  feedback.value = result.message;
+  showAck({ title: "No se pudo abrir la reserva", message: result.message, tone: "danger" });
 }
 function onBookSlot(period: Period) {
   openBooking({ date: period.from, start: time(period.start) });
 }
 function onBookingCreated(appointment: Appointment, updated = false) {
   closeBooking();
-  bookingFeedback.value =
-    `${updated ? "Reserva actualizada" : "Reserva confirmada"}: ${appointment.patient.givenName}, ` +
-    `${appointment.date.split("-").reverse().join("/")} ${appointment.start}` +
-    `${appointment.programName ? " · " + appointment.programName : ""}.`;
+  showAck({
+    title: updated ? "Reserva actualizada" : "Reserva confirmada",
+    message:
+      `${updated ? "Reserva actualizada" : "Reserva confirmada"}: ${appointment.patient.givenName}, ` +
+      `${appointment.date.split("-").reverse().join("/")} ${appointment.start}` +
+      `${appointment.programName ? " · " + appointment.programName : ""}.`,
+  });
 }
 const blocks = computed(() => access.blocks(target.value).sort((a,b) => a.from.localeCompare(b.from) || a.start-b.start));
 const count = computed(() => blocks.value.filter(b => contains(b,today)).length +
@@ -184,7 +189,6 @@ const eventRescheduleConflict = ref(false);
 const eventRescheduleError = ref("");
 const reason = ref("");
 const agreed = ref(false);
-const feedback = ref("");
 const error = ref("");
 const affected = computed(() => draft.value ? conflicts(draft.value,events.value) : []);
 const validation = computed(() => draft.value ? access.check(target.value,draft.value,reason.value) : "");
@@ -196,6 +200,7 @@ const editingHours = ref(false);
 const hoursDirty = ref(false);
 const hoursRestore = ref(false);
 const hoursRestoreAttempt = ref(0);
+const hoursAckOpen = ref(false);
 const hoursPending = ref<null | (() => void)>(null);
 const hoursSummary = computed(() => weekSummary(week.value));
 const activeEventEnd = computed(() =>
@@ -357,7 +362,7 @@ function confirmEventCancel(): void {
   eventCancelling.value = false;
   activeEvent.value = null;
   activeEventAppointment.value = null;
-  feedback.value = "Cita cancelada. El historial se mantiene.";
+  showAck({ title: "Cita cancelada", message: "Cita cancelada. El historial se mantiene." });
 }
 
 function openEventReschedule(): void {
@@ -407,7 +412,7 @@ function submitEventReschedule(): void {
   eventRescheduleStart.value = "";
   activeEvent.value = null;
   activeEventAppointment.value = null;
-  feedback.value = "Cita reprogramada.";
+  showAck({ title: "Cita reprogramada", message: "Cita reprogramada." });
 }
 
 watch(activeEvent, (event) => {
@@ -423,19 +428,14 @@ watch(activeEvent, (event) => {
   activeEventAppointment.value = result.status === "valid" ? result.data : null;
 });
 
-watch(blocking, () => {
-  if (blocking.value) feedback.value = "";
-});
 watch([target, canBlock], () => {
   blocking.value = false;
   draft.value = releasing.value = blockDetail.value = activeEvent.value = null;
   activeEventAppointment.value = null;
   blocksOpen.value = false;
   closeHours();
-  feedback.value = "";
   bookingOpen.value = false;
   editingAppointment.value = null;
-  bookingFeedback.value = "";
 });
 watch(hoursDirty, (dirty) => {
   if (!dirty) hoursPending.value = null;
@@ -446,7 +446,7 @@ function create(period: Period) {
   if (!canBlock.value || draft.value) return;
   agreed.value = false;
   error.value = "";
-  reason.value = feedback.value = "";
+  reason.value = "";
   draft.value = { ...period };
 }
 function openBlock(id: number) {
@@ -465,21 +465,23 @@ function confirm() {
   if (!draft.value) return;
   error.value = access.add(target.value,draft.value,reason.value,events.value,agreed.value);
   if (!error.value) {
-    feedback.value = "Bloqueo creado · " + describe(draft.value);
+    const created = { ...draft.value };
     draft.value = null;
     blocking.value = false;
+    showAck({ title: "Bloqueo creado", message: "Bloqueo creado · " + describe(created) });
   }
 }
 function release() {
   if (!releasing.value || !access.removable(releasing.value)) return;
   access.remove(releasing.value.id);
   releasing.value = null;
-  feedback.value = "Bloqueo eliminado.";
+  showAck({ title: "Bloqueo eliminado", message: "Bloqueo eliminado." });
 }
 function openHours() {
   if (!canEditHours.value) return;
   hoursDirty.value = false;
   hoursRestore.value = false;
+  hoursAckOpen.value = false;
   hoursPending.value = null;
   editingHours.value = true;
 }
@@ -487,6 +489,7 @@ function closeHours() {
   editingHours.value = false;
   hoursDirty.value = false;
   hoursRestore.value = false;
+  hoursAckOpen.value = false;
   hoursPending.value = null;
 }
 function guardHours(action: () => void) {
@@ -495,6 +498,12 @@ function guardHours(action: () => void) {
     return;
   }
   action();
+}
+function requestCloseHours() {
+  if (hoursAckOpen.value) {
+    return;
+  }
+  guardHours(closeHours);
 }
 function keepEditingHours() {
   hoursPending.value = null;
@@ -509,10 +518,6 @@ function restoreHours() {
     hoursRestore.value = true;
     hoursRestoreAttempt.value += 1;
   });
-}
-function onHoursSaved(message: string) {
-  hoursRestore.value = false;
-  feedback.value = message;
 }
 </script>
 
@@ -547,15 +552,6 @@ function onHoursSaved(message: string) {
     <p v-if="!person" class="text-sm text-muted">Elige un profesional para ver su agenda.</p>
     <template v-else>
     <p v-if="!canBlock" class="mb-3 text-sm text-muted">La administración gestiona los bloqueos de tu agenda.</p>
-    <p v-if="feedback" data-testid="agenda-feedback" role="status" class="mb-3 text-xs text-primary">{{ feedback }}</p>
-    <p
-      v-if="bookingFeedback"
-      data-testid="staff-booking-feedback"
-      role="status"
-      class="mb-3 text-xs text-primary"
-    >
-      {{ bookingFeedback }}
-    </p>
     <RangeCalendar :key="target" v-model:blocking="blocking" :events="events" :blocks="blocks" :can-block="canBlock"
       :can-book="canBook" :block-count="blocks.length" :today="today" :latest="latest" :week="week"
       :consent-indicators="consentIndicators"
@@ -850,7 +846,7 @@ function onHoursSaved(message: string) {
     </template>
   </AppModal>
 
-  <AppModal :open="editingHours" title="Horario semanal" :description="person?.name" @close="guardHours(closeHours)">
+  <AppModal :open="editingHours" title="Horario semanal" :description="person?.name" @close="requestCloseHours">
     <div v-if="editingHours && person" class="dialog-body">
       <WeeklyHoursEditor
         :key="person.id + (hoursRestore ? '-hours-restore-' + hoursRestoreAttempt : '-hours-edit')"
@@ -861,11 +857,18 @@ function onHoursSaved(message: string) {
         guard-restore
         @request-restore="restoreHours"
         @dirty="hoursDirty = $event"
-        @saved="onHoursSaved"
+        @ack-open="hoursAckOpen = $event"
       />
     </div>
     <template #actions>
-      <AppButton variant="ghost" data-testid="weekly-cancel" @click="guardHours(closeHours)">Cancelar</AppButton>
+      <AppButton
+        v-if="!hoursAckOpen"
+        variant="ghost"
+        data-testid="weekly-cancel"
+        @click="requestCloseHours"
+      >
+        Cancelar
+      </AppButton>
     </template>
   </AppModal>
 
@@ -882,6 +885,8 @@ function onHoursSaved(message: string) {
       </AppButton>
     </template>
   </AppModal>
+
+  <AppOperationFeedback :toast="toast" :ack="ack" @dismiss-toast="dismissToast" @acknowledge="acknowledge" />
 </template>
 
 <style scoped>
