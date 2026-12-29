@@ -170,7 +170,12 @@ onBeforeUnmount(() => {
     bounded
     @close="emit('acknowledge')"
   >
-    <div v-if="ack" data-testid="operation-ack" class="grid gap-2 text-sm text-ink">
+    <div
+      v-if="ack"
+      data-testid="operation-ack"
+      class="grid gap-2 text-sm text-ink"
+      :class="ackTitleMatchesMessage && !(ack.details && ack.details.length) ? 'min-h-[1px]' : ''"
+    >
       <p
         v-if="!ackTitleMatchesMessage"
         data-testid="operation-ack-message"
