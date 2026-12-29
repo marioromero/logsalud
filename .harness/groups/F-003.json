@@ -13,7 +13,10 @@
   "correction_budget": {
     "epoch": 5,
     "failures": [
-      "F-003-C33:3e0d1e5205f3bbe1ce29e781324d8e86c75a9e1b:52426122808:1:CI"
+      "F-003-C33:3e0d1e5205f3bbe1ce29e781324d8e86c75a9e1b:52426122808:1:CI",
+      "F-003-C34:36a56239945e7262ddaabf04b9d8e1322446dc7b:52431761838:1:CI",
+      "F-003-C34:bee66e482c7d2066018eabaef723982660676dff:52430551335:1:CI",
+      "F-003-C34:ca3e6206765ac73a276a9f9bfd9eac9f0f07a4f7:52432945364:1:CI"
     ],
     "reconciliation": "ARCH reconciles BLOCK 060 issue #14 comment 8169792079. All three exact epoch-4 keys, failed runs and observed causes persisted in immutable de6e47aec5a78cc3ecf8857b3a32a5e723a06117 (docs/work/evidence/F-003/ARCH-REVIEW-C32-BLOCK.json). Exact rejected C32 PR #95 head 696cdc6abe401fc5257542e398129ca85e22244d, base 22be404ea6e18326a50f39ef381340d009d2793a, tree 465a73729468512a2cd3ddb0ca42e8e54e354829, 177 passed/1 failed; last test used administrator context for restricted-audience assertion. Source gaps: exclusive focused recipient routing and embedded marketing result replacing existing task. Authorize new epoch 5 ONLY for exact 39-path recovery, three documented repairs and required gates; preserve prior epochs, candidate and unaffected flows. No group credit.",
     "resolved": {
@@ -26,7 +29,7 @@
       }
     }
   },
-  "status": "APPROVED",
+  "status": "BLOCKED",
   "planning_decision_refs": [
     "D-054",
     "D-064",

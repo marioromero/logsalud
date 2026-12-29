@@ -231,6 +231,7 @@ def receipt(root,row,e):
     need(e["qa"]=="NOT_REQUIRED" or (e["qa"]=="APPROVED" and e["review_ref"]),"invalid review record")
     a=e.get("owner_acceptance")
     need(a is None or (a["decision"]=="ACCEPTED" and a["sha"]==e["published_sha"] and a["actor"]=="OWNER" and a["receipt"]),"rejection or stale receipt")
+    return q
 
 
 def progress(root,groups):
@@ -253,16 +254,30 @@ def progress(root,groups):
 
 def onboarding(root,p,groups):
     data=read(root,".harness/delivery.json")
-    if p["database"]:
-        if data.get("database_status")=="DEFERRED_FRONTEND_ONLY":
+    db=data["database"]
+    owner=p.get("database_owner")
+    need(owner in (None, "CLIENT"), "unknown database authority")
+    if owner == "CLIENT":
+        need(p["database"] and p["ui"] != "none" and db is None
+             and all(g["stage"] == "FRONTEND" or g["status"] in RETIRED for g in groups.values()),
+             "CLIENT requires a local UI database, no MCP and no active server work")
+    elif p["database"] and data.get("database_status")=="DEFERRED_FRONTEND_ONLY":
             need(p["repository"]=="marioromero/logsalud" and data["database"] is None
                  and read(root,".harness/state.json")["phase"]=="FRONTEND"
                  and not any(g["stage"]!="FRONTEND" and g["status"]=="VERIFIED" for g in groups.values()),
                  "verify isolated database and read-only MCP before backend")
-        else:
-            database(data["database"])
+    elif p["database"] and db == {"status":"DEFERRED"}:
+        phase = read(root, ".harness/state.json")["phase"]
+        server = [g for g in groups.values() if g["stage"] != "FRONTEND"]
+        need(p["ui"] != "none" and phase in ("ONBOARDING", "FRONTEND")
+             and any(g["stage"] == "BACKEND" and g["status"] not in RETIRED for g in server)
+             and all(g["status"] in {"PLANNED", "APPROVED"} | RETIRED
+                     and not g.get("evidence_ref") and not g.get("evidence") for g in server),
+             "before server work verify the isolated read-only TEST target and grants")
+    elif p["database"]:
+        database(db)
     else:
-        need(data["database"] is None,"headless or UI project without DB must omit MCP")
+        need(db is None,"headless or UI project without DB must omit MCP")
     need(p["actors"]["ARCH"] and p["actors"]["OC"],"verify HH1 actors")
     need(data["build_inputs"] and p["integration"]["mode"] in ("PROTECTED","OWNER_ONLY","ARCH_AUTHORIZED","PR_ONLY")
          and p["integration"]["evidence"],"verify build inputs and integration controls")
