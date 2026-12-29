@@ -15,5 +15,11 @@
     "epoch": 0,
     "failures": []
   },
-  "status": "PLANNED"
+  "status": "PLANNED",
+  "planning_decision_refs": [
+    "D-091"
+  ],
+  "planning_notes": [
+    "D-091 actual email access renewal from old shortcut, one-use/expiry/replay/revocation, register/verify/reset/login/logout, separate booking-only vs clinical assurance and per-photo authorization; cross-patient/practice/device and true mail recovery. C-PATIENT-ACCESS."
+  ]
 }

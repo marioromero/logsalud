@@ -55,7 +55,7 @@ Module allocation (applies to every matching F/B/I group, regardless of whether 
 | 004 Patient/consent | Enrollment forms, invitations, consent/withdrawal and verification examples | Identity uniqueness, verified contact, representative authority, consent evidence and link revocation |
 | 005 Clinical/attendance | Intake, history, attachment and share controls, correction/price examples | Care authorization, private media, validation, attributable clinical history and item snapshots |
 | 006 Programs | Plan editing, drag/keyboard grouping, progress and capacity feedback | Membership integrity, state transitions, capacity, atomic counts and authorized price terms |
-| 007 Portal/notifications | Scoped patient UI, code/link and delivery/retry response examples | Token/OTP security and expiry, scoped disclosure, transactional mail, deduplication and stale reminder handling |
+| 007 Portal/notifications | D-091 patient access/account, area, invite/renew/step-up and delivery/retry | Real server-owned auth/session, protected password and single-use link lifecycle, independently authorized per-photo access, mail and cross-session checks |
 | 008 Dashboard/activity | Bounded summaries, filter and role-specific empty/error views | Authorized aggregate queries, immutable attributed history, data minimization and scope |
 
 For B/I packets ARCH must explicitly carry the full approved R-* acceptance and enforcement deferred by D-066. R-009/R-010 map to module 008; R-007/R-008 map to module 007. D-066 does not change any approved product rule, release decision or gate. In particular the F-003 reactivation mock conflict is not proof of real appointment integrity; B-003 and I-003 retain that exact requirement.
@@ -73,3 +73,5 @@ Al preparar B-001, enlazar [la operación inicial](architecture/backend/B-001.md
 Record shared UX decisions once in the existing frontend core with their rationale, limits of reuse and relevant source. Reference them from equivalent views.
 
 UX direction (2.6.1): ARCH resolves UI decisions and links approved view specs, scoped [booking/agenda rules](architecture/BOOKING-UX.md) when affected, and relevant approved component IDs. For general UI invariants consult [FRONTEND-CORE.md](architecture/FRONTEND-CORE.md); historical UX decisions remain traceable in UX.md.
+
+D-091: [shared access and consent contract](architecture/contracts/C-PATIENT-ACCESS.md), [view](architecture/views/patient-access-d091.md); F-003/C37 synthetic booking auth/gateway, F-007 portal, B-003/B-004 enforce atomic/scoped consent via server-owned boundary, B-007 completes real issuer/clinical authority/mail, I-003/I-004/I-007 actual checks. No real auth/backend in FRONTEND or phase bypass.

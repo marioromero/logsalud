@@ -26,7 +26,7 @@
       }
     }
   },
-  "status": "VISUAL_PENDING",
+  "status": "APPROVED",
   "planning_decision_refs": [
     "D-054",
     "D-064",
@@ -49,7 +49,8 @@
     "D-087",
     "D-088",
     "D-089",
-    "D-090"
+    "D-090",
+    "D-091"
   ],
   "planning_notes": [
     "R-003: paginate growing list/agenda-list views of appointments, availability rules and exceptions when needed; keep day/week/month calendar navigation and slot selection intact. Apply D-054 general rule; carry approved list contracts into corresponding B/I.",
@@ -119,7 +120,8 @@
     "RESULT 066 consumed: PR #100 exact candidate 31ffcfadb6460d1660a563f154b8db30a1699f9f, 39 paths, 38 exact C34 blobs and only agenda.spec.ts corrected. Full candidate CI 52437633951/52437634065 success; epoch-6 failure resolved via actual log and final CI. Merged b2bcf56e15d1e23a26e6528fe1e042ba764b2960 with no candidate file diff; exact main full CI 52444259223/52444259180. D-089 compatible operation_feedback control registered; hosted rendered review of actual C32–C35 changes pending under D-076. Preserve C31 historical receipt, no OWNER acceptance/credit/F-007/production.",
     "C35 hosted #101 verified exact served version; direct synthetic public booking/manage, Team feedback/modal, three weekly editors and representative other modals passed. One concrete D-088 clinical correction editor duplicate heading and non-fixed footer (390×560, Save/Cancel y≈2652); C36 narrow existing editor only from integrated main, no carry/replay, epoch 6 unchanged. See VISUAL-PENDING-C35.json, no OWNER acceptance/progress.",
     "RESULT 068 consumed. Exact PR #102 candidate e809f7302fb89a21f37f4db84df1c1ec4466a4ef, 3 scoped paths, full candidate CI 52447872779/52447872881 and integrated 443e286e257d66ce9f177fe1cf9a07ae916d3e76 (identical candidate diff) exact full main CI 52448725984/52448725948. C36 clinical correction body/footer/title and dirty return source reviewed; focused regression added, original clinical behavior unchanged. No new epoch-6 key; C35 actual rendered evidence retained. D-076 hosted focused C36 inspection before OWNER acceptance; no progress/F-007/production.",
-    "ARCH actual C36 hosted review approved for OWNER inspection: exact served ee91449c1de9edd417cbe3410f41261879f77e55, operation #103 verified and closed; single clinical correction title, fixed visible actions desktop/mobile both mobile themes, validation/dirty keep/discard/failure/retry/one acknowledgement/focus and history passed. Prior C35/C31 direct observations and full 184 UI tests retained; not all inherited permutations replayed manually. Minor copy observations recorded in receipt for OWNER, no new OC dispatch. Owner review pending; no VERIFIED credit, F-007 or production."
+    "ARCH actual C36 hosted review approved for OWNER inspection: exact served ee91449c1de9edd417cbe3410f41261879f77e55, operation #103 verified and closed; single clinical correction title, fixed visible actions desktop/mobile both mobile themes, validation/dirty keep/discard/failure/retry/one acknowledgement/focus and history passed. Prior C35/C31 direct observations and full 184 UI tests retained; not all inherited permutations replayed manually. Minor copy observations recorded in receipt for OWNER, no new OC dispatch. Owner review pending; no VERIFIED credit, F-007 or production.",
+    "D-091 explicit OWNER scope, no C36 acceptance. C37 gateway and mock signup/sign-in/verify/reset + session consent; no old return code, guest fresh every time, authenticated applicable current grants; source C-PATIENT-ACCESS and patient-access-d091. Preserve C36 and previous receipts, budget, unchanged regressions and F-007 pause. No backend/full portal/production."
   ],
   "visual_pending_ref": "docs/work/evidence/F-003/VISUAL-PENDING-C36.json"
 }

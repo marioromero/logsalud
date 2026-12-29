@@ -1,0 +1,42 @@
+{
+  "id": "D-091",
+  "status": "APPROVED",
+  "actor": "OWNER",
+  "observed_at": "2026-12-29",
+  "receipt": "OWNER requested optional access via professional email or account before booking, repeated guest consent, authenticated reuse, email recovery. ARCH proposed renewable one-use access (old link only requests a fresh link to verified mail, strengthened verification when needed), optional email/password and guest always available. OWNER responded «le acabo de hacer una actualizacion al harness.. OK continua». No C36 visual acceptance or real-data release approval.",
+  "reason": "Replace unauthorized returning code UX with explicit low-friction booking choice, protected independent clinical access and scoped consent.",
+  "affected_requirements": [
+    "R-003",
+    "R-004",
+    "R-007",
+    "R-008"
+  ],
+  "affected_groups": [
+    "F-003",
+    "F-004",
+    "F-007",
+    "B-003",
+    "B-004",
+    "B-007",
+    "I-003",
+    "I-004",
+    "I-007"
+  ],
+  "changes": {},
+  "references": [
+    "D-001",
+    "D-003",
+    "D-011",
+    "D-078",
+    "D-079",
+    "D-082",
+    "D-086",
+    "D-087",
+    "D-088",
+    "D-089",
+    "D-090",
+    "docs/project/architecture/contracts/C-PATIENT-ACCESS.md",
+    "docs/project/architecture/views/patient-access-d091.md"
+  ],
+  "selection": "Replace D-001 portal OTP/no-account, D-082/D-086/D-087 self-booking reuse proof, D-090 Ya soy paciente/returning code. Optional account email+password with email-link verification/reset or no-account professional invitation to verified email: fresh single-use link, old shortcut request-only, independent clinical/device assurance. Every guest booking all three neutral choices, authenticated same subject/practice/version only applicable current grants, missing/renewed required; marketing optional. Preserve distinct management/consent-only/manual/representative links and role/data boundaries. C37 access gateway/mock session/consent; F-007 complete portal after staged review. Technical defaults in shared contract, no product backend or real mail/production."
+}

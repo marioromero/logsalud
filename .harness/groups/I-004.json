@@ -16,9 +16,11 @@
   },
   "status": "PLANNED",
   "planning_decision_refs": [
-    "D-071"
+    "D-071",
+    "D-091"
   ],
   "planning_notes": [
-    "D-071 booking-only identity/contact lookup distinct from clinical access; enforce same consultation, stable patient ID, duplicate prevention, no silent registration/verification or overwriting; public has no enumeration."
+    "D-071 booking-only identity/contact lookup distinct from clinical access; enforce same consultation, stable patient ID, duplicate prevention, no silent registration/verification or overwriting; public has no enumeration.",
+    "D-091 actual account/clinical linkage, provisional guest/account/verified consent separation, reconciliation/withdrawal/version, protected staff/manual/representative scope and old recipient denial; C-PATIENT-ACCESS."
   ]
 }

@@ -13,8 +13,9 @@
     "D-078 supersedes assisted/presential staff-issued and unverified public booking consent capture: only patient or verified authorized representative responds independently through scoped secure recipient link, sent by email or copied for authorized sharing; booking remains confirmed without acceptance of the three purposes, show independent pending status; do not fabricate consent or collect unnecessary sensitive data before lawful basis; recipient verifies identity using existing D-001 verified-contact flow; link possession/copy/sending is not acceptance. For each of three existing purposes show current explicit accepted/declined/withdrawn/no response separately from delivery status, dates/version; retain history. No staff declaration action or raw unsubscribe code in staff panel; recipient unsubscribe link remains functional. Privacy notice names consultation's responsible qualified professional, assigned treating professional and restricted medical/personal access as D-072; exact production notice requires review before real use. Keep earlier attributable consent events as history, never fabricate new ones.",
     "D-079 revises D-078 recipient verification only: successful direct email to previously independently verified personal contact opens consent-only decisions, manually shared or unverified requires additional scoped proof. No repeated already verified representative fields or RUT password. Three compact independently explicit choices with no preselection. Later deliberate care/data withdrawal via authorized patient portal; existing scoped marketing unsubscribe, negative response to fresh request and link invalidation retained. See consent-center-d078; real assurance and token implementation B/I.",
     "D-082 supersedes link-only for self-booking and automatic booking consent delivery. One history, shared current verified patient/practice decisions; channel autoagenda or existing staff-requested recipient link, independent proof and scope, no staff grant, no duplicate valid decision, optional marketing, no automatic resend. Retain explicit recipient verification, notice attribution/version, withdrawal, history and lawful processing; real security and legal wording in B/I/preproduction.",
-    "D-086 supersedes routine proof-first self-booking: three explicit booking-bound provisional choices without routine code, care/data required and marketing optional. No verified patient link/overwrite/history/existence disclosure from typed identity. Legitimate scoped proof permits reuse; deliberate reuse action needs independent proof when missing. Reconcile provisional evidence only after legitimate proof, idempotently; manual representative, withdrawal/history and legal safeguards unchanged.",
-    "D-090 removes universal reuse action in ordinary fresh booking; deliberately selected returning entry uses existing independent scoped proof and fallback without existence disclosure. Reuse only verified current grants, ask missing required and marketing optional, explicit booking confirmation; unchanged booking-bound provisional declarations, reconciliation, staff/representative consent and history. Confirmation email is distinct from consent mail, no automatic consent request triggered by booking."
+    "D-086 supersedes routine proof-first self-booking: three explicit booking-bound provisional choices without routine code, care/data required and marketing optional. No verified patient link/overwrite/history/existence disclosure from typed identity. D-091 permits reuse only in valid same-subject patient session. Reconcile provisional evidence only after legitimate proof, idempotently; manual representative, withdrawal/history and legal safeguards unchanged.",
+    "D-090 removed universal reuse action; D-091 supersedes returning proof with optional session. Preserve booking-bound provisional declarations, verified history, representative/staff scope, distinct confirmation email and no automatic consent request.",
+    "D-091 current: optional verified email/password account is separate from independently verified clinical identity and explicit patient/practice binding. No clinical link/chart by typed RUT/email/contact or signup; guest every booking gets fresh booking-bound provisional evidence; account-only evidence account/practice/self-declared subject scoped, not canonical clinical grant; valid session may reuse only current applicable evidence for same subject. Reconciliation only legitimate verified link, chronology/provenance and no canonical overwrite; withdrawal/version honored. Existing staff and representative consent-only/manual flow unchanged. F-004/B-004/I-004 C-PATIENT-ACCESS."
   ],
   "spec_refs": [
     "docs/project/PRODUCT.md",
@@ -23,7 +24,9 @@
     "docs/project/architecture/UX-LEVELING-D078.md",
     "docs/project/architecture/views/booking-consents-d082.md",
     "docs/project/architecture/views/public-booking-d086.md",
-    "docs/project/architecture/views/logsalud-c31-owner-d090.md"
+    "docs/project/architecture/views/logsalud-c31-owner-d090.md",
+    "docs/project/architecture/contracts/C-PATIENT-ACCESS.md",
+    "docs/project/architecture/views/patient-access-d091.md"
   ],
   "decision_refs": [
     "D-001",
@@ -39,6 +42,7 @@
     "D-079",
     "D-082",
     "D-086",
-    "D-090"
+    "D-090",
+    "D-091"
   ]
 }

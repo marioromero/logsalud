@@ -1,6 +1,8 @@
 # Booking and agenda UX contracts (existing approved decisions)
 Status: APPROVED
 
+D-091 current public booking access and consent: [C-PATIENT-ACCESS](contracts/C-PATIENT-ACCESS.md) and [patient access design](views/patient-access-d091.md); no returning code or typed identity match, guests always fresh decisions. Existing staff booking/D-090 management unchanged.
+
 Read only for affected booking/agenda work; preserve current decisions and later explicit overrides. ARCH authors new view-specific instructions rather than delegating choices.
 
 - D-068 A19: hour-based visual grid is NOT start-time granularity. Authorized staff can book any valid local HH:mm minute via Agenda free-hour action or scoped Pacientes record action, with date/selected patient/professional prefilled as applicable and default start prefilled from selected hour, editable manual time and 10-minute predictive suggestions (keyboard Up/Down/Enter and click). Example 15:20 + 50 min = 16:10, render proportional offset/height across hour boundaries without expanding rows. Duration is positive integer minutes, not forced hour/multiple of 10 or 15. Preserve configurable public slot start interval (default 15 min), current horizon/cutoff; 10-minute suggestions are convenience, not a new constraint or public schedule policy. Staff manual time uses representative accepted/conflict/invalid response; authoritative interval/availability/overlap including exact minute duration, patient scope and server recomputation belongs to B-003/I-003. No new rule engine in frontend.

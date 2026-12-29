@@ -15,5 +15,11 @@
     "epoch": 0,
     "failures": []
   },
-  "status": "PLANNED"
+  "status": "PLANNED",
+  "planning_decision_refs": [
+    "D-091"
+  ],
+  "planning_notes": [
+    "D-091 implement real shared issuer/verifier (optional email/password/verification/reset and professional email access, old shortcut cannot authenticate, fresh one-use expiry/revocation, independent device/risk clinical assurance), scoped photos/area, actual mail delivery and recovery; B-003/B-004 regress, I-007 real sessions. C-PATIENT-ACCESS."
+  ]
 }

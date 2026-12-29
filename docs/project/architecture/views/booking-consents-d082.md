@@ -1,6 +1,8 @@
 # View specification — Booking and consent acquisition (D-082)
 Status: APPROVED
 
+**D-091 current access/booking/consent:** [C-PATIENT-ACCESS](../contracts/C-PATIENT-ACCESS.md) and [patient access view](patient-access-d091.md) supersede older no-account, returning/verification code and reuse instructions. Guest bookings always capture the three choices; only valid same-subject patient session may reuse applicable evidence. D-090 remains authoritative for distinct private booking-management email and notice/edit rules. Older conflicting wording below is historical, not implementation authority.
+
 **D-086 supersession:** [current correction](public-booking-d086.md) governs multi-professional initial booking, consent proof and copy, and optional En curso. Conflicting older wording below is historical; unchanged behavior remains authoritative.
 R-003 / R-004 / R-005. Supersedes conflicting D-078/D-079/D-080 rules solely for pre-confirmation public consent, staff-initiated requests, reuse and copy. Preserve public-booking-d080 and consent-center-d078 elsewhere; D-081 governs review. Synthetic FRONTEND only.
 

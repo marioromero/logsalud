@@ -1,5 +1,7 @@
 # Public booking — D-080
 Status: APPROVED
+
+**D-091 current access/booking/consent:** [C-PATIENT-ACCESS](../contracts/C-PATIENT-ACCESS.md) and [patient access view](patient-access-d091.md) supersede older no-account, returning/verification code and reuse instructions. Guest bookings always capture the three choices; only valid same-subject patient session may reuse applicable evidence. D-090 remains authoritative for distinct private booking-management email and notice/edit rules. Older conflicting wording below is historical, not implementation authority.
 R-003/R-004. D-080 supplements D-078/D-079 and BOOKING-UX.md; supersedes only conflicting public presentation/ordering. No change to business rules, scope or real consent/legal basis. Primary tasks: reserve, manage existing reservation, contact. Marketing preference is independent, secondary. Do not add patient accounts, payment, public patient lookup, new staff features or a second consent implementation.
 
 ## Landing and navigation
