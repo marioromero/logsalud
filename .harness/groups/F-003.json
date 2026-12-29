@@ -26,7 +26,7 @@
       }
     }
   },
-  "status": "VISUAL_PENDING",
+  "status": "APPROVED",
   "planning_decision_refs": [
     "D-054",
     "D-064",
@@ -116,7 +116,7 @@
     "C33 exact C32 recovery and three narrow repairs authorized after reconciled BLOCK 060 at de6e47aec5a78cc3ecf8857b3a32a5e723a06117. No widening OWNER scope, historical progress, or permission/test weakening. Only documented repair paths may differ; all other candidate blobs preserved.",
     "RESULT 062 consumed. Exact C33 PR #96 843ffc8a0997065d812fc9b21ac0196812484ee6 full product and harness CI PASS; 31/39 exact C32 blobs retained and only eight authorized paths differ. One epoch-5 failure recorded and independently FIXED (wrong admin-modal locator, final full CI). ARCH source review found explicit D-089 weekly-hour saved forms use toast across shared editor's three consumers, tests currently enforce that obsolete behavior; D-086 duplicate result title/body and marketing review notice, residual D-090 stale manager acknowledgement on route transition. Focused C34 recovers exact C33 and repairs those specific already-approved rules, no new feature/restart/credit. See docs/work/evidence/F-003/ARCH-REVIEW-C33.json.",
     "C35: Harness 3.0 main and full CI verified; BLOCK 064 reconciled in ARCH-RECONCILIATION-C34.json. Recover exact C34 product candidate and correct only shared mobile test entry; prove three focused weekly scenarios before full CI. Epoch 6; prior history preserved; no new feature, acceptance or credit.",
-    "RESULT 066 consumed: PR #100 exact candidate 31ffcfadb6460d1660a563f154b8db30a1699f9f, 39 paths, 38 exact C34 blobs and only agenda.spec.ts corrected. Full candidate CI 52437633951/52437634065 success; epoch-6 failure resolved via actual log and final CI. Merged b2bcf56e15d1e23a26e6528fe1e042ba764b2960 with no candidate file diff; exact main full CI 52444259223/52444259180. D-089 compatible operation_feedback control registered; hosted rendered review of actual C32–C35 changes pending under D-076. Preserve C31 historical receipt, no OWNER acceptance/credit/F-007/production."
-  ],
-  "visual_pending_ref": "docs/work/evidence/F-003/VISUAL-PENDING-C35.json"
+    "RESULT 066 consumed: PR #100 exact candidate 31ffcfadb6460d1660a563f154b8db30a1699f9f, 39 paths, 38 exact C34 blobs and only agenda.spec.ts corrected. Full candidate CI 52437633951/52437634065 success; epoch-6 failure resolved via actual log and final CI. Merged b2bcf56e15d1e23a26e6528fe1e042ba764b2960 with no candidate file diff; exact main full CI 52444259223/52444259180. D-089 compatible operation_feedback control registered; hosted rendered review of actual C32–C35 changes pending under D-076. Preserve C31 historical receipt, no OWNER acceptance/credit/F-007/production.",
+    "C35 hosted #101 verified exact served version; direct synthetic public booking/manage, Team feedback/modal, three weekly editors and representative other modals passed. One concrete D-088 clinical correction editor duplicate heading and non-fixed footer (390×560, Save/Cancel y≈2652); C36 narrow existing editor only from integrated main, no carry/replay, epoch 6 unchanged. See VISUAL-PENDING-C35.json, no OWNER acceptance/progress."
+  ]
 }

@@ -57,7 +57,7 @@
   "visual_deferral": {
     "decision_ref": "D-076",
     "observed_at": "2026-12-29",
-    "reason": "Technical and scoped source/design checks passed. Hosted synthetic refresh and direct rendered inspection required before OWNER review; prior C31 receipt historical, C35 retained all 36 visual scenarios.",
+    "reason": "Hosted proof verified and focused actual review recorded. D-088 clinical correction editor duplicate title and missing fixed footer observed; resolve narrowly before OWNER review.",
     "issue": 14,
     "scenarios": [
       "Normal fresh public catalog and initial desktop/mobile light/dark: one pre-confirmation Consentimientos, three neutral decisions, collapsed notice, refusal correctable, marketing decline/blank permits confirmation, no routine code/reuse action or duplicate notice. Separate deliberately selected returning entry, legitimate scoped verified proof reuses applicable decisions only, explicit final confirmation, invalid/mismatch falls back without existence hint.",
@@ -100,16 +100,37 @@
     "preview_required": true
   },
   "pending_rendering": [
-    "Actual public fresh/reuse and post-booking receipt flow, simulated mail link and manage link transitions (no raw management code, one result, role/route segregation), narrow/desktop, focus and honest failure/retry.",
-    "D-088 actual modal edit entrances across affected staff modules and D-089 shared operation feedback: one-click toast lower corner, completed forms one acknowledgement without duplicate text/stack, draft/focus/close. Inspect representative consumers and shared boundaries, including weekly editor three entrances day/conflict/restore/replicate draft; gallery and marketing idempotent result.",
-    "Review remaining inherited scenarios using current rendered evidence or justified unchanged-input carry; do not offer OWNER review while unresolved."
+    "Clinical correction editor actual fixed footer, single title, draft/error/retry and focus after correction; inspect actual narrow and desktop, no change to inline creation or existing clinical permissions.",
+    "Complete outstanding C35 rendered cases or justified carry before OWNER review; preserve the recorded public/feedback/weekly checks, exact prior receipts and all 36 scenarios."
   ],
   "supersedes": "docs/work/evidence/F-003/VISUAL-PENDING-C31.json",
   "design_review": {
     "actor": "ARCH",
-    "status": "SOURCE_REVIEWED_RENDERED_PENDING",
+    "status": "SOURCE_REVIEWED_RENDERED_BLOCKED",
     "candidate_sha": "31ffcfadb6460d1660a563f154b8db30a1699f9f",
     "receipt": "https://github.com/marioromero/logsalud/issues/14#issuecomment-8173478203",
-    "scope": "Exact scope and all blob checks; C35 test-only changes, C34 source/design acknowledgement and recipient transitions reviewed; no known scoped source blocker. Approved new compatible kit entry and gallery source hashes; actual rendering pending. Local Chromium unavailable; exact remote UI gate executed. No OWNER acceptance."
+    "scope": "Exact scope and all blob checks; C35 test-only changes, C34 source/design acknowledgement and recipient transitions reviewed; no known scoped source blocker. Approved new compatible kit entry and gallery source hashes; actual rendering pending. Local Chromium unavailable; exact remote UI gate executed. No OWNER acceptance.",
+    "rendered_review": {
+      "actor": "ARCH",
+      "status": "BLOCKED_SCOPED_CLINICAL_EDITOR_COMPOSITION",
+      "observed_at": "2026-12-29",
+      "candidate_sha": "31ffcfadb6460d1660a563f154b8db30a1699f9f",
+      "served_main": "723865d5ea79079638abfc13dda8452d7cbac936",
+      "asset_version": "3852ac4ac8aac4e485a5249cbb607569d3cd2807d39259714d873fb6b3778d7f",
+      "operation_ref": "https://github.com/marioromero/logsalud/issues/101#issuecomment-8173746065",
+      "receipt": "https://github.com/marioromero/logsalud/issues/101#issuecomment-8173933897",
+      "observed": [
+        "At 515×621 public fresh: specialism → alphabetic professional → slots → contact → one collapsed consent modal, neutral three decisions; required refusal blocked, marketing refusal allowed; actual reservation removed original form, one receipt + synthetic email, Aceptar clean landing and real synthetic inbox link. No raw code or first-time reuse control.",
+        "At 390×560 private link opens only authorized reservation; reprogram produced one nonduplicated acknowledgement, Aceptar reopened updated detail, cancel confirmed and returned updated Cancelada, close clean landing.",
+        "390×560 admin Team: actual reactivation toast at bottom (y≈507–548), no dialog, auto-dismissed; deactivation restored original; specialty edit opens one modal, actual save acknowledgement title once, Aceptar returns focus to edit, original value restored. Professional edit, treatment, home coverage, patient contact actual dedicated modal. Program data/capacity/composition and clinical intake actual modal; cancelled without mutation.",
+        "390×560 three weekly editors: actual general day save single focused acknowledgement, unsaved Tuesday retained and correct focus; actual individual customized then restored with full professional name and inherited state; professional actual conflict confirmation keeps appointment, replicate acknowledged as unsaved draft and focus returned. Restored synthetic settings.",
+        "390×560 dark clinical correction: dialog top16 bottom544, one scrollable body. Modal and embedded form both display identical Corregir atención con motivo; Guardar corrección/Cancelar top≈2652 rather than approved fixed footer. Compare clinical intake modal uses AppModal actions slot. Actual read-only attendance details remain inline by design; ordinary creation still inline and is not an edit."
+      ],
+      "findings": [
+        "D-088/UX clinical correction composition source: ClinicalRecord wraps AttendanceForm in bounded AppModal but leaves existing inline form's redundant title and controls at bottom of long body; no actions slot. Actual repeat and missing fixed footer confirmed visually. Correct only this editor. Source also directly clears correctingId on close/cancel; follow existing dirty discard behavior so moving actions does not drop unsaved work. No changes to clinical authority or data.",
+        "No new CI failure. This is the only material scoped rendered finding from this pass; no new product feature or acceptance."
+      ],
+      "limits": "Actual synthetic review shown above and prior C31 receipts; not every inherited role/theme/booking-mode permutation newly narrated or rerun manually. Retain all 36 scenarios, full exact remote tests and review outstanding affected invariants before owner acceptance. No real mail or data; reset viewport/theme and temporary test tab."
+    }
   }
 }
