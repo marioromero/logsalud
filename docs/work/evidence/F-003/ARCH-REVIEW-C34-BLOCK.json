@@ -1,0 +1,24 @@
+{
+  "schema": 1,
+  "group": "F-003",
+  "packet": "F-003-C34",
+  "review": "ARCH",
+  "date": "2026-12-28",
+  "verdict": "BLOCKED",
+  "issue_comment": "https://github.com/marioromero/logsalud/issues/14#issuecomment-8171811983",
+  "pr": 97,
+  "branch": "hh/f-003-c34",
+  "base": "28c3683b02e5010bb2960c341a19a21810a70417",
+  "head": "ca3e6206765ac73a276a9f9bfd9eac9f0f07a4f7",
+  "ci": {
+    "harness": 52432945341,
+    "project": 52432945364,
+    "passed_ui": 180,
+    "failed_ui": 3
+  },
+  "findings": [
+    "All three new weekly editor scenarios set a 390x560 viewport before calling helpers written for visible desktop navigation. Last log confirms hidden nav-practice_settings in openAdminAgenda at line 42 before any weekly editor interaction. Other two share the risk, exact failing steps require verification.",
+    "Use the existing identity.spec.ts mobile navigation pattern: wait for sign-in shell, open identity-nav-toggle when sidebar hidden, verify sidebar visible before selecting the authorized destination. Keep desktop paths, viewport, drafts, focus, rejection and acknowledgement assertions. No force-click, delays, skips or relaxed checks."
+  ],
+  "recovery": "C34 stopped. Preserve exact #97 candidate and any local work. Reconcile budget before a new scoped dispatch. Compare prior head to new candidate separately from overall product diff. Exercise the three affected mobile paths first on a capable runner, then full exact CI. No product acceptance, deployment, new dispatch or budget reset here."
+}
