@@ -1,0 +1,55 @@
+{
+  "schema": 1,
+  "group": "F-003",
+  "packet": "F-003-C34",
+  "actor": "ARCH",
+  "date": "2026-12-28",
+  "prior_epoch": 5,
+  "prior_block": {
+    "sequence": "064",
+    "comment_id": 8171811983,
+    "pr": 97,
+    "base": "28c3683b02e5010bb2960c341a19a21810a70417",
+    "head": "ca3e6206765ac73a276a9f9bfd9eac9f0f07a4f7",
+    "branch": "hh/f-003-c34",
+    "failure_keys": [
+      "F-003-C33:3e0d1e5205f3bbe1ce29e781324d8e86c75a9e1b:52426122808:1:CI",
+      "F-003-C34:36a56239945e7262ddaabf04b9d8e1322446dc7b:52431761838:1:CI",
+      "F-003-C34:bee66e482c7d2066018eabaef723982660676dff:52430551335:1:CI",
+      "F-003-C34:ca3e6206765ac73a276a9f9bfd9eac9f0f07a4f7:52432945364:1:CI"
+    ],
+    "resolved": {
+      "F-003-C33:3e0d1e5205f3bbe1ce29e781324d8e86c75a9e1b:52426122808:1:CI": {
+        "actor": "ARCH",
+        "classification": "FIXED",
+        "sha": "843ffc8a0997065d812fc9b21ac0196812484ee6",
+        "cause": "Wrong Playwright selector for actual administrator calendar detail; final test targets real modal and expanded authorized reason without production authorization changes.",
+        "evidence": "docs/work/evidence/F-003/ARCH-REVIEW-C33.json; run 52426122808 job 162173961528 failed; exact run 52426726199 job 162175976620 passed all gates."
+      }
+    },
+    "evidence": "a95b97de35a8ec18ea346b432302f73ad79d6d72:docs/work/evidence/F-003/ARCH-REVIEW-C34-BLOCK.json"
+  },
+  "migration": {
+    "main": "a95b97de35a8ec18ea346b432302f73ad79d6d72",
+    "pr": 98,
+    "project_run": 52435346571,
+    "harness_run": 52435346583,
+    "verdict": "SUCCESS (full project and both harness regressions executed)"
+  },
+  "diagnosis": {
+    "run": 52432945364,
+    "job": 162196789173,
+    "passed_ui": 180,
+    "failed_ui": 3,
+    "confirmed": "Last failing case: hidden nav-practice_settings at openAdminAgenda, agenda.spec.ts:42, after 390x560 viewport; weekly editor not reached.",
+    "common_source": "All three new mobile scenarios call desktop navigation helpers before exercising editors. Entry defect shared in source; exact remaining failure steps need targeted proof. Existing identity.spec.ts uses identity-nav-toggle and verifies sidebar/destination.",
+    "historical": "Previous C34 jobs 162188633878 and 162192759031 failed; final candidate preserves their repairs and has distinct current failure. No retrospective success claimed."
+  },
+  "plan": {
+    "epoch": 6,
+    "packet": "F-003-C35",
+    "carry": "Recover all 39 paths from exact C34 published candidate under new harness, preserving blobs and modes before correction. Only tests/ui/agenda.spec.ts may differ afterward.",
+    "scope": "Fix actual mobile-menu entry in test helper, prove three focused weekly cases first; preserve semantics, assertions and visual scenarios. If an actual product defect is revealed, report exact evidence instead of weakening tests or widening this repair.",
+    "acceptance": "No owner acceptance, deployment or progress credit. C34 product acceptance and visual scenarios retained."
+  }
+}
