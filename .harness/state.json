@@ -1,10 +1,10 @@
 {
   "schema": 1,
   "phase": "FRONTEND",
-  "status": "ACTIVE",
-  "active_packet": "F-003-C35",
-  "next_actor": "OC",
-  "last_consumed": "064",
+  "status": "VISUAL_PENDING",
+  "active_packet": "F-003-C36",
+  "next_actor": "OWNER",
+  "last_consumed": "068",
   "next_group": null,
   "correction_epoch": 6,
   "progress_by_phase": {
@@ -22,5 +22,6 @@
     }
   },
   "retired_groups": 0,
-  "issue": 14
+  "issue": 14,
+  "checkpoint": "docs/work/evidence/F-003/VISUAL-PENDING-C36.json"
 }

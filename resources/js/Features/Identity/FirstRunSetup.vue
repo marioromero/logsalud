@@ -1,8 +1,9 @@
 <script setup lang="ts">
 import { ref } from "vue";
-import AppAlert from "../../Components/AppAlert.vue";
 import AppButton from "../../Components/AppButton.vue";
 import AppCard from "../../Components/AppCard.vue";
+import AppOperationFeedback from "../../Components/AppOperationFeedback.vue";
+import { useOperationFeedback } from "../../Composables/useOperationFeedback";
 import type { PracticeIdentity } from "../Shared/identity";
 import IdentitySettingsForm from "./IdentitySettingsForm.vue";
 
@@ -14,9 +15,14 @@ const emit = defineEmits<{
 
 const step = ref<1 | 2>(1);
 const saved = ref(false);
+const { ack, showAck, dismissToast, acknowledge } = useOperationFeedback();
 
 function onSaved(): void {
   saved.value = true;
+  showAck({
+    title: "Configuración inicial guardada",
+    message: "Identidad aplicada en la intranet y en la portada pública.",
+  });
 }
 </script>
 
@@ -58,9 +64,6 @@ function onSaved(): void {
     </template>
 
     <template v-else>
-      <AppAlert v-if="saved" data-testid="setup-saved" title="Configuración inicial guardada" tone="success">
-        Identidad aplicada en la intranet y en la portada pública.
-      </AppAlert>
       <IdentitySettingsForm
         :practice="practice"
         mode="setup"
@@ -71,5 +74,7 @@ function onSaved(): void {
         Ir al resumen de la consulta
       </AppButton>
     </template>
+
+    <AppOperationFeedback :ack="ack" @dismiss-toast="dismissToast" @acknowledge="acknowledge" />
   </section>
 </template>

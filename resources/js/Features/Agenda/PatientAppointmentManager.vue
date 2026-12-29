@@ -25,7 +25,7 @@ import ListPager from "./ListPager.vue";
 const props = defineProps<{ token: string }>();
 const emit = defineEmits<{
   (event: "updated", payload: { token: string; appointment: PatientAppointmentView }): void;
-  (event: "change-token"): void;
+  (event: "acknowledge", payload: { title: string; message: string }): void;
 }>();
 const adapter = createMockAgendaAdapter();
 const qaMode = isQaMode();
@@ -34,7 +34,6 @@ const root = ref<HTMLElement | null>(null);
 
 const appointment = ref<PatientAppointmentView | null>(null);
 const loadError = ref("");
-const feedback = ref("");
 const actionError = ref("");
 const now = () => new Date();
 const today = dateKey(now());
@@ -97,7 +96,6 @@ function focusManageTestId(testId: string): void {
 
 function refresh(): void {
   const result = adapter.patientView(props.token, now());
-  feedback.value = "";
   actionError.value = "";
   if (result.status === "valid") {
     appointment.value = result.data;
@@ -209,7 +207,6 @@ watch(rescheduleDate, () => {
 });
 
 function openReschedule(): void {
-  feedback.value = "";
   actionError.value = "";
   rescheduleError.value = "";
   rescheduleStart.value = "";
@@ -226,7 +223,6 @@ function closeReschedule(): void {
 }
 
 function openCancel(): void {
-  feedback.value = "";
   actionError.value = "";
   rescheduling.value = false;
   cancelling.value = true;
@@ -247,9 +243,11 @@ function confirmCancel(): void {
   }
   cancelling.value = false;
   appointment.value = result.data;
-  feedback.value = "";
   emit("updated", { token: props.token, appointment: result.data });
-  focusManageTestId("manage-summary");
+  emit("acknowledge", {
+    title: "Reserva cancelada",
+    message: "Cita cancelada. El historial se mantiene.",
+  });
 }
 
 function submitReschedule(): void {
@@ -290,9 +288,11 @@ function submitReschedule(): void {
   rescheduling.value = false;
   rescheduleStart.value = "";
   appointment.value = result.data;
-  feedback.value = "Reserva reprogramada.";
   emit("updated", { token: props.token, appointment: result.data });
-  focusManageTestId("manage-summary");
+  emit("acknowledge", {
+    title: "Reserva reprogramada",
+    message: "Reserva reprogramada.",
+  });
 }
 
 function formatWhen(date: string, start: string): string {
@@ -426,9 +426,6 @@ watch(filteredHistory, () => {
         </div>
       </div>
 
-      <p v-if="feedback" data-testid="manage-feedback" role="status" class="text-xs text-primary">
-        {{ feedback }}
-      </p>
       <AppAlert v-if="actionError" data-testid="manage-error" title="No se pudo completar la acción" tone="danger" role="alert" tabindex="-1">
         {{ actionError }}
       </AppAlert>
@@ -546,17 +543,6 @@ watch(filteredHistory, () => {
             Volver
           </AppButton>
         </div>
-      </div>
-
-      <div v-if="!rescheduling && !cancelling" class="flex flex-wrap gap-2">
-        <AppButton
-          size="sm"
-          variant="secondary"
-          data-testid="manage-back-entry"
-          @click="emit('change-token')"
-        >
-          Gestionar otra reserva
-        </AppButton>
       </div>
 
       <section

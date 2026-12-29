@@ -3,8 +3,10 @@ import { computed, ref, watch } from "vue";
 import AppAlert from "../../Components/AppAlert.vue";
 import AppButton from "../../Components/AppButton.vue";
 import AppModal from "../../Components/AppModal.vue";
+import AppOperationFeedback from "../../Components/AppOperationFeedback.vue";
 import AppTabs from "../../Components/AppTabs.vue";
 import StatusBadge from "../../Components/StatusBadge.vue";
+import { useOperationFeedback } from "../../Composables/useOperationFeedback";
 import type { TabItem } from "../../Types";
 import type { MockSession, ModuleId } from "../Shared/identity";
 import {
@@ -153,8 +155,8 @@ const canBook = computed(
     props.session.practiceId === props.practiceId &&
     !!ownProfile(props.session),
 );
+const { ack, showAck, dismissToast, acknowledge } = useOperationFeedback();
 const bookingOpen = ref(false);
-const bookingNotice = ref("");
 const bookingPatient = computed(() => ({
   givenName: currentPatient.value.fullName,
   rut: currentPatient.value.rut,
@@ -163,16 +165,18 @@ const bookingPatient = computed(() => ({
 }));
 
 function openBooking(): void {
-  bookingNotice.value = "";
   bookingOpen.value = true;
 }
 
 function onBooked(appointment: Appointment): void {
   bookingOpen.value = false;
-  bookingNotice.value =
-    `Reserva confirmada: ${appointment.date.split("-").reverse().join("/")} ` +
-    `${appointment.start} · ${appointment.price.durationMinutes} min` +
-    `${appointment.programName ? " · " + appointment.programName : ""}.`;
+  showAck({
+    title: "Reserva confirmada",
+    message:
+      `Reserva confirmada: ${appointment.date.split("-").reverse().join("/")} ` +
+      `${appointment.start} · ${appointment.price.durationMinutes} min` +
+      `${appointment.programName ? " · " + appointment.programName : ""}.`,
+  });
 }
 
 function onPatientChanged(patient: Patient, notice = ""): void {
@@ -256,10 +260,6 @@ const programsPanelKey = computed(
       </div>
     </div>
 
-    <p v-if="bookingNotice" data-testid="patient-booking-notice" role="status" class="text-xs text-primary">
-      {{ bookingNotice }}
-    </p>
-
     <AppAlert
       v-if="currentPatient.status === 'provisional'"
       data-testid="patient-clinical-status"
@@ -333,5 +333,7 @@ const programsPanelKey = computed(
         </AppButton>
       </template>
     </AppModal>
+
+    <AppOperationFeedback :ack="ack" @dismiss-toast="dismissToast" @acknowledge="acknowledge" />
   </div>
 </template>
