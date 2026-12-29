@@ -53,6 +53,7 @@ const props = defineProps<{
 const emit = defineEmits<{
   (event: "saved", notice: string): void;
   (event: "cancel"): void;
+  (event: "dirty", value: boolean): void;
 }>();
 
 const adapter = createMockClinicalAdapter();
@@ -142,6 +143,51 @@ const mediaPreview = ref<{ id: string; url: string | null; text: string } | null
 const mediaPreviewError = ref("");
 
 const submitError = ref("");
+
+const initialCorrectionState = {
+  date: date.value,
+  time: time.value,
+  location: location.value,
+  treatmentDescription: treatmentDescription.value,
+  internalNotes: internalNotes.value,
+  patientVisibleNotes: patientVisibleNotes.value,
+  instructions: instructions.value,
+  programReference: programReference.value,
+  items: JSON.stringify(
+    itemRows.value.map((row) => [row.id ?? null, row.treatmentId, row.agreedAmountClp]),
+  ),
+  media: JSON.stringify(mediaList.value.map((media) => [media.id, media.visibility])),
+};
+
+const dirty = computed(() => {
+  if (props.mode !== "correct") {
+    return false;
+  }
+  return (
+    correctionReason.value !== "" ||
+    date.value !== initialCorrectionState.date ||
+    time.value !== initialCorrectionState.time ||
+    location.value !== initialCorrectionState.location ||
+    treatmentDescription.value !== initialCorrectionState.treatmentDescription ||
+    internalNotes.value !== initialCorrectionState.internalNotes ||
+    patientVisibleNotes.value !== initialCorrectionState.patientVisibleNotes ||
+    instructions.value !== initialCorrectionState.instructions ||
+    programReference.value !== initialCorrectionState.programReference ||
+    Boolean(selectedFile.value) ||
+    itemRows.value.some((row) => amountDrafts[row.treatmentId] !== row.agreedAmountClp) ||
+    JSON.stringify(
+      itemRows.value.map((row) => [row.id ?? null, row.treatmentId, row.agreedAmountClp]),
+    ) !== initialCorrectionState.items ||
+    JSON.stringify(mediaList.value.map((media) => [media.id, media.visibility])) !==
+      initialCorrectionState.media
+  );
+});
+
+watch(
+  dirty,
+  (value) => emit("dirty", value),
+  { immediate: true },
+);
 
 const locationOptions = CLINICAL_LOCATIONS.map((value) => ({
   value,
@@ -555,6 +601,8 @@ function submit(): void {
       : "Corrección registrada. La atención original y los montos anteriores se conservan en el historial.",
   );
 }
+
+defineExpose({ submit });
 </script>
 
 <template>
@@ -562,19 +610,20 @@ function submit(): void {
     :data-testid="prefix + '-form'"
     class="grid gap-3 rounded-lg border border-line bg-surface p-3"
   >
-    <div class="flex flex-wrap items-start justify-between gap-2">
+    <div v-if="mode === 'create'" class="flex flex-wrap items-start justify-between gap-2">
       <div>
-        <p class="text-sm font-semibold text-ink">
-          {{ mode === "create" ? "Registrar atención completada" : "Corregir atención con motivo" }}
-        </p>
+        <p class="text-sm font-semibold text-ink">Registrar atención completada</p>
         <p class="mt-0.5 text-xs text-muted">
           Profesional tratante: {{ treatingProfessionalName }} · {{ patient.fullName }}.
-          <template v-if="mode === 'correct' && session.displayName !== treatingProfessionalName">
-            Corrige: {{ session.displayName }}.
-          </template>
         </p>
       </div>
     </div>
+    <p v-else data-testid="clinical-correction-context" class="text-xs text-muted">
+      Profesional tratante: {{ treatingProfessionalName }} · {{ patient.fullName }}.
+      <template v-if="session.displayName !== treatingProfessionalName">
+        Corrige: {{ session.displayName }}.
+      </template>
+    </p>
 
     <AppField
       v-if="mode === 'correct'"
@@ -837,7 +886,7 @@ function submit(): void {
     </section>
 
     <AppChoice
-      v-if="qaMode && mode === 'create'"
+      v-if="qaMode"
       :id="prefix + '-simulate-failure'"
       v-model="simulateFailure"
       label="Simular fallo al guardar (solo QA)"
@@ -860,9 +909,9 @@ function submit(): void {
       <span class="mt-1 block">El borrador y el historial previo se conservan.</span>
     </AppAlert>
 
-    <div class="flex flex-wrap gap-2">
+    <div v-if="mode === 'create'" class="flex flex-wrap gap-2">
       <AppButton size="sm" :data-testid="prefix + '-save'" @click="submit">
-        {{ mode === "create" ? "Guardar atención completada" : "Guardar corrección" }}
+        Guardar atención completada
       </AppButton>
       <AppButton size="sm" variant="ghost" :data-testid="prefix + '-cancel'" @click="emit('cancel')">
         Cancelar

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onMounted, reactive, ref, watch } from "vue";
+import { computed, nextTick, onMounted, reactive, ref, watch } from "vue";
 import AppAlert from "../../Components/AppAlert.vue";
 import AppButton from "../../Components/AppButton.vue";
 import AppCard from "../../Components/AppCard.vue";
@@ -74,6 +74,10 @@ const createDraft = ref<{
   appointmentId?: string | null;
 } | undefined>(undefined);
 const correctingId = ref<string | null>(null);
+const correctionForm = ref<InstanceType<typeof AttendanceForm> | null>(null);
+const correctionDirty = ref(false);
+const correctionDiscardOpen = ref(false);
+const correctionFocusAfterAck = ref<string | null>(null);
 const savedPreview = ref<{
   id: string;
   url: string | null;
@@ -126,6 +130,9 @@ function loadRecord(resetIntake: boolean): void {
     expandedId.value = null;
     creating.value = false;
     correctingId.value = null;
+    correctionDirty.value = false;
+    correctionDiscardOpen.value = false;
+    correctionFocusAfterAck.value = null;
     savedPreview.value = null;
     autoOpenedAppointment.value = false;
   }
@@ -190,6 +197,8 @@ watch(
     };
     creating.value = true;
     correctingId.value = null;
+    correctionDirty.value = false;
+    correctionDiscardOpen.value = false;
   },
   { immediate: true },
 );
@@ -275,11 +284,72 @@ function openCreate(): void {
   createDraft.value = undefined;
   creating.value = true;
   correctingId.value = null;
+  correctionDirty.value = false;
+  correctionDiscardOpen.value = false;
 }
 
 function openCorrection(id: string): void {
   correctingId.value = id;
   creating.value = false;
+  correctionDirty.value = false;
+  correctionDiscardOpen.value = false;
+  correctionFocusAfterAck.value = null;
+}
+
+function focusCorrectionEntry(attendanceId: string): void {
+  void nextTick(() => {
+    window.setTimeout(() => {
+      const button = document.querySelector<HTMLElement>(
+        `[data-testid="clinical-attendance-correct-${attendanceId}"]`,
+      );
+      const fallback = document.querySelector<HTMLElement>(
+        `[data-testid="clinical-attendance-row"][data-attendance-id="${attendanceId}"] [data-testid^="clinical-attendance-toggle-"]`,
+      );
+      (button ?? fallback)?.focus();
+    }, 0);
+  });
+}
+
+function requestCorrectionClose(): void {
+  if (!correctingId.value) {
+    return;
+  }
+  if (correctionDirty.value) {
+    correctionDiscardOpen.value = true;
+    return;
+  }
+  closeCorrection();
+}
+
+function closeCorrection(focus = true): void {
+  const attendanceId = correctingId.value;
+  correctionDiscardOpen.value = false;
+  correctionDirty.value = false;
+  correctingId.value = null;
+  if (focus && attendanceId) {
+    focusCorrectionEntry(attendanceId);
+  }
+}
+
+function keepCorrectionEditing(): void {
+  correctionDiscardOpen.value = false;
+}
+
+function discardCorrectionDraft(): void {
+  closeCorrection();
+}
+
+function saveCorrection(): void {
+  correctionForm.value?.submit();
+}
+
+function acknowledgeClinicalFeedback(): void {
+  acknowledge();
+  const attendanceId = correctionFocusAfterAck.value;
+  correctionFocusAfterAck.value = null;
+  if (attendanceId) {
+    focusCorrectionEntry(attendanceId);
+  }
 }
 
 function openIntakeEdit(): void {
@@ -291,6 +361,9 @@ function openIntakeEdit(): void {
 function onAttendanceSaved(notice: string): void {
   creating.value = false;
   correctingId.value = null;
+  correctionDirty.value = false;
+  correctionDiscardOpen.value = false;
+  correctionFocusAfterAck.value = null;
   createDraft.value = undefined;
   attendanceSearch.value = "";
   attendancePage.value = 1;
@@ -300,7 +373,11 @@ function onAttendanceSaved(notice: string): void {
 }
 
 function onCorrectionSaved(notice: string): void {
+  const attendanceId = correctingId.value;
+  correctionDiscardOpen.value = false;
+  correctionDirty.value = false;
   correctingId.value = null;
+  correctionFocusAfterAck.value = attendanceId;
   reloadAfterAttendanceChange();
   showAck({ title: "Corrección registrada", message: notice });
   emit("attendance-changed");
@@ -940,10 +1017,11 @@ function previewSavedMedia(attendance: Attendance, media: AttendanceMedia): void
       title="Corregir atención con motivo"
       size="wide"
       bounded
-      @close="correctingId = null"
+      @close="requestCorrectionClose"
     >
       <AttendanceForm
         v-if="correctingId && correctingAttendance && patient"
+        ref="correctionForm"
         :key="correctingId"
         mode="correct"
         :practice-id="practiceId"
@@ -954,11 +1032,56 @@ function previewSavedMedia(attendance: Attendance, media: AttendanceMedia): void
         :initial-snapshot="correctingAttendance.current"
         :linked-appointment-id="correctingAttendance.appointmentId"
         :completed-appointments="completedAppointments"
+        @dirty="correctionDirty = $event"
         @saved="onCorrectionSaved"
-        @cancel="correctingId = null"
+        @cancel="requestCorrectionClose"
       />
+      <template #actions>
+        <AppButton
+          size="sm"
+          variant="ghost"
+          data-testid="clinical-correction-cancel"
+          @click="requestCorrectionClose"
+        >
+          Cancelar
+        </AppButton>
+        <AppButton size="sm" data-testid="clinical-correction-save" @click="saveCorrection">
+          Guardar corrección
+        </AppButton>
+      </template>
     </AppModal>
 
-    <AppOperationFeedback :ack="ack" @dismiss-toast="dismissToast" @acknowledge="acknowledge" />
+    <AppModal
+      :open="correctionDiscardOpen"
+      title="Cambios sin guardar"
+      @close="keepCorrectionEditing"
+    >
+      <div data-testid="clinical-unsaved-confirm" role="alert" class="text-sm text-ink">
+        Hay cambios sin guardar. Si continúas, se descartan.
+      </div>
+      <template #actions>
+        <AppButton
+          size="sm"
+          variant="ghost"
+          data-testid="clinical-unsaved-keep"
+          @click="keepCorrectionEditing"
+        >
+          Seguir editando
+        </AppButton>
+        <AppButton
+          size="sm"
+          data-testid="clinical-unsaved-discard"
+          @click="discardCorrectionDraft"
+        >
+          Descartar y continuar
+        </AppButton>
+      </template>
+    </AppModal>
+
+    <AppOperationFeedback
+      :ack="ack"
+      @dismiss-toast="dismissToast"
+      @acknowledge="acknowledgeClinicalFeedback"
+    />
   </div>
 </template>

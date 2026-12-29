@@ -464,6 +464,124 @@ test("notes-only correction preserves treating professional, linked appointment 
   await expect(history).toContainText("Catálogo: $18.000 · Acordado: $18.000");
 });
 
+test("C36 clinical correction modal has single title, fixed footer, guarded dirty close and preserved retry", async ({
+  page,
+}) => {
+  test.setTimeout(120_000);
+  await page.clock.setFixedTime(new Date("2026-12-15T10:00:00Z"));
+  await signIn(page, "professional");
+  await openClinicalNav(page);
+  await openClinicalPatientFromList(page, "Valentina Cruz");
+
+  const row = page.locator(
+    '[data-testid="clinical-attendance-row"][data-attendance-id="att-central-006-1"]',
+  );
+  await row.locator('[data-testid^="clinical-attendance-toggle-"]').click();
+  const correct = row.locator('[data-testid^="clinical-attendance-correct-"]');
+  const dialog = page.getByRole("dialog", { name: "Corregir atención con motivo" });
+  const form = page.getByTestId("clinical-correction-form");
+  const save = page.getByTestId("clinical-correction-save");
+  const cancel = page.getByTestId("clinical-correction-cancel");
+  const title = dialog.getByText("Corregir atención con motivo", { exact: true });
+
+  async function expectSingleTitleAndFooter(maxHeight: number): Promise<void> {
+    await expect(dialog).toBeVisible();
+    await expect(title).toHaveCount(1);
+    await expect(form).toBeVisible();
+    for (const control of [save, cancel]) {
+      await expect(control).toBeInViewport();
+      const box = await control.boundingBox();
+      expect(box).not.toBeNull();
+      if (box) {
+        expect(box.y).toBeGreaterThanOrEqual(0);
+        expect(box.y + box.height).toBeLessThanOrEqual(maxHeight);
+      }
+    }
+  }
+
+  // Desktop: single title and fixed actions on the long correction editor; clean Escape closes.
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await correct.click();
+  await expectSingleTitleAndFooter(800);
+  await page.locator("#clinical-correction-item-agreed-tr-lumbar").scrollIntoViewIfNeeded();
+  await expectSingleTitleAndFooter(800);
+  await page.keyboard.press("Escape");
+  await expect(dialog).toHaveCount(0);
+  await expect(correct).toBeFocused();
+
+  // Narrow light: validation error preserves fixed footer; dirty cancel/Escape guard draft; discard returns focus.
+  await page.setViewportSize({ width: 390, height: 560 });
+  await correct.click();
+  await expect(form).toBeVisible();
+  await expect(dialog).toContainText("Profesional tratante: Valentina Soto");
+  await expect(dialog).toContainText("Corrige: Tomás Pérez");
+  await expectSingleTitleAndFooter(560);
+  await save.click();
+  const correctionError = page.getByTestId("clinical-correction-error");
+  await expect(correctionError).toContainText("motivo de la corrección");
+  await correctionError.scrollIntoViewIfNeeded();
+  await expect(correctionError).toBeInViewport();
+  await expectSingleTitleAndFooter(560);
+  await page.locator("#clinical-attendance-internal").fill(
+    "Borrador C36 que no debe guardarse",
+  );
+  await page.locator("#clinical-correction-reason").fill("Motivo C36 descartado");
+  await cancel.click();
+  await expect(page.getByTestId("clinical-unsaved-confirm")).toBeVisible();
+  await expect(dialog).toBeVisible();
+  await page.getByTestId("clinical-unsaved-keep").click();
+  await expect(page.getByTestId("clinical-unsaved-confirm")).toHaveCount(0);
+  await expect(page.locator("#clinical-attendance-internal")).toHaveValue(
+    "Borrador C36 que no debe guardarse",
+  );
+  await page.keyboard.press("Escape");
+  await expect(page.getByTestId("clinical-unsaved-confirm")).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(page.getByTestId("clinical-unsaved-confirm")).toHaveCount(0);
+  await expect(dialog).toBeVisible();
+  await cancel.click();
+  await expect(page.getByTestId("clinical-unsaved-confirm")).toBeVisible();
+  await page.getByTestId("clinical-unsaved-discard").click();
+  await expect(dialog).toHaveCount(0);
+  await expect(page.getByTestId("clinical-unsaved-confirm")).toHaveCount(0);
+  await expect(correct).toBeFocused();
+  await expect(row).not.toContainText("Borrador C36 que no debe guardarse");
+
+  // Narrow dark: clean reopen, simulated failure preserves draft, retry succeeds once and returns focus.
+  await page.getByTestId("theme-toggle").first().click();
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
+  await correct.click();
+  await expect(page.locator("#clinical-correction-reason")).toHaveValue("");
+  await expect(page.locator("#clinical-attendance-internal")).not.toHaveValue(
+    "Borrador C36 que no debe guardarse",
+  );
+  await expectSingleTitleAndFooter(560);
+  await page.locator("#clinical-attendance-internal").fill("Borrador C36 conservado");
+  await page.locator("#clinical-correction-reason").fill("Motivo C36 reintento");
+  await page.getByTestId("clinical-correction-simulate-failure").check();
+  await save.click();
+  await expect(correctionError).toContainText("No se pudo guardar la corrección");
+  await expect(correctionError).toContainText(
+    "El borrador y el historial previo se conservan.",
+  );
+  await expect(page.locator("#clinical-attendance-internal")).toHaveValue(
+    "Borrador C36 conservado",
+  );
+  await expect(page.locator("#clinical-correction-reason")).toHaveValue(
+    "Motivo C36 reintento",
+  );
+  await correctionError.scrollIntoViewIfNeeded();
+  await expectSingleTitleAndFooter(560);
+  await page.getByTestId("clinical-correction-simulate-failure").uncheck();
+  await save.click();
+  await expect(page.getByTestId("operation-ack")).toHaveCount(1);
+  await expect(dialog).toHaveCount(0);
+  await acceptAck(page, "Corrección registrada");
+  await expect(correct).toBeFocused();
+  await expect(row).toContainText("Borrador C36 conservado");
+  await expect(row).toContainText("Motivo C36 reintento");
+});
+
 test("role, practice and care-scope boundaries deny clinical details; verification gates stay preserved", async ({
   page,
 }) => {
