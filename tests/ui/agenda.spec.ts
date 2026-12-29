@@ -1473,7 +1473,7 @@ test("D-089 admin individual restore acknowledges in the same modal", async ({ p
   const restoreAck = restoreDialog.getByTestId("operation-ack");
   await expect(restoreAck).toHaveCount(1);
   await expect(restoreAck).toContainText("Horario heredado restaurado");
-  await expect(restoreAck).toContainText("Valentina vuelve a usar el horario general de la consulta.");
+  await expect(restoreAck).toContainText("Valentina Soto vuelve a usar el horario general de la consulta.");
   await expect(page.getByTestId("operation-toast")).toHaveCount(0);
   await expect(page.getByTestId("person-hours-cancel")).toHaveCount(0);
   await expect(page.getByTestId("operation-ack-accept")).toBeFocused();
