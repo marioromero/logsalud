@@ -2258,10 +2258,11 @@ test("administrator edits colleague booking, sets negotiated prices and preserve
   await page.getByTestId("agenda-date").fill("2036-02-02");
   await page.getByTestId("agenda-view-day").click();
   await page.getByTestId("agenda-detail-cita-1").click();
-  await expect(page.getByTestId("staff-appointment-detail-cita-1")).toBeVisible();
-  await expect(page.getByTestId("staff-appointment-token-cita-1")).toHaveCount(0);
-  await page.getByTestId("staff-cita-1-breakdown-toggle").click();
-  const adminBreakdown = page.getByTestId("staff-cita-1-breakdown-content");
+  const adminEventModal = page.getByTestId("agenda-event-modal");
+  await expect(adminEventModal).toBeVisible();
+  await expect(page.getByTestId("event-modal-token")).toHaveCount(0);
+  await page.getByTestId("event-cita-1-breakdown-toggle").click();
+  const adminBreakdown = page.getByTestId("event-cita-1-breakdown-content");
   await expect(adminBreakdown).toBeVisible();
   await expect(adminBreakdown).toContainText("Convenio prepago");
   await expect(adminBreakdown).toContainText("Camila Rojas");
