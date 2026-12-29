@@ -1,0 +1,123 @@
+{
+  "schema": 1,
+  "group": "F-003",
+  "packet": "F-003-C32",
+  "review": "ARCH",
+  "date": "2026-12-28",
+  "verdict": "BLOCKED",
+  "issue_comment": "https://github.com/marioromero/logsalud/issues/14#issuecomment-8169792079",
+  "pr": 95,
+  "branch": "hh/f-003-c32",
+  "base": "22be404ea6e18326a50f39ef381340d009d2793a",
+  "head": "696cdc6abe401fc5257542e398129ca85e22244d",
+  "tree": "465a73729468512a2cd3ddb0ca42e8e54e354829",
+  "paths": [
+    "resources/js/Components/AppOperationFeedback.vue",
+    "resources/js/Composables/useOperationFeedback.ts",
+    "resources/js/Features/Agenda/AdminAgendaPanel.vue",
+    "resources/js/Features/Agenda/AgendaPanel.vue",
+    "resources/js/Features/Agenda/BookingForm.vue",
+    "resources/js/Features/Agenda/PatientAppointmentManager.vue",
+    "resources/js/Features/Agenda/PublicBooking.vue",
+    "resources/js/Features/Agenda/StaffAppointments.vue",
+    "resources/js/Features/Agenda/WeeklyHoursEditor.vue",
+    "resources/js/Features/Agenda/bookingNotifications.ts",
+    "resources/js/Features/Catalog/AdminRecycleBin.vue",
+    "resources/js/Features/Catalog/ServicesPanel.vue",
+    "resources/js/Features/Catalog/TeamPanel.vue",
+    "resources/js/Features/Clinical/AttendanceForm.vue",
+    "resources/js/Features/Clinical/ClinicalRecord.vue",
+    "resources/js/Features/Identity/FirstRunSetup.vue",
+    "resources/js/Features/Identity/IdentitySettingsForm.vue",
+    "resources/js/Features/Identity/PracticeLanding.vue",
+    "resources/js/Features/Identity/PreviewToolbar.vue",
+    "resources/js/Features/Patients/ConsentStatusAlert.vue",
+    "resources/js/Features/Patients/InvitationEnrollment.vue",
+    "resources/js/Features/Patients/MarketingPreferences.vue",
+    "resources/js/Features/Patients/PatientConsentPanel.vue",
+    "resources/js/Features/Patients/PatientDetail.vue",
+    "resources/js/Features/Patients/PatientProfilePanel.vue",
+    "resources/js/Features/Patients/PatientsPanel.vue",
+    "resources/js/Features/Patients/navigation.ts",
+    "resources/js/Features/Programs/PlannedSessionEditor.vue",
+    "resources/js/Features/Programs/ProgramComposer.vue",
+    "resources/js/Features/Programs/ProgramsRecord.vue",
+    "resources/js/Pages/Gallery.vue",
+    "resources/js/Pages/Identity/Preview.vue",
+    "tests/ui/agenda.spec.ts",
+    "tests/ui/catalog.spec.ts",
+    "tests/ui/clinical.spec.ts",
+    "tests/ui/gallery.spec.ts",
+    "tests/ui/identity.spec.ts",
+    "tests/ui/patients.spec.ts",
+    "tests/ui/programs.spec.ts"
+  ],
+  "ci": {
+    "harness": {
+      "run": 52420526450,
+      "conclusion": "success"
+    },
+    "project": {
+      "run": 52420526418,
+      "attempt": 1,
+      "job": 162155031397,
+      "conclusion": "failure",
+      "gate": "UI-TEST",
+      "passed": 177,
+      "failed": 1
+    },
+    "prior_projects": [
+      {
+        "run": 52417792806,
+        "attempt": 1,
+        "job": 162145728512,
+        "head": "a7201b3d94699bc276f4165aeecc235a916a190f",
+        "conclusion": "failure",
+        "gate": "UI-TEST",
+        "passed": 171,
+        "failed": 7
+      },
+      {
+        "run": 52419707577,
+        "attempt": 1,
+        "job": 162152235303,
+        "head": "91383c6e99c75421e0e44692a3d76c6adb5259b1",
+        "conclusion": "failure",
+        "gate": "UI-TEST",
+        "passed": 175,
+        "failed": 3
+      }
+    ]
+  },
+  "failure_key": "F-003-C32:696cdc6abe401fc5257542e398129ca85e22244d:52420526418:1:CI",
+  "failure_keys": [
+    "F-003-C32:696cdc6abe401fc5257542e398129ca85e22244d:52420526418:1:CI",
+    "F-003-C32:91383c6e99c75421e0e44692a3d76c6adb5259b1:52419707577:1:CI",
+    "F-003-C32:a7201b3d94699bc276f4165aeecc235a916a190f:52417792806:1:CI"
+  ],
+  "failed_scenarios": [
+    "tests/ui/agenda.spec.ts test starting line 2111, failure at line 2258: administrator calendar detail expanded BookingPriceBreakdown contains authorized internal reason Convenio prepago; obsolete public-token test replaced by administrator view but retains public redaction assertion."
+  ],
+  "observed": [
+    {
+      "kind": "CI_LOG_AND_SOURCE",
+      "finding": "The failed view is administrator, not a collaborator/public patient; no leak established by this assertion. AgendaPanel and StaffAppointments assign audience admin only for authorized admin/dual. Preserve authorized admin reason, earlier staff creation/multi-item/program/duration/history/rescheduling/snapshot assertions. Test actual collaborator detail after expanding breakdown (not only collapsed) for redaction and authorized admin detail for positive reason. Preserve actual public management via simulated mail link redaction test and actual adapter public projection scope tests; no raw staff token/manual code."
+    },
+    {
+      "kind": "SOURCE",
+      "finding": "Patients/navigation.ts readPublicRoutes independently sets consent, marketing and manage state. PracticeLanding prioritizes consent/marketing content but independent focusedManage watcher opens manager; mixed parameters can open conflicting focused states. Empty focused parameter falls into ordinary landing. D090 exclusive routes require a single neutral invalid state for ambiguous/empty route, no capability data, one return action; Preview must synchronize focused mode and close/popstate must clear/reset correctly. This is a source finding, not yet rendered/reproduced."
+    },
+    {
+      "kind": "SOURCE",
+      "finding": "MarketingPreferences embedded branch renders inline-ack AppOperationFeedback section role=alertdialog under the still-visible review/token/preference form. D089 requires a single mutually exclusive outcome with Aceptar, not a duplicate/competing form or modal stack. In an existing parent modal replace its task body with acknowledgement and focus Aceptar, then return to current scoped preferences; direct recipient route uses actual acknowledgement modal. Retain true status/validation/error/rescope and remove redundant outcome text only. Source finding, not yet rendered."
+    }
+  ],
+  "limits": [
+    "CI is incomplete; no integration, hosted evidence, owner acceptance or new group credit. No verified data leak from the last CI failure. Source findings require real affected UI assertions and ARCH reinspection."
+  ],
+  "preserve": [
+    "All three exact epoch-4 failure keys plus all earlier archives.",
+    "Exact PR #95, branch/worktree and 39 files; no destructive reset/force-push, no merge of failed candidate.",
+    "C31 and historical receipts, C32 D088/D089/D090 accepted requirements and full tests."
+  ]
+}
