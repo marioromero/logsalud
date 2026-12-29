@@ -52,12 +52,17 @@
       }
     ]
   },
-  "arch_ux": null,
+  "arch_ux": {
+    "actor": "ARCH",
+    "decision": "APPROVED",
+    "sha": "e809f7302fb89a21f37f4db84df1c1ec4466a4ef",
+    "receipt": "https://github.com/marioromero/logsalud/issues/14#issuecomment-8188592143"
+  },
   "owner_acceptance": null,
   "visual_deferral": {
     "decision_ref": "D-076",
     "observed_at": "2026-12-29",
-    "reason": "C36 limited correction merged after exact source and full CI. Inspect actual clinical editor composition and recovery on refreshed synthetic preview; preserve actual C35 rendered observations and previous C31 evidence. No owner acceptance inferred.",
+    "reason": "Focused actual C36 clinical rendering and recovery verified on refreshed exact hosted synthetic preview; C35 actual and C31 earlier review retained plus exact executed full CI. No remaining material functional/layout blocker in examined paths; minor copy observations disclosed to OWNER. Pending explicit OWNER review of all 36 scenarios, no acceptance inferred.",
     "issue": 14,
     "scenarios": [
       "Normal fresh public catalog and initial desktop/mobile light/dark: one pre-confirmation Consentimientos, three neutral decisions, collapsed notice, refusal correctable, marketing decline/blank permits confirmation, no routine code/reuse action or duplicate notice. Separate deliberately selected returning entry, legitimate scoped verified proof reuses applicable decisions only, explicit final confirmation, invalid/mismatch falls back without existence hint.",
@@ -99,15 +104,34 @@
     ],
     "preview_required": true
   },
-  "pending_rendering": [
-    "Focused actual clinical correction 390×560/desktop: one title, fixed visible Save/Cancel over scrolling body, dirty keep/discard and validation/simulated failure retry, success acknowledgement and focus; check inline creation unchanged. Prior C35 actual observations retained, no need to repeat unrelated product tests; review remaining C35 affected path evidence before owner inspection."
-  ],
+  "pending_rendering": [],
   "supersedes": "docs/work/evidence/F-003/VISUAL-PENDING-C35.json",
   "design_review": {
     "actor": "ARCH",
-    "status": "SOURCE_REVIEWED_RENDERED_PENDING",
+    "status": "SOURCE_REVIEWED_RENDERED_APPROVED",
     "candidate_sha": "e809f7302fb89a21f37f4db84df1c1ec4466a4ef",
-    "receipt": "https://github.com/marioromero/logsalud/issues/14#issuecomment-8174197580",
-    "scope": "Three files exact scope. ClinicalRecord/AttendanceForm use existing bounded footer, remove repeat title, dirty guard and focus return; underlying submit/adapter and inline creation remain. Dedicated 118-line focused regression added, no existing test assertions removed. Exact remote UI suite and required harness contracts; local browser constrained. Actual hosted check pending, C35 rendered evidence retained."
+    "receipt": "https://github.com/marioromero/logsalud/issues/14#issuecomment-8188592143",
+    "scope": "Three files exact scope. ClinicalRecord/AttendanceForm use existing bounded footer, remove repeat title, dirty guard and focus return; underlying submit/adapter and inline creation remain. Dedicated 118-line focused regression added, no existing test assertions removed. Exact remote UI suite and required harness contracts; local browser constrained. Actual focused hosted review passed, C35/C31 rendered evidence retained. No claim of manual replay of every inherited permutation. OWNER acceptance outstanding.",
+    "rendered_review": {
+      "actor": "ARCH",
+      "status": "APPROVED_FOR_OWNER_REVIEW",
+      "observed_at": "2026-12-29",
+      "candidate_sha": "e809f7302fb89a21f37f4db84df1c1ec4466a4ef",
+      "served_main": "ee91449c1de9edd417cbe3410f41261879f77e55",
+      "asset_version": "f70605b898018504f6d3d2547cc1dbbfbe14faea96facf36c3d96f6ba255a9a8",
+      "operation_ref": "https://github.com/marioromero/logsalud/issues/103#issuecomment-8188388343",
+      "receipt": "https://github.com/marioromero/logsalud/issues/103#issuecomment-8188576561",
+      "observed": [
+        "1280×720 light: actual clinical correction dialog one title and actions y654–687, one scrollable body. 390×560 light and dark: one title, fixed actions y494–527, one scrollable body; screenshot visually confirmed.",
+        "Missing reason prevents save; actual dirty cancel→keep retains reason/notes, close→discard closes and returns focus to correction entry.",
+        "QA-only simulated failure retains both fields; disable simulation and retry yields exactly one Corrección registrada modal, Aceptar closes it and restores focus, new reason appears in actual history.",
+        "C35 previously observed public booking private link, edit/feedback and weekly behaviors; C31 receipts retained. C35 actual creation and C36 exact scoped source/full regression establish retained inline creation."
+      ],
+      "minor_copy_observations": [
+        "QA simulated save error repeats draft/history preservation text.",
+        "Successful acknowledgement body restates the heading before useful history information."
+      ],
+      "limits": "No new manual replay of every inherited scenario. All 36 remain for OWNER acceptance; 184 executed full UI tests on candidate and integrated commit. No real email, backend persistence, real patient data or production changes. No material functional/layout blocker in examined paths; minor copy notes not silently dismissed and no new dispatch pending OWNER."
+    }
   }
 }
