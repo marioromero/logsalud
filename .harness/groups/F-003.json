@@ -11,15 +11,11 @@
   ],
   "visual_required": true,
   "correction_budget": {
-    "epoch": 4,
-    "failures": [
-      "F-003-C32:696cdc6abe401fc5257542e398129ca85e22244d:52420526418:1:CI",
-      "F-003-C32:91383c6e99c75421e0e44692a3d76c6adb5259b1:52419707577:1:CI",
-      "F-003-C32:a7201b3d94699bc276f4165aeecc235a916a190f:52417792806:1:CI"
-    ],
-    "reconciliation": "ARCH reconciles BLOCK 056 issue #14 comment 8160184119. All three epoch-3 exact failure keys, failed run and cause persisted in immutable 8b4bae62a472189a64adbf4e8cbc22d6f9502e06 (docs/work/evidence/F-003/ARCH-REVIEW-C30-BLOCK.json). Exact rejected C30 PR #92 head 0fa017b8be74af722d86626f7ac124c8ac4ba819, base ec31b69ea20a302b334c26a93f420310cb722ce9, tree 7c5661807dd361cb992c2d52e2106f9c8ae5ed86, 174 passed/1 failed, last positive logo locator never rendered by LogoMark.vue; prior negative same invalid locator vacuous. Authorize new epoch 4 ONLY to recover exact four-file C30 candidate and repair real locator assertions, execute required gates, preserve prior evidence and no worktree reset/force-push. No new feature or group credit."
+    "epoch": 5,
+    "failures": [],
+    "reconciliation": "ARCH reconciles BLOCK 060 issue #14 comment 8169792079. All three exact epoch-4 keys, failed runs and observed causes persisted in immutable de6e47aec5a78cc3ecf8857b3a32a5e723a06117 (docs/work/evidence/F-003/ARCH-REVIEW-C32-BLOCK.json). Exact rejected C32 PR #95 head 696cdc6abe401fc5257542e398129ca85e22244d, base 22be404ea6e18326a50f39ef381340d009d2793a, tree 465a73729468512a2cd3ddb0ca42e8e54e354829, 177 passed/1 failed; last test used administrator context for restricted-audience assertion. Source gaps: exclusive focused recipient routing and embedded marketing result replacing existing task. Authorize new epoch 5 ONLY for exact 39-path recovery, three documented repairs and required gates; preserve prior epochs, candidate and unaffected flows. No group credit."
   },
-  "status": "BLOCKED",
+  "status": "APPROVED",
   "planning_decision_refs": [
     "D-054",
     "D-064",
@@ -105,6 +101,7 @@
     "OWNER D-088 permanent modal-only editing rule and C31 third feedback recorded https://github.com/marioromero/logsalud/issues/14#issuecomment-8165037011; known TeamPanel.vue inline specialty editing confirmed in source. Audit current implemented project edit entry points, scope corrections across affected groups while preserving acceptance history and phase barriers; no implementation/dispatch/progress yet. Collect remaining C31 feedback.",
     "D-089 approved OWNER feedback https://github.com/marioromero/logsalud/issues/14#issuecomment-8165357675; project-wide two operation notice patterns: one-click status changes transient lower-corner toast, form/task completion acknowledgement modal Aceptar; no inline operation text. Confirmed TeamPanel.vue current inline notice consumers for status and specialty create/edit. Review alongside D-088, consolidate with existing first-booking consent and email management-link findings. OWNER says other aspects are fine; outstanding four corrections, no uncorrected C31 acceptance or dispatch.",
     "C32 consolidates four explicit OWNER C31 change requests, source docs/work/evidence/F-003/OWNER-FEEDBACK-2026-12-28-C31.json, D-088/D-089/D-090, approved design docs/project/architecture/views/logsalud-c31-owner-d090.md; exact C31 source/history and epoch4 keys preserved. Current existing consumers inventoried at main 2a09a535d08d0b6788b3f7cfa3b564440ab3db25. FRONTEND only, B/I requirements recorded, no acceptance/credit. Scoped corrections in existing group #14. No reset of prior correction budget.",
-    "BLOCK 060 consumed: exact C32 PR #95 head 696cdc6abe401fc5257542e398129ca85e22244d rejected, 177/178 UI tests; final failure checks wrong role (administrator authorized reason), all three exact epoch-4 failures recorded in docs/work/evidence/F-003/ARCH-REVIEW-C32-BLOCK.json. Two scoped source disconformities recorded for exclusive recipient routes and embedded marketing acknowledgement. Preserve exact candidate without merging. No group credit."
+    "BLOCK 060 consumed: exact C32 PR #95 head 696cdc6abe401fc5257542e398129ca85e22244d rejected, 177/178 UI tests; final failure checks wrong role (administrator authorized reason), all three exact epoch-4 failures recorded in docs/work/evidence/F-003/ARCH-REVIEW-C32-BLOCK.json. Two scoped source disconformities recorded for exclusive recipient routes and embedded marketing acknowledgement. Preserve exact candidate without merging. No group credit.",
+    "C33 exact C32 recovery and three narrow repairs authorized after reconciled BLOCK 060 at de6e47aec5a78cc3ecf8857b3a32a5e723a06117. No widening OWNER scope, historical progress, or permission/test weakening. Only documented repair paths may differ; all other candidate blobs preserved."
   ]
 }
