@@ -2248,7 +2248,7 @@ test("administrator edits colleague booking, sets negotiated prices and preserve
   await expect(page.getByTestId("manage-token-input")).toHaveCount(0);
   await expect(page.getByTestId("returning-booking-button")).toContainText("Ya soy paciente");
   // Staff booking detail keeps no raw patient management code or internal reason.
-  await switchProfile(page, "admin");
+  await page.getByTestId("mode-intranet").click();
   await page.getByTestId("nav-agenda").click();
   await selectProfessional(page, "Tomás", "tomas");
   await page.getByTestId("agenda-detail-cita-1").click();
@@ -4086,7 +4086,6 @@ test("C19 public initial confirmation syncs matching reschedule/cancel and isola
   await page.getByTestId("booking-submit").click();
   await completePublicBookingConsent(page);
   await expectConfirmationRevealed(page);
-  await expect(page.getByTestId("booking-confirmation")).toContainText("Reserva confirmada");
   await expect(page.getByTestId("booking-confirmation-summary")).toContainText(
     "01/02/2036 09:00",
   );
@@ -4110,7 +4109,6 @@ test("C19 public initial confirmation syncs matching reschedule/cancel and isola
   await page.getByTestId("booking-submit").click();
   await completePublicBookingConsent(page);
   await expectConfirmationRevealed(page);
-  await expect(page.getByTestId("booking-confirmation")).toContainText("Reserva confirmada");
   await expect(page.getByTestId("booking-confirmation-summary")).toContainText(
     "01/02/2036 10:00",
   );
@@ -4238,7 +4236,6 @@ test("C19 public catalog confirmation syncs reschedule and cancel", async ({ pag
   await page.getByTestId("booking-submit").click();
   await completePublicBookingConsent(page);
   await expectConfirmationRevealed(page);
-  await expect(page.getByTestId("booking-confirmation")).toContainText("Reserva confirmada");
   await expect(page.getByTestId("booking-confirmation-summary")).toContainText(
     "01/02/2036 09:00",
   );

@@ -364,47 +364,43 @@ const sessionLabel = computed(() => {
           admin/demo-admin · pro/demo-pro · dual/demo-dual · norte/demo-norte
         </p>
       </div>
+      <section
+        data-testid="qa-synthetic-inbox"
+        aria-label="Bandeja de correo sintética (QA)"
+        class="max-h-16 overflow-y-auto rounded-lg border border-line bg-surface px-3 py-2 text-xs"
+      >
+        <p class="font-medium text-ink">Bandeja sintética (QA) · solo esta ejecución</p>
+        <ul v-if="syntheticBookingEmails.length" class="mt-1 grid gap-1">
+          <li
+            v-for="email in syntheticBookingEmails"
+            :key="email.bookingId"
+            :data-testid="'qa-synthetic-email-' + email.bookingId"
+            class="flex flex-wrap items-center justify-between gap-1 rounded border border-line bg-canvas px-2 py-1"
+          >
+            <span class="min-w-0 break-all text-ink">
+              {{ maskedEmail(email.recipientEmail) }} ·
+              {{ email.status === "sent" ? "Correo simulado enviado" : "Fallo simulado" }}
+              · intento {{ email.attempts }}
+            </span>
+            <AppButton
+              v-if="email.status === 'sent'"
+              size="sm"
+              variant="secondary"
+              :data-testid="'qa-synthetic-email-link-' + email.bookingId"
+              @click="openSyntheticManagementLink(email)"
+            >
+              Abrir enlace de gestión
+            </AppButton>
+          </li>
+        </ul>
+        <p v-else data-testid="qa-synthetic-inbox-empty" class="mt-1 text-muted">
+          Sin correos simulados en esta ejecución.
+        </p>
+      </section>
     </div>
 
     <p v-if="scenarioNotice" data-testid="scenario-notice" class="mt-2 text-xs" role="status">
       {{ scenarioNotice }}
     </p>
-
-    <section
-      data-testid="qa-synthetic-inbox"
-      aria-label="Bandeja de correo sintética (QA)"
-      class="mt-3 grid gap-2 rounded-lg border border-line bg-surface p-3 text-xs"
-    >
-      <div>
-        <p class="font-medium text-ink">Bandeja sintética de confirmaciones (QA)</p>
-        <p class="text-muted">Solo misma ejecución; sin correo real ni persistencia.</p>
-      </div>
-      <ul v-if="syntheticBookingEmails.length" class="grid gap-2">
-        <li
-          v-for="email in syntheticBookingEmails"
-          :key="email.bookingId"
-          :data-testid="'qa-synthetic-email-' + email.bookingId"
-          class="flex flex-wrap items-center justify-between gap-2 rounded border border-line bg-canvas px-2 py-1.5"
-        >
-          <span class="min-w-0 break-all text-ink">
-            {{ maskedEmail(email.recipientEmail) }} ·
-            {{ email.status === "sent" ? "Correo simulado enviado" : "Fallo simulado" }}
-            · intento {{ email.attempts }}
-          </span>
-          <AppButton
-            v-if="email.status === 'sent'"
-            size="sm"
-            variant="secondary"
-            :data-testid="'qa-synthetic-email-link-' + email.bookingId"
-            @click="openSyntheticManagementLink(email)"
-          >
-            Abrir enlace de gestión
-          </AppButton>
-        </li>
-      </ul>
-      <p v-else data-testid="qa-synthetic-inbox-empty" class="text-muted">
-        Sin correos simulados en esta ejecución.
-      </p>
-    </section>
   </section>
 </template>

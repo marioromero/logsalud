@@ -771,7 +771,7 @@ test("D-086 returning booking-only patient deliberate reuse resolves provisional
   await page.getByTestId("booking-professional-option-pro-tomas").click();
   await page.getByTestId("booking-date").fill("2036-02-01");
   await page.getByTestId("booking-slot-2036-02-01T10:00").click();
-  await page.getByTestId("booking-given-name").fill("Ana Reuso");
+  await page.locator("#booking-given-name").fill("Ana Reuso");
   await page.locator("#booking-rut").fill("12.345.678-5");
   await page.locator("#booking-email").fill("ana.reuso@demo.test");
   await page.locator("#booking-phone").fill("+56 9 5555 1111");
@@ -998,7 +998,7 @@ test("D-090 returning verification rejects invalid proof neutrally and preserves
   );
   await page.getByTestId("booking-confirmation-accept").click();
   await expect(receipt).toHaveCount(0);
-  await expect(page.getByTestId("booking-button")).toBeFocused();
+  await expect(page.getByTestId("returning-booking-button")).toBeFocused();
 });
 
 test("D-082 verified booking consent owner reuses, isolates and reconciles scoped history", async () => {

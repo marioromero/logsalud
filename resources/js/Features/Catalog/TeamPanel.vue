@@ -262,12 +262,14 @@ function save(): void {
 }
 
 function focusSpecialtyEditor(): void {
-  void nextTick(() => document.getElementById("team-specialty-name")?.focus());
+  void nextTick(() => {
+    window.setTimeout(() => document.getElementById("team-specialty-name")?.focus(), 0);
+  });
 }
 
 function focusSpecialtyReturn(target: "create" | "row", rowId: string | null): void {
   void nextTick(() => {
-    void nextTick(() => {
+    window.setTimeout(() => {
       const row =
         target === "row" && rowId
           ? document.querySelector<HTMLElement>(
@@ -276,7 +278,7 @@ function focusSpecialtyReturn(target: "create" | "row", rowId: string | null): v
           : null;
       const fallback = document.querySelector<HTMLElement>('[data-testid="team-specialty-create"]');
       (row ?? fallback)?.focus();
-    });
+    }, 0);
   });
 }
 
