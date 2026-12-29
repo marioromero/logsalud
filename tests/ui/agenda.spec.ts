@@ -764,6 +764,10 @@ test("manual edits after restoring inheritance are saved instead of discarded", 
   await page.getByTestId("weekly-save-" + editedDay).click();
   await acceptAck(page, "Horario personalizado");
   await page.getByTestId("person-hours-cancel").click();
+  await expect(page.getByTestId("admin-unsaved-confirm")).toBeVisible();
+  await page.getByTestId("admin-unsaved-discard").click();
+  await expect(page.getByTestId("admin-unsaved-confirm")).toHaveCount(0);
+  await expect(page.getByTestId("person-hours-editor")).toHaveCount(0);
 
   await expect(page.getByTestId("person-hours-origin")).toHaveText("Personalizado");
   await page.getByTestId("person-hours-edit").click();
@@ -1334,8 +1338,8 @@ test("per-day save, cancel and replicate keep unrelated drafts", async ({ page }
   await expect(page.getByTestId("weekly-start-6-0")).toHaveValue("08:00");
 });
 
-test("D-089 weekly hour commits acknowledge in each modal without losing other drafts", async ({ page }) => {
-  test.setTimeout(120_000);
+test("D-089 professional weekly commits acknowledge without losing other drafts", async ({ page }) => {
+  test.setTimeout(90_000);
   await page.clock.setFixedTime(new Date("2036-01-31T08:00:00"));
   await page.setViewportSize({ width: 390, height: 560 });
   const dayNames = ["Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado", "Domingo"];
@@ -1377,7 +1381,7 @@ test("D-089 weekly hour commits acknowledge in each modal without losing other d
   );
   await expect(page.getByTestId("weekly-cancel")).toHaveCount(0);
   await expect(page.getByTestId("operation-ack-accept")).toBeFocused();
-  await page.getByTestId("operation-ack-accept").press("Enter");
+  await page.keyboard.press("Enter");
   await expect(page.getByTestId(`weekly-day-${todayIndex}`)).toBeFocused();
   await expect(page.getByTestId("weekly-start-1-0")).toHaveValue("09:00");
   await expect(page.getByTestId("weekly-start-2-0")).toHaveValue("10:00");
@@ -1410,7 +1414,11 @@ test("D-089 weekly hour commits acknowledge in each modal without losing other d
   await expect(page.getByTestId("weekly-unsaved-confirm")).toBeVisible();
   await page.getByTestId("weekly-unsaved-discard").click();
   await expect(page.getByTestId("weekly-editor")).toHaveCount(0);
+});
 
+test("D-089 admin general weekly commit acknowledges in the same modal", async ({ page }) => {
+  await page.clock.setFixedTime(new Date("2036-01-31T08:00:00"));
+  await page.setViewportSize({ width: 390, height: 560 });
   await openAdminAgenda(page, "admin");
   await page.getByTestId("general-hours-edit").click();
   const generalDialog = page.getByRole("dialog", { name: "Horario semanal" });
@@ -1425,9 +1433,18 @@ test("D-089 weekly hour commits acknowledge in each modal without losing other d
   await expect(page.getByTestId("operation-ack-accept")).toBeFocused();
   await page.keyboard.press("Enter");
   await expect(page.getByTestId("weekly-day-0")).toBeFocused();
+  await expect(page.getByTestId("general-hours-cancel")).toBeVisible();
   await page.getByTestId("general-hours-cancel").click();
+  await expect(page.getByTestId("general-hours-editor")).toHaveCount(0);
+});
 
+test("D-089 admin individual restore acknowledges in the same modal", async ({ page }) => {
+  await page.clock.setFixedTime(new Date("2036-01-31T08:00:00"));
+  await page.setViewportSize({ width: 390, height: 560 });
+  const dayNames = ["Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado", "Domingo"];
+  await openAdminAgenda(page, "admin");
   await selectProfessional(page, "Valentina", "valentina");
+  const today = await currentDay(page);
   const customDay = spareDay(today, 2);
   await page.getByTestId("person-hours-edit").click();
   await page.getByTestId("weekly-close-" + customDay).click();
