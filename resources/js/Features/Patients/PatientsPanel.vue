@@ -4,8 +4,10 @@ import AppAlert from "../../Components/AppAlert.vue";
 import AppButton from "../../Components/AppButton.vue";
 import AppCard from "../../Components/AppCard.vue";
 import AppField from "../../Components/AppField.vue";
+import AppOperationFeedback from "../../Components/AppOperationFeedback.vue";
 import FormSection from "../../Components/FormSection.vue";
 import StatusBadge from "../../Components/StatusBadge.vue";
+import { useOperationFeedback } from "../../Composables/useOperationFeedback";
 import ListPager from "../Agenda/ListPager.vue";
 import type { ForcedState } from "../Shared/identity";
 import {
@@ -38,7 +40,7 @@ const loadError = ref("");
 const query = ref("");
 const page = ref(1);
 const PAGE_SIZE = 5;
-const notice = ref("");
+const { ack, showAck, dismissToast, acknowledge } = useOperationFeedback();
 
 const formOpen = ref(false);
 const form = reactive({ fullName: "", rut: "", email: "", phone: "" });
@@ -70,7 +72,6 @@ watch(
     formOpen.value = false;
     query.value = "";
     page.value = 1;
-    notice.value = "";
     load();
   },
 );
@@ -121,7 +122,6 @@ function startCreate(): void {
   form.phone = "";
   formError.value = "";
   conflictPatientId.value = null;
-  notice.value = "";
   formOpen.value = true;
 }
 
@@ -134,7 +134,6 @@ function cancelForm(): void {
 function save(): void {
   formError.value = "";
   conflictPatientId.value = null;
-  notice.value = "";
   if (!session.value) {
     formError.value = "Inicie sesión para inscribir pacientes.";
     return;
@@ -157,7 +156,10 @@ function save(): void {
   formOpen.value = false;
   load();
   selectedId.value = result.data.id;
-  notice.value = "Paciente inscrito en estado provisional.";
+  showAck({
+    title: "Paciente inscrito",
+    message: "Paciente inscrito en estado provisional.",
+  });
 }
 
 function openConflict(): void {
@@ -184,7 +186,6 @@ function applyPatient(patient: Patient): void {
 }
 
 function openPatient(patient: Patient): void {
-  notice.value = "";
   selectedId.value = patient.id;
 }
 
@@ -340,10 +341,6 @@ function runAccessProbe(): void {
           </div>
         </FormSection>
 
-        <p v-if="notice" data-testid="patients-notice" class="text-xs text-primary" role="status">
-          {{ notice }}
-        </p>
-
         <AppCard title="Directorio de pacientes">
           <ul v-if="pagedPatients.length" class="divide-y divide-line" data-testid="patients-list">
             <li
@@ -407,5 +404,7 @@ function runAccessProbe(): void {
         </AppCard>
       </template>
     </template>
+
+    <AppOperationFeedback :ack="ack" @dismiss-toast="dismissToast" @acknowledge="acknowledge" />
   </div>
 </template>

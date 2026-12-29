@@ -7,6 +7,15 @@ async function signIn(page: Page, scenario: string): Promise<void> {
   await page.getByTestId("signin-submit").click();
 }
 
+async function acceptAck(page: Page, expected?: string): Promise<void> {
+  await expect(page.getByTestId("operation-ack")).toBeVisible();
+  if (expected) {
+    await expect(page.getByTestId("operation-ack-message")).toContainText(expected);
+  }
+  await page.getByTestId("operation-ack-accept").click();
+  await expect(page.getByTestId("operation-ack")).toHaveCount(0);
+}
+
 async function openProgramsNav(page: Page): Promise<void> {
   await page.getByTestId("nav-programs").click();
   await expect(page.getByTestId("programs-panel")).toBeVisible();
@@ -90,9 +99,7 @@ test("authorized professional creates simultaneous programs and edits planned co
   await page.locator("#programs-create-count").fill("3");
   await page.locator("#programs-create-location").selectOption("clinic");
   await page.getByTestId("programs-create-save").click();
-  await expect(page.getByTestId("programs-notice")).toContainText(
-    'Programa "Programa Fuerza" creado con 3 sesiones planificadas',
-  );
+  await acceptAck(page, 'Programa "Programa Fuerza" creado con 3 sesiones planificadas');
   await expect(page.getByTestId("program-card")).toHaveCount(3);
 
   await page.getByTestId("programs-create").click();
@@ -101,9 +108,7 @@ test("authorized professional creates simultaneous programs and edits planned co
   await page.locator("#programs-create-count").fill("2");
   await page.locator("#programs-create-location").selectOption("clinic");
   await page.getByTestId("programs-create-save").click();
-  await expect(page.getByTestId("programs-notice")).toContainText(
-    'Programa "Programa Control" creado con 2 sesiones planificadas',
-  );
+  await acceptAck(page, 'Programa "Programa Control" creado con 2 sesiones planificadas');
   await expect(page.getByTestId("program-card")).toHaveCount(4);
 
   const controlCard = page
@@ -113,28 +118,30 @@ test("authorized professional creates simultaneous programs and edits planned co
   await controlCard.locator('[data-testid^="program-select-"]').click();
   await expect(page.getByTestId("program-detail")).toContainText("Programa Control");
 
+  await page.getByTestId("program-details-edit").click();
+  await expect(page.getByRole("dialog", { name: "Editar datos del programa" })).toBeVisible();
   await page.locator("#program-details-name").fill("Programa Control postural");
   await page
     .locator("#program-details-objective")
     .fill("Control postural semanal con seguimiento");
   await page.getByTestId("program-details-save").click();
-  await expect(page.getByTestId("programs-notice")).toContainText(
-    "Datos del programa actualizados.",
-  );
+  await acceptAck(page, "Datos del programa actualizados.");
   await expect(page.getByTestId("program-detail")).toContainText(
     "Programa Control postural",
   );
 
+  await page.getByTestId("program-capacity-edit").click();
+  await expect(page.getByRole("dialog", { name: "Editar capacidad de sesiones" })).toBeVisible();
   await page.locator("#program-capacity-input").fill("4");
   await page.getByTestId("program-capacity-save").click();
-  await expect(page.getByTestId("programs-notice")).toContainText(
-    "Capacidad ampliada a 4 sesiones planificadas.",
-  );
+  await acceptAck(page, "Capacidad ampliada a 4 sesiones planificadas.");
   await expect(page.getByTestId("program-detail-counts")).toContainText(
     "0 completadas de 4 planificadas",
   );
   await expect(page.locator("[data-session-number]")).toHaveCount(4);
 
+  await page.getByTestId("program-session-1-edit").click();
+  await expect(page.getByRole("dialog", { name: "Editar sesión planificada 1" })).toBeVisible();
   const treatmentInput = page.locator("#program-session-1-treatments-input");
   await treatmentInput.fill("lumbar");
   await expect(page.getByTestId("program-session-1-treatments-listbox")).toBeVisible();
@@ -153,16 +160,16 @@ test("authorized professional creates simultaneous programs and edits planned co
   await expect(page.getByTestId("program-session-1-item-tr-evaluacion")).toContainText(
     "$20.000",
   );
-  await expect(page.getByTestId("program-session-1-total")).toContainText("$50.000");
+  await expect(page.getByTestId("program-session-1-draft-total")).toContainText("$50.000");
 
   const lumbarAmount = page.locator("#program-session-1-item-agreed-tr-lumbar");
   await lumbarAmount.fill("28000");
   await page.getByTestId("program-session-1-item-apply-tr-lumbar").click();
-  await expect(
-    page.getByTestId("program-session-1-item-response-tr-lumbar"),
-  ).toContainText("Monto acordado permitido: $28.000 (catálogo $30.000)");
+  await expect(page.getByTestId("operation-toast-message")).toContainText(
+    "Monto acordado permitido: $28.000 (catálogo $30.000)",
+  );
   await expect(lumbarAmount).toHaveValue("$28.000");
-  await expect(page.getByTestId("program-session-1-total")).toContainText("$48.000");
+  await expect(page.getByTestId("program-session-1-draft-total")).toContainText("$48.000");
 
   await page.getByTestId("program-session-1-simulate-denied-amount").check();
   await lumbarAmount.fill("15000");
@@ -174,38 +181,31 @@ test("authorized professional creates simultaneous programs and edits planned co
     page.getByTestId("program-session-1-item-response-tr-lumbar"),
   ).toContainText("Se conserva el monto acordado $28.000");
   await expect(lumbarAmount).toHaveValue("$28.000");
-  await expect(page.getByTestId("program-session-1-total")).toContainText("$48.000");
+  await expect(page.getByTestId("program-session-1-draft-total")).toContainText("$48.000");
   await page.getByTestId("program-session-1-simulate-denied-amount").uncheck();
 
   await page.getByTestId("program-session-1-save").click();
-  await expect(page.getByTestId("programs-notice")).toContainText(
-    "Composición de la sesión planificada 1 guardada.",
-  );
-  await expect(page.getByTestId("program-session-1-item-recorded-tr-lumbar")).toBeVisible();
-  await expect(page.getByTestId("program-session-1-item-tr-lumbar")).toContainText(
-    "Catálogo registrado",
-  );
-  await expect(page.getByTestId("program-session-1-item-tr-lumbar")).toContainText("$30.000");
-  await expect(page.locator("#program-session-1-item-agreed-tr-lumbar")).toHaveValue(
+  await acceptAck(page, "Composición de la sesión planificada 1 guardada.");
+  await expect(page.getByTestId("program-session-1-edit")).toBeVisible();
+  await expect(page.getByTestId("program-session-1-saved-item-tr-lumbar")).toContainText(
     "$28.000",
   );
+  await expect(page.getByTestId("program-session-1-total")).toContainText("$48.000");
 
+  await page.getByTestId("program-session-1-edit").click();
   await page.getByTestId("program-session-1-repeat").click();
-  await expect(page.getByTestId("programs-notice")).toContainText(
-    "Composición de la sesión 1 repetida en 4 sesiones planificadas.",
-  );
-  await expect(page.getByTestId("program-session-2-item-tr-lumbar")).toBeVisible();
-  await expect(page.getByTestId("program-session-2-item-tr-evaluacion")).toBeVisible();
+  await acceptAck(page, "Composición de la sesión 1 repetida en 4 sesiones planificadas.");
+  await expect(page.getByTestId("program-session-2-saved-item-tr-lumbar")).toBeVisible();
+  await expect(page.getByTestId("program-session-2-saved-item-tr-evaluacion")).toBeVisible();
   await expect(page.getByTestId("program-session-2-total")).toContainText("$48.000");
-  await expect(page.getByTestId("program-session-4-item-tr-lumbar")).toBeVisible();
+  await expect(page.getByTestId("program-session-4-saved-item-tr-lumbar")).toBeVisible();
 
+  await page.getByTestId("program-details-edit").click();
   await page
     .locator("#program-details-objective")
     .fill("Control postural semanal con seguimiento y educación");
   await page.getByTestId("program-details-save").click();
-  await expect(page.getByTestId("programs-notice")).toContainText(
-    "Datos del programa actualizados.",
-  );
+  await acceptAck(page, "Datos del programa actualizados.");
   await expect(page.getByTestId("program-history-event")).toHaveCount(5);
   await expect(page.getByTestId("program-history-status")).toContainText(
     /Mostrando 1.5 de 6 eventos/,
@@ -265,7 +265,7 @@ test("groups, moves, drags, removes and rejects capacity/failed moves of actual 
   );
 
   await page.locator("#program-move-att-central-002-4").selectOption("prog-central-002-resp");
-  await expect(page.getByTestId("programs-board-notice")).toContainText(
+  await expect(page.getByTestId("operation-toast-message")).toContainText(
     'Atención "Sesión deportiva 1" asignada a "Programa Rehabilitación respiratoria".',
   );
   await expect(respLane.getByTestId("program-attendance-att-central-002-4")).toBeVisible();
@@ -284,7 +284,7 @@ test("groups, moves, drags, removes and rejects capacity/failed moves of actual 
   );
 
   await page.locator("#program-move-att-central-002-4").selectOption("prog-central-002-lumbar");
-  await expect(page.getByTestId("programs-board-notice")).toContainText(
+  await expect(page.getByTestId("operation-toast-message")).toContainText(
     'movida a "Programa Rehabilitación lumbar"',
   );
   await expect(lumbarLane.getByTestId("program-attendance-att-central-002-4")).toBeVisible();
@@ -300,7 +300,7 @@ test("groups, moves, drags, removes and rejects capacity/failed moves of actual 
     "program-drag-att-central-002-4",
     "program-lane-unassigned",
   );
-  await expect(page.getByTestId("programs-board-notice")).toContainText(
+  await expect(page.getByTestId("operation-toast-message")).toContainText(
     'Atención "Sesión deportiva 1" quitada de "Programa Rehabilitación lumbar" y enviada a Sin programa.',
   );
   await expect(unassigned.getByTestId("program-attendance-att-central-002-4")).toBeVisible();
@@ -314,9 +314,7 @@ test("groups, moves, drags, removes and rejects capacity/failed moves of actual 
   await page.locator("#programs-create-count").fill("1");
   await page.locator("#programs-create-location").selectOption("clinic");
   await page.getByTestId("programs-create-save").click();
-  await expect(page.getByTestId("programs-notice")).toContainText(
-    'Programa "Programa breve" creado con 1 sesiones planificadas.',
-  );
+  await acceptAck(page, 'Programa "Programa breve" creado con 1 sesiones planificadas.');
   const shortCard = page
     .getByTestId("program-card")
     .filter({ hasText: "Programa breve" });
@@ -324,7 +322,7 @@ test("groups, moves, drags, removes and rejects capacity/failed moves of actual 
   expect(shortId).toBeTruthy();
 
   await page.locator("#program-move-att-central-002-4").selectOption(shortId ?? "");
-  await expect(page.getByTestId("programs-board-notice")).toContainText(
+  await expect(page.getByTestId("operation-toast-message")).toContainText(
     'asignada a "Programa breve"',
   );
   await expect(page.getByTestId(`program-card-counts-${shortId}`)).toContainText(
@@ -332,12 +330,7 @@ test("groups, moves, drags, removes and rejects capacity/failed moves of actual 
   );
 
   await page.locator("#program-move-att-central-002-5").selectOption(shortId ?? "");
-  await expect(page.getByTestId("programs-board-error")).toContainText(
-    "Capacidad completa",
-  );
-  await expect(page.getByTestId("programs-board-error")).toContainText(
-    "Se conserva la pertenencia original",
-  );
+  await acceptAck(page, "Capacidad completa");
   await expect(respLane.getByTestId("program-attendance-att-central-002-5")).toBeVisible();
   await expect(page.getByTestId(`program-card-counts-${shortId}`)).toContainText(
     "1 completadas · 0 restantes · 1 planificadas",
@@ -345,9 +338,8 @@ test("groups, moves, drags, removes and rejects capacity/failed moves of actual 
 
   await page.getByTestId("programs-simulate-move-failure").check();
   await page.locator("#program-move-att-central-002-4").selectOption("unassigned");
-  await expect(page.getByTestId("programs-board-error")).toContainText(
-    "Movimiento rechazado",
-  );
+  await acceptAck(page, "Movimiento rechazado");
+  await expect(page.getByTestId("operation-ack")).toHaveCount(0);
   await expect(
     page
       .getByTestId(`program-lane-${shortId}`)
@@ -359,7 +351,7 @@ test("groups, moves, drags, removes and rejects capacity/failed moves of actual 
   await page.getByTestId("programs-simulate-move-failure").uncheck();
 
   await page.locator("#program-move-att-central-002-4").selectOption("unassigned");
-  await expect(page.getByTestId("programs-board-notice")).toContainText(
+  await expect(page.getByTestId("operation-toast-message")).toContainText(
     'quitada de "Programa breve" y enviada a Sin programa',
   );
   await expect(unassigned.getByTestId("program-attendance-att-central-002-4")).toBeVisible();
@@ -400,11 +392,11 @@ test("demonstrates lifecycle transitions, capacity refusal, cancelled history an
   await expect(page.getByTestId("program-detail-status")).toHaveText("Activo");
 
   await page.getByTestId("program-status-pause").click();
-  await expect(page.getByTestId("programs-notice")).toContainText("Programa pausado");
+  await expect(page.getByTestId("operation-toast-message")).toContainText("Programa pausado");
   await expect(page.getByTestId("program-detail-status")).toHaveText("En pausa");
   await expect(page.getByTestId("program-status-resume")).toBeVisible();
   await page.getByTestId("program-status-resume").click();
-  await expect(page.getByTestId("programs-notice")).toContainText("Programa reanudado");
+  await expect(page.getByTestId("operation-toast-message")).toContainText("Programa reanudado");
   await expect(page.getByTestId("program-detail-status")).toHaveText("Activo");
 
   await page.getByTestId("program-status-complete").click();
@@ -412,7 +404,7 @@ test("demonstrates lifecycle transitions, capacity refusal, cancelled history an
   await expect(completeModal).toBeVisible();
   await expect(completeModal).toContainText("2 sesión(es) planificada(s) restante(s)");
   await page.getByTestId("program-status-confirm").click();
-  await expect(page.getByTestId("programs-notice")).toContainText(
+  await expect(page.getByTestId("operation-toast-message")).toContainText(
     "Programa completado con 2 sesión(es) planificada(s) restante(s).",
   );
   await expect(page.getByTestId("program-detail-status")).toHaveText("Completado");
@@ -420,13 +412,13 @@ test("demonstrates lifecycle transitions, capacity refusal, cancelled history an
   await expect(page.getByTestId("program-status-reopen")).toBeVisible();
 
   await page.getByTestId("program-status-reopen").click();
-  await expect(page.getByTestId("programs-notice")).toContainText("Programa reabierto");
+  await expect(page.getByTestId("operation-toast-message")).toContainText("Programa reabierto");
   await expect(page.getByTestId("program-detail-status")).toHaveText("Activo");
 
   await page.getByTestId("program-status-cancel").click();
   await expect(page.getByRole("dialog")).toContainText("Cancelar programa");
   await page.getByTestId("program-status-confirm").click();
-  await expect(page.getByTestId("programs-notice")).toContainText("Programa cancelado");
+  await expect(page.getByTestId("operation-toast-message")).toContainText("Programa cancelado");
   await expect(page.getByTestId("program-detail-status")).toHaveText("Cancelado");
   await expect(page.getByTestId("program-status-reopen")).toHaveCount(0);
   await expect(page.getByTestId("program-readonly")).toContainText(
@@ -449,6 +441,7 @@ test("demonstrates lifecycle transitions, capacity refusal, cancelled history an
   await expect(page.getByTestId("program-history-event")).toHaveCount(1);
   await expect(page.getByTestId("program-history")).toContainText("Programa creado");
 
+  await page.getByTestId("program-capacity-edit").click();
   await page.locator("#program-capacity-input").fill("2");
   await page.getByTestId("program-capacity-save").click();
   await expect(page.getByTestId("program-capacity-error")).toContainText(
@@ -466,9 +459,7 @@ test("demonstrates lifecycle transitions, capacity refusal, cancelled history an
 
   await page.locator("#program-capacity-input").fill("7");
   await page.getByTestId("program-capacity-save").click();
-  await expect(page.getByTestId("programs-notice")).toContainText(
-    "Capacidad ampliada a 7 sesiones planificadas.",
-  );
+  await acceptAck(page, "Capacidad ampliada a 7 sesiones planificadas.");
   await expect(page.getByTestId("program-detail-counts")).toContainText(
     "4 completadas de 7 planificadas · 3 restantes",
   );
@@ -487,9 +478,7 @@ test("demonstrates lifecycle transitions, capacity refusal, cancelled history an
     cancelledLane.getByTestId("program-attendance-att-central-006-2"),
   ).toBeVisible();
   await page.locator("#program-move-att-central-006-2").selectOption("unassigned");
-  await expect(page.getByTestId("programs-board-error")).toContainText(
-    "No se puede modificar la pertenencia del programa",
-  );
+  await acceptAck(page, "No se puede modificar la pertenencia del programa");
   await expect(
     cancelledLane.getByTestId("program-attendance-att-central-006-2"),
   ).toBeVisible();
@@ -526,9 +515,7 @@ test("connects new F-005 attendance to grouping without duplicating clinical rec
   await treatmentInput.press("Enter");
   await expect(page.getByTestId("clinical-attendance-item-tr-lumbar")).toBeVisible();
   await page.getByTestId("clinical-attendance-save").click();
-  await expect(page.getByTestId("clinical-attendance-notice")).toContainText(
-    "Atención completada registrada",
-  );
+  await acceptAck(page, "Atención completada registrada");
   await expect(page.getByTestId("clinical-attendance-count")).toContainText(
     "Atenciones completadas: 7",
   );
@@ -551,7 +538,7 @@ test("connects new F-005 attendance to grouping without duplicating clinical rec
   ).toBeVisible();
 
   await page.locator(`#program-move-${attendanceId}`).selectOption("prog-central-002-lumbar");
-  await expect(page.getByTestId("programs-board-notice")).toContainText(
+  await expect(page.getByTestId("operation-toast-message")).toContainText(
     'asignada a "Programa Rehabilitación lumbar"',
   );
   await expect(
@@ -622,9 +609,7 @@ test("cached Programas reloads after clinical attendance create/correction while
   );
   await page.getByTestId("clinical-attendance-simulate-failure").uncheck();
   await page.getByTestId("clinical-attendance-save").click();
-  await expect(page.getByTestId("clinical-attendance-notice")).toContainText(
-    "Atención completada registrada",
-  );
+  await acceptAck(page, "Atención completada registrada");
   await expect(page.getByTestId("clinical-attendance-count")).toContainText(
     "Atenciones completadas: 7",
   );
@@ -653,13 +638,12 @@ test("cached Programas reloads after clinical attendance create/correction while
   await expect(freshRow).toHaveCount(1);
   await freshRow.locator('[data-testid^="clinical-attendance-toggle-"]').click();
   await freshRow.locator('[data-testid^="clinical-attendance-correct-"]').click();
+  await expect(page.getByRole("dialog", { name: "Corregir atención con motivo" })).toBeVisible();
   await expect(page.getByTestId("clinical-correction-form")).toBeVisible();
   await page.locator("#clinical-correction-reason").fill("Actualizar descripción fresca");
   await page.locator("#clinical-correction-description").fill("Sesión fresca corregida");
   await page.getByTestId("clinical-correction-save").click();
-  await expect(page.getByTestId("clinical-attendance-notice")).toContainText(
-    "Corrección registrada",
-  );
+  await acceptAck(page, "Corrección registrada");
 
   await page.getByRole("tab", { name: "Programas" }).click();
   await expect(page.getByTestId("programs-record")).toBeVisible();

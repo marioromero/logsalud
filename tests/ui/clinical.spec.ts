@@ -18,6 +18,15 @@ async function switchProfile(page: Page, profile: string): Promise<void> {
   await page.getByTestId("signin-submit").click();
 }
 
+async function acceptAck(page: Page, expected?: string): Promise<void> {
+  await expect(page.getByTestId("operation-ack")).toBeVisible();
+  if (expected) {
+    await expect(page.getByTestId("operation-ack-message")).toContainText(expected);
+  }
+  await page.getByTestId("operation-ack-accept").click();
+  await expect(page.getByTestId("operation-ack")).toHaveCount(0);
+}
+
 async function openPatients(page: Page): Promise<void> {
   await page.getByTestId("nav-patients").click();
   await expect(page.getByTestId("patients-panel")).toBeVisible();
@@ -76,8 +85,12 @@ test("authorized professional opens clinical record from scoped patient director
   await expect(care).toContainText("revocación sintética");
   await expect(care).not.toContainText("Autoasignar");
 
-  // Intake reuses verified patient identity and allows editing admission date/evaluation.
-  await page.getByTestId("clinical-intake-identification-toggle").click();
+  // Intake reuses verified patient identity and edit opens a dedicated bounded modal.
+  await expect(page.getByTestId("clinical-intake-summary")).toBeVisible();
+  await expect(page.getByTestId("clinical-intake-summary")).toContainText("Lumbalgia mecánica");
+  await page.getByTestId("clinical-intake-edit").click();
+  await expect(page.getByRole("dialog", { name: "Editar ficha de ingreso" })).toBeVisible();
+  await page.getByTestId("clinical-intake-edit-identification-toggle").click();
   await expect(page.locator("#clinical-document-type")).toHaveValue("RUT");
   await expect(page.locator("#clinical-document-number")).toHaveValue("13579246-2");
   await expect(page.locator("#clinical-admission-date")).toHaveValue("2026-12-02");
@@ -85,8 +98,10 @@ test("authorized professional opens clinical record from scoped patient director
   await page.locator("#clinical-admission-date").fill("2026-12-03");
   await page.locator("#clinical-diagnosis").fill("Lumbalgia mecánica en seguimiento");
   await page.getByTestId("clinical-intake-save").click();
-  await expect(page.getByTestId("clinical-intake-notice")).toContainText("Ficha de ingreso guardada");
-  await expect(page.getByTestId("clinical-intake-notice")).toContainText("HC-CENTRAL-0002");
+  await acceptAck(page, "Ficha de ingreso guardada");
+  await expect(page.getByTestId("clinical-intake-summary")).toContainText(
+    "Lumbalgia mecánica en seguimiento",
+  );
   await expect(page.getByTestId("clinical-intake-meta")).toContainText("HC-CENTRAL-0002");
   await expect(page.getByTestId("clinical-intake-meta")).toContainText("Tomás Pérez");
 
@@ -139,7 +154,7 @@ test("authorized professional opens clinical record from scoped patient director
   await page.locator("#clinical-address").fill("Calle Prueba 123");
   await page.locator("#clinical-diagnosis").fill("Evaluación inicial sintética");
   await page.getByTestId("clinical-intake-save").click();
-  await expect(page.getByTestId("clinical-intake-notice")).toContainText("Ficha de ingreso guardada");
+  await acceptAck(page, "Ficha de ingreso guardada");
   const newRecordId = (await page.getByTestId("clinical-record-id").textContent())?.trim() ?? "";
   expect(newRecordId).toMatch(/^HC-CENTRAL-\d{4}$/);
   await expect(page.getByTestId("clinical-record-attribution")).toContainText("Tomás Pérez");
@@ -199,7 +214,7 @@ test("records completed attendance with multiple Tratamientos, explicit sharing,
   const lumbarAmount = page.locator("#clinical-attendance-item-agreed-tr-lumbar");
   await lumbarAmount.fill("28000");
   await page.getByTestId("clinical-attendance-item-apply-tr-lumbar").click();
-  await expect(page.getByTestId("clinical-attendance-item-response-tr-lumbar")).toContainText(
+  await expect(page.getByTestId("operation-toast-message")).toContainText(
     "Monto acordado permitido: $28.000",
   );
   await expect(page.getByTestId("clinical-attendance-total")).toContainText("$48.000");
@@ -235,7 +250,7 @@ test("records completed attendance with multiple Tratamientos, explicit sharing,
   await expect(page.getByTestId("clinical-attendance-media-preview")).toBeVisible();
   await expect(page.locator("#clinical-attendance-media-visibility")).toHaveValue("private");
   await page.getByTestId("clinical-attendance-media-add").click();
-  await expect(page.getByTestId("clinical-attendance-media-feedback")).toContainText(
+  await expect(page.getByTestId("operation-toast-message")).toContainText(
     "Adjunto agregado como privado",
   );
   await expect(page.getByTestId("clinical-attendance-media-list")).toContainText(
@@ -243,7 +258,7 @@ test("records completed attendance with multiple Tratamientos, explicit sharing,
   );
   await page.locator("#clinical-attendance-media-visibility").selectOption("shared");
   await page.getByTestId("clinical-attendance-media-doc").click();
-  await expect(page.getByTestId("clinical-attendance-media-feedback")).toContainText(
+  await expect(page.getByTestId("operation-toast-message")).toContainText(
     "Documento agregado como privado",
   );
   await expect(page.getByTestId("clinical-attendance-media-list")).toContainText(
@@ -281,9 +296,7 @@ test("records completed attendance with multiple Tratamientos, explicit sharing,
   );
   await page.getByTestId("clinical-attendance-simulate-failure").uncheck();
   await page.getByTestId("clinical-attendance-save").click();
-  await expect(page.getByTestId("clinical-attendance-notice")).toContainText(
-    "Atención completada registrada",
-  );
+  await acceptAck(page, "Atención completada registrada");
   await expect(page.getByTestId("clinical-attendance-form")).toHaveCount(0);
   await expect(page.getByTestId("clinical-attendance-count")).toContainText(
     "Atenciones completadas: 7",
@@ -309,6 +322,7 @@ test("records completed attendance with multiple Tratamientos, explicit sharing,
 
   // Correction requires a reason and preserves the previous entry and item snapshot.
   await newRow.locator('[data-testid^="clinical-attendance-correct-"]').click();
+  await expect(page.getByRole("dialog", { name: "Corregir atención con motivo" })).toBeVisible();
   await expect(page.getByTestId("clinical-correction-form")).toBeVisible();
   await page.getByTestId("clinical-correction-save").click();
   await expect(page.getByTestId("clinical-correction-error")).toContainText(
@@ -320,14 +334,13 @@ test("records completed attendance with multiple Tratamientos, explicit sharing,
   const correctionAmount = page.locator("#clinical-correction-item-agreed-tr-lumbar");
   await correctionAmount.fill("32000");
   await page.getByTestId("clinical-correction-item-apply-tr-lumbar").click();
-  await expect(page.getByTestId("clinical-correction-item-response-tr-lumbar")).toContainText(
+  await expect(page.getByTestId("operation-toast-message")).toContainText(
     "Monto acordado permitido: $32.000",
   );
   await expect(page.getByTestId("clinical-correction-total")).toContainText("$52.000");
   await page.getByTestId("clinical-correction-save").click();
-  await expect(page.getByTestId("clinical-attendance-notice")).toContainText(
-    "Corrección registrada",
-  );
+  await acceptAck(page, "Corrección registrada");
+  await expect(page.getByTestId("clinical-correction-form")).toHaveCount(0);
   await expect(newRow).toContainText("Corregida");
   await expect(page.getByTestId("clinical-attendance-count")).toContainText(
     "Atenciones completadas: 7",
@@ -421,9 +434,7 @@ test("notes-only correction preserves treating professional, linked appointment 
     "Nota interna actualizada en corrección",
   );
   await page.getByTestId("clinical-correction-save").click();
-  await expect(page.getByTestId("clinical-attendance-notice")).toContainText(
-    "Corrección registrada",
-  );
+  await acceptAck(page, "Corrección registrada");
   await expect(page.getByTestId("clinical-correction-form")).toHaveCount(0);
   await expect(page.getByTestId("clinical-attendance-count")).toContainText(
     "Atenciones completadas: 2",
@@ -502,9 +513,11 @@ test("role, practice and care-scope boundaries deny clinical details; verificati
 
   // Verified representative and revoked participation events are visible for the scoped patient.
   await openClinicalPatientFromList(page, "Sofía Araya");
-  await page.getByTestId("clinical-intake-identification-toggle").click();
+  await page.getByTestId("clinical-intake-edit").click();
+  await page.getByTestId("clinical-intake-edit-identification-toggle").click();
   await expect(page.locator("#clinical-rep-name")).toHaveValue("Paula Araya");
   await expect(page.locator("#clinical-rep-relationship")).toHaveValue("Madre, padre o tutor/a");
+  await page.getByTestId("clinical-intake-cancel").click();
   const dualCare = page.getByTestId("clinical-care-panel");
   await expect(dualCare).toContainText("Valentina Soto");
   await expect(dualCare).toContainText("Activa");
@@ -532,6 +545,7 @@ test("role, practice and care-scope boundaries deny clinical details; verificati
   await page.getByTestId("patient-contact-edit").click();
   await page.locator("#patient-contact-email").fill("camila.clinica@demo.test");
   await page.getByTestId("patient-contact-save").click();
+  await acceptAck(page, "Contacto actualizado");
   await expect(page.getByTestId("patient-detail-status")).toHaveText("Provisional");
   await expect(page.getByRole("tab", { name: "Atenciones" })).toHaveCount(0);
   await openClinicalNav(page);
@@ -542,12 +556,14 @@ test("role, practice and care-scope boundaries deny clinical details; verificati
   await openPatientByName(page, "Camila Muñoz");
   await page.locator("#patient-verify-code").fill("482913");
   await page.getByTestId("patient-verify-submit").click();
+  await acceptAck(page, "Identidad y contacto verificados");
   await expect(page.getByTestId("patient-detail-status")).toHaveText("Verificado");
   await page.getByRole("tab", { name: "Atenciones" }).click();
   await expect(page.getByTestId("clinical-record")).toBeVisible();
   await expect(page.getByTestId("clinical-identity-email")).toHaveText("camila.clinica@demo.test");
-  await page.getByTestId("clinical-intake-identification-toggle").click();
+  await page.getByTestId("clinical-intake-edit").click();
   await expect(page.locator("#clinical-document-number")).toHaveValue("13579246-2");
+  await page.getByTestId("clinical-intake-cancel").click();
 });
 
 test("clinical administrator works with care records, attachments, attendance and programs", async ({
@@ -590,9 +606,7 @@ test("clinical administrator works with care records, attachments, attendance an
   await page.getByTestId("clinical-attendance-treatments-option-tr-postural").click();
   await expect(page.getByTestId("clinical-attendance-item-tr-postural")).toBeVisible();
   await page.getByTestId("clinical-attendance-save").click();
-  await expect(page.getByTestId("clinical-attendance-notice")).toContainText(
-    "Atención completada registrada",
-  );
+  await acceptAck(page, "Atención completada registrada");
   await expect(page.getByTestId("clinical-attendance-count")).toContainText(
     "Atenciones completadas: 1",
   );
@@ -607,7 +621,7 @@ test("clinical administrator works with care records, attachments, attendance an
   await page.locator("#programs-create-count").fill("2");
   await page.locator("#programs-create-location").selectOption("clinic");
   await page.getByTestId("programs-create-save").click();
-  await expect(page.getByTestId("programs-notice")).toContainText("Programa Administración");
+  await acceptAck(page, "Programa Administración");
   const card = page.getByTestId("program-card").filter({ hasText: "Programa Administración" });
   await expect(card).toBeVisible();
   await card.locator('[data-testid^="program-select-"]').click();
@@ -638,10 +652,11 @@ test("completed appointment opens linked clinical context; forced states, respon
   await expect(page.locator("#booking-email")).toHaveValue("camila.munoz@demo.test");
   await expect(page.getByTestId("booking-programs")).toBeVisible();
   await page.getByTestId("booking-submit").click();
-  await expect(page.getByTestId("staff-booking-feedback")).toContainText("Camila");
+  await acceptAck(page, "Camila");
   const appointment = page.getByTestId("staff-appointment-cita-1");
   await appointment.getByTestId("staff-appointment-open-cita-1").click();
   await page.getByTestId("staff-action-complete-cita-1").click();
+  await expect(page.getByTestId("operation-toast-message")).toContainText("Estado actualizado");
   await expect(appointment).toContainText("Completada");
   await page.getByTestId("staff-open-clinical-cita-1").click();
   await expect(page.getByTestId("clinical-panel")).toBeVisible();
@@ -721,9 +736,11 @@ test("attendance consent warning is nonblocking, reflects refusal and clears aft
   await page.locator("#patient-email").fill("alerta@demo.test");
   await page.locator("#patient-phone").fill("+56 9 5555 7777");
   await page.getByTestId("patients-save").click();
+  await acceptAck(page, "Paciente inscrito en estado provisional.");
   await expect(page.getByTestId("patient-detail")).toBeVisible();
   await page.locator("#patient-verify-code").fill("482913");
   await page.getByTestId("patient-verify-submit").click();
+  await acceptAck(page, "Identidad y contacto verificados");
   await expect(page.getByTestId("patient-detail-status")).toHaveText("Verificado");
   await page.getByRole("tab", { name: "Atenciones" }).click();
   await expect(page.getByTestId("clinical-record")).toBeVisible();
@@ -742,14 +759,12 @@ test("attendance consent warning is nonblocking, reflects refusal and clears aft
   await treatmentInput.press("Enter");
   await expect(page.getByTestId("clinical-attendance-item-tr-lumbar")).toBeVisible();
   await page.getByTestId("clinical-attendance-save").click();
-  await expect(page.getByTestId("clinical-attendance-notice")).toContainText(
-    "Atención completada registrada",
-  );
+  await acceptAck(page, "Atención completada registrada");
   await expect(page.getByTestId("consent-status-alert")).toContainText("Consentimientos pendientes");
 
   // Recipient refuses personal data: warning changes to review and remains nonblocking.
   await page.getByTestId("consent-status-copy").click();
-  await expect(page.getByTestId("consent-status-feedback")).toHaveText("Enlace copiado.");
+  await expect(page.getByTestId("operation-toast-message")).toHaveText("Enlace copiado.");
   const refusalLink = await page.evaluate(() => navigator.clipboard.readText());
   const refusalToken = new URL(refusalLink).searchParams.get("consent") ?? "";
   expect(refusalToken).toContain("consent-central-pac-custom-1-");
@@ -767,6 +782,7 @@ test("attendance consent warning is nonblocking, reflects refusal and clears aft
   await page.locator("#invitation-consent-data-decline").check();
   await page.locator("#invitation-consent-marketing-decline").check();
   await page.getByTestId("invitation-consent-submit").click();
+  await acceptAck(page, "Tus decisiones de consentimiento fueron guardadas.");
   await expect(page.getByTestId("invitation-saved-data")).toContainText("Rechazado");
   await page.getByTestId("public-back-intranet").click();
   await expect(page.getByTestId("patients-content")).toBeVisible();
@@ -783,7 +799,7 @@ test("attendance consent warning is nonblocking, reflects refusal and clears aft
 
   // A new verified response accepting care/data clears the warning; marketing refusal alone stays silent.
   await page.getByTestId("consent-status-copy").click();
-  await expect(page.getByTestId("consent-status-feedback")).toHaveText("Enlace copiado.");
+  await expect(page.getByTestId("operation-toast-message")).toHaveText("Enlace copiado.");
   const acceptLink = await page.evaluate(() => navigator.clipboard.readText());
   const acceptToken = new URL(acceptLink).searchParams.get("consent") ?? "";
   expect(acceptToken).not.toBe(refusalToken);
@@ -803,6 +819,7 @@ test("attendance consent warning is nonblocking, reflects refusal and clears aft
   await page.locator("#invitation-consent-data-accept").check();
   await page.locator("#invitation-consent-marketing-decline").check();
   await page.getByTestId("invitation-consent-submit").click();
+  await acceptAck(page, "Tus decisiones de consentimiento fueron guardadas.");
   await expect(page.getByTestId("invitation-saved-data")).toContainText("Aceptado");
   await expect(page.getByTestId("invitation-saved-marketing")).toContainText("Rechazado");
   await page.getByTestId("public-back-intranet").click();

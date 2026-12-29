@@ -2,6 +2,8 @@
 import { computed, ref } from "vue";
 import AppAlert from "../../Components/AppAlert.vue";
 import AppButton from "../../Components/AppButton.vue";
+import AppOperationFeedback from "../../Components/AppOperationFeedback.vue";
+import { useOperationFeedback } from "../../Composables/useOperationFeedback";
 import type { MockSession } from "../Shared/identity";
 import {
   CONSENT_PURPOSE_SHORT_LABELS,
@@ -26,10 +28,9 @@ const props = withDefaults(
 );
 
 const adapter = createMockPatientsAdapter();
+const { toast, ack, showToast, showAck, dismissToast, acknowledge } = useOperationFeedback();
 const sending = ref(false);
 const copying = ref(false);
-const feedback = ref("");
-const error = ref("");
 
 const view = computed(() => {
   if (props.patient) {
@@ -74,17 +75,11 @@ const purposeText = computed(() => {
   return parts.join(" · ");
 });
 
-function clearMessages(): void {
-  feedback.value = "";
-  error.value = "";
-}
-
 async function send(): Promise<void> {
   const current = view.value;
   if (!current || sending.value) {
     return;
   }
-  clearMessages();
   sending.value = true;
   if (current.owner === "patient" && current.patientId) {
     const result = adapter.sendConsentRequest(
@@ -94,10 +89,10 @@ async function send(): Promise<void> {
     );
     sending.value = false;
     if (result.status !== "valid") {
-      error.value = result.message;
+      showAck({ title: "No se pudo enviar la solicitud", message: result.message, tone: "danger" });
       return;
     }
-    feedback.value = "Solicitud enviada.";
+    showAck({ title: "Solicitud enviada", message: "Solicitud enviada." });
     return;
   }
   if (current.owner === "booking" && current.bookingId) {
@@ -108,20 +103,20 @@ async function send(): Promise<void> {
     );
     sending.value = false;
     if (result.status !== "valid") {
-      error.value = result.message;
+      showAck({ title: "No se pudo enviar la solicitud", message: result.message, tone: "danger" });
       return;
     }
     if (!result.data.sent) {
-      error.value = "No se pudo enviar el correo.";
+      showAck({
+        title: "No se pudo enviar la solicitud",
+        message: "No se pudo enviar el correo.",
+        tone: "danger",
+      });
       return;
     }
-    feedback.value = "Solicitud enviada.";
+    showAck({ title: "Solicitud enviada", message: "Solicitud enviada." });
   }
   sending.value = false;
-}
-
-function retrySend(): void {
-  void send();
 }
 
 async function copy(): Promise<void> {
@@ -129,7 +124,6 @@ async function copy(): Promise<void> {
   if (!current || copying.value) {
     return;
   }
-  clearMessages();
   copying.value = true;
   let link = "";
   if (current.owner === "patient" && current.patientId) {
@@ -140,7 +134,7 @@ async function copy(): Promise<void> {
     );
     if (result.status !== "valid") {
       copying.value = false;
-      error.value = result.message;
+      showAck({ title: "No se pudo copiar el enlace", message: result.message, tone: "danger" });
       return;
     }
     link = result.data.link;
@@ -152,7 +146,7 @@ async function copy(): Promise<void> {
     );
     if (result.status !== "valid") {
       copying.value = false;
-      error.value = result.message;
+      showAck({ title: "No se pudo copiar el enlace", message: result.message, tone: "danger" });
       return;
     }
     link = result.data.link;
@@ -163,9 +157,13 @@ async function copy(): Promise<void> {
   }
   try {
     await navigator.clipboard.writeText(link);
-    feedback.value = "Enlace copiado.";
+    showToast("Enlace copiado.");
   } catch {
-    error.value = "No se pudo copiar el enlace.";
+    showAck({
+      title: "No se pudo copiar el enlace",
+      message: "No se pudo copiar el enlace.",
+      tone: "danger",
+    });
   } finally {
     copying.value = false;
   }
@@ -200,22 +198,12 @@ async function copy(): Promise<void> {
           Copiar enlace
         </AppButton>
       </div>
-      <div v-if="error" class="mt-2 grid gap-2">
-        <p data-testid="consent-status-error" class="text-xs" role="alert">{{ error }}</p>
-        <div>
-          <AppButton
-            data-testid="consent-status-retry"
-            size="sm"
-            variant="secondary"
-            @click="retrySend"
-          >
-            Reintentar
-          </AppButton>
-        </div>
-      </div>
-      <p v-if="feedback" data-testid="consent-status-feedback" class="mt-2 text-xs" role="status">
-        {{ feedback }}
-      </p>
     </AppAlert>
+    <AppOperationFeedback
+      :toast="toast"
+      :ack="ack"
+      @dismiss-toast="dismissToast"
+      @acknowledge="acknowledge"
+    />
   </div>
 </template>

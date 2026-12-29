@@ -21,12 +21,26 @@ async function signIn(page: Page, scenario: string): Promise<void> {
   await page.getByTestId("signin-submit").click();
 }
 
+async function acceptAck(page: Page, expected?: string): Promise<void> {
+  await expect(page.getByTestId("operation-ack")).toBeVisible();
+  if (expected) {
+    await expect(page.getByTestId("operation-ack-message")).toContainText(expected);
+  }
+  await page.getByTestId("operation-ack-accept").click();
+  await expect(page.getByTestId("operation-ack")).toHaveCount(0);
+}
+
+async function openSettingsEdit(page: Page): Promise<void> {
+  await page.getByTestId("settings-edit").click();
+  await expect(page.getByRole("dialog", { name: "Editar identidad y contacto" })).toBeVisible();
+}
+
 async function completeAdminSetup(page: Page, name = "Centro Kinésico Demo"): Promise<void> {
   await expect(page.getByTestId("setup-title")).toBeVisible();
   await page.getByTestId("setup-continue").click();
   await page.locator("#identity-name").fill(name);
   await page.getByTestId("settings-save").click();
-  await expect(page.getByTestId("settings-status")).toContainText("guardados");
+  await acceptAck(page, "Identidad aplicada");
   await page.getByTestId("setup-finish").click();
 }
 
@@ -407,7 +421,8 @@ test("D-080 public landing is concise and keeps booking, management and marketin
   await expect(page.getByTestId("public-email")).toHaveAttribute("href", /^mailto:/);
   await expect(page.getByTestId("public-phone")).toHaveAttribute("href", /^tel:/);
   await expect(page.getByTestId("booking-button")).toBeVisible();
-  await expect(page.getByTestId("manage-booking-button")).toBeVisible();
+  await expect(page.getByTestId("returning-booking-button")).toHaveText("Ya soy paciente");
+  await expect(page.getByTestId("manage-booking-button")).toHaveCount(0);
   await expect(page.getByTestId("marketing-open")).toHaveText("Preferencias de marketing");
   await expect(page.getByTestId("booking-form")).toHaveCount(0);
   await expect(page.getByTestId("marketing-token-input")).toHaveCount(0);
@@ -415,7 +430,7 @@ test("D-080 public landing is concise and keeps booking, management and marketin
   await page.setViewportSize({ width: 390, height: 844 });
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
   await expect(page.getByTestId("booking-button")).toBeInViewport();
-  await expect(page.getByTestId("manage-booking-button")).toBeInViewport();
+  await expect(page.getByTestId("returning-booking-button")).toBeInViewport();
 
   // Independent marketing preference modal keeps the manual code fallback.
   await page.getByTestId("marketing-open").click();
@@ -428,31 +443,35 @@ test("D-080 public landing is concise and keeps booking, management and marketin
   await expect(marketingDialog).toHaveCount(0);
   await expect(page.getByTestId("marketing-open")).toBeFocused();
 
-  // Management opens separately with the full existing manager and no booking/marketing form.
-  await page.getByTestId("manage-booking-button").click();
+  // Private management opens only from an opaque manage link, with a neutral recipient header.
+  await page.evaluate(() => {
+    const url = new URL(window.location.href);
+    url.searchParams.set("manage", "gestion-inexistente");
+    window.history.pushState({ manage: "gestion-inexistente" }, "", url.toString());
+    window.dispatchEvent(new PopStateEvent("popstate"));
+  });
   const manageDialog = page.getByRole("dialog", { name: "Gestionar mi reserva" });
   await expect(manageDialog).toBeVisible();
-  await expect(manageDialog.getByTestId("manage-token-input")).toBeVisible();
+  await expect(manageDialog.getByTestId("manage-token-input")).toHaveCount(0);
   await expect(manageDialog.getByTestId("booking-form")).toHaveCount(0);
   await expect(manageDialog.getByTestId("marketing-token-input")).toHaveCount(0);
-  await manageDialog.getByTestId("manage-token-open").click();
-  await expect(manageDialog.getByTestId("manage-token-error")).toContainText("código de gestión");
-  await expect(manageDialog.getByTestId("manage-summary")).toHaveCount(0);
-  await manageDialog.getByTestId("manage-token-input").fill("gestion-inexistente");
-  await manageDialog.getByTestId("manage-token-open").click();
-  await expect(manageDialog.getByTestId("manage-token-error")).toContainText(
+  await expect(manageDialog.getByTestId("manage-not-found")).toContainText(
     "No encontramos una reserva para este enlace.",
   );
   await expect(manageDialog.getByTestId("manage-summary")).toHaveCount(0);
+  await expect(page.getByTestId("public-practice-name")).toHaveCount(0);
+  await expect(page.getByTestId("public-logo-image")).toHaveCount(0);
+  await expect(page.getByTestId("public-logo-fallback")).toHaveCount(0);
   await page.keyboard.press("Escape");
   await expect(manageDialog).toHaveCount(0);
-  await expect(page.getByTestId("manage-booking-button")).toBeFocused();
-  await page.getByTestId("manage-booking-button").click();
-  await expect(manageDialog).toBeVisible();
-  await expect(manageDialog.getByTestId("manage-token-input")).toHaveValue("");
-  await page.keyboard.press("Escape");
-  await expect(manageDialog).toHaveCount(0);
-  await expect(page.getByTestId("manage-booking-button")).toBeFocused();
+  await expect(page.getByTestId("public-practice-name")).toBeVisible();
+  await expect(page.getByTestId("booking-button")).toBeFocused();
+
+  // The returning entry opens the same booking form in explicitly selected returning mode.
+  await page.getByTestId("returning-booking-button").click();
+  await expect(page.getByTestId("booking-form")).toBeVisible();
+  await page.getByTestId("booking-close").click();
+  await expect(page.getByTestId("returning-booking-button")).toBeFocused();
 
   // Focused booking replaces landing content, closes back to the trigger and preserves the draft.
   await page.getByTestId("booking-button").click();
@@ -474,6 +493,98 @@ test("D-080 public landing is concise and keeps booking, management and marketin
   await expect(page.getByTestId("booking-close")).toBeVisible();
   await page.getByTestId("booking-close").click();
   await expect(page.getByRole("heading", { name: "Reserva tu hora" })).toBeVisible();
+});
+
+test("D-090 focused public routes require one exclusive non-empty capability and keep invalid neutral", async ({
+  page,
+}) => {
+  test.setTimeout(60_000);
+  await page.setViewportSize({ width: 390, height: 560 });
+  const focusedParams = () => new URL(page.url()).searchParams;
+  const invalid = page.getByTestId("public-route-invalid");
+
+  await page.goto(
+    "/preview?qa=tools&consent=consent-central-pac-central-003-1&marketing=baja-central-pac-central-002-1",
+  );
+  await expect(invalid).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Enlace no válido" })).toBeVisible();
+  await expect(page.getByTestId("public-practice-name")).toHaveCount(0);
+  await expect(
+    page.locator('[data-testid="public-logo-image"], [data-testid="public-logo-fallback"]'),
+  ).toHaveCount(0);
+  await expect(page.getByTestId("invitation-enrollment")).toHaveCount(0);
+  await expect(page.getByTestId("marketing-preferences")).toHaveCount(0);
+  await expect(page.getByTestId("patient-management")).toHaveCount(0);
+  await expect(page.getByRole("dialog", { name: "Gestionar mi reserva" })).toHaveCount(0);
+  await expect(page.getByTestId("manage-focused-route")).toHaveCount(0);
+  await expect(page.getByTestId("booking-button")).toHaveCount(0);
+  await expect(page.getByRole("heading", { name: "Reserva tu hora" })).toHaveCount(0);
+  const invalidText = (await invalid.innerText()) ?? "";
+  expect(invalidText).not.toContain("consent-central-");
+  expect(invalidText).not.toContain("baja-central-");
+  await page.getByTestId("public-route-invalid-return").click();
+  await expect(page.getByRole("heading", { name: "Reserva tu hora" })).toBeVisible();
+  await expect(page.getByTestId("public-practice-name")).toBeVisible();
+  await expect(page.getByTestId("booking-button")).toBeVisible();
+  await expect(invalid).toHaveCount(0);
+  expect(focusedParams().has("consent")).toBe(false);
+  expect(focusedParams().has("marketing")).toBe(false);
+  expect(focusedParams().has("manage")).toBe(false);
+
+  // Empty focused value still activates public neutral state from the intranet default.
+  await page.goto("/preview?qa=tools");
+  await expect(page.getByRole("heading", { name: "Ingreso a la intranet" })).toBeVisible();
+  await page.goto("/preview?qa=tools&consent=");
+  await expect(invalid).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Ingreso a la intranet" })).toHaveCount(0);
+  await expect(page.getByTestId("invitation-enrollment")).toHaveCount(0);
+  await expect(page.getByTestId("public-practice-name")).toHaveCount(0);
+  await page.getByTestId("public-route-invalid-return").click();
+  await expect(page.getByRole("heading", { name: "Reserva tu hora" })).toBeVisible();
+
+  // Duplicate keys and later mixed popstate routes never open manager or recipient details.
+  await page.evaluate(() => {
+    const url = new URL(window.location.href);
+    url.searchParams.set("manage", "gestion-inexistente");
+    url.searchParams.append("manage", "gestion-inexistente");
+    window.history.pushState({ manage: "gestion-inexistente" }, "", url.toString());
+    window.dispatchEvent(new PopStateEvent("popstate"));
+  });
+  await expect(invalid).toBeVisible();
+  await expect(page.getByRole("dialog", { name: "Gestionar mi reserva" })).toHaveCount(0);
+  await expect(page.getByTestId("patient-management")).toHaveCount(0);
+  await expect(page.getByTestId("public-practice-name")).toHaveCount(0);
+  await page.getByTestId("public-route-invalid-return").click();
+  await expect(page.getByRole("heading", { name: "Reserva tu hora" })).toBeVisible();
+  await page.evaluate(() => {
+    const url = new URL(window.location.href);
+    url.searchParams.set("marketing", "baja-central-pac-central-002-1");
+    url.searchParams.append("consent", "consent-central-pac-central-003-1");
+    window.history.pushState({ mixed: "1" }, "", url.toString());
+    window.dispatchEvent(new PopStateEvent("popstate"));
+  });
+  await expect(invalid).toBeVisible();
+  await expect(page.getByTestId("marketing-preferences")).toHaveCount(0);
+  await expect(page.getByTestId("invitation-enrollment")).toHaveCount(0);
+  await expect(page.getByTestId("public-practice-name")).toHaveCount(0);
+  await page.getByTestId("public-route-invalid-return").click();
+
+  // Isolated valid routes retain their recipient surfaces.
+  await page.goto("/preview?qa=tools&consent=consent-central-pac-central-003-1");
+  await expect(page.getByTestId("invitation-enrollment")).toBeVisible();
+  await expect(invalid).toHaveCount(0);
+  await expect(page.getByTestId("public-practice-name")).toHaveCount(0);
+  await page.goto("/preview?qa=tools&marketing=baja-central-pac-central-002-1");
+  await expect(page.getByTestId("marketing-preferences")).toBeVisible();
+  await expect(page.getByTestId("marketing-current")).toHaveText("Aceptado");
+  await expect(invalid).toHaveCount(0);
+  await expect(page.getByTestId("public-practice-name")).toHaveCount(0);
+  await page.goto("/preview?qa=tools&manage=gestion-inexistente");
+  const manageDialog = page.getByRole("dialog", { name: "Gestionar mi reserva" });
+  await expect(manageDialog).toBeVisible();
+  await expect(manageDialog.getByTestId("manage-not-found")).toBeVisible();
+  await expect(invalid).toHaveCount(0);
+  await expect(page.getByTestId("public-practice-name")).toHaveCount(0);
 });
 
 test("loads the approved brand fonts and theme-aware wordmark tokens", async ({ page }) => {
@@ -561,6 +672,7 @@ test("uses an optional dark logo by theme with fallback, removal and legacy stor
   await signIn(page, "admin");
   await completeAdminSetup(page, "Centro Logo Tema");
   await page.getByTestId("nav-practice_settings").click();
+  await openSettingsEdit(page);
 
   await page.getByTestId("identity-logo-input").setInputFiles({
     name: "logo-claro.png",
@@ -580,16 +692,18 @@ test("uses an optional dark logo by theme with fallback, removal and legacy stor
   expect(darkSrc).toBeTruthy();
   expect(darkSrc).not.toBe(normalSrc);
 
-  // Settings preview follows the active theme.
+  // Settings preview follows the active theme in its bounded edit modal.
+  await expect(page.getByTestId("logo-ratio-5x2-img")).toHaveAttribute("src", normalSrc ?? "");
+  await page.getByTestId("settings-save").click();
+  await acceptAck(page, "Cambios guardados.");
+
   await page.getByTestId("theme-toggle").click();
   await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
+  await openSettingsEdit(page);
   await expect(page.getByTestId("logo-ratio-5x2-img")).toHaveAttribute("src", darkSrc ?? "");
+  await page.getByTestId("settings-cancel").click();
   await page.getByTestId("theme-toggle").click();
   await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
-  await expect(page.getByTestId("logo-ratio-5x2-img")).toHaveAttribute("src", normalSrc ?? "");
-
-  await page.getByTestId("settings-save").click();
-  await expect(page.getByTestId("settings-status")).toContainText("guardados");
 
   await page.getByTestId("nav-overview").click();
   await expect(page.getByTestId("shell-logo-image")).toHaveAttribute("src", normalSrc ?? "");
@@ -616,14 +730,16 @@ test("uses an optional dark logo by theme with fallback, removal and legacy stor
 
   // Removing the dark logo falls back to the normal logo.
   await page.getByTestId("nav-practice_settings").click();
+  await openSettingsEdit(page);
   await page.getByTestId("identity-dark-logo-clear").click();
   await page.getByTestId("settings-save").click();
-  await expect(page.getByTestId("settings-status")).toContainText("guardados");
+  await acceptAck(page, "Cambios guardados.");
   await page.getByTestId("nav-overview").click();
   await expect(page.getByTestId("shell-logo-image")).toHaveAttribute("src", normalSrc ?? "");
 
   // Invalid dark upload is rejected and blocks saving.
   await page.getByTestId("nav-practice_settings").click();
+  await openSettingsEdit(page);
   await page.getByTestId("identity-dark-logo-input").setInputFiles({
     name: "notas.txt",
     mimeType: "text/plain",
@@ -686,6 +802,8 @@ test("persists admin identity, logo, colors and theme across reload", async ({ p
   await page.getByTestId("nav-practice_settings").click();
   await expect(page.getByTestId("identity-metadata")).toContainText("centro-kinesico-central");
   await expect(page.getByTestId("identity-metadata")).toContainText("Plan V1");
+  await expect(page.getByTestId("identity-settings-summary")).toContainText("Centro Kinésico Demo");
+  await openSettingsEdit(page);
   await page.locator("#identity-description").fill("Práctica de la vista previa.");
   await page.locator("#identity-email").fill("equipo@demo.test");
   await page.locator("#identity-phone").fill("+56 2 2000 1000");
@@ -699,7 +817,7 @@ test("persists admin identity, logo, colors and theme across reload", async ({ p
   });
   await expect(page.getByTestId("logo-ratio-5x2-img")).toBeVisible();
   await page.getByTestId("settings-save").click();
-  await expect(page.getByTestId("settings-status")).toContainText("guardados");
+  await acceptAck(page, "Cambios guardados.");
 
   await page.getByTestId("nav-overview").click();
   await expect(page.getByTestId("shell-practice-name")).toHaveText("Centro Kinésico Demo");
@@ -721,11 +839,12 @@ test("persists admin identity, logo, colors and theme across reload", async ({ p
 
   await page.getByTestId("nav-practice_settings").click();
   await expect(page.getByTestId("settings-title")).toBeVisible();
+  await openSettingsEdit(page);
   await page
     .locator("#identity-description")
     .fill("Descripción actualizada en la segunda edición.");
   await page.getByTestId("settings-save").click();
-  await expect(page.getByTestId("settings-status")).toContainText("guardados");
+  await acceptAck(page, "Cambios guardados.");
 
   await page.getByTestId("mode-public").click();
   await expect(page.getByTestId("public-practice-name")).toHaveText("Centro Kinésico Demo");
@@ -734,7 +853,7 @@ test("persists admin identity, logo, colors and theme across reload", async ({ p
   await expect(page.getByTestId("public-email")).toHaveAttribute("href", "mailto:equipo@demo.test");
   await expect(page.getByTestId("public-wordmark")).toHaveText("logsalud");
   await expect(page.getByRole("heading", { name: "Reserva tu hora" })).toBeVisible();
-  await expect(page.getByTestId("manage-booking-button")).toBeVisible();
+  await expect(page.getByTestId("returning-booking-button")).toBeVisible();
   await expect(page.getByTestId("marketing-open")).toHaveText("Preferencias de marketing");
   await expect(page.getByTestId("booking-availability-note")).toHaveCount(0);
   await expect(page.getByText("Confirmación inmediata de la reserva.")).toHaveCount(0);
@@ -751,9 +870,14 @@ test("persists admin identity, logo, colors and theme across reload", async ({ p
 
   await page.reload();
   await page.getByTestId("nav-practice_settings").click();
+  await expect(page.getByTestId("identity-settings-summary")).toContainText(
+    "Descripción actualizada en la segunda edición.",
+  );
+  await openSettingsEdit(page);
   await expect(page.locator("#identity-description")).toHaveValue(
     "Descripción actualizada en la segunda edición.",
   );
+  await page.getByTestId("settings-cancel").click();
 });
 
 test("recovers from expired sessions and signs out cleanly", async ({ page }) => {
@@ -930,7 +1054,7 @@ test("validates logos, preserves proportions and keeps responsive accessible nav
 
   await page.locator("#identity-name").fill("Centro Kinésico Móvil");
   await page.getByTestId("settings-save").click();
-  await expect(page.getByTestId("settings-status")).toContainText("guardados");
+  await acceptAck(page, "Identidad aplicada");
   await page.getByTestId("setup-finish").click();
 
   await page.setViewportSize({ width: 390, height: 844 });
@@ -1135,9 +1259,9 @@ test("compacts the shared header on scroll and restores at top or on upward inte
   const maxScroll = await page.evaluate(
     () => document.documentElement.scrollHeight - window.innerHeight,
   );
-  expect(maxScroll).toBeGreaterThan(240);
-  const down = Math.round(maxScroll * 0.7);
-  const up = Math.max(0, down - 160);
+  expect(maxScroll).toBeGreaterThan(150);
+  const down = Math.min(maxScroll - 20, Math.max(130, Math.round(maxScroll * 0.8)));
+  const up = Math.max(25, down - 80);
 
   await settleScroll(page, down, true);
   await expectHeaderHeight(page, 36, 45);
@@ -1365,6 +1489,7 @@ test("clears every logo preview and saved logo from either removal control", asy
   await signIn(page, "admin");
   await completeAdminSetup(page, "Centro Kinésico Logo");
   await page.getByTestId("nav-practice_settings").click();
+  await openSettingsEdit(page);
 
   const input = page.getByTestId("identity-logo-input");
   await input.setInputFiles({ name: "logo.png", mimeType: "image/png", buffer: LOGO });
@@ -1373,9 +1498,10 @@ test("clears every logo preview and saved logo from either removal control", asy
     await expect(page.getByTestId(`logo-ratio-${ratio}-img`)).toBeVisible();
   }
   await page.getByTestId("settings-save").click();
-  await expect(page.getByTestId("settings-status")).toContainText("guardados");
+  await acceptAck(page, "Cambios guardados.");
 
   // FileField "Quitar" clears the single authoritative selection and all previews.
+  await openSettingsEdit(page);
   await page.getByTestId("identity-logo-clear").click();
   await expect(page.getByTestId("identity-logo-preview")).toHaveCount(0);
   for (const ratio of RATIOS) {
@@ -1383,7 +1509,7 @@ test("clears every logo preview and saved logo from either removal control", asy
   }
   await expect(page.getByTestId("logo-clear")).toHaveCount(0);
   await page.getByTestId("settings-save").click();
-  await expect(page.getByTestId("settings-status")).toContainText("guardados");
+  await acceptAck(page, "Cambios guardados.");
 
   // Save + reload: the practice falls back to the neutral monogram.
   await page.reload();
@@ -1391,6 +1517,7 @@ test("clears every logo preview and saved logo from either removal control", asy
   await expect(page.getByTestId("shell-logo-image")).toHaveCount(0);
   await expect(page.getByTestId("shell-logo-fallback")).toBeVisible();
   await page.getByTestId("nav-practice_settings").click();
+  await openSettingsEdit(page);
   await expect(page.getByTestId("identity-logo-preview")).toHaveCount(0);
   for (const ratio of RATIOS) {
     await expect(page.getByTestId(`logo-ratio-${ratio}-img`)).toHaveCount(0);
@@ -1419,14 +1546,16 @@ test("rejects an invalid logo replacement without saving over the valid one", as
   await signIn(page, "admin");
   await completeAdminSetup(page, "Centro Kinésico Reemplazo");
   await page.getByTestId("nav-practice_settings").click();
+  await openSettingsEdit(page);
 
   const input = page.getByTestId("identity-logo-input");
   await input.setInputFiles({ name: "valido.png", mimeType: "image/png", buffer: LOGO });
   await expect(page.getByTestId("logo-ratio-5x2-img")).toBeVisible();
-  await page.getByTestId("settings-save").click();
-  await expect(page.getByTestId("settings-status")).toContainText("guardados");
   const savedLogo = await page.getByTestId("logo-ratio-5x2-img").getAttribute("src");
   expect(savedLogo).toMatch(/^data:image\/png;base64,/);
+  await page.getByTestId("settings-save").click();
+  await acceptAck(page, "Cambios guardados.");
+  await openSettingsEdit(page);
 
   await input.setInputFiles({ name: "notas.txt", mimeType: "text/plain", buffer: Buffer.from("x") });
   await expect(page.getByTestId("identity-logo-error")).toContainText("PNG, JPEG o WebP");
@@ -1437,11 +1566,12 @@ test("rejects an invalid logo replacement without saving over the valid one", as
   await expect(page.getByTestId("settings-error")).toContainText(
     "Corrija la selección de logo antes de guardar",
   );
-  await expect(page.getByTestId("settings-status")).toHaveCount(0);
+  await expect(page.getByTestId("operation-ack")).toHaveCount(0);
 
   // Reload keeps the previous valid logo, never the rejected replacement.
   await page.reload();
   await page.getByTestId("nav-practice_settings").click();
+  await openSettingsEdit(page);
   await expect(page.getByTestId("logo-ratio-5x2-img")).toHaveAttribute("src", savedLogo ?? "");
   await expect(page.getByTestId("identity-logo-error")).toHaveCount(0);
 });

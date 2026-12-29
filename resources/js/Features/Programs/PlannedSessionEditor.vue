@@ -3,8 +3,11 @@ import { computed, reactive, ref, watch } from "vue";
 import AppAutocomplete from "../../Components/AppAutocomplete.vue";
 import AppButton from "../../Components/AppButton.vue";
 import AppChoice from "../../Components/AppChoice.vue";
+import AppModal from "../../Components/AppModal.vue";
 import AppMoneyField from "../../Components/AppMoneyField.vue";
+import AppOperationFeedback from "../../Components/AppOperationFeedback.vue";
 import { formatClp } from "../../Composables/formatClp";
+import { useOperationFeedback } from "../../Composables/useOperationFeedback";
 import { readCatalogState } from "../Catalog/storage";
 import { isEligible, type Treatment } from "../Shared/catalog";
 import { CLINICAL_LOCATION_LABELS } from "../Shared/clinical";
@@ -35,11 +38,17 @@ const props = defineProps<{
 }>();
 
 const emit = defineEmits<{
-  (event: "updated", program: Program, notice: string): void;
+  (
+    event: "updated",
+    program: Program,
+    notice: string,
+    mode?: "ack" | "toast",
+  ): void;
 }>();
 
 const adapter = createMockProgramsAdapter();
 const qaMode = isQaMode();
+const { toast, showToast, dismissToast } = useOperationFeedback();
 const catalog = readCatalogState(props.practiceId);
 const prefix = computed(() => `program-session-${props.planned.sessionNumber}`);
 const canEdit = computed(
@@ -49,28 +58,59 @@ const readonlyMessage = computed(() =>
   canEdit.value ? "" : PROGRAM_DETAILS_READONLY_MESSAGES[props.program.status],
 );
 
-const itemRows = ref<PlanRow[]>(
-  props.planned.items.map((item) => ({
+const editorOpen = ref(false);
+const itemRows = ref<PlanRow[]>([]);
+const selectedTreatmentIds = ref<string[]>([]);
+const amountDrafts = reactive<Record<string, number>>({});
+const itemMessages = reactive<Record<string, { tone: "ok" | "error"; text: string }>>({});
+
+const simulateDeniedAmount = ref(false);
+const simulateSaveFailure = ref(false);
+const submitError = ref("");
+
+const savedItems = computed(() => props.planned.items);
+const savedTotalClp = computed(() =>
+  savedItems.value.reduce(
+    (sum, item) => sum + (Number.isSafeInteger(item.agreedAmountClp) ? item.agreedAmountClp : 0),
+    0,
+  ),
+);
+
+function resetDraft(): void {
+  itemRows.value = props.planned.items.map((item) => ({
     id: item.id,
     treatmentId: item.treatmentId,
     treatmentName: item.treatmentName,
     catalogPriceClp: item.catalogPriceClp,
     agreedAmountClp: item.agreedAmountClp,
     recorded: true,
-  })),
-);
-const selectedTreatmentIds = ref<string[]>(
-  itemRows.value.map((row) => row.treatmentId),
-);
-const amountDrafts = reactive<Record<string, number>>({});
-const itemMessages = reactive<Record<string, { tone: "ok" | "error"; text: string }>>({});
-for (const row of itemRows.value) {
-  amountDrafts[row.treatmentId] = row.agreedAmountClp;
+  }));
+  selectedTreatmentIds.value = itemRows.value.map((row) => row.treatmentId);
+  for (const key of Object.keys(amountDrafts)) {
+    delete amountDrafts[key];
+  }
+  for (const key of Object.keys(itemMessages)) {
+    delete itemMessages[key];
+  }
+  for (const row of itemRows.value) {
+    amountDrafts[row.treatmentId] = row.agreedAmountClp;
+  }
+  submitError.value = "";
+  simulateDeniedAmount.value = false;
+  simulateSaveFailure.value = false;
 }
 
-const simulateDeniedAmount = ref(false);
-const simulateSaveFailure = ref(false);
-const submitError = ref("");
+resetDraft();
+
+function openEditor(): void {
+  resetDraft();
+  editorOpen.value = true;
+}
+
+function cancelEditor(): void {
+  resetDraft();
+  editorOpen.value = false;
+}
 
 function eligibleTreatments(): Treatment[] {
   return catalog.treatments.filter((treatment) =>
@@ -209,7 +249,8 @@ function applyAmount(row: PlanRow): void {
         : item,
     );
     amountDrafts[treatmentId] = result.data.agreedAmountClp;
-    itemMessages[treatmentId] = { tone: "ok", text: result.data.message };
+    delete itemMessages[treatmentId];
+    showToast(result.data.message);
     return;
   }
   const previous = row.agreedAmountClp;
@@ -245,10 +286,12 @@ function save(): void {
     submitError.value = result.message;
     return;
   }
+  editorOpen.value = false;
   emit(
     "updated",
     result.data,
     `Composición de la sesión planificada ${props.planned.sessionNumber} guardada.`,
+    "ack",
   );
 }
 
@@ -269,10 +312,12 @@ function repeat(): void {
     submitError.value = result.message;
     return;
   }
+  editorOpen.value = false;
   emit(
     "updated",
     result.data,
     `Composición de la sesión ${props.planned.sessionNumber} repetida en ${result.data.sessions.length} sesiones planificadas.`,
+    "ack",
   );
 }
 </script>
@@ -294,7 +339,7 @@ function repeat(): void {
         </p>
       </div>
       <p :data-testid="prefix + '-total'" class="text-xs font-semibold text-ink">
-        Total planificado: {{ formatClp(totalClp) }}
+        Total planificado: {{ formatClp(savedTotalClp) }}
       </p>
     </div>
 
@@ -302,117 +347,163 @@ function repeat(): void {
       {{ readonlyMessage }}
     </p>
 
-    <AppAutocomplete
-      :id="prefix + '-treatments'"
-      v-model="selectedTreatmentIds"
-      label="Tratamientos elegibles"
-      :options="treatmentOptions"
-      :help="treatmentHelp"
-      :disabled="!canEdit"
-      placeholder="Buscar Tratamiento del catálogo…"
-    />
-
-    <div v-if="itemRows.length" class="grid gap-2">
-      <div
-        v-for="row in itemRows"
-        :key="row.treatmentId"
-        :data-testid="prefix + '-item-' + row.treatmentId"
-        class="grid gap-2 rounded-lg border border-line bg-surface p-2"
+    <ul v-if="savedItems.length" class="grid gap-1 text-xs">
+      <li
+        v-for="item in savedItems"
+        :key="item.id"
+        :data-testid="prefix + '-saved-item-' + item.treatmentId"
+        class="flex flex-wrap justify-between gap-2"
       >
-        <p
-          v-if="row.recorded"
-          :data-testid="prefix + '-item-recorded-' + row.treatmentId"
-          class="text-xs text-muted"
-        >
-          Ítem planificado registrado.
-        </p>
-        <div class="flex flex-wrap items-baseline justify-between gap-2 text-xs">
-          <span class="font-medium text-ink">{{ row.treatmentName }}</span>
-          <span class="text-muted">
-            {{
-              row.recorded
-                ? "Catálogo registrado"
-                : `Catálogo (${CLINICAL_LOCATION_LABELS[program.location]})`
-            }}:
-            <span :data-testid="prefix + '-item-catalog-' + row.treatmentId">
-              {{ formatClp(row.catalogPriceClp) }}
-            </span>
-          </span>
-        </div>
-        <div class="flex flex-wrap items-end gap-2">
-          <div class="min-w-48 flex-1">
-            <AppMoneyField
-              :id="prefix + '-item-agreed-' + row.treatmentId"
-              v-model="amountDrafts[row.treatmentId]"
-              label="Monto acordado autorizado (CLP)"
-              :help="'Monto registrado actualmente: ' + formatClp(row.agreedAmountClp)"
-              :disabled="!canEdit"
-            />
-          </div>
-          <AppButton
-            size="sm"
-            variant="secondary"
-            :disabled="!canEdit"
-            :data-testid="prefix + '-item-apply-' + row.treatmentId"
-            @click="applyAmount(row)"
-          >
-            Aplicar monto acordado
-          </AppButton>
-        </div>
-        <p
-          v-if="itemMessages[row.treatmentId]"
-          :data-testid="prefix + '-item-response-' + row.treatmentId"
-          class="text-xs"
-          :class="
-            itemMessages[row.treatmentId]!.tone === 'ok'
-              ? 'text-primary'
-              : 'text-[var(--color-danger)]'
-          "
-          :role="itemMessages[row.treatmentId]!.tone === 'ok' ? 'status' : 'alert'"
-        >
-          {{ itemMessages[row.treatmentId]!.text }}
-        </p>
-      </div>
-    </div>
+        <span class="text-ink">{{ item.treatmentName }}</span>
+        <span class="text-muted">
+          Catálogo {{ formatClp(item.catalogPriceClp) }} · Acordado
+          <span class="font-medium text-ink">{{ formatClp(item.agreedAmountClp) }}</span>
+        </span>
+      </li>
+    </ul>
     <p v-else :data-testid="prefix + '-empty'" class="text-xs text-muted">
       Sin Tratamientos en la composición planificada de esta sesión.
     </p>
 
-    <AppChoice
-      v-if="qaMode && canEdit"
-      :id="prefix + '-simulate-denied-amount'"
-      v-model="simulateDeniedAmount"
-      label="Simular rechazo de cambio de monto (solo QA)"
-    />
-    <AppChoice
-      v-if="qaMode && canEdit"
-      :id="prefix + '-simulate-save-failure'"
-      v-model="simulateSaveFailure"
-      label="Simular fallo al guardar composición (solo QA)"
-    />
-
-    <p
-      v-if="submitError"
-      :data-testid="prefix + '-error'"
-      class="text-xs text-[var(--color-danger)]"
-      role="alert"
-    >
-      {{ submitError }}
-    </p>
-
-    <div v-if="canEdit" class="flex flex-wrap gap-2">
-      <AppButton size="sm" :data-testid="prefix + '-save'" @click="save">
-        Guardar composición planificada
-      </AppButton>
+    <div v-if="canEdit">
       <AppButton
-        v-if="program.sessions.length > 1"
         size="sm"
         variant="secondary"
-        :data-testid="prefix + '-repeat'"
-        @click="repeat"
+        :data-testid="prefix + '-edit'"
+        @click="openEditor"
       >
-        Repetir en las {{ program.sessions.length }} sesiones planificadas
+        Editar composición planificada
       </AppButton>
     </div>
+
+    <AppModal
+      :open="editorOpen"
+      :title="`Editar sesión planificada ${planned.sessionNumber}`"
+      bounded
+      @close="cancelEditor"
+    >
+      <div v-if="editorOpen" class="grid gap-3">
+        <AppAutocomplete
+          :id="prefix + '-treatments'"
+          v-model="selectedTreatmentIds"
+          label="Tratamientos elegibles"
+          :options="treatmentOptions"
+          :help="treatmentHelp"
+          :disabled="!canEdit"
+          placeholder="Buscar Tratamiento del catálogo…"
+        />
+
+        <div v-if="itemRows.length" class="grid gap-2">
+          <div
+            v-for="row in itemRows"
+            :key="row.treatmentId"
+            :data-testid="prefix + '-item-' + row.treatmentId"
+            class="grid gap-2 rounded-lg border border-line bg-surface p-2"
+          >
+            <p
+              v-if="row.recorded"
+              :data-testid="prefix + '-item-recorded-' + row.treatmentId"
+              class="text-xs text-muted"
+            >
+              Ítem planificado registrado.
+            </p>
+            <div class="flex flex-wrap items-baseline justify-between gap-2 text-xs">
+              <span class="font-medium text-ink">{{ row.treatmentName }}</span>
+              <span class="text-muted">
+                {{
+                  row.recorded
+                    ? "Catálogo registrado"
+                    : `Catálogo (${CLINICAL_LOCATION_LABELS[program.location]})`
+                }}:
+                <span :data-testid="prefix + '-item-catalog-' + row.treatmentId">
+                  {{ formatClp(row.catalogPriceClp) }}
+                </span>
+              </span>
+            </div>
+            <div class="flex flex-wrap items-end gap-2">
+              <div class="min-w-48 flex-1">
+                <AppMoneyField
+                  :id="prefix + '-item-agreed-' + row.treatmentId"
+                  v-model="amountDrafts[row.treatmentId]"
+                  label="Monto acordado autorizado (CLP)"
+                  :help="'Monto registrado actualmente: ' + formatClp(row.agreedAmountClp)"
+                  :disabled="!canEdit"
+                />
+              </div>
+              <AppButton
+                size="sm"
+                variant="secondary"
+                :disabled="!canEdit"
+                :data-testid="prefix + '-item-apply-' + row.treatmentId"
+                @click="applyAmount(row)"
+              >
+                Aplicar monto acordado
+              </AppButton>
+            </div>
+            <p
+              v-if="itemMessages[row.treatmentId]"
+              :data-testid="prefix + '-item-response-' + row.treatmentId"
+              class="text-xs text-[var(--color-danger)]"
+              role="alert"
+            >
+              {{ itemMessages[row.treatmentId]!.text }}
+            </p>
+          </div>
+        </div>
+        <p v-else :data-testid="prefix + '-draft-empty'" class="text-xs text-muted">
+          Sin Tratamientos en la composición planificada de esta sesión.
+        </p>
+
+        <p :data-testid="prefix + '-draft-total'" class="text-sm font-semibold text-ink">
+          Total borrador: {{ formatClp(totalClp) }}
+        </p>
+
+        <AppChoice
+          v-if="qaMode && canEdit"
+          :id="prefix + '-simulate-denied-amount'"
+          v-model="simulateDeniedAmount"
+          label="Simular rechazo de cambio de monto (solo QA)"
+        />
+        <AppChoice
+          v-if="qaMode && canEdit"
+          :id="prefix + '-simulate-save-failure'"
+          v-model="simulateSaveFailure"
+          label="Simular fallo al guardar composición (solo QA)"
+        />
+
+        <p
+          v-if="submitError"
+          :data-testid="prefix + '-error'"
+          class="text-xs text-[var(--color-danger)]"
+          role="alert"
+        >
+          {{ submitError }}
+        </p>
+      </div>
+      <template #actions>
+        <AppButton
+          size="sm"
+          variant="ghost"
+          :data-testid="prefix + '-cancel'"
+          @click="cancelEditor"
+        >
+          Cancelar
+        </AppButton>
+        <AppButton
+          v-if="program.sessions.length > 1"
+          size="sm"
+          variant="secondary"
+          :data-testid="prefix + '-repeat'"
+          @click="repeat"
+        >
+          Repetir en las {{ program.sessions.length }} sesiones planificadas
+        </AppButton>
+        <AppButton size="sm" :data-testid="prefix + '-save'" @click="save">
+          Guardar composición planificada
+        </AppButton>
+      </template>
+    </AppModal>
+
+    <AppOperationFeedback :toast="toast" @dismiss-toast="dismissToast" />
   </section>
 </template>
