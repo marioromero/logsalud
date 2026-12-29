@@ -44,7 +44,6 @@ const today = dateKey(now);
 const admin = props.admin;
 const draft = ref<WeekSchedule | null>(null);
 const restorePending = ref(false);
-const notice = ref("");
 const agreed = ref(false);
 const conflictOpen = ref(false);
 const conflictDay = ref<number | null>(null);
@@ -143,7 +142,6 @@ function proposedWeek(day: number): WeekSchedule {
 function resetDraft(): void {
   draft.value = cloneWeek(savedWeek.value);
   restorePending.value = false;
-  notice.value = "";
   agreed.value = false;
   conflictOpen.value = false;
   conflictDay.value = null;
@@ -165,7 +163,6 @@ function load(): void {
 function restoreHours(): void {
   restorePending.value = true;
   draft.value = cloneWeek(practiceWeek(props.practiceId));
-  notice.value = "";
   agreed.value = false;
 }
 
@@ -180,7 +177,6 @@ function requestRestore(): void {
 function cancelRestore(): void {
   restorePending.value = false;
   draft.value = cloneWeek(savedWeek.value);
-  notice.value = "";
 }
 
 function commitRestore(): void {
@@ -188,7 +184,6 @@ function commitRestore(): void {
   clearWeek(props.practiceId, props.professionalId);
   const message = "Horario heredado restaurado.";
   resetDraft();
-  notice.value = message;
   emit("saved", message);
   emit("dirty", false);
 }
@@ -208,7 +203,6 @@ function confirmRestore(): void {
 
 function markEdited(): void {
   restorePending.value = false;
-  notice.value = "";
 }
 
 function updateRange(day: number, index: number, field: "start" | "end", value: string): void {
@@ -250,7 +244,6 @@ function removeRange(day: number, index: number): void {
 function cancelDay(day: number): void {
   if (!draft.value) return;
   draft.value[day] = cloneWeek(savedWeek.value)[day] ?? [];
-  notice.value = "";
 }
 
 function commitDay(day: number, next: WeekSchedule): void {
@@ -267,7 +260,6 @@ function commitDay(day: number, next: WeekSchedule): void {
     props.scope === "practice"
       ? `Horario general actualizado: ${WEEKDAY_NAMES[day]}.`
       : `Horario personalizado guardado: ${WEEKDAY_NAMES[day]}.`;
-  notice.value = message;
   emit("saved", message);
 }
 
@@ -331,7 +323,7 @@ function applyReplicate(): void {
   }
   replicateOpen.value = false;
   replicateTargets.value = [];
-  notice.value = "Horario replicado. Guarda cada día para confirmar.";
+  emit("saved", "Horario replicado. Guarda cada día para confirmar.");
 }
 
 watch(
@@ -378,10 +370,6 @@ load();
         </AppButton>
       </div>
     </div>
-
-    <p v-if="notice" data-testid="weekly-notice" role="status" class="text-xs text-primary">
-      {{ notice }}
-    </p>
 
     <section
       v-for="(ranges, day) in draft"

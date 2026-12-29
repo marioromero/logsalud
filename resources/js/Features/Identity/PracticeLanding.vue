@@ -1,41 +1,50 @@
 <script setup lang="ts">
-import { computed, nextTick, ref } from "vue";
+import { computed, nextTick, ref, watch } from "vue";
 import { Clock, Mail, Phone } from "lucide-vue-next";
 import AppButton from "../../Components/AppButton.vue";
 import AppModal from "../../Components/AppModal.vue";
+import AppOperationFeedback from "../../Components/AppOperationFeedback.vue";
 import BrandMark from "../../Components/BrandMark.vue";
 import ThemeToggle from "../../Components/ThemeToggle.vue";
 import PatientAppointmentManager from "../Agenda/PatientAppointmentManager.vue";
 import PublicBooking from "../Agenda/PublicBooking.vue";
-import { createMockAgendaAdapter } from "../Agenda/appointments";
-import type { PatientAppointmentView } from "../Shared/agenda";
 import { WEEKDAY_NAMES, defaultWeek, practiceWeek } from "../Agenda/weekly";
 import InvitationEnrollment from "../Patients/InvitationEnrollment.vue";
 import MarketingPreferences from "../Patients/MarketingPreferences.vue";
-import { closePublicRoutes, consentRouteToken, marketingRouteToken } from "../Patients/navigation";
+import { useOperationFeedback } from "../../Composables/useOperationFeedback";
+import {
+  closeManageRoute,
+  closePublicRoutes,
+  consentRouteToken,
+  invalidPublicRoute,
+  manageRouteToken,
+  marketingRouteToken,
+} from "../Patients/navigation";
 import LogoMark from "./LogoMark.vue";
 import { useIdentityPreview } from "./useIdentityPreview";
 
 const preview = useIdentityPreview();
 const { activePractice, setMode } = preview;
-const manageAdapter = createMockAgendaAdapter();
+const { toast, ack, showAck, dismissToast, acknowledge } = useOperationFeedback();
 const focusedConsent = computed(() => consentRouteToken.value);
 const focusedMarketing = computed(() => marketingRouteToken.value);
-const focusedRoute = computed(() => Boolean(focusedConsent.value || focusedMarketing.value));
+const focusedManage = computed(() => manageRouteToken.value);
+const focusedRoute = computed(() =>
+  Boolean(
+    invalidPublicRoute.value ||
+      focusedConsent.value ||
+      focusedMarketing.value ||
+      focusedManage.value,
+  ),
+);
 
 const bookingOpen = ref(false);
+const bookingReturning = ref(false);
 const manageOpen = ref(false);
 const manageToken = ref("");
-const manageTokenInput = ref("");
-const manageTokenError = ref("");
 const managePanel = ref<HTMLElement | null>(null);
 const marketingOpen = ref(false);
-const managedUpdate = ref<{
-  token: string;
-  appointment: PatientAppointmentView;
-  nonce: number;
-} | null>(null);
-let managedUpdateNonce = 0;
+let reopenManageAfterAck = false;
 
 const emailHref = computed(() =>
   activePractice.value.email.trim() ? `mailto:${activePractice.value.email.trim()}` : "",
@@ -79,23 +88,22 @@ const publicHours = computed(() => {
     .join(" · ");
 });
 
-function openBooking(): void {
+function openBooking(returning = false): void {
+  bookingReturning.value = returning;
   bookingOpen.value = true;
   void nextTick(() => document.getElementById("public-booking-section")?.focus());
 }
 
 function closeBooking(): void {
+  const returning = bookingReturning.value;
   bookingOpen.value = false;
-  void nextTick(() => document.getElementById("public-booking-button")?.focus());
-}
-
-function focusManageEntry(): void {
+  bookingReturning.value = false;
   void nextTick(() => {
-    void nextTick(() => {
-      managePanel.value
-        ?.querySelector<HTMLElement>('[data-testid="manage-token-input"]')
-        ?.focus();
-    });
+    void nextTick(() =>
+      document
+        .getElementById(returning ? "returning-booking-button" : "public-booking-button")
+        ?.focus(),
+    );
   });
 }
 
@@ -112,64 +120,46 @@ function focusManageContent(): void {
   });
 }
 
-function openManage(prefill?: string): void {
-  manageTokenError.value = "";
-  if (typeof prefill === "string" && prefill.trim()) {
-    manageTokenInput.value = "";
-    manageToken.value = prefill.trim();
-    manageOpen.value = true;
-    focusManageContent();
-  } else {
-    manageTokenInput.value = "";
-    manageToken.value = "";
-    manageOpen.value = true;
-    focusManageEntry();
-  }
-}
+watch(
+  focusedManage,
+  (token) => {
+    if (token) {
+      if (manageToken.value !== token) {
+        manageToken.value = token;
+      }
+      manageOpen.value = true;
+      focusManageContent();
+    } else {
+      manageOpen.value = false;
+      manageToken.value = "";
+    }
+  },
+  { immediate: true },
+);
 
 function closeManage(): void {
   manageOpen.value = false;
   manageToken.value = "";
-  manageTokenInput.value = "";
-  manageTokenError.value = "";
+  reopenManageAfterAck = false;
+  closeManageRoute();
+  void nextTick(() => {
+    void nextTick(() => document.getElementById("public-booking-button")?.focus());
+  });
 }
 
-function backToManageEntry(): void {
-  manageToken.value = "";
-  manageTokenInput.value = "";
-  manageTokenError.value = "";
-  focusManageEntry();
+function onManageAcknowledge(payload: { title: string; message: string }): void {
+  manageOpen.value = false;
+  reopenManageAfterAck = true;
+  showAck({ title: payload.title, message: payload.message });
 }
 
-function onManagedAppointmentUpdated(payload: {
-  token: string;
-  appointment: PatientAppointmentView;
-}): void {
-  managedUpdateNonce += 1;
-  managedUpdate.value = {
-    token: payload.token,
-    appointment: payload.appointment,
-    nonce: managedUpdateNonce,
-  };
-}
-
-function submitManageToken(): void {
-  const token = manageTokenInput.value.trim();
-  if (!token) {
-    manageTokenError.value = "Ingresa el código de gestión de tu reserva.";
-    focusManageEntry();
-    return;
+function acknowledgeOperation(): void {
+  acknowledge();
+  if (reopenManageAfterAck) {
+    reopenManageAfterAck = false;
+    manageOpen.value = true;
+    focusManageContent();
   }
-  const result = manageAdapter.patientView(token, new Date());
-  if (result.status !== "valid") {
-    manageToken.value = "";
-    manageTokenError.value = result.message;
-    focusManageEntry();
-    return;
-  }
-  manageTokenError.value = "";
-  manageToken.value = token;
-  focusManageContent();
 }
 
 function openMarketing(): void {
@@ -179,6 +169,31 @@ function openMarketing(): void {
 function closeMarketing(): void {
   marketingOpen.value = false;
 }
+
+function returnToPublicLanding(): void {
+  closePublicRoutes();
+  void nextTick(() => {
+    void nextTick(() => document.getElementById("public-booking-button")?.focus());
+  });
+}
+
+watch(focusedRoute, (focused) => {
+  if (!focused) {
+    return;
+  }
+  marketingOpen.value = false;
+  bookingOpen.value = false;
+  bookingReturning.value = false;
+});
+
+watch(invalidPublicRoute, (invalid) => {
+  if (!invalid) {
+    return;
+  }
+  manageOpen.value = false;
+  manageToken.value = "";
+  reopenManageAfterAck = false;
+});
 
 function leavePublic(): void {
   closePublicRoutes();
@@ -226,13 +241,33 @@ function leavePublic(): void {
     <main id="public-main" tabindex="-1" class="mx-auto max-w-5xl space-y-6 px-4 py-8 outline-none sm:px-7">
       <template v-if="focusedRoute">
         <section class="mx-auto max-w-2xl">
+          <div
+            v-if="invalidPublicRoute"
+            data-testid="public-route-invalid"
+            class="rounded-xl border border-line bg-surface p-5 shadow-sm"
+          >
+            <h1 class="text-xl font-bold tracking-tight text-ink">Enlace no válido</h1>
+            <div class="mt-4">
+              <AppButton
+                data-testid="public-route-invalid-return"
+                @click="returnToPublicLanding"
+              >
+                Volver al inicio
+              </AppButton>
+            </div>
+          </div>
           <InvitationEnrollment
-            v-if="focusedConsent"
+            v-else-if="focusedConsent"
             :direct-token="focusedConsent"
           />
           <MarketingPreferences
-            v-else
+            v-else-if="focusedMarketing"
             :direct-token="focusedMarketing"
+          />
+          <div
+            v-else
+            data-testid="manage-focused-route"
+            aria-label="Gestión de reserva"
           />
         </section>
       </template>
@@ -249,9 +284,8 @@ function leavePublic(): void {
             <PublicBooking
               v-if="bookingOpen"
               :practice-id="activePractice.id"
-              :managed-update="managedUpdate"
+              :returning="bookingReturning"
               @close="closeBooking"
-              @manage="openManage"
             />
           </KeepAlive>
         </section>
@@ -268,11 +302,16 @@ function leavePublic(): void {
                 {{ activePractice.description }}
               </p>
               <div class="mt-5 flex flex-col items-stretch gap-2 sm:flex-row sm:items-center">
-                <AppButton id="public-booking-button" data-testid="booking-button" @click="openBooking">
+                <AppButton id="public-booking-button" data-testid="booking-button" @click="openBooking(false)">
                   Reservar hora
                 </AppButton>
-                <AppButton data-testid="manage-booking-button" variant="secondary" @click="openManage()">
-                  Gestionar mi reserva
+                <AppButton
+                  id="returning-booking-button"
+                  data-testid="returning-booking-button"
+                  variant="secondary"
+                  @click="openBooking(true)"
+                >
+                  Ya soy paciente
                 </AppButton>
               </div>
             </div>
@@ -339,44 +378,15 @@ function leavePublic(): void {
       :open="manageOpen"
       title="Gestionar mi reserva"
       size="wide"
+      bounded
       @close="closeManage"
     >
       <div ref="managePanel" data-testid="manage-panel" class="grid gap-3 text-sm">
-        <template v-if="!manageToken">
-          <form class="flex flex-wrap items-end gap-2" @submit.prevent="submitManageToken">
-            <label class="min-w-0 flex-1 text-sm font-medium text-ink">
-              Código de gestión
-              <input
-                id="manage-token-input"
-                v-model="manageTokenInput"
-                data-testid="manage-token-input"
-                type="text"
-                autocomplete="off"
-                :aria-invalid="manageTokenError ? 'true' : undefined"
-                :aria-describedby="manageTokenError ? 'manage-token-error' : undefined"
-                class="field mt-1.5"
-              />
-            </label>
-            <AppButton data-testid="manage-token-open" type="submit" size="sm">
-              Abrir gestión
-            </AppButton>
-          </form>
-          <p
-            v-if="manageTokenError"
-            id="manage-token-error"
-            data-testid="manage-token-error"
-            role="alert"
-            class="text-xs text-[var(--color-danger)]"
-          >
-            {{ manageTokenError }}
-          </p>
-        </template>
         <PatientAppointmentManager
-          v-else
+          v-if="manageToken"
           :key="manageToken"
           :token="manageToken"
-          @updated="onManagedAppointmentUpdated"
-          @change-token="backToManageEntry"
+          @acknowledge="onManageAcknowledge"
         />
       </div>
     </AppModal>
@@ -388,19 +398,12 @@ function leavePublic(): void {
     >
       <MarketingPreferences embedded />
     </AppModal>
+
+    <AppOperationFeedback
+      :toast="toast"
+      :ack="ack"
+      @dismiss-toast="dismissToast"
+      @acknowledge="acknowledgeOperation"
+    />
   </div>
 </template>
-
-<style scoped>
-.field {
-  display: block;
-  width: 100%;
-  min-width: 0;
-  border-radius: 0.5rem;
-  border: 1px solid var(--color-line);
-  background: var(--color-surface);
-  color: var(--color-ink);
-  padding: 0.5rem 0.65rem;
-  font-size: 0.875rem;
-}
-</style>

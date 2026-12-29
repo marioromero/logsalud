@@ -5,12 +5,14 @@ import AppButton from "../../Components/AppButton.vue";
 import AppCard from "../../Components/AppCard.vue";
 import AppChoice from "../../Components/AppChoice.vue";
 import AppField from "../../Components/AppField.vue";
+import AppOperationFeedback from "../../Components/AppOperationFeedback.vue";
 import AppSelect from "../../Components/AppSelect.vue";
 import FormSection from "../../Components/FormSection.vue";
 import PlanCard from "../../Components/PlanCard.vue";
 import StatusBadge from "../../Components/StatusBadge.vue";
 import ListPager from "../Agenda/ListPager.vue";
 import { formatClp } from "../../Composables/formatClp";
+import { useOperationFeedback } from "../../Composables/useOperationFeedback";
 import {
   CLINICAL_LOCATIONS,
   CLINICAL_LOCATION_LABELS,
@@ -45,6 +47,7 @@ const emit = defineEmits<{
 const adapter = createMockProgramsAdapter();
 const qaMode = isQaMode();
 const PAGE_SIZE = 5;
+const { toast, ack, showToast, showAck, dismissToast, acknowledge } = useOperationFeedback();
 
 const data = ref<ProgramsPatientRecord | null>(null);
 const loadError = ref("");
@@ -66,9 +69,6 @@ const createForm = reactive<{
   location: "clinic",
 });
 
-const notice = ref("");
-const boardNotice = ref("");
-const boardError = ref("");
 const simulateMoveFailure = ref(false);
 
 const locationOptions = CLINICAL_LOCATIONS.map((value) => ({
@@ -108,9 +108,6 @@ function load(resetSelection: boolean): void {
     creating.value = false;
     createError.value = "";
     resetCreateForm();
-    notice.value = "";
-    boardNotice.value = "";
-    boardError.value = "";
     selectedProgramId.value = result.data.programs[0]?.id ?? null;
     return;
   }
@@ -196,7 +193,6 @@ function selectProgram(id: string): void {
 function openCreate(): void {
   resetCreateForm();
   createError.value = "";
-  notice.value = "";
   creating.value = true;
 }
 
@@ -208,7 +204,6 @@ function cancelCreate(): void {
 
 function createProgram(): void {
   createError.value = "";
-  notice.value = "";
   const result = adapter.createProgram(
     props.authSession,
     props.practiceId,
@@ -229,12 +224,19 @@ function createProgram(): void {
   selectedProgramId.value = result.data.id;
   programSearch.value = "";
   programPage.value = 1;
-  notice.value = `Programa "${result.data.name}" creado con ${result.data.plannedSessions} sesiones planificadas.`;
   load(false);
+  showAck({
+    title: "Programa creado",
+    message: `Programa "${result.data.name}" creado con ${result.data.plannedSessions} sesiones planificadas.`,
+  });
   emit("programs-changed", "program");
 }
 
-function applyProgramUpdate(program: Program, noticeText: string): void {
+function applyProgramUpdate(
+  program: Program,
+  noticeText: string,
+  mode: "ack" | "toast" = "ack",
+): void {
   if (data.value) {
     data.value = {
       ...data.value,
@@ -243,13 +245,15 @@ function applyProgramUpdate(program: Program, noticeText: string): void {
       ),
     };
   }
-  notice.value = noticeText;
+  if (mode === "toast") {
+    showToast(noticeText);
+  } else {
+    showAck({ title: "Programa actualizado", message: noticeText });
+  }
   emit("programs-changed", "program");
 }
 
 function moveAttendance(attendanceId: string, targetProgramId: string | null): void {
-  boardNotice.value = "";
-  boardError.value = "";
   if (!data.value) {
     return;
   }
@@ -262,11 +266,15 @@ function moveAttendance(attendanceId: string, targetProgramId: string | null): v
     { simulateFailure: qaMode && simulateMoveFailure.value },
   );
   if (result.status !== "valid") {
-    boardError.value = result.message;
+    showAck({
+      title: "No se pudo mover la atención",
+      message: result.message,
+      tone: "danger",
+    });
     return;
   }
   data.value = { ...data.value, programs: result.data.programs };
-  boardNotice.value = result.data.message;
+  showToast(result.data.message);
   emit("programs-changed", "membership");
 }
 </script>
@@ -370,15 +378,6 @@ function moveAttendance(attendanceId: string, targetProgramId: string | null): v
             </div>
           </FormSection>
 
-          <p
-            v-if="notice"
-            data-testid="programs-notice"
-            class="text-xs text-primary"
-            role="status"
-          >
-            {{ notice }}
-          </p>
-
           <div class="grid gap-2">
             <div
               v-if="pagedPrograms.length"
@@ -474,22 +473,6 @@ function moveAttendance(attendanceId: string, targetProgramId: string | null): v
             v-model="simulateMoveFailure"
             label="Simular rechazo al mover atención (solo QA)"
           />
-          <p
-            v-if="boardNotice"
-            data-testid="programs-board-notice"
-            class="text-xs text-primary"
-            role="status"
-          >
-            {{ boardNotice }}
-          </p>
-          <p
-            v-if="boardError"
-            data-testid="programs-board-error"
-            class="text-xs text-[var(--color-danger)]"
-            role="alert"
-          >
-            {{ boardError }}
-          </p>
           <ProgramBoard
             v-if="data.attendances.length"
             :programs="programs"
@@ -502,5 +485,12 @@ function moveAttendance(attendanceId: string, targetProgramId: string | null): v
         </div>
       </AppCard>
     </template>
+
+    <AppOperationFeedback
+      :toast="toast"
+      :ack="ack"
+      @dismiss-toast="dismissToast"
+      @acknowledge="acknowledge"
+    />
   </div>
 </template>

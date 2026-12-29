@@ -1,12 +1,13 @@
 <script setup lang="ts">
 import { computed, ref, watch } from "vue";
-import AppAlert from "../../Components/AppAlert.vue";
 import AppButton from "../../Components/AppButton.vue";
 import AppChoice from "../../Components/AppChoice.vue";
 import AppDisclosure from "../../Components/AppDisclosure.vue";
+import AppOperationFeedback from "../../Components/AppOperationFeedback.vue";
 import AppSelect from "../../Components/AppSelect.vue";
 import StatusBadge from "../../Components/StatusBadge.vue";
 import Timeline from "../../Components/Timeline.vue";
+import { useOperationFeedback } from "../../Composables/useOperationFeedback";
 import type { TimelineItem } from "../../Types";
 import { isQaMode } from "../Identity/qa";
 import { useIdentityPreview } from "../Identity/useIdentityPreview";
@@ -61,13 +62,11 @@ watch(
   },
 );
 
+const { toast, ack, showToast, showAck, dismissToast, acknowledge } = useOperationFeedback();
 const recipient = ref<ConsentRecipientKind>("patient");
 const simulateFailure = ref(false);
 const sending = ref(false);
 const copying = ref(false);
-const sendError = ref("");
-const retryable = ref(false);
-const feedback = ref("");
 
 const hasRepresentative = computed(() => currentPatient.value.representative !== null);
 const verifiedRepresentativeContact = computed(() =>
@@ -220,17 +219,10 @@ watch(patientsRevision, () => {
   refreshPatient();
 });
 
-function resetMessages(): void {
-  sendError.value = "";
-  retryable.value = false;
-  feedback.value = "";
-}
-
 async function send(): Promise<void> {
   if (sending.value) {
     return;
   }
-  resetMessages();
   sending.value = true;
   const result = adapter.sendConsentRequest(
     props.session,
@@ -243,27 +235,24 @@ async function send(): Promise<void> {
   );
   sending.value = false;
   if (result.status !== "valid") {
-    sendError.value = result.message || "No se pudo enviar el correo.";
-    retryable.value = true;
+    showAck({
+      title: "No se pudo enviar la solicitud",
+      message: result.message || "No se pudo enviar el correo.",
+      tone: "danger",
+    });
     refreshPatient();
     return;
   }
   simulateFailure.value = false;
   currentPatient.value = result.data.patient;
-  feedback.value = "Solicitud enviada.";
-  emit("changed", result.data.patient, feedback.value);
-}
-
-function retrySend(): void {
-  simulateFailure.value = false;
-  void send();
+  showAck({ title: "Solicitud enviada", message: "Solicitud enviada." });
+  emit("changed", result.data.patient, "Solicitud enviada.");
 }
 
 async function copy(): Promise<void> {
   if (copying.value) {
     return;
   }
-  resetMessages();
   copying.value = true;
   const result = adapter.copyConsentLink(
     props.session,
@@ -273,8 +262,11 @@ async function copy(): Promise<void> {
   );
   if (result.status !== "valid") {
     copying.value = false;
-    sendError.value = result.message;
-    retryable.value = false;
+    showAck({
+      title: "No se pudo copiar el enlace",
+      message: result.message,
+      tone: "danger",
+    });
     refreshPatient();
     return;
   }
@@ -282,10 +274,13 @@ async function copy(): Promise<void> {
   emit("changed", result.data.patient, "");
   try {
     await navigator.clipboard.writeText(result.data.link);
-    feedback.value = "Enlace copiado.";
+    showToast("Enlace copiado.");
   } catch {
-    sendError.value = "No se pudo copiar el enlace.";
-    retryable.value = false;
+    showAck({
+      title: "No se pudo copiar el enlace",
+      message: "No se pudo copiar el enlace.",
+      tone: "danger",
+    });
   } finally {
     copying.value = false;
   }
@@ -368,33 +363,6 @@ async function copy(): Promise<void> {
       </p>
     </div>
 
-    <AppAlert
-      v-if="sendError"
-      data-testid="patient-consent-error"
-      :title="sendError"
-      tone="danger"
-      role="alert"
-    >
-      <AppButton
-        v-if="retryable"
-        data-testid="patient-consent-retry"
-        size="sm"
-        variant="secondary"
-        class="mt-2"
-        @click="retrySend"
-      >
-        Reintentar envío
-      </AppButton>
-    </AppAlert>
-    <p
-      v-if="feedback"
-      data-testid="patient-consent-feedback"
-      class="text-xs text-primary"
-      role="status"
-    >
-      {{ feedback }}
-    </p>
-
     <section data-testid="patient-consent-decisions" class="rounded-lg border border-line bg-surface px-3 py-1">
       <div
         v-for="item in currentPreferences"
@@ -439,5 +407,12 @@ async function copy(): Promise<void> {
         </div>
       </div>
     </AppDisclosure>
+
+    <AppOperationFeedback
+      :toast="toast"
+      :ack="ack"
+      @dismiss-toast="dismissToast"
+      @acknowledge="acknowledge"
+    />
   </div>
 </template>

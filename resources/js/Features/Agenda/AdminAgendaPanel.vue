@@ -4,8 +4,10 @@ import AppAutocomplete from "../../Components/AppAutocomplete.vue";
 import AppButton from "../../Components/AppButton.vue";
 import AppChoice from "../../Components/AppChoice.vue";
 import AppModal from "../../Components/AppModal.vue";
+import AppOperationFeedback from "../../Components/AppOperationFeedback.vue";
 import FormSection from "../../Components/FormSection.vue";
 import { formatClp, parseClp } from "../../Composables/formatClp";
+import { useOperationFeedback } from "../../Composables/useOperationFeedback";
 import type { MockSession } from "../Shared/identity";
 import type { AgendaSettings } from "../Shared/agenda";
 import { dateKey } from "../../Data/agenda";
@@ -26,6 +28,7 @@ const props = defineProps<{ practiceId: string; session: MockSession }>();
 const access = agendaAccess(props.session, props.practiceId);
 const roster = team(props.practiceId);
 const today = dateKey(new Date());
+const { toast, ack, showToast, showAck, dismissToast, acknowledge } = useOperationFeedback();
 
 type EditorName =
   | "general-hours"
@@ -92,7 +95,6 @@ const generalDurationError = ref("");
 const generalModalitiesError = ref("");
 const generalHomeFeeError = ref("");
 const generalBasePriceError = ref("");
-const generalBookingFeedback = ref("");
 const generalModeIssue = computed(() =>
   generalBookingMode.value === "initial"
     ? initialBookingStaffingIssue(props.practiceId)
@@ -193,13 +195,7 @@ const anyDirty = computed(
     (openEditor.value === "person-permission" && personPermissionDirty.value),
 );
 
-const generalHoursFeedback = ref("");
-const generalLeadFeedback = ref("");
-const generalPolicyFeedback = ref("");
 const generalPolicyError = ref("");
-const personHoursFeedback = ref("");
-const personLeadFeedback = ref("");
-const personPermissionFeedback = ref("");
 
 watch(anyDirty, (dirty) => {
   if (!dirty) pendingAction.value = null;
@@ -215,9 +211,6 @@ watch(target, () => {
   personRestore.value = false;
   resetPersonLead();
   resetPersonPermission();
-  personHoursFeedback.value = "";
-  personLeadFeedback.value = "";
-  personPermissionFeedback.value = "";
   personHoursDirty.value = false;
 });
 
@@ -348,8 +341,8 @@ function saveGeneralBooking(): void {
     return;
   }
   resetGeneralBooking();
-  generalBookingFeedback.value = "Configuración de reservas actualizada.";
   openEditor.value = null;
+  showAck({ title: "Configuración guardada", message: "Configuración de reservas actualizada." });
 }
 
 function resetPersonLead(): void {
@@ -379,12 +372,12 @@ function restorePersonHours(): void {
 }
 
 function onGeneralHoursSaved(message: string): void {
-  generalHoursFeedback.value = message;
+  showToast(message);
 }
 
 function onPersonHoursSaved(message: string): void {
-  personHoursFeedback.value = message;
   personRestore.value = false;
+  showToast(message);
 }
 
 function guardAndClose(reset?: () => void): void {
@@ -426,8 +419,8 @@ function saveGeneralLead(): void {
     return;
   }
   resetGeneralLead();
-  generalLeadFeedback.value = "Anticipación general actualizada.";
   openEditor.value = null;
+  showAck({ title: "Anticipación actualizada", message: "Anticipación general actualizada." });
 }
 
 function savePersonLead(): void {
@@ -441,11 +434,14 @@ function savePersonLead(): void {
     personLeadError.value = "No fue posible guardar la anticipación.";
     return;
   }
-  personLeadFeedback.value = rule
-    ? "Anticipación personalizada actualizada."
-    : "Se usa la anticipación general.";
   resetPersonLead();
   openEditor.value = null;
+  showAck({
+    title: "Anticipación actualizada",
+    message: rule
+      ? "Anticipación personalizada actualizada."
+      : "Se usa la anticipación general.",
+  });
 }
 
 function restorePersonLead(): void {
@@ -453,8 +449,8 @@ function restorePersonLead(): void {
   guard(() => {
     access.saveIndividualRules(target.value, null, today);
     resetPersonLead();
-    personLeadFeedback.value = "Se usa la anticipación general.";
     openEditor.value = null;
+    showAck({ title: "Anticipación actualizada", message: "Se usa la anticipación general." });
   });
 }
 
@@ -465,8 +461,8 @@ function saveGeneralPolicy(): void {
   }
   access.update(generalPolicy.value);
   resetGeneralPolicy();
-  generalPolicyFeedback.value = "Permisos generales actualizados.";
   openEditor.value = null;
+  showAck({ title: "Permisos actualizados", message: "Permisos generales actualizados." });
 }
 
 function resetPersonPermission(): void {
@@ -480,14 +476,17 @@ function togglePersonPermission(): void {
 function savePersonPermission(): void {
   if (!target.value) return;
   access.setPermission(target.value, personPermissionDraft.value);
-  personPermissionFeedback.value =
-    personPermissionDraft.value === "inherit"
-      ? "Se usa la configuración general."
-      : personPermissionDraft.value === "allow"
-        ? "Bloqueos propios permitidos."
-        : "Bloqueos propios no permitidos.";
   resetPersonPermission();
   openEditor.value = null;
+  showAck({
+    title: "Permisos actualizados",
+    message:
+      personPermissionDraft.value === "inherit"
+        ? "Se usa la configuración general."
+        : personPermissionDraft.value === "allow"
+          ? "Bloqueos propios permitidos."
+          : "Bloqueos propios no permitidos.",
+  });
 }
 
 function cancelPersonPermission(): void {
@@ -541,14 +540,6 @@ const generalPolicySummary = computed(() => policySummary(generalPolicyView.valu
               </AppButton>
             </div>
           </div>
-          <p
-            v-if="generalHoursFeedback"
-            data-testid="general-hours-feedback"
-            class="mt-2 text-xs text-primary"
-            role="status"
-          >
-            {{ generalHoursFeedback }}
-          </p>
         </section>
 
         <section data-testid="general-lead-row" class="py-2">
@@ -568,14 +559,6 @@ const generalPolicySummary = computed(() => policySummary(generalPolicyView.valu
               </AppButton>
             </div>
           </div>
-          <p
-            v-if="generalLeadFeedback"
-            data-testid="general-lead-feedback"
-            class="mt-2 text-xs text-primary"
-            role="status"
-          >
-            {{ generalLeadFeedback }}
-          </p>
         </section>
 
         <section data-testid="general-booking-row" class="py-2">
@@ -595,14 +578,6 @@ const generalPolicySummary = computed(() => policySummary(generalPolicyView.valu
               </AppButton>
             </div>
           </div>
-          <p
-            v-if="generalBookingFeedback"
-            data-testid="general-booking-feedback"
-            class="mt-2 text-xs text-primary"
-            role="status"
-          >
-            {{ generalBookingFeedback }}
-          </p>
         </section>
 
         <section data-testid="general-permissions-row" class="py-2 last:pb-0">
@@ -622,14 +597,6 @@ const generalPolicySummary = computed(() => policySummary(generalPolicyView.valu
               </AppButton>
             </div>
           </div>
-          <p
-            v-if="generalPolicyFeedback"
-            data-testid="general-policy-feedback"
-            class="mt-2 text-xs text-primary"
-            role="status"
-          >
-            {{ generalPolicyFeedback }}
-          </p>
         </section>
       </div>
     </FormSection>
@@ -686,14 +653,6 @@ const generalPolicySummary = computed(() => policySummary(generalPolicyView.valu
                 </AppButton>
               </div>
             </div>
-            <p
-              v-if="personHoursFeedback"
-              data-testid="person-hours-feedback"
-              class="mt-2 text-xs text-primary"
-              role="status"
-            >
-              {{ personHoursFeedback }}
-            </p>
           </section>
 
           <section data-testid="person-lead-row" class="py-2">
@@ -730,14 +689,6 @@ const generalPolicySummary = computed(() => policySummary(generalPolicyView.valu
                 </AppButton>
               </div>
             </div>
-            <p
-              v-if="personLeadFeedback"
-              data-testid="person-lead-feedback"
-              class="mt-2 text-xs text-primary"
-              role="status"
-            >
-              {{ personLeadFeedback }}
-            </p>
           </section>
 
           <section data-testid="person-permissions-row" class="py-2 last:pb-0">
@@ -763,14 +714,6 @@ const generalPolicySummary = computed(() => policySummary(generalPolicyView.valu
                 Editar
               </AppButton>
             </div>
-            <p
-              v-if="personPermissionFeedback"
-              data-testid="person-permissions-feedback"
-              class="mt-2 text-xs text-primary"
-              role="status"
-            >
-              {{ personPermissionFeedback }}
-            </p>
           </section>
         </div>
       </template>
@@ -1188,6 +1131,13 @@ const generalPolicySummary = computed(() => policySummary(generalPolicyView.valu
         </AppButton>
       </template>
     </AppModal>
+
+    <AppOperationFeedback
+      :toast="toast"
+      :ack="ack"
+      @dismiss-toast="dismissToast"
+      @acknowledge="acknowledge"
+    />
   </div>
 </template>
 

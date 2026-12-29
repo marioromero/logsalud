@@ -6,6 +6,8 @@ import AppCard from "../../Components/AppCard.vue";
 import AppDisclosure from "../../Components/AppDisclosure.vue";
 import AppField from "../../Components/AppField.vue";
 import AppModal from "../../Components/AppModal.vue";
+import AppOperationFeedback from "../../Components/AppOperationFeedback.vue";
+import { useOperationFeedback } from "../../Composables/useOperationFeedback";
 import type { CatalogState, Professional } from "../Shared/catalog";
 import { useIdentityPreview } from "../Identity/useIdentityPreview";
 import { createMockCatalogAdapter } from "./adapters";
@@ -18,7 +20,7 @@ const adapter = createMockCatalogAdapter();
 
 const catalog = ref<CatalogState | null>(null);
 const loadError = ref("");
-const notice = ref("");
+const { ack, showAck, dismissToast, acknowledge } = useOperationFeedback();
 const query = ref("");
 const page = ref(1);
 const PAGE_SIZE = 5;
@@ -26,7 +28,6 @@ const confirmTarget = ref<Professional | null>(null);
 
 function load(): void {
   loadError.value = "";
-  notice.value = "";
   catalog.value = null;
   if (!session.value) {
     loadError.value = "Inicie sesión para gestionar la papelera.";
@@ -126,7 +127,10 @@ function confirmRestore(): void {
     return;
   }
   refreshCatalog();
-  notice.value = "Profesional restaurado con su estado previo.";
+  showAck({
+    title: "Profesional restaurado",
+    message: "Profesional restaurado con su estado previo.",
+  });
 }
 </script>
 
@@ -147,14 +151,6 @@ function confirmRestore(): void {
       </AppAlert>
 
       <template v-else>
-        <p
-          v-if="notice"
-          data-testid="admin-recycle-notice"
-          class="mb-2 text-xs text-[var(--color-success)]"
-          role="status"
-        >
-          {{ notice }}
-        </p>
         <AppDisclosure
           id="admin-recycle-professionals"
           title="Profesionales"
@@ -237,5 +233,7 @@ function confirmRestore(): void {
         </AppButton>
       </template>
     </AppModal>
+
+    <AppOperationFeedback :ack="ack" @dismiss-toast="dismissToast" @acknowledge="acknowledge" />
   </section>
 </template>
