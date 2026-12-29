@@ -4,7 +4,7 @@ El [historial del generador](https://github.com/marioromero/harness-h-brido-1/bl
 
 | Versión | Cambios en el proyecto |
 | --- | --- |
-| 3.1.0 | OpenCode recibe los criterios funcionales y ARCH conserva la matriz visual de los nuevos paquetes con revisión separada. No se modifica C34 ni se reduce la cobertura obligatoria. |
+| 3.1.0 | OpenCode comprueba el comportamiento y ARCH evalúa la interfaz en navegador. Se conservan todos los escenarios, los paquetes y las pruebas obligatorias. |
 | [3.0.0](https://github.com/marioromero/logsalud/pull/98) | Frontend ligero, contratos compartidos y recuperación de relevos entre ramas. Conserva la configuración de cPanel y las decisiones del proyecto. |
 | [2.6.3](https://github.com/marioromero/logsalud/tree/28c3683b02e5010bb2960c341a19a21810a70417) | Referencia anterior a la migración a 3.0.0. |
 
