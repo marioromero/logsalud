@@ -1,9 +1,9 @@
 {
   "schema": 1,
   "phase": "FRONTEND",
-  "status": "BLOCKED",
-  "active_packet": "F-003-C37",
-  "next_actor": "ARCH",
+  "status": "ACTIVE",
+  "active_packet": "F-003-C38",
+  "next_actor": "OC",
   "last_consumed": "070",
   "next_group": null,
   "correction_epoch": 6,
