@@ -1,0 +1,21 @@
+{
+  "id": "D-092",
+  "status": "APPROVED",
+  "actor": "OWNER",
+  "observed_at": "2026-12-30",
+  "receipt": "Owner authorized local development after observed cPanel process-limit faults; requested automatic FTP publication after each correction and explicitly selected private GitHub Actions environment for credentials. Issue #14 comment 8226937392 and https://github.com/marioromero/logsalud/issues/14#issuecomment-8228628666",
+  "reason": "Eliminate constrained-host development, browser and build workload while keeping exact integrated preview deliveries and a single project identity.",
+  "affected_requirements": [],
+  "affected_groups": [],
+  "changes": {},
+  "refs": [
+    "D-031",
+    "D-032",
+    "D-063",
+    "D-070",
+    "D-076",
+    "D-083",
+    "docs/project/OPERATIONS.md"
+  ],
+  "selection": "Supersede D-076/D-083 cPanel development and server-side build method, not the synthetic domain or production safeguards. One owner-selected permanent non-served PC clone with independent local Git binding after verified preservation of old checkout. Native Windows or installed Linux/WSL with verified existing tools, exact main, clean status, GitHub auth, no repeat onboarding. Mandatory remote candidate and post-merge CI unchanged; cPanel old development tree retained read-only and no browser/build/tool installs there. Automatically publish only each exact reviewed, ancestry-preserving integrated FRONTEND correction with executed full CI to https://logsalud.cl/preview using an approved isolated GitHub Actions build and private certificate-verified FTPS environment. Owner enters secrets privately in GitHub; no secrets in repository, ordinary CI, artifacts or chat. Dedicated account rooted at LogSalud public/build, verified target marker, runtime fingerprint, immutable compiled assets, known-good baseline, staged verified transfer and HTTPS digest/asset version receipt. PHP/runtime or target drift blocks rather than blindly mirroring; separately review changed runtime/dependencies if needed. Keep automation disabled until one-time target/baseline/grant verification. Never upload full checkout, unmerged topics, production, secrets, DB, private storage or real data. Maintain staged rendered ARCH/OWNER acceptance and no phase/progress advancement."
+}
