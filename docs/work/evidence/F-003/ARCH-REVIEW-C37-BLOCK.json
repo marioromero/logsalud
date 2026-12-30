@@ -1,0 +1,82 @@
+{
+  "schema": 1,
+  "group": "F-003",
+  "packet": "F-003-C37",
+  "actor": "ARCH",
+  "date": "2026-12-30",
+  "block": {
+    "sequence": "070",
+    "comment_id": 8208997343,
+    "ref": "https://github.com/marioromero/logsalud/issues/14#issuecomment-8208997343",
+    "pr": 105,
+    "base": "beae8b14248f150a1a4a0fc23793dc17d922bd89",
+    "head": "8f46a4735ef176c3e418816e96af85f8e61f080c",
+    "topic": "hh/f-003-c37",
+    "oc_report": "Clean canonical development worktree, candidate preserved; no new branch/retry."
+  },
+  "budget": {
+    "epoch": 6,
+    "failures": [
+      "F-003-C35:df666ed736f3fdaeb47012660d6b6fe35b7771cb:52437007113:1:CI",
+      "F-003-C37:8f46a4735ef176c3e418816e96af85f8e61f080c:52649611806:1:CI",
+      "F-003-C37:b358b17f22ee2a9bfaa86a96593af794fbe85af9:52639063684:1:CI"
+    ],
+    "reconciliation": "ARCH reconciles consumed BLOCK 064 on exact Harness 3.0 main a95b97de35a8ec18ea346b432302f73ad79d6d72; prior epoch-5 failure keys and resolved record preserved at that revision and docs/work/evidence/F-003/ARCH-RECONCILIATION-C34.json. Exact PR #97 head ca3e6206765ac73a276a9f9bfd9eac9f0f07a4f7, 180 UI passed/3 failed, last confirmed failure hidden mobile navigation before editor. Recover exact 39-path candidate; test-only entry repair and three focused mobile proofs, then full gates. No scope expansion, owner acceptance or deployment.",
+    "resolved": {
+      "F-003-C35:df666ed736f3fdaeb47012660d6b6fe35b7771cb:52437007113:1:CI": {
+        "actor": "ARCH",
+        "classification": "FIXED",
+        "sha": "31ffcfadb6460d1660a563f154b8db30a1699f9f",
+        "cause": "Mobile individual restore reached the intended acknowledgement; actual full professional name Valentina Soto did not match abbreviated test expectation. Only test corrected.",
+        "evidence": "https://github.com/marioromero/logsalud/issues/14#issuecomment-8173478203; failed 52437007113 job 162210475864, exact successful 52437633951 job 162212513301."
+      }
+    }
+  },
+  "ci": [
+    {
+      "head": "b358b17f22ee2a9bfaa86a96593af794fbe85af9",
+      "project_run": 52639063684,
+      "job": 162896025546,
+      "attempt": 1,
+      "ui_passed": 181,
+      "ui_failed": 4,
+      "harness_run": 52639064257,
+      "harness": "SUCCESS",
+      "verdict": "FAILURE"
+    },
+    {
+      "head": "8f46a4735ef176c3e418816e96af85f8e61f080c",
+      "project_run": 52649611806,
+      "job": 162931386149,
+      "attempt": 1,
+      "ui_passed": 180,
+      "ui_failed": 5,
+      "harness_run": 52649611981,
+      "harness": "SUCCESS",
+      "verdict": "FAILURE",
+      "failed_cases": [
+        "agenda.spec.ts:3827 D-084 clinical eligibility",
+        "gallery.spec.ts:530 calendar counts",
+        "patients.spec.ts:687 authenticated renewal/reuse",
+        "patients.spec.ts:824 guest repeat/account binding",
+        "patients.spec.ts:1151 account links/reset/sign-in"
+      ],
+      "last_confirmed_assertion": "patients.spec.ts:1216 expected access-error following old-password sign-in; element not found."
+    }
+  ],
+  "independent_maintenance": {
+    "pr": 106,
+    "head": "a0e3884ab6f5e4f729c9ee8bcd93d2dc43b4c00e",
+    "prior_head": "c684be06ab4a76b5dbc8ccba6590c66a2aa7f96b",
+    "prior_run": 52651180800,
+    "prior_job": 162936558384,
+    "prior_assertion": "gallery.spec.ts:554, 2026-12-31 expected 0 actual 1; e7 fixture is last day of month",
+    "revised_run": 52672440547,
+    "revised_job": 163006697482,
+    "revised_result": "FAILURE PUBLIC-ENTRY; UI-TEST NOT_RUN",
+    "revised_harness_run": 52672440548,
+    "revised_harness": "SUCCESS",
+    "policy": "Mandatory full UI CI only; no local cPanel browser installs, attempts or retries. Keep separate from product diff."
+  },
+  "decision": "Preserve C37 and all failure keys; consume BLOCK. Establish correct maintenance baseline without relaxing C37 acceptance gates, validate exact CI, then approve focused successor preserving all C37 paths, constraints and scenarios. No OWNER acceptance, release or frontend credit."
+}

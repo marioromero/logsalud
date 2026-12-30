@@ -54,7 +54,9 @@
       "tests/Unit/"
     ]
   },
-  "test_only_paths": [],
+  "test_only_paths": [
+    "tests/ui/gallery.spec.ts"
+  ],
   "runtime_probes": [
     {
       "id": "PHP",

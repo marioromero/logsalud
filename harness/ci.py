@@ -190,6 +190,39 @@ def control_policy(p):
     return tuple(allow)
 
 
+def blocked_baseline_tests_only(root,state,before,sha,changed):
+    """A reconciled BLOCK can validate independent test maintenance, never a candidate.
+
+    Require the same committed ARCH-blocked checkpoint, the same approved packet,
+    and exact, existing test-only paths that do not belong to that packet. This
+    changes only the source criteria selection; full mandatory regression gates
+    still execute. Unknown, mixed or active changes keep all packet checks.
+    """
+    if state.get("status")!="BLOCKED" or state.get("next_actor")!="ARCH" or not state.get("last_consumed"):
+        return False
+    git(root,"merge-base","--is-ancestor",before,sha)
+    if json.loads(git(root,"show",before+":.harness/state.json"))!=state:
+        return False
+    pid=state["active_packet"]
+    packet_path=".harness/packets/"+pid+".json"
+    q=read(root,packet_path)
+    if json.loads(git(root,"show",before+":"+packet_path))!=q:
+        return False
+    if any(evidence_path(path,pid) for path in changed):
+        return False
+    product=[path for path in changed if not any(path_matches(path,base) for base in (*CONTROL_PATHS,*PROTECTED))]
+    if not product:
+        return False
+    reviewed=profile(root).get("test_only_paths",[])
+    governed=[*q["allowed_paths"],*(check["path"] for check in q.get("file_checks",[]))]
+    modified=names(git(root,"diff","--no-renames","--diff-filter=M","--name-only","-z",before,sha,"--"))
+    return all(path in reviewed and path in modified
+               and not any(path_matches(path,base) for base in governed)
+               and git(root,"ls-tree",before,"--",path).startswith(b"100644 blob ")
+               and git(root,"ls-tree",sha,"--",path).startswith(b"100644 blob ")
+               for path in product)
+
+
 def packet_checks_required(root,state,before="",event=""):
     """Classify actual changes separately from eligibility to skip full CI.
 
@@ -210,13 +243,15 @@ def packet_checks_required(root,state,before="",event=""):
         need(SHA.fullmatch(before) and before!="0"*40,"comparison base unavailable")
         git(root,"cat-file","-e",before+"^{commit}")
         changed=names(git(root,"diff","--no-renames","--name-only","-z",before,sha,"--"))
+        if event in ("push","pull_request") and blocked_baseline_tests_only(root,state,before,sha,changed):
+            return False
         for path in changed:
             if evidence_path(path,pid):
                 return True
             if not any(path_matches(path,base) for base in (*CONTROL_PATHS,*PROTECTED)):
                 return True
         return False
-    except (Block,OSError,ValueError,TypeError,subprocess.SubprocessError):
+    except (Block,OSError,ValueError,KeyError,TypeError,subprocess.SubprocessError):
         return True
 
 
