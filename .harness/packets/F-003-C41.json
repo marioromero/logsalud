@@ -1,0 +1,64 @@
+{
+  "id": "F-003-C41",
+  "group_id": "F-003",
+  "title": "Validate the single-practitioner kinesiology practice with consistent staff identity",
+  "status": "APPROVED",
+  "stage": "FRONTEND",
+  "ui_scope": "PRESERVE",
+  "approval_basis": "OWNER directed ARCH to formalize the first usable single-practitioner kinesiology scenario and hand it to OC. Issue #14 comment 8210948123 establishes the product priority. C40 is integrated and verified; the exact rendered booking passed with one professional, but the administrator session retained its original fixture name after editing the linked professional. The correction is limited to the synthetic scenario, the existing visible staff name, and its focused regression.",
+  "requirements": [
+    "R-003",
+    "R-002"
+  ],
+  "depends_on": [
+    "F-002"
+  ],
+  "allowed_paths": [
+    "resources/js/Features/Identity/useIdentityPreview.ts",
+    "resources/js/Features/Identity/IdentityShell.vue",
+    "resources/js/Features/Identity/PreviewToolbar.vue",
+    "tests/ui/agenda.spec.ts"
+  ],
+  "start_files": [
+    "resources/js/Features/Identity/useIdentityPreview.ts",
+    "tests/ui/agenda.spec.ts"
+  ],
+  "acceptance": [
+    "Start from the clean committed C41 dispatch base containing integrated C40. Preserve the existing C40 guest flow, public mode selection, medical access boundaries, fixture IDs, actor attribution, and permissions. Scope is synthetic FRONTEND only. Use the registered local PC checkout; full UI gates remain remote-only.",
+    "In the isolated single-practitioner consultation, the same person is an administrator and the only active treating professional. Keep the stable existing user-to-professional link scoped to the selected practice. Base the visible synthetic staff name on the corresponding linked profile when it is available and valid; fall back to the current fixture name when no local profile is linked. Update existing identity displays consistently when the linked professional name changes or the administrator signs back in. This is presentation only: no changes to credential handling, permissions, role, session validity, patient records, or history. No new controls or screen layout.",
+    "Create one focused, repeatable UI regression for the owner scenario using a clearly fictitious name and contact data in committed code. For the local owner-facing synthetic walkthrough use the requested label privately. Use the existing UI to set one active kinesiology specialty on the sole administrator/practitioner, create and assign two sample treatments, and confirm the public mode is Fecha y hora. Keep the seeded setup isolated and the existing shared fixtures unchanged.",
+    "From the public entry choose Fecha and an available hora directly, with no treatment, specialty, or professional selector. Complete the regular guest flow using synthetic data and verify one confirmation for the selected date/time and the sole clinician. Acknowledge and return to the same administrator agenda; verify the booked interval, Confirmada, and the clinician name matching the staff session. Preserve the visible/accessible layout and keyboard interactions from C40. Use the actual booking and agenda views, not alternate QA booking behavior.",
+    "Do not add a multi-professional task or change its existing rules or tests. Existing required exact-SHA Project CI including full remote UI-TEST and Harness remain mandatory. No product edits outside the approved paths, no other group, no production or database work, and no OWNER acceptance."
+  ],
+  "gate_ids": [],
+  "file_checks": [],
+  "visual_scenarios": [
+    "Synthetic sole administrator/practitioner, one Kinesiologia specialty and two sample treatments: consistent staff identity, public date and time without extra choices, one confirmation, and the same booking visible on that clinician's agenda."
+  ],
+  "publication": "PR",
+  "components": [
+    "overlay",
+    "button",
+    "field",
+    "choice",
+    "date_time",
+    "operation_feedback"
+  ],
+  "design_changes": [],
+  "new_components": [],
+  "architecture_refs": [
+    "docs/project/architecture/FRONTEND-CORE.md",
+    "docs/project/architecture/BOOKING-UX.md",
+    "docs/project/architecture/views/public-booking-d086.md",
+    "docs/project/architecture/contracts/C-PATIENT-ACCESS.md"
+  ],
+  "contract_hashes": {
+    "docs/project/architecture/contracts/C-PATIENT-ACCESS.md": "891e4b343c649b3f82c18debe325dca9c9d3b6910b94ad15d524d1247b451591"
+  },
+  "risk_floor": 3,
+  "risks": [
+    "A visible staff name must derive only from the same-practice linked profile and must never affect the authority or attribution of staff or patients. ARCH reviews the exact diff and rendered single-practitioner workflow."
+  ],
+  "review_required": false,
+  "replacements": []
+}
