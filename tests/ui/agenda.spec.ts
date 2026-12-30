@@ -3742,6 +3742,164 @@ test("D-086 admin saves valid multi Fecha y hora without redundant copy", async 
   await expect(page.getByTestId("general-booking-summary")).toContainText("Fecha y hora");
 });
 
+test("C41 single practitioner kinesiology scenario keeps staff identity consistent", async ({
+  page,
+}) => {
+  test.setTimeout(120_000);
+  const professionalName = "Kiara Prueba Demo";
+  const professionalEmail = "kiara.prueba@centro-central.test";
+  const patientName = "Paciente Prueba C41";
+  await seedCentralPractice(page, ["pro-camila"]);
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.clock.setFixedTime(new Date("2036-01-31T08:00:00"));
+  await page.goto("/preview?qa=tools");
+  await page.locator("#preview-scenario").selectOption("admin");
+  await expect(page.locator("#signin-username")).not.toHaveValue("");
+  await page.getByTestId("signin-submit").click();
+  await expect(page.getByTestId("identity-shell")).toBeVisible();
+
+  // Set up the sole linked professional with one active specialty through the UI.
+  await openSidebarDestination(page, "nav-team");
+  await expect(page.getByTestId("team-content")).toBeVisible();
+  await page.getByTestId("team-specialty-create").click();
+  await expect(page.getByRole("dialog", { name: "Nueva especialidad" })).toBeVisible();
+  await page.locator("#team-specialty-name").fill("Kinesiología");
+  await page.getByTestId("team-specialty-save").click();
+  await acceptAck(page, "creada");
+  const specialtyRow = page.getByTestId("team-specialty-row").filter({ hasText: "Kinesiología" });
+  await expect(specialtyRow).toBeVisible();
+  await expect(specialtyRow.getByTestId("team-specialty-status")).toHaveText("Activa");
+  const specialtyId = await specialtyRow.getAttribute("data-specialty-id");
+  expect(specialtyId).toBeTruthy();
+
+  const originalRow = page.getByTestId("team-row").filter({ hasText: "Camila Rojas" });
+  await expect(originalRow).toBeVisible();
+  await originalRow.getByTestId("team-edit").click();
+  await expect(page.getByRole("dialog", { name: "Editar profesional" })).toBeVisible();
+  await page.locator("#team-name").fill(professionalName);
+  await page.locator("#team-email").fill(professionalEmail);
+  await choosePredictive(page, "team-professional-specialties", "Kinesiología", specialtyId!);
+  await page.getByTestId("team-save").click();
+  await acceptAck(page, "actualizado");
+  const editedRow = page.getByTestId("team-row").filter({ hasText: professionalName });
+  await expect(editedRow).toBeVisible();
+  await expect(editedRow.getByTestId("team-row-specialties")).toContainText("Kinesiología");
+
+  const expectStaffIdentity = async () => {
+    await expect(page.getByTestId("preview-session")).toContainText(
+      `Sesión activa: ${professionalName}`,
+    );
+    await expect(page.getByTestId("user-menu-trigger")).toContainText(professionalName);
+    await expect(page.getByTestId("user-menu-trigger")).toHaveAttribute(
+      "aria-label",
+      `Menú de usuario: ${professionalName}`,
+    );
+    await expect(page.getByTestId("identity-sidebar")).toContainText(
+      `Sesión de ${professionalName}`,
+    );
+  };
+  await expectStaffIdentity();
+  await page.getByTestId("user-menu-trigger").click();
+  await expect(page.getByTestId("user-menu-panel")).toBeVisible();
+  await expect(page.getByTestId("user-menu-name")).toHaveText(professionalName);
+
+  // The linked profile name persists when the administrator signs back in.
+  await page.getByTestId("session-signout").click();
+  await expect(page.locator("#signin-username")).not.toHaveValue("");
+  await page.locator("#preview-scenario").selectOption("admin");
+  await page.getByTestId("signin-submit").click();
+  await expect(page.getByTestId("identity-shell")).toBeVisible();
+  await expectStaffIdentity();
+
+  // Create and assign two sample treatments to the sole professional.
+  await openSidebarDestination(page, "nav-services");
+  await expect(page.getByTestId("services-content")).toBeVisible();
+  const treatments = [
+    { name: "Kinesiología muestra uno", duration: "40", price: "$25.000" },
+    { name: "Kinesiología muestra dos", duration: "50", price: "$32.000" },
+  ];
+  for (const treatment of treatments) {
+    await page.getByTestId("svc-create").click();
+    await expect(page.getByRole("dialog", { name: "Nuevo tratamiento" })).toBeVisible();
+    await page.locator("#svc-name").fill(treatment.name);
+    await page.getByTestId("svc-clinic-enabled").click();
+    await page.locator("#svc-clinic-duration").fill(treatment.duration);
+    const price = page.locator("#svc-clinic-price");
+    await price.fill(treatment.price);
+    await price.blur();
+    await choosePredictive(page, "svc-assign-clinic", professionalName, "pro-camila");
+    await page.getByTestId("svc-save").click();
+    await acceptAck(page, "creado");
+    await page.locator("#svc-search").fill(treatment.name);
+    const row = page.getByTestId("service-row").filter({ hasText: treatment.name });
+    await expect(row).toBeVisible();
+    await expect(row.getByTestId("service-clinic-state")).toContainText(
+      `${treatment.duration} min`,
+    );
+    await expect(row.getByTestId("service-clinic-state")).toContainText(treatment.price);
+    await expect(row.getByTestId("service-eligible-counts")).toContainText("Consulta 1");
+  }
+
+  // The sole professional's public mode is Fecha y hora.
+  await openSidebarDestination(page, "nav-practice_settings");
+  await page.getByRole("tab", { name: "Agenda" }).click();
+  await expect(page.getByTestId("admin-agenda-panel")).toBeVisible();
+  await expect(page.getByTestId("general-booking-summary")).toContainText("Fecha y hora");
+
+  // Public booking offers date and time directly, without extra selectors.
+  await openPublicBooking(page);
+  await expect(page.getByTestId("booking-treatment")).toHaveCount(0);
+  await expect(page.getByTestId("booking-specialty")).toHaveCount(0);
+  await expect(page.getByTestId("booking-professional")).toHaveCount(0);
+  await expect(page.getByTestId("booking-duration")).toHaveCount(0);
+  await page.getByTestId("booking-date").fill("2036-02-01");
+  await page.getByTestId("booking-slot-2036-02-01T09:00").click();
+  await fillPatient(
+    page,
+    patientName,
+    "12.345.678-5",
+    "paciente.c41@demo.test",
+    "+56 9 5555 4141",
+  );
+  await scrollToBookingSubmit(page);
+  await page.getByTestId("booking-submit").click();
+  const consent = page.getByRole("dialog", { name: "Consentimientos" });
+  await expect(consent).toBeVisible();
+  await completePublicBookingConsent(page);
+  await expectConfirmationRevealed(page);
+  await expect(page.getByTestId("booking-confirmation")).toHaveCount(1);
+  await expect(page.getByTestId("booking-confirmation-when")).toHaveText(
+    "01/02/2036 09:00",
+  );
+  await expect(page.getByTestId("booking-confirmation-professional")).toHaveText(
+    professionalName,
+  );
+
+  // Acknowledge and return to the same administrator agenda.
+  await closeReceipt(page);
+  await page.getByTestId("mode-intranet").click();
+  await expect(page.getByTestId("identity-shell")).toBeVisible();
+  await expectStaffIdentity();
+  await openSidebarDestination(page, "nav-agenda");
+  await expect(page.getByTestId("agenda-summary")).toBeVisible();
+  const bookedRow = page.getByTestId("staff-appointment-cita-1");
+  await expect(bookedRow).toBeVisible();
+  await expect(bookedRow).toContainText("01/02/2036 09:00");
+  await expect(bookedRow).toContainText(patientName);
+  await expect(bookedRow).toContainText("Confirmada");
+  await bookedRow.getByTestId("staff-appointment-open-cita-1").click();
+  const detail = page.getByTestId("staff-appointment-detail-cita-1");
+  await expect(detail).toBeVisible();
+  await expect(page.getByTestId("staff-detail-when")).toHaveText(
+    "01/02/2036 09:00–10:00",
+  );
+  await expect(page.getByTestId("staff-detail-status")).toHaveText("Confirmada");
+  await expect(detail.locator("dd", { hasText: professionalName })).toHaveText(
+    professionalName,
+  );
+  await expect(detail).not.toContainText("Camila Rojas");
+});
+
 test("D-084 initial booking reschedule, staff edit and completion keep snapshot and avoid fake clinical treatment", async ({
   page,
 }) => {

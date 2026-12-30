@@ -32,6 +32,7 @@ const {
   forcedState,
   mode,
   session,
+  staffName,
   sessionState,
   scenarioNotice,
   setMode,
@@ -289,7 +290,7 @@ const sessionLabel = computed(() => {
   if (sessionState.value === "expired") {
     return "Sesión expirada";
   }
-  return session.value ? `Sesión activa: ${session.value.displayName}` : "Sin sesión";
+  return session.value ? `Sesión activa: ${staffName.value}` : "Sin sesión";
 });
 </script>
 

@@ -33,7 +33,7 @@ const emit = defineEmits<{
 }>();
 
 const preview = useIdentityPreview();
-const { activePractice, session, navigation, roleLabel, signOut } = preview;
+const { activePractice, session, staffName, navigation, roleLabel, signOut } = preview;
 
 const mobileOpen = ref(false);
 const collapsed = ref(false);
@@ -95,7 +95,7 @@ const menuTrigger = ref<HTMLButtonElement | null>(null);
 const logoutButton = ref<HTMLButtonElement | null>(null);
 
 const userInitial = computed(() => {
-  const name = session.value?.displayName?.trim() ?? "";
+  const name = staffName.value?.trim() ?? "";
   return (name.charAt(0) || "U").toUpperCase();
 });
 
@@ -327,7 +327,7 @@ function goTo(moduleId: string): void {
             :aria-expanded="menuOpen"
             aria-controls="identity-user-menu"
             aria-haspopup="menu"
-            :aria-label="'Menú de usuario: ' + (session?.displayName ?? 'sesión')"
+            :aria-label="'Menú de usuario: ' + (staffName || 'sesión')"
             @click="toggleMenu"
             @keydown="onMenuTriggerKeydown"
           >
@@ -341,7 +341,7 @@ function goTo(moduleId: string): void {
               v-if="!compact"
               class="hidden max-w-[140px] truncate font-medium text-ink sm:inline"
             >
-              {{ session?.displayName }}
+              {{ staffName }}
             </span>
             <ChevronDown v-if="!compact" class="size-4 shrink-0 text-muted" aria-hidden="true" />
           </button>
@@ -355,7 +355,7 @@ function goTo(moduleId: string): void {
             @keydown="onMenuKeydown"
           >
             <p data-testid="user-menu-name" class="truncate text-sm font-semibold text-ink">
-              {{ session?.displayName }}
+              {{ staffName }}
             </p>
             <p data-testid="user-menu-role" class="mt-0.5 text-xs text-primary">{{ roleLabel }}</p>
             <p class="mt-1 truncate text-xs text-muted">{{ activePractice.displayName }}</p>
@@ -484,7 +484,7 @@ function goTo(moduleId: string): void {
 
         <div class="border-t border-line p-3">
           <p class="text-xs text-muted" :class="collapsed ? 'md:sr-only' : ''">
-            Sesión de {{ session?.displayName }}
+            Sesión de {{ staffName }}
           </p>
           <p class="mt-1 text-xs text-muted" :class="collapsed ? 'md:sr-only' : ''">
             Consulta asignada: {{ activePractice.displayName }}
