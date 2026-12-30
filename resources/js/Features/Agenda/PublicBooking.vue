@@ -16,13 +16,9 @@ import {
   type BookingEmailOutcome,
 } from "./bookingNotifications";
 
-const props = withDefaults(
-  defineProps<{
-    practiceId: string;
-    returning?: boolean;
-  }>(),
-  { returning: false },
-);
+const props = defineProps<{
+  practiceId: string;
+}>();
 
 const created = ref<PublicBookingView | null>(null);
 const emailOutcome = ref<BookingEmailOutcome | null>(null);
@@ -116,7 +112,6 @@ function formatWhen(date: string, start: string): string {
 
       <BookingForm
         :practice-id="props.practiceId"
-        :returning="props.returning"
         mode="public"
         @booked="onBooked"
       />

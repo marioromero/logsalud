@@ -17,6 +17,14 @@ import {
   type SyntheticBookingEmail,
 } from "../Agenda/bookingNotifications";
 import { openManageRoute } from "../Patients/navigation";
+import {
+  activateAccessEmail,
+  expirePatientSession,
+  patientSession as patientAccessSession,
+  pendingAccessAction,
+  syntheticAccessEmails,
+  type SyntheticAccessEmail,
+} from "../Patients/patientAccess";
 
 const preview = useIdentityPreview();
 const {
@@ -249,6 +257,13 @@ function openSyntheticManagementLink(email: SyntheticBookingEmail): void {
   openManageRoute(email.token);
 }
 
+function openSyntheticAccessLink(email: SyntheticAccessEmail): void {
+  setMode("public");
+  const result = activateAccessEmail(email.id);
+  pendingAccessAction.value =
+    result.status === "valid" ? result.data : { kind: "invalid" };
+}
+
 function maskedEmail(value: string): string {
   const [local, domain] = value.split("@");
   if (!domain) {
@@ -293,6 +308,13 @@ const sessionLabel = computed(() => {
           Datos locales; sin backend ni servicios reales.
         </p>
         <p class="mt-0.5 text-xs" data-testid="preview-session">{{ sessionLabel }}</p>
+        <p
+          v-if="patientAccessSession"
+          class="mt-0.5 text-xs"
+          data-testid="preview-patient-session"
+        >
+          Sesión de paciente: {{ maskedEmail(patientAccessSession.email) }} · solo reserva
+        </p>
       </div>
 
       <div class="flex flex-wrap items-end gap-3">
@@ -324,6 +346,15 @@ const sessionLabel = computed(() => {
           @click="expireSession"
         >
           Simular expiración
+        </AppButton>
+        <AppButton
+          v-if="patientAccessSession"
+          variant="ghost"
+          size="sm"
+          data-testid="patient-session-expire"
+          @click="expirePatientSession"
+        >
+          Simular expiración de paciente
         </AppButton>
         <div class="flex flex-col items-start gap-1">
           <AppButton variant="ghost" size="sm" data-testid="qa-catalog-probe" @click="probeCatalogAccess">
@@ -361,7 +392,7 @@ const sessionLabel = computed(() => {
       <div class="rounded-lg border border-line bg-surface px-3 py-2 text-xs text-muted">
         <p class="font-medium text-ink">Credenciales de prueba</p>
         <p data-testid="credentials-hint">
-          admin/demo-admin · pro/demo-pro · dual/demo-dual · norte/demo-norte
+          admin/demo-admin · pro/demo-pro · dual/demo-dual · norte/demo-norte · camila.munoz@demo.test/demo-paciente
         </p>
       </div>
       <section
@@ -370,7 +401,41 @@ const sessionLabel = computed(() => {
         class="max-h-16 overflow-y-auto rounded-lg border border-line bg-surface px-3 py-2 text-xs"
       >
         <p class="font-medium text-ink">Bandeja sintética (QA) · solo esta ejecución</p>
-        <ul v-if="syntheticBookingEmails.length" class="mt-1 grid gap-1">
+        <ul
+          v-if="syntheticAccessEmails.length || syntheticBookingEmails.length"
+          class="mt-1 grid gap-1"
+        >
+          <li
+            v-for="email in syntheticAccessEmails"
+            :key="email.id"
+            :data-testid="'qa-access-email-' + email.id"
+            class="flex flex-wrap items-center justify-between gap-1 rounded border border-line bg-canvas px-2 py-1"
+          >
+            <span class="min-w-0 break-all text-ink">
+              {{ maskedEmail(email.accountEmail) }} ·
+              {{ email.kind === "verification" ? "Verificación" : "Recuperación" }} ·
+              {{
+                email.status === "sent"
+                  ? "Correo simulado enviado"
+                  : email.status === "used"
+                    ? "Enlace utilizado"
+                    : "Enlace vencido"
+              }}
+              · intento {{ email.attempts }}
+            </span>
+            <AppButton
+              size="sm"
+              variant="secondary"
+              :data-testid="'qa-access-email-link-' + email.id"
+              @click="openSyntheticAccessLink(email)"
+            >
+              {{
+                email.kind === "verification"
+                  ? "Abrir enlace de verificación"
+                  : "Abrir enlace de recuperación"
+              }}
+            </AppButton>
+          </li>
           <li
             v-for="email in syntheticBookingEmails"
             :key="email.bookingId"

@@ -38,6 +38,59 @@ async function openPatientByName(page: Page, name: string): Promise<void> {
   await expect(page.getByTestId("patient-detail-name")).toHaveText(name);
 }
 
+async function enterGuestBooking(page: Page): Promise<void> {
+  await page.getByTestId("booking-button").click();
+  const dialog = page.getByRole("dialog", { name: "Reservar hora" });
+  await expect(dialog).toBeVisible();
+  await dialog.getByTestId("access-guest").click();
+  await expect(dialog).toHaveCount(0);
+  await expect(page.getByTestId("booking-form")).toBeVisible();
+}
+
+async function openPatientSignInForBooking(
+  page: Page,
+  email: string,
+  password = "demo-paciente",
+): Promise<void> {
+  await page.getByTestId("booking-button").click();
+  const dialog = page.getByRole("dialog", { name: "Reservar hora" });
+  await expect(dialog).toBeVisible();
+  await dialog.getByTestId("access-signin-open").click();
+  await expect(page.getByRole("dialog", { name: "Iniciar sesión" })).toBeVisible();
+  await page.locator("#patient-access-email").fill(email);
+  await page.locator("#patient-access-password").fill(password);
+  await page.getByTestId("access-signin-submit").click();
+  await expect(page.getByTestId("booking-form")).toBeVisible();
+}
+
+async function fillPublicDraftForPatient(
+  page: Page,
+  givenName: string,
+  rut: string,
+  phone: string,
+  date: string,
+  slot: string,
+  options?: {
+    email?: string;
+    onContactPresented?: () => Promise<void>;
+  },
+): Promise<void> {
+  await page.locator("#booking-treatment-input").fill("lumbar");
+  await page.getByTestId("booking-treatment-option-tr-lumbar").click();
+  await page.locator("#booking-variant-clinic").check();
+  await page.locator("#booking-professional-input").fill("Tomás");
+  await page.getByTestId("booking-professional-option-pro-tomas").click();
+  await page.locator("#booking-date").fill(date);
+  await page.getByTestId("booking-slot-" + slot).click();
+  await options?.onContactPresented?.();
+  await page.locator("#booking-given-name").fill(givenName);
+  await page.locator("#booking-rut").fill(rut);
+  await page.locator("#booking-phone").fill(phone);
+  if (options?.email) {
+    await page.locator("#booking-email").fill(options.email);
+  }
+}
+
 async function fillEnrollment(
   page: Page,
   name: string,
@@ -462,7 +515,7 @@ test("D-086 public booking captures fresh neutral choices without routine code o
   await page.clock.setFixedTime(new Date("2036-01-31T08:00:00"));
   await page.goto("/preview?qa=tools");
   await page.getByTestId("mode-public").click();
-  await page.getByTestId("booking-button").click();
+  await enterGuestBooking(page);
   await expect(page.getByTestId("booking-form")).toBeVisible();
 
   await expect(page.getByTestId("booking-privacy-notice")).toHaveCount(0);
@@ -572,7 +625,7 @@ test("D-082 public booking modal preserves draft and rejects required refusal or
   await page.clock.setFixedTime(new Date("2036-01-31T08:00:00"));
   await page.goto("/preview?qa=tools");
   await page.getByTestId("mode-public").click();
-  await page.getByTestId("booking-button").click();
+  await enterGuestBooking(page);
   await page.locator("#booking-treatment-input").fill("lumbar");
   await page.getByTestId("booking-treatment-option-tr-lumbar").click();
   await page.locator("#booking-variant-clinic").check();
@@ -639,7 +692,7 @@ test("D-082 public booking modal preserves draft and rejects required refusal or
   await page.getByTestId("booking-confirmation-accept").click();
 });
 
-test("D-082 returning verified patient reuses current consent; partial consent asks only missing purpose", async ({
+test("D-091 authenticated verified patient renews changed consent then reuses valid grants directly", async ({
   page,
 }) => {
   test.setTimeout(120_000);
@@ -647,33 +700,56 @@ test("D-082 returning verified patient reuses current consent; partial consent a
   await page.context().grantPermissions(["clipboard-read", "clipboard-write"]);
   await page.goto("/preview?qa=tools");
   await page.getByTestId("mode-public").click();
-  await page.getByTestId("returning-booking-button").click();
-  await page.locator("#booking-treatment-input").fill("lumbar");
-  await page.getByTestId("booking-treatment-option-tr-lumbar").click();
-  await page.locator("#booking-variant-clinic").check();
-  await page.locator("#booking-professional-input").fill("Tomás");
-  await page.getByTestId("booking-professional-option-pro-tomas").click();
-  await page.getByTestId("booking-date").fill("2036-02-01");
-  await page.getByTestId("booking-slot-2036-02-01T09:00").click();
-  await page.locator("#booking-given-name").fill("Camila");
-  await page.locator("#booking-rut").fill("13579246-2");
-  await page.locator("#booking-email").fill("camila.munoz@demo.test");
-  await page.locator("#booking-phone").fill("+56 9 1111 0002");
-  await page.getByTestId("booking-returning-verify").click();
-  const verifyDialog = page.getByRole("dialog", { name: "Verificar identidad" });
-  await expect(verifyDialog).toBeVisible();
-  await expect(verifyDialog).not.toContainText("Usar consentimientos vigentes");
-  await page.locator("#invitation-verify-code").fill("482913");
-  await page.getByTestId("invitation-verify-submit").click();
-  // Current valid care/data allows an explicit final confirmation without repeating solicitation.
-  await expect(verifyDialog).toHaveCount(0);
+  await openPatientSignInForBooking(page, "camila.munoz@demo.test");
+  await fillPublicDraftForPatient(
+    page,
+    "Camila",
+    "13579246-2",
+    "+56 9 1111 0002",
+    "2036-02-01",
+    "2036-02-01T09:00",
+    {
+      onContactPresented: async () => {
+        await expect(page.locator("#booking-email")).toHaveValue("camila.munoz@demo.test");
+        await expect(page.locator("#booking-email")).toHaveAttribute("readonly", "");
+      },
+    },
+  );
+  await expect(page.locator("#booking-email")).toHaveValue("camila.munoz@demo.test");
+  await expect(page.locator("#booking-email")).toHaveAttribute("readonly", "");
+  await page.getByTestId("booking-submit").click();
+  // Historical fixture grants use an older notice version, so renewal asks all three choices.
+  const renewal = page.getByRole("dialog", { name: "Consentimientos" });
+  await expect(renewal).toBeVisible();
+  await expect(page.getByTestId("invitation-choice-group-care")).toBeVisible();
+  await expect(page.getByTestId("invitation-choice-group-data")).toBeVisible();
+  await expect(page.getByTestId("invitation-choice-group-marketing")).toBeVisible();
+  await page.locator("#invitation-consent-care-accept").check();
+  await page.locator("#invitation-consent-data-accept").check();
+  await page.getByTestId("booking-consent-confirm").click();
+  await expect(renewal).toHaveCount(0);
+  await expect(page.getByRole("dialog", { name: "Reserva confirmada" })).toBeVisible();
+  await page.getByTestId("booking-confirmation-accept").click();
+  await expect(page.getByTestId("patient-access-signout")).toBeVisible();
+
+  // Same authenticated subject now reuses the current grants and confirms explicitly without a modal.
+  await page.getByTestId("booking-button").click();
+  await expect(page.getByTestId("booking-form")).toBeVisible();
+  await fillPublicDraftForPatient(
+    page,
+    "Camila",
+    "13579246-2",
+    "+56 9 1111 0002",
+    "2036-02-02",
+    "2036-02-02T09:00",
+  );
   await expect(page.getByTestId("booking-submit")).toHaveText("Confirmar reserva");
   await page.getByTestId("booking-submit").click();
+  await expect(page.getByRole("dialog", { name: "Consentimientos" })).toHaveCount(0);
   await expect(page.getByRole("dialog", { name: "Reserva confirmada" })).toBeVisible();
-  await expect(page.getByTestId("booking-confirmation")).toBeVisible();
   await page.getByTestId("booking-confirmation-accept").click();
 
-  // Same runtime staff view sees existing consent unchanged and no pending warning.
+  // Same runtime staff view sees the current renewal and no repeated Autoagenda event.
   await page.getByTestId("mode-intranet").click();
   await page.locator("#preview-scenario").selectOption("professional");
   await expect(page.locator("#signin-username")).not.toHaveValue("");
@@ -684,14 +760,19 @@ test("D-082 returning verified patient reuses current consent; partial consent a
   await expect(page.getByTestId("patient-preference-care")).toContainText("Aceptado");
   await expect(page.getByTestId("patient-preference-data")).toContainText("Aceptado");
   await page.getByTestId("patient-consent-history-disclosure-toggle").click();
-  await expect(page.getByTestId("patient-consent-history")).not.toContainText("Autoagenda");
+  await expect(page.getByTestId("patient-consent-history")).toContainText(
+    "Autoagenda · v1.1-borrador-2026-12",
+  );
   await page.getByTestId("nav-agenda").click();
-  const row = page.getByTestId("staff-appointment-cita-1");
-  await expect(row).toContainText("Confirmada");
-  await expect(row).not.toContainText("Consentimientos");
+  const rows = page.locator('[data-testid^="staff-appointment-cita-"]');
+  await expect(rows).toHaveCount(2);
+  for (const row of await rows.all()) {
+    await expect(row).toContainText("Confirmada");
+    await expect(row).not.toContainText("Consentimientos");
+  }
 });
 
-test("D-082 partial verified consent prompts only missing purpose and records Autoagenda history once", async ({
+test("D-091 partial verified consent prompts only missing purpose and records Autoagenda history once", async ({
   page,
 }) => {
   test.setTimeout(120_000);
@@ -722,22 +803,16 @@ test("D-082 partial verified consent prompts only missing purpose and records Au
   await page.getByTestId("public-back-intranet").click();
   await expect(page.getByTestId("patients-content")).toBeVisible();
   await page.getByTestId("mode-public").click();
-  await page.getByTestId("returning-booking-button").click();
-  await page.locator("#booking-treatment-input").fill("lumbar");
-  await page.getByTestId("booking-treatment-option-tr-lumbar").click();
-  await page.locator("#booking-variant-clinic").check();
-  await page.locator("#booking-professional-input").fill("Tomás");
-  await page.getByTestId("booking-professional-option-pro-tomas").click();
-  await page.getByTestId("booking-date").fill("2036-02-01");
-  await page.getByTestId("booking-slot-2036-02-01T09:00").click();
-  await page.locator("#booking-given-name").fill("Camila");
-  await page.locator("#booking-rut").fill("13579246-2");
-  await page.locator("#booking-email").fill("camila.munoz@demo.test");
-  await page.locator("#booking-phone").fill("+56 9 1111 0002");
-  await page.getByTestId("booking-returning-verify").click();
-  await expect(page.getByRole("dialog", { name: "Verificar identidad" })).toBeVisible();
-  await page.locator("#invitation-verify-code").fill("482913");
-  await page.getByTestId("invitation-verify-submit").click();
+  await openPatientSignInForBooking(page, "camila.munoz@demo.test");
+  await fillPublicDraftForPatient(
+    page,
+    "Camila",
+    "13579246-2",
+    "+56 9 1111 0002",
+    "2036-02-01",
+    "2036-02-01T09:00",
+  );
+  await page.getByTestId("booking-submit").click();
   const dialog = page.getByRole("dialog", { name: "Consentimientos" });
   await expect(dialog).toBeVisible();
   await expect(page.getByTestId("invitation-choice-group-care")).toHaveCount(0);
@@ -749,7 +824,7 @@ test("D-082 partial verified consent prompts only missing purpose and records Au
   await expect(page.getByRole("dialog", { name: "Reserva confirmada" })).toBeVisible();
   await expect(page.getByTestId("booking-confirmation")).toBeVisible();
   await page.getByTestId("booking-confirmation-accept").click();
-  await page.getByTestId("public-back-intranet").click();
+  await page.getByTestId("mode-intranet").click();
   await expect(page.getByTestId("patients-content")).toBeVisible();
   await openPatientByName(page, "Camila Muñoz");
   await page.getByRole("tab", { name: "Consentimientos" }).click();
@@ -760,79 +835,252 @@ test("D-082 partial verified consent prompts only missing purpose and records Au
   );
 });
 
-test("D-086 returning booking-only patient deliberate reuse resolves provisional evidence with scoped proof", async ({
+test("D-091 guest repeats all three choices and account-only evidence reuses only its bound subject", async ({
   page,
 }) => {
-  test.setTimeout(120_000);
+  test.setTimeout(180_000);
   await page.clock.setFixedTime(new Date("2036-01-31T08:00:00"));
   await page.goto("/preview?qa=tools");
   await page.getByTestId("mode-public").click();
-  await page.getByTestId("booking-button").click();
-  await page.locator("#booking-treatment-input").fill("lumbar");
-  await page.getByTestId("booking-treatment-option-tr-lumbar").click();
-  await page.locator("#booking-variant-clinic").check();
-  await page.locator("#booking-professional-input").fill("Tomás");
-  await page.getByTestId("booking-professional-option-pro-tomas").click();
-  await page.getByTestId("booking-date").fill("2036-02-01");
-  await page.getByTestId("booking-slot-2036-02-01T09:00").click();
-  await page.locator("#booking-given-name").fill("Ana Reuso");
-  await page.locator("#booking-rut").fill("12.345.678-5");
-  await page.locator("#booking-email").fill("ana.reuso@demo.test");
-  await page.locator("#booking-phone").fill("+56 9 5555 1111");
+
+  // Guest booking 1: all three neutral choices; provisional booking-bound evidence only.
+  await enterGuestBooking(page);
+  await fillPublicDraftForPatient(
+    page,
+    "Ana Reuso",
+    "12.345.678-5",
+    "+56 9 5555 1111",
+    "2036-02-01",
+    "2036-02-01T09:00",
+    { email: "ana.reuso@demo.test" },
+  );
   await page.getByTestId("booking-submit").click();
   const dialog = page.getByRole("dialog", { name: "Consentimientos" });
   await expect(dialog).toBeVisible();
-  await expect(page.getByTestId("invitation-pending")).toHaveCount(0);
+  for (const purpose of ["care", "data", "marketing"]) {
+    await expect(page.locator(`#invitation-consent-${purpose}-accept`)).not.toBeChecked();
+    await expect(page.locator(`#invitation-consent-${purpose}-decline`)).not.toBeChecked();
+  }
   await page.locator("#invitation-consent-care-accept").check();
   await page.locator("#invitation-consent-data-accept").check();
   await page.getByTestId("booking-consent-confirm").click();
   await expect(dialog).toHaveCount(0);
   await expect(page.getByRole("dialog", { name: "Reserva confirmada" })).toBeVisible();
-  await expect(page.getByTestId("booking-confirmation")).toBeVisible();
   await page.getByTestId("booking-confirmation-accept").click();
 
-  // The deliberately selected returning entry requires explicit scoped proof before reusing provisional history.
-  await page.getByTestId("mode-intranet").click();
-  await page.getByTestId("mode-public").click();
-  await page.getByTestId("returning-booking-button").click();
-  await page.locator("#booking-treatment-input").fill("lumbar");
-  await page.getByTestId("booking-treatment-option-tr-lumbar").click();
-  await page.locator("#booking-variant-clinic").check();
-  await page.locator("#booking-professional-input").fill("Tomás");
-  await page.getByTestId("booking-professional-option-pro-tomas").click();
-  await page.getByTestId("booking-date").fill("2036-02-01");
-  await page.getByTestId("booking-slot-2036-02-01T10:00").click();
-  await page.locator("#booking-given-name").fill("Ana Reuso");
-  await page.locator("#booking-rut").fill("12.345.678-5");
-  await page.locator("#booking-email").fill("ana.reuso@demo.test");
-  await page.locator("#booking-phone").fill("+56 9 5555 1111");
-  await page.getByTestId("booking-returning-verify").click();
-  const verifyDialog = page.getByRole("dialog", { name: "Verificar identidad" });
-  await expect(verifyDialog).toBeVisible();
-  await expect(page.getByTestId("invitation-pending")).toBeVisible();
-  await page.locator("#invitation-verify-code").fill("482913");
-  await page.getByTestId("invitation-verify-submit").click();
-  await expect(verifyDialog).toHaveCount(0);
+  // Same guest contact again still receives the complete neutral choices for the new booking.
+  await enterGuestBooking(page);
+  await fillPublicDraftForPatient(
+    page,
+    "Ana Reuso",
+    "12.345.678-5",
+    "+56 9 5555 1111",
+    "2036-02-02",
+    "2036-02-02T09:00",
+    { email: "ana.reuso@demo.test" },
+  );
+  await page.getByTestId("booking-submit").click();
+  const repeatDialog = page.getByRole("dialog", { name: "Consentimientos" });
+  await expect(repeatDialog).toBeVisible();
+  for (const purpose of ["care", "data", "marketing"]) {
+    await expect(page.locator(`#invitation-consent-${purpose}-accept`)).not.toBeChecked();
+    await expect(page.locator(`#invitation-consent-${purpose}-decline`)).not.toBeChecked();
+  }
+  await page.locator("#invitation-consent-care-accept").check();
+  await page.locator("#invitation-consent-data-accept").check();
+  await page.getByTestId("booking-consent-confirm").click();
+  await expect(repeatDialog).toHaveCount(0);
+  await expect(page.getByRole("dialog", { name: "Reserva confirmada" })).toBeVisible();
+  await page.getByTestId("booking-confirmation-accept").click();
+
+  // Create and verify an optional account through the QA-only simulated inbox link.
+  await page.getByTestId("booking-button").click();
+  const choice = page.getByRole("dialog", { name: "Reservar hora" });
+  await choice.getByTestId("access-register-open").click();
+  const register = page.getByRole("dialog", { name: "Crear cuenta" });
+  await expect(register).toBeVisible();
+  await expect(register).toContainText("Al menos 15 caracteres");
+  await page.locator("#patient-access-register-email").fill("ana.reuso@demo.test");
+  await page.locator("#patient-access-register-password").fill("clave muy larga 123");
+  await page.locator("#patient-access-register-confirmation").fill("clave muy larga 123");
+  await page.getByTestId("access-register-submit").click();
+  const verifyPending = page.getByRole("dialog", { name: "Revisa tu correo" });
+  await expect(verifyPending).toBeVisible();
+  await expect(verifyPending).toContainText("Solicitud de correo simulada.");
+  await page.keyboard.press("Escape");
+  await expect(verifyPending).toHaveCount(0);
+  await expect(page.getByTestId("qa-access-email-access-email-verification-acc-1")).toBeVisible();
+  await page.getByTestId("qa-access-email-link-access-email-verification-acc-1").click();
+  const signIn = page.getByRole("dialog", { name: "Iniciar sesión" });
+  await expect(signIn).toBeVisible();
+  await expect(page.getByTestId("access-notice")).toContainText("Correo verificado");
+  await page.locator("#patient-access-password").fill("clave muy larga 123");
+  await page.getByTestId("access-signin-submit").click();
+  await expect(page.getByTestId("booking-form")).toBeVisible();
+
+  // First authenticated booking captures all three decisions bound to this account/practice/subject.
+  await fillPublicDraftForPatient(
+    page,
+    "Ana Reuso",
+    "12.345.678-5",
+    "+56 9 5555 1111",
+    "2036-02-03",
+    "2036-02-03T09:00",
+    {
+      onContactPresented: async () => {
+        await expect(page.locator("#booking-email")).toHaveValue("ana.reuso@demo.test");
+        await expect(page.locator("#booking-email")).toHaveAttribute("readonly", "");
+      },
+    },
+  );
+  await expect(page.locator("#booking-email")).toHaveValue("ana.reuso@demo.test");
+  await expect(page.locator("#booking-email")).toHaveAttribute("readonly", "");
+  await page.getByTestId("booking-submit").click();
+  const firstAccountConsent = page.getByRole("dialog", { name: "Consentimientos" });
+  await expect(firstAccountConsent).toBeVisible();
+  await expect(page.getByTestId("invitation-choice-group-care")).toBeVisible();
+  await expect(page.getByTestId("invitation-choice-group-data")).toBeVisible();
+  await expect(page.getByTestId("invitation-choice-group-marketing")).toBeVisible();
+  await page.locator("#invitation-consent-care-accept").check();
+  await page.locator("#invitation-consent-data-accept").check();
+  await page.getByTestId("booking-consent-confirm").click();
+  await expect(firstAccountConsent).toHaveCount(0);
+  await expect(page.getByRole("dialog", { name: "Reserva confirmada" })).toBeVisible();
+  await page.getByTestId("booking-confirmation-accept").click();
+  await expect(page.getByTestId("patient-access-signout")).toBeVisible();
+
+  // Repeat authenticated booking for the same subject reuses valid account-bound evidence and asks nothing.
+  await page.getByTestId("booking-button").click();
+  await expect(page.getByTestId("booking-form")).toBeVisible();
+  await expect(page.getByRole("dialog", { name: "Reservar hora" })).toHaveCount(0);
+  await fillPublicDraftForPatient(
+    page,
+    "Ana Reuso",
+    "12.345.678-5",
+    "+56 9 5555 1111",
+    "2036-02-04",
+    "2036-02-04T09:00",
+  );
   await expect(page.getByTestId("booking-submit")).toHaveText("Confirmar reserva");
   await page.getByTestId("booking-submit").click();
+  await expect(page.getByRole("dialog", { name: "Consentimientos" })).toHaveCount(0);
   await expect(page.getByRole("dialog", { name: "Reserva confirmada" })).toBeVisible();
-  await expect(page.getByTestId("booking-confirmation")).toBeVisible();
-  await expect(page.getByTestId("booking-consent-confirm")).toHaveCount(0);
   await page.getByTestId("booking-confirmation-accept").click();
 
-  // Both distinct booking contexts resolve the same canonical current status.
-  await page.getByTestId("mode-intranet").click();
-  await page.locator("#preview-scenario").selectOption("professional");
-  await expect(page.locator("#signin-username")).not.toHaveValue("");
-  await page.getByTestId("signin-submit").click();
-  await page.getByTestId("nav-agenda").click();
-  await expect(page.getByTestId("agenda-summary")).toBeVisible();
-  const rows = page.locator('[data-testid^="staff-appointment-cita-"]');
-  await expect(rows).toHaveCount(2);
-  for (const row of await rows.all()) {
-    await expect(row).toContainText("Confirmada");
-    await expect(row).not.toContainText("Consentimientos");
+  // A different subject/contact never reuses the previous account-bound evidence.
+  await page.getByTestId("booking-button").click();
+  await expect(page.getByTestId("booking-form")).toBeVisible();
+  await fillPublicDraftForPatient(
+    page,
+    "Otra Persona",
+    "11111111-1",
+    "+56 9 5555 2222",
+    "2036-02-05",
+    "2036-02-05T09:00",
+  );
+  await expect(page.locator("#booking-email")).toHaveValue("ana.reuso@demo.test");
+  await expect(page.locator("#booking-email")).toHaveAttribute("readonly", "");
+  const guestSwitch = page.getByTestId("booking-guest-switch");
+  await expect(guestSwitch).toHaveText("Continuar sin iniciar sesión");
+  await expect(page.getByTestId("booking-slot-2036-02-05T09:00")).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
+  await page.getByTestId("booking-submit").click();
+  await expect(page.getByTestId("booking-error")).toContainText("no coinciden con la sesión");
+  await expect(page.getByRole("dialog", { name: "Consentimientos" })).toHaveCount(0);
+  await expect(page.getByRole("dialog", { name: "Reserva confirmada" })).toHaveCount(0);
+  await expect(page.locator("#booking-email")).toHaveValue("ana.reuso@demo.test");
+  await expect(page.getByTestId("booking-slot-2036-02-05T09:00")).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
+
+  // Explicit guest transition keeps the safe slot, clears session email and unlocks the guest recipient.
+  await guestSwitch.click();
+  await expect(page.locator("#booking-email")).not.toHaveAttribute("readonly", "");
+  await expect(page.locator("#booking-email")).toHaveValue("");
+  await expect(page.getByTestId("booking-slot-2036-02-05T09:00")).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
+  await expect(page.getByTestId("booking-treatment-chip-tr-lumbar")).toBeVisible();
+  await page.locator("#booking-email").fill("otra.persona@demo.test");
+  await page.getByTestId("booking-submit").click();
+  const otherSubject = page.getByRole("dialog", { name: "Consentimientos" });
+  await expect(otherSubject).toBeVisible();
+  await expect(page.getByTestId("invitation-choice-group-care")).toBeVisible();
+  await expect(page.getByTestId("invitation-choice-group-data")).toBeVisible();
+  await expect(page.getByTestId("invitation-choice-group-marketing")).toBeVisible();
+  for (const purpose of ["care", "data", "marketing"]) {
+    await expect(page.locator(`#invitation-consent-${purpose}-accept`)).not.toBeChecked();
+    await expect(page.locator(`#invitation-consent-${purpose}-decline`)).not.toBeChecked();
   }
+  await page.locator("#invitation-consent-care-accept").check();
+  await page.locator("#invitation-consent-data-accept").check();
+  await page.getByTestId("booking-consent-confirm").click();
+  await expect(otherSubject).toHaveCount(0);
+  await expect(page.getByRole("dialog", { name: "Reserva confirmada" })).toBeVisible();
+  await expect(page.getByTestId("qa-synthetic-inbox")).toContainText("o***@demo.test");
+  await page.getByTestId("booking-confirmation-accept").click();
+
+  // The valid account session remains available for a subsequent scoped reuse booking.
+  await expect(page.getByTestId("patient-access-signout")).toBeVisible();
+  await page.getByTestId("booking-button").click();
+  await expect(page.getByTestId("booking-form")).toBeVisible();
+  await expect(page.getByRole("dialog", { name: "Reservar hora" })).toHaveCount(0);
+  await fillPublicDraftForPatient(
+    page,
+    "Ana Reuso",
+    "12.345.678-5",
+    "+56 9 5555 1111",
+    "2036-02-06",
+    "2036-02-06T09:00",
+  );
+  await expect(page.locator("#booking-email")).toHaveValue("ana.reuso@demo.test");
+  await expect(page.locator("#booking-email")).toHaveAttribute("readonly", "");
+  await expect(page.getByTestId("booking-submit")).toHaveText("Confirmar reserva");
+  await page.getByTestId("booking-submit").click();
+  await expect(page.getByRole("dialog", { name: "Consentimientos" })).toHaveCount(0);
+  await expect(page.getByRole("dialog", { name: "Reserva confirmada" })).toBeVisible();
+  await page.getByTestId("booking-confirmation-accept").click();
+});
+
+test("D-091 patient session expiry clears private context and keeps the safe booking draft", async ({
+  page,
+}) => {
+  test.setTimeout(90_000);
+  await page.clock.setFixedTime(new Date("2036-01-31T08:00:00"));
+  await page.goto("/preview?qa=tools");
+  await page.getByTestId("mode-public").click();
+  await openPatientSignInForBooking(page, "camila.munoz@demo.test");
+  await fillPublicDraftForPatient(
+    page,
+    "Camila",
+    "13579246-2",
+    "+56 9 1111 0002",
+    "2036-02-01",
+    "2036-02-01T09:00",
+  );
+  await expect(page.locator("#booking-email")).toHaveValue("camila.munoz@demo.test");
+  await expect(page.getByTestId("booking-slot-2036-02-01T09:00")).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
+  await page.getByTestId("patient-session-expire").click();
+  await expect(page.getByTestId("preview-patient-session")).toHaveCount(0);
+  await expect(page.locator("#booking-email")).toHaveValue("");
+  await expect(page.locator("#booking-given-name")).toHaveValue("");
+  await expect(page.locator("#booking-rut")).toHaveValue("");
+  await expect(page.locator("#booking-phone")).toHaveValue("");
+  await expect(page.getByTestId("booking-slot-2036-02-01T09:00")).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
+  await page.getByTestId("booking-close").click();
+  await page.getByTestId("booking-button").click();
+  await expect(page.getByRole("dialog", { name: "Reservar hora" })).toBeVisible();
+  await expect(page.getByTestId("booking-form")).toHaveCount(0);
 });
 
 test("D-082 consent persistence failure rolls back booking and retry commits once", async ({
@@ -842,7 +1090,7 @@ test("D-082 consent persistence failure rolls back booking and retry commits onc
   await page.clock.setFixedTime(new Date("2036-01-31T08:00:00"));
   await page.goto("/preview?qa=tools");
   await page.getByTestId("mode-public").click();
-  await page.getByTestId("booking-button").click();
+  await enterGuestBooking(page);
   await page.locator("#booking-treatment-input").fill("lumbar");
   await page.getByTestId("booking-treatment-option-tr-lumbar").click();
   await page.locator("#booking-variant-clinic").check();
@@ -899,9 +1147,9 @@ test("D-090 public receipt, synthetic confirmation email retry and private manag
   await page.clock.setFixedTime(new Date("2036-01-31T08:00:00"));
   await page.goto("/preview?qa=tools");
   await page.getByTestId("mode-public").click();
-  await expect(page.getByTestId("returning-booking-button")).toHaveText("Ya soy paciente");
+  await expect(page.getByTestId("returning-booking-button")).toHaveCount(0);
   await expect(page.getByTestId("manage-booking-button")).toHaveCount(0);
-  await page.getByTestId("booking-button").click();
+  await enterGuestBooking(page);
   await page.locator("#booking-treatment-input").fill("lumbar");
   await page.getByTestId("booking-treatment-option-tr-lumbar").click();
   await page.locator("#booking-variant-clinic").check();
@@ -978,58 +1226,457 @@ test("D-090 public receipt, synthetic confirmation email retry and private manag
   await expect(page.getByTestId("public-practice-name")).toBeVisible();
 });
 
-test("D-090 returning verification rejects invalid proof neutrally and preserves fresh fallback", async ({
+test("D-091 account access links are single-use, neutral and recover password without auto sign-in", async ({
   page,
 }) => {
-  test.setTimeout(90_000);
+  test.setTimeout(120_000);
   await page.clock.setFixedTime(new Date("2036-01-31T08:00:00"));
   await page.goto("/preview?qa=tools");
   await page.getByTestId("mode-public").click();
-  await page.getByTestId("returning-booking-button").click();
-  await page.locator("#booking-treatment-input").fill("lumbar");
-  await page.getByTestId("booking-treatment-option-tr-lumbar").click();
-  await page.locator("#booking-variant-clinic").check();
-  await page.locator("#booking-professional-input").fill("Tomás");
-  await page.getByTestId("booking-professional-option-pro-tomas").click();
-  await page.getByTestId("booking-date").fill("2036-02-01");
-  await page.getByTestId("booking-slot-2036-02-01T09:00").click();
-  await page.locator("#booking-given-name").fill("Camila");
-  await page.locator("#booking-rut").fill("13579246-2");
-  await page.locator("#booking-email").fill("camila.munoz@demo.test");
-  await page.locator("#booking-phone").fill("+56 9 1111 0002");
-  await page.getByTestId("booking-returning-verify").click();
-  const verifyDialog = page.getByRole("dialog", { name: "Verificar identidad" });
-  await expect(verifyDialog).toBeVisible();
-  await page.locator("#invitation-verify-code").fill("000000");
-  await page.getByTestId("invitation-verify-submit").click();
-  await expect(page.getByTestId("invitation-verify-error")).toContainText("incorrecto");
-  await expect(verifyDialog).not.toContainText("Camila");
-  await expect(verifyDialog).not.toContainText("Aceptado");
-  await expect(page.getByTestId("booking-confirmation")).toHaveCount(0);
 
-  // Explicit neutral fallback opens fresh three-choice consent without history leakage.
-  await page.getByTestId("booking-consent-fresh").click();
-  const consent = page.getByRole("dialog", { name: "Consentimientos" });
-  await expect(consent).toBeVisible();
-  await expect(page.getByTestId("invitation-choice-group-care")).toBeVisible();
-  await expect(page.getByTestId("invitation-choice-group-data")).toBeVisible();
-  await expect(page.getByTestId("invitation-choice-group-marketing")).toBeVisible();
-  for (const purpose of ["care", "data", "marketing"]) {
-    await expect(page.locator(`#invitation-consent-${purpose}-accept`)).not.toBeChecked();
-    await expect(page.locator(`#invitation-consent-${purpose}-decline`)).not.toBeChecked();
-  }
-  await page.locator("#invitation-consent-care-accept").check();
-  await page.locator("#invitation-consent-data-accept").check();
-  await page.getByTestId("booking-consent-confirm").click();
-  await expect(consent).toHaveCount(0);
-  const receipt = page.getByRole("dialog", { name: "Reserva confirmada" });
-  await expect(receipt).toBeVisible();
-  await expect(page.getByTestId("booking-confirmation-summary")).toContainText(
-    "01/02/2036 09:00",
+  await page.getByTestId("booking-button").click();
+  await page.getByRole("dialog", { name: "Reservar hora" }).getByTestId("access-register-open").click();
+  await page.locator("#patient-access-register-email").fill("lucia.enlace@demo.test");
+  await page.locator("#patient-access-register-password").fill("clave muy larga 123");
+  await page.locator("#patient-access-register-confirmation").fill("clave muy larga 123");
+  await page.getByTestId("access-register-submit").click();
+  const pending = page.getByRole("dialog", { name: "Revisa tu correo" });
+  await expect(pending).toBeVisible();
+  await expect(pending).not.toContainText("clave muy larga 123");
+  await page.getByTestId("access-resend").click();
+  await expect(page.getByTestId("operation-toast-message")).toHaveText("Solicitud de correo simulada.");
+  await expect(page.getByTestId("qa-access-email-access-email-verification-acc-1")).toContainText(
+    "intento 2",
   );
-  await page.getByTestId("booking-confirmation-accept").click();
-  await expect(receipt).toHaveCount(0);
-  await expect(page.getByTestId("returning-booking-button")).toBeFocused();
+  await page.keyboard.press("Escape");
+  await expect(pending).toHaveCount(0);
+
+  // Verification link is single-use: opening it verifies and prefills sign-in, replay is neutral.
+  const verifyLink = page.getByTestId("qa-access-email-link-access-email-verification-acc-1");
+  await verifyLink.click();
+  const signIn = page.getByRole("dialog", { name: "Iniciar sesión" });
+  await expect(signIn).toBeVisible();
+  await expect(page.getByTestId("access-notice")).toContainText("Correo verificado");
+  await page.keyboard.press("Escape");
+  await expect(signIn).toHaveCount(0);
+  await verifyLink.click();
+  const invalidLink = page.getByRole("dialog", { name: "Enlace no disponible" });
+  await expect(invalidLink).toBeVisible();
+  await expect(page.getByTestId("access-link-message")).toHaveText(
+    "Este enlace ya no está disponible.",
+  );
+  await page.keyboard.press("Escape");
+  await expect(invalidLink).toHaveCount(0);
+
+  // Recovery is neutral for unknown accounts and never creates a simulated reset message.
+  await page.getByTestId("booking-button").click();
+  await page.getByRole("dialog", { name: "Reservar hora" }).getByTestId("access-signin-open").click();
+  await page.getByTestId("access-forgot").click();
+  await page.locator("#patient-access-recovery-email").fill("nadie@demo.test");
+  await page.getByTestId("access-recovery-submit").click();
+  const recoverySent = page.getByRole("dialog", { name: "Recuperar contraseña" });
+  await expect(recoverySent).toBeVisible();
+  await expect(page.getByTestId("access-recovery-message")).toHaveText(
+    "Si corresponde, recibirás un enlace en tu correo.",
+  );
+  await expect(page.getByTestId("access-recovery-simulated")).toHaveText(
+    "Solicitud de correo simulada.",
+  );
+  await page.keyboard.press("Escape");
+  await expect(recoverySent).toHaveCount(0);
+
+  // Known account receives a scoped reset link; saving a new password acknowledges without auto sign-in.
+  await page.getByTestId("booking-button").click();
+  await page.getByRole("dialog", { name: "Reservar hora" }).getByTestId("access-signin-open").click();
+  await page.getByTestId("access-forgot").click();
+  await page.locator("#patient-access-recovery-email").fill("lucia.enlace@demo.test");
+  await page.getByTestId("access-recovery-submit").click();
+  await expect(page.getByTestId("access-recovery-message")).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("dialog", { name: "Recuperar contraseña" })).toHaveCount(0);
+  await expect(page.getByTestId("qa-access-email-access-email-reset-acc-1")).toBeVisible();
+  await page.getByTestId("qa-access-email-link-access-email-reset-acc-1").click();
+  const reset = page.getByRole("dialog", { name: "Nueva contraseña" });
+  await expect(reset).toBeVisible();
+  await page.locator("#patient-access-reset-password").fill("nueva clave muy larga 456");
+  await page.locator("#patient-access-reset-confirmation").fill("nueva clave muy larga 456");
+  await page.getByTestId("access-reset-submit").click();
+  await expect(page.getByTestId("operation-ack")).toBeVisible();
+  await expect(page.getByTestId("operation-ack-message")).toContainText("nueva contraseña");
+  await page.getByTestId("operation-ack-accept").click();
+  await expect(page.getByTestId("operation-ack")).toHaveCount(0);
+
+  // Old password no longer works; new password signs in without automatic prior login.
+  await page.getByTestId("booking-button").click();
+  await page.getByRole("dialog", { name: "Reservar hora" }).getByTestId("access-signin-open").click();
+  await page.locator("#patient-access-email").fill("lucia.enlace@demo.test");
+  await page.locator("#patient-access-password").fill("clave muy larga 123");
+  await page.getByTestId("access-signin-submit").click();
+  await expect(page.getByTestId("access-error")).toContainText("No fue posible iniciar sesión");
+  await page.locator("#patient-access-password").fill("nueva clave muy larga 456");
+  await page.getByTestId("access-signin-submit").click();
+  await expect(page.getByTestId("booking-form")).toBeVisible();
+  await expect(page.getByTestId("patient-access-signout")).toHaveCount(0);
+  await page.getByTestId("booking-close").click();
+  await expect(page.getByTestId("patient-access-signout")).toBeVisible();
+});
+
+test("D-091 account booking evidence, canonical session handles and scope invalidation", async () => {
+  test.setTimeout(30_000);
+  const storage = new Map<string, string>();
+  (globalThis as unknown as { localStorage: unknown }).localStorage = {
+    getItem: (key: string) => storage.get(key) ?? null,
+    setItem: (key: string, value: string) => {
+      storage.set(key, value);
+    },
+    removeItem: (key: string) => {
+      storage.delete(key);
+    },
+  };
+  const pa = await import("../../resources/js/Features/Patients/patientAccess");
+  const { createMockAgendaAdapter } = await import(
+    "../../resources/js/Features/Agenda/appointments"
+  );
+  const { readPatientsState, writePatientsState } = await import(
+    "../../resources/js/Features/Patients/storage"
+  );
+  const { resolveAppointmentConsent } = await import(
+    "../../resources/js/Features/Patients/consentStatus"
+  );
+  const { LEGACY_NOTICE_VERSION } = await import(
+    "../../resources/js/Features/Shared/patients"
+  );
+  pa.resetPatientAccessRuntimeForTests();
+  const patientsStateBefore = readPatientsState("central");
+  const now = new Date("2036-01-31T08:00:00");
+  const agenda = createMockAgendaAdapter();
+  const accountEmail = "cuenta.c39@demo.test";
+  const accountPassword = "clave muy larga 123";
+  const created = pa.createPatientAccount({
+    email: accountEmail,
+    password: accountPassword,
+    confirmation: accountPassword,
+    now,
+  });
+  expect(created.status).toBe("valid");
+  const verification = pa.syntheticAccessEmails.value.find(
+    (email) => email.accountEmail === accountEmail && email.kind === "verification",
+  );
+  expect(verification).toBeTruthy();
+  if (!verification) return;
+  expect(pa.activateAccessEmail(verification.id, now).status).toBe("valid");
+  const signed = pa.signInWithPassword({
+    email: accountEmail,
+    password: accountPassword,
+    practiceId: "central",
+    now,
+  });
+  expect(signed.status).toBe("valid");
+  if (signed.status !== "valid") return;
+  const session = signed.data;
+  const contact = {
+    givenName: "Cuenta C39",
+    rut: "11111111-1",
+    email: accountEmail,
+    phone: "+56 9 5555 3939",
+  };
+  const bookOn = (date: string) => {
+    const request = {
+      treatmentId: "tr-lumbar",
+      variant: "clinic" as const,
+      professionalId: "pro-tomas",
+      date,
+      sectorId: "",
+      address: "",
+      coverageConfirmed: true,
+      patient: contact,
+    };
+    const slots = agenda.availableSlots("central", request, now);
+    expect(slots.status).toBe("valid");
+    if (slots.status !== "valid") throw new Error("slots unavailable");
+    expect(slots.data.length).toBeGreaterThan(0);
+    const issued = agenda.book(
+      "central",
+      { ...request, start: slots.data[0]!.start },
+      now,
+    );
+    expect(issued.status).toBe("valid");
+    if (issued.status !== "valid") throw new Error("booking failed");
+    return issued.data;
+  };
+  const commit = (
+    appointment: Awaited<ReturnType<typeof bookOn>>,
+    choices: {
+      care: "" | "accept" | "decline";
+      data: "" | "accept" | "decline";
+      marketing: "" | "accept" | "decline";
+    },
+  ) =>
+    pa.commitAuthenticatedBookingConsent(
+      session,
+      {
+        practiceId: "central",
+        bookingId: appointment.id,
+        privateToken: appointment.privateToken,
+        professionalId: appointment.professionalId,
+        patient: contact,
+        choices,
+      },
+      now,
+    );
+  const staff = {
+    fixture: "professional",
+    token: "mock-token-pro",
+    userId: "u-pro",
+    username: "pro",
+    displayName: "Tomás Pérez",
+    role: "professional",
+    practiceId: "central",
+    practiceIds: ["central"],
+    expiresAt: "2037-01-01T00:00:00.000Z",
+  } as unknown as MockSession;
+
+  expect(pa.validPatientSession(now)).not.toBeNull();
+  expect(
+    pa.resolveBookingConsent(
+      session,
+      "central",
+      { givenName: "", rut: "", email: accountEmail, phone: "" },
+      now,
+    ).emailLocked,
+  ).toBe(true);
+  const firstContext = pa.resolveBookingConsent(session, "central", contact, now);
+  expect(firstContext.source).toBe("account");
+  expect(firstContext.needsConsent).toBe(true);
+  expect(firstContext.emailLocked).toBe(true);
+  expect(firstContext.permittedContact).toEqual({ email: accountEmail });
+
+  const patientsBefore = JSON.stringify(readPatientsState("central").patients);
+  const first = bookOn("2036-02-20");
+  const firstCommit = commit(first, { care: "accept", data: "accept", marketing: "" });
+  expect(firstCommit.status).toBe("valid");
+  if (firstCommit.status !== "valid") return;
+  expect(firstCommit.data.linkedPatientId).toBeNull();
+  expect(firstCommit.data.events.map((event) => event.purpose)).toEqual(["care", "data"]);
+  expect(firstCommit.data.current).toEqual({
+    care: "granted",
+    data: "granted",
+    marketing: "undeclared",
+  });
+  let state = readPatientsState("central");
+  let owner = state.bookingConsentRecords.find(
+    (record) => record.bookingId === first.id && record.practiceId === "central",
+  );
+  expect(owner?.consent.map((event) => event.purpose)).toEqual(["care", "data"]);
+  expect(owner?.patientId).toBeUndefined();
+  expect(owner?.verifiedEmail).toBeUndefined();
+  expect(owner?.consentOwnerBookingId).toBeUndefined();
+  expect(JSON.stringify(state.patients)).toBe(patientsBefore);
+  const staffView = resolveAppointmentConsent(staff, "central", {
+    id: first.id,
+    professionalId: "pro-tomas",
+  });
+  expect(staffView?.owner).toBe("booking");
+  expect(staffView?.summary.status).toBe("none");
+  expect(staffView?.summary.purposes).toEqual({
+    care: "granted",
+    data: "granted",
+    marketing: "undeclared",
+  });
+  const committedState = readPatientsState("central");
+  const retry = commit(first, { care: "accept", data: "accept", marketing: "" });
+  expect(retry).toEqual({ status: "valid", data: { ...firstCommit.data, events: [] } });
+  expect(readPatientsState("central")).toEqual(committedState);
+
+  const second = bookOn("2036-02-21");
+  const secondContext = pa.resolveBookingConsent(session, "central", contact, now);
+  expect(secondContext.source).toBe("account");
+  expect(secondContext.needsConsent).toBe(false);
+  expect(secondContext.requiredPurposes).toEqual([]);
+  const secondCommit = commit(second, { care: "", data: "", marketing: "" });
+  expect(secondCommit.status).toBe("valid");
+  if (secondCommit.status !== "valid") return;
+  expect(secondCommit.data.events).toEqual([]);
+  expect(secondCommit.data.linkedPatientId).toBeNull();
+  state = readPatientsState("central");
+  const linked = state.bookingConsentRecords.find((record) => record.bookingId === second.id);
+  expect(linked?.consentOwnerBookingId).toBe(first.id);
+  expect(linked?.consent).toEqual([]);
+  expect(linked?.patientId).toBeUndefined();
+  owner = state.bookingConsentRecords.find((record) => record.bookingId === first.id);
+  expect(owner?.consent.map((event) => event.purpose)).toEqual(["care", "data"]);
+  expect(JSON.stringify(state.patients)).toBe(patientsBefore);
+  const secondStaffView = resolveAppointmentConsent(staff, "central", {
+    id: second.id,
+    professionalId: "pro-tomas",
+  });
+  expect(secondStaffView?.owner).toBe("booking");
+  expect(secondStaffView?.summary.purposes.care).toBe("granted");
+
+  const otherContact = { ...contact, givenName: "Otra Cuenta", phone: "+56 9 5555 4040" };
+  const otherContext = pa.resolveBookingConsent(session, "central", otherContact, now);
+  expect(otherContext.source).toBe("guest");
+  expect(otherContext.needsConsent).toBe(true);
+  expect(otherContext.emailLocked).toBe(true);
+  expect(otherContext.current.care).toBe("undeclared");
+  expect(pa.resolveBookingConsent(session, "norte", contact, now).source).toBe("guest");
+  const forgedEmailContext = pa.resolveBookingConsent(
+    session,
+    "central",
+    { ...contact, email: "otro@demo.test" },
+    now,
+  );
+  expect(forgedEmailContext.source).toBe("guest");
+  expect(forgedEmailContext.emailLocked).toBe(true);
+
+  const withdrawn = pa.withdrawAccountBoundConsent(accountEmail, "central", contact, "care", now);
+  expect(withdrawn.status).toBe("valid");
+  if (withdrawn.status === "valid") {
+    expect(withdrawn.data.care).toBe("withdrawn");
+  }
+  const afterWithdraw = pa.resolveBookingConsent(session, "central", contact, now);
+  expect(afterWithdraw.source).toBe("account");
+  expect(afterWithdraw.requiredPurposes).toEqual(["care"]);
+  expect(pa.withdrawAccountBoundConsent(accountEmail, "norte", contact, "care", now).status).toBe(
+    "invalid",
+  );
+  expect(
+    pa.withdrawAccountBoundConsent(accountEmail, "central", otherContact, "care", now).status,
+  ).toBe("invalid");
+  const third = bookOn("2036-02-22");
+  const thirdCommit = commit(third, { care: "accept", data: "accept", marketing: "" });
+  expect(thirdCommit.status).toBe("valid");
+  if (thirdCommit.status !== "valid") return;
+  expect(thirdCommit.data.events.map((event) => event.purpose)).toEqual(["care"]);
+  expect(thirdCommit.data.current).toEqual({
+    care: "granted",
+    data: "granted",
+    marketing: "undeclared",
+  });
+  state = readPatientsState("central");
+  owner = state.bookingConsentRecords.find((record) => record.bookingId === first.id);
+  expect(owner?.consent).toHaveLength(4);
+  for (const event of owner!.consent) {
+    if (event.purpose === "care") {
+      event.noticeVersion = LEGACY_NOTICE_VERSION;
+    }
+  }
+  writePatientsState(state);
+  const versionContext = pa.resolveBookingConsent(session, "central", contact, now);
+  expect(versionContext.source).toBe("account");
+  expect(versionContext.requiredPurposes).toEqual(["care"]);
+
+  const staleCopy = { ...session };
+  expect(pa.isSessionValid(session, now)).toBe(true);
+  expect(pa.isSessionValid({ ...session, handle: "forged-handle" }, now)).toBe(false);
+  expect(pa.isSessionValid({ ...session, practiceId: "norte" }, now)).toBe(false);
+  expect(
+    pa.isSessionValid(
+      { ...session, binding: { practiceId: "central", patientId: "pac-central-002" } },
+      now,
+    ),
+  ).toBe(false);
+  pa.logoutPatientSession();
+  expect(pa.isSessionValid(staleCopy, now)).toBe(false);
+  expect(pa.validPatientSession(now)).toBeNull();
+  expect(pa.resolveBookingConsent(staleCopy, "central", contact, now).emailLocked).toBe(false);
+  const reSigned = pa.signInWithPassword({
+    email: accountEmail,
+    password: accountPassword,
+    practiceId: "central",
+    now,
+  });
+  expect(reSigned.status).toBe("valid");
+  if (reSigned.status !== "valid") return;
+  expect(pa.isSessionValid(staleCopy, now)).toBe(false);
+  expect(pa.isSessionValid(reSigned.data, now)).toBe(true);
+  pa.expirePatientSession();
+  expect(pa.isSessionValid(reSigned.data, now)).toBe(false);
+  expect(pa.validPatientSession(now)).toBeNull();
+  const resetSession = pa.signInWithPassword({
+    email: accountEmail,
+    password: accountPassword,
+    practiceId: "central",
+    now,
+  });
+  expect(resetSession.status).toBe("valid");
+  if (resetSession.status !== "valid") return;
+  expect(pa.requestPasswordReset(accountEmail, now).status).toBe("valid");
+  const resetEmail = pa.syntheticAccessEmails.value.find(
+    (email) => email.accountEmail === accountEmail && email.kind === "reset",
+  );
+  expect(resetEmail).toBeTruthy();
+  if (!resetEmail) return;
+  const activatedReset = pa.activateAccessEmail(resetEmail.id, now);
+  expect(activatedReset.status).toBe("valid");
+  if (activatedReset.status !== "valid" || activatedReset.data.kind !== "reset") return;
+  const newPassword = "nueva clave muy larga 456";
+  const reset = pa.resetPasswordWithToken({
+    token: activatedReset.data.token ?? "",
+    password: newPassword,
+    confirmation: newPassword,
+    now,
+  });
+  expect(reset.status).toBe("valid");
+  expect(pa.isSessionValid(resetSession.data, now)).toBe(false);
+  expect(pa.validPatientSession(now)).toBeNull();
+  const finalSignIn = pa.signInWithPassword({
+    email: accountEmail,
+    password: newPassword,
+    practiceId: "central",
+    now,
+  });
+  expect(finalSignIn.status).toBe("valid");
+
+  const camilaSigned = pa.signInWithPassword({
+    email: "camila.munoz@demo.test",
+    password: "demo-paciente",
+    practiceId: "central",
+    now,
+  });
+  expect(camilaSigned.status).toBe("valid");
+  if (camilaSigned.status !== "valid") return;
+  const camilaContact = {
+    givenName: "Camila",
+    rut: "13579246-2",
+    email: "camila.munoz@demo.test",
+    phone: "+56 9 1111 0002",
+  };
+  const incompleteCamila = pa.resolveBookingConsent(
+    camilaSigned.data,
+    "central",
+    { ...camilaContact, givenName: "", rut: "", phone: "" },
+    now,
+  );
+  expect(incompleteCamila.source).toBe("guest");
+  expect(incompleteCamila.emailLocked).toBe(true);
+  expect(incompleteCamila.permittedContact).toEqual({ email: "camila.munoz@demo.test" });
+  const verifiedCamila = pa.resolveBookingConsent(
+    camilaSigned.data,
+    "central",
+    camilaContact,
+    now,
+  );
+  expect(verifiedCamila.source).toBe("verified_patient");
+  expect(verifiedCamila.emailLocked).toBe(true);
+  const changedCamila = pa.resolveBookingConsent(
+    camilaSigned.data,
+    "central",
+    { ...camilaContact, givenName: "Otra", phone: "+56 9 5555 3939" },
+    now,
+  );
+  expect(changedCamila.source).toBe("guest");
+  expect(changedCamila.emailLocked).toBe(true);
+  const forgedBindingSession = {
+    ...camilaSigned.data,
+    binding: { practiceId: "central", patientId: "pac-central-003" },
+  };
+  expect(pa.isSessionValid(forgedBindingSession, now)).toBe(false);
+  expect(
+    pa.resolveBookingConsent(forgedBindingSession, "central", camilaContact, now).source,
+  ).toBe("guest");
+  pa.logoutPatientSession();
+  writePatientsState(patientsStateBefore);
 });
 
 test("D-082 verified booking consent owner reuses, isolates and reconciles scoped history", async () => {
@@ -2852,7 +3499,7 @@ test("CI-only candidate visual evidence for booking, agenda and attendance conse
   await setTheme(page, "light");
   await setTheme(page, "dark");
   await setTheme(page, "light");
-  await page.getByTestId("booking-button").click();
+  await enterGuestBooking(page);
   await expect(page.getByTestId("booking-form")).toBeVisible();
   await page.locator("#booking-treatment-input").fill("lumbar");
   await page.getByTestId("booking-treatment-option-tr-lumbar").click();
