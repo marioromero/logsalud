@@ -188,12 +188,12 @@
         "QUEUE_CONNECTION": "sync",
         "MAIL_MAILER": "array"
       },
-      "local": true,
+      "local": false,
       "environment": "synthetic testing, SQLite memory",
       "dependencies": [
         "package-lock.json"
       ],
-      "purpose": "Playwright preview workflows and mock contracts"
+      "purpose": "Playwright preview workflows and mock contracts (remote-only; known cPanel process/thread limit)"
     }
   ]
 }
