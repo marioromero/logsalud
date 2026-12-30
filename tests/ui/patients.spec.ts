@@ -1171,6 +1171,7 @@ test("D-091 account access links are single-use, neutral and recover password wi
     "intento 2",
   );
   await page.keyboard.press("Escape");
+  await expect(pending).toHaveCount(0);
 
   // Verification link is single-use: opening it verifies and prefills sign-in, replay is neutral.
   const verifyLink = page.getByTestId("qa-access-email-link-access-email-verification-acc-1");
@@ -1179,6 +1180,7 @@ test("D-091 account access links are single-use, neutral and recover password wi
   await expect(signIn).toBeVisible();
   await expect(page.getByTestId("access-notice")).toContainText("Correo verificado");
   await page.keyboard.press("Escape");
+  await expect(signIn).toHaveCount(0);
   await verifyLink.click();
   const invalidLink = page.getByRole("dialog", { name: "Enlace no disponible" });
   await expect(invalidLink).toBeVisible();
@@ -1186,6 +1188,7 @@ test("D-091 account access links are single-use, neutral and recover password wi
     "Este enlace ya no está disponible.",
   );
   await page.keyboard.press("Escape");
+  await expect(invalidLink).toHaveCount(0);
 
   // Recovery is neutral for unknown accounts and never creates a simulated reset message.
   await page.getByTestId("booking-button").click();
@@ -1202,6 +1205,7 @@ test("D-091 account access links are single-use, neutral and recover password wi
     "Solicitud de correo simulada.",
   );
   await page.keyboard.press("Escape");
+  await expect(recoverySent).toHaveCount(0);
 
   // Known account receives a scoped reset link; saving a new password acknowledges without auto sign-in.
   await page.getByTestId("booking-button").click();
@@ -1215,6 +1219,7 @@ test("D-091 account access links are single-use, neutral and recover password wi
   await page.getByTestId("access-recovery-submit").click();
   await expect(page.getByTestId("access-recovery-message")).toBeVisible();
   await page.keyboard.press("Escape");
+  await expect(page.getByRole("dialog", { name: "Recuperar contraseña" })).toHaveCount(0);
   await expect(page.getByTestId("qa-access-email-access-email-reset-acc-1")).toBeVisible();
   await page.getByTestId("qa-access-email-link-access-email-reset-acc-1").click();
   const reset = page.getByRole("dialog", { name: "Nueva contraseña" });

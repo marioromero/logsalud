@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { nextTick, reactive, ref, watch } from "vue";
+import { nextTick, onBeforeUnmount, reactive, ref, watch } from "vue";
 import AppButton from "../../Components/AppButton.vue";
 import AppField from "../../Components/AppField.vue";
 import AppModal from "../../Components/AppModal.vue";
@@ -139,12 +139,43 @@ function initializeFromRequest(request: PendingAccessAction | null): void {
   notice.value = "Este enlace ya no está disponible.";
 }
 
+function focusDialogContent(): void {
+  void nextTick(() => {
+    const root = document.querySelector('[data-testid="patient-access-dialog"]');
+    const panel = root?.closest('[role="dialog"]') as HTMLElement | null;
+    if (!panel) {
+      return;
+    }
+    if (!panel.contains(document.activeElement)) {
+      const target = panel.querySelector<HTMLElement>(
+        'input:not([disabled]), button:not([disabled])',
+      );
+      (target ?? panel).focus();
+    }
+  });
+}
+
+function onWindowKeydown(event: KeyboardEvent): void {
+  if (!props.open || event.key !== "Escape") {
+    return;
+  }
+  event.preventDefault();
+  event.stopPropagation();
+  closeDialog();
+}
+
+function removeWindowListener(): void {
+  window.removeEventListener("keydown", onWindowKeydown, true);
+}
+
 watch(
   () => props.open,
   (open) => {
+    removeWindowListener();
     if (open) {
       initializeFromRequest(props.request);
-      void nextTick();
+      window.addEventListener("keydown", onWindowKeydown, true);
+      focusDialogContent();
     } else {
       clearErrors();
       clearPasswords();
@@ -154,6 +185,14 @@ watch(
   },
   { immediate: true },
 );
+
+watch(view, () => {
+  if (props.open) {
+    focusDialogContent();
+  }
+});
+
+onBeforeUnmount(removeWindowListener);
 
 watch(
   () => props.request,
