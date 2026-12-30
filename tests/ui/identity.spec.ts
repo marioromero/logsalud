@@ -21,6 +21,15 @@ async function signIn(page: Page, scenario: string): Promise<void> {
   await page.getByTestId("signin-submit").click();
 }
 
+async function enterGuestBooking(page: Page): Promise<void> {
+  await page.getByTestId("booking-button").click();
+  const dialog = page.getByRole("dialog", { name: "Reservar hora" });
+  await expect(dialog).toBeVisible();
+  await dialog.getByTestId("access-guest").click();
+  await expect(dialog).toHaveCount(0);
+  await expect(page.getByTestId("booking-form")).toBeVisible();
+}
+
 async function acceptAck(page: Page, expected?: string): Promise<void> {
   const ack = page.getByTestId("operation-ack");
   await expect(ack).toBeVisible();
@@ -428,7 +437,7 @@ test("D-080 public landing is concise and keeps booking, management and marketin
   await expect(page.getByTestId("public-email")).toHaveAttribute("href", /^mailto:/);
   await expect(page.getByTestId("public-phone")).toHaveAttribute("href", /^tel:/);
   await expect(page.getByTestId("booking-button")).toBeVisible();
-  await expect(page.getByTestId("returning-booking-button")).toHaveText("Ya soy paciente");
+  await expect(page.getByTestId("returning-booking-button")).toHaveCount(0);
   await expect(page.getByTestId("manage-booking-button")).toHaveCount(0);
   await expect(page.getByTestId("marketing-open")).toHaveText("Preferencias de marketing");
   await expect(page.getByTestId("booking-form")).toHaveCount(0);
@@ -437,7 +446,6 @@ test("D-080 public landing is concise and keeps booking, management and marketin
   await page.setViewportSize({ width: 390, height: 844 });
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
   await expect(page.getByTestId("booking-button")).toBeInViewport();
-  await expect(page.getByTestId("returning-booking-button")).toBeInViewport();
 
   // Independent marketing preference modal keeps the manual code fallback.
   await page.getByTestId("marketing-open").click();
@@ -474,14 +482,21 @@ test("D-080 public landing is concise and keeps booking, management and marketin
   await expect(page.getByTestId("public-practice-name")).toBeVisible();
   await expect(page.getByTestId("booking-button")).toBeFocused();
 
-  // The returning entry opens the same booking form in explicitly selected returning mode.
-  await page.getByTestId("returning-booking-button").click();
-  await expect(page.getByTestId("booking-form")).toBeVisible();
-  await page.getByTestId("booking-close").click();
-  await expect(page.getByTestId("returning-booking-button")).toBeFocused();
+  // The booking entry gates access before any appointment fields, with a direct guest route.
+  await page.getByTestId("booking-button").click();
+  const access = page.getByRole("dialog", { name: "Reservar hora" });
+  await expect(access).toBeVisible();
+  await expect(access.getByTestId("access-signin-open")).toHaveText("Iniciar sesión");
+  await expect(access.getByTestId("access-register-open")).toHaveText("Crear una cuenta");
+  await expect(access.getByTestId("access-guest")).toHaveText("Continuar sin iniciar sesión");
+  await expect(access).not.toContainText("Ya soy paciente");
+  await expect(page.getByTestId("booking-form")).toHaveCount(0);
+  await page.keyboard.press("Escape");
+  await expect(access).toHaveCount(0);
+  await expect(page.getByTestId("booking-button")).toBeFocused();
 
   // Focused booking replaces landing content, closes back to the trigger and preserves the draft.
-  await page.getByTestId("booking-button").click();
+  await enterGuestBooking(page);
   await expect(page.getByRole("heading", { name: "Reservar hora" })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Reserva tu hora" })).toHaveCount(0);
   await expect(page.getByTestId("booking-form-tab")).toHaveCount(0);
@@ -494,7 +509,7 @@ test("D-080 public landing is concise and keeps booking, management and marketin
   await expect(page.getByTestId("public-booking")).toHaveCount(0);
   await expect(page.getByRole("heading", { name: "Reserva tu hora" })).toBeVisible();
   await expect(page.getByTestId("booking-button")).toBeFocused();
-  await page.getByTestId("booking-button").click();
+  await enterGuestBooking(page);
   await expect(page.getByTestId("booking-treatment-chip-tr-lumbar")).toBeVisible();
   await expect(page.locator("#booking-variant-clinic")).toBeChecked();
   await expect(page.getByTestId("booking-close")).toBeVisible();
@@ -864,11 +879,11 @@ test("persists admin identity, logo, colors and theme across reload", async ({ p
   await expect(page.getByTestId("public-email")).toHaveAttribute("href", "mailto:equipo@demo.test");
   await expect(page.getByTestId("public-wordmark")).toHaveText("logsalud");
   await expect(page.getByRole("heading", { name: "Reserva tu hora" })).toBeVisible();
-  await expect(page.getByTestId("returning-booking-button")).toBeVisible();
+  await expect(page.getByTestId("returning-booking-button")).toHaveCount(0);
   await expect(page.getByTestId("marketing-open")).toHaveText("Preferencias de marketing");
   await expect(page.getByTestId("booking-availability-note")).toHaveCount(0);
   await expect(page.getByText("Confirmación inmediata de la reserva.")).toHaveCount(0);
-  await page.getByTestId("booking-button").click();
+  await enterGuestBooking(page);
   await expect(page.getByTestId("public-booking")).toBeVisible();
   await expect(page.getByTestId("booking-form")).toBeVisible();
   await expect(page.locator("#booking-treatment-input")).toBeVisible();
