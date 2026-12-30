@@ -169,6 +169,48 @@ class ReuseProof(unittest.TestCase):
         self.case.commit()
         self.assertEqual(observe(base)[0],0)
 
+    def test_reconciled_block_allows_only_independent_test_baseline(self):
+        q=self.case.get("packets/F-001")
+        q["allowed_paths"]=["app/model.py","app/future.py","tests/affected.py"]
+        q["file_checks"]=[dict(id="G-FUTURE",path="app/future.py",operation="exists",mandatory=True)]
+        self.case.put("packets/F-001",q)
+        self.p["test_only_paths"]=["tests/gallery.py","tests/affected.py"]
+        self.case.put("project",self.p)
+        state=self.case.get("state")
+        state.update(status="BLOCKED",next_actor="ARCH",last_consumed="002")
+        self.case.put("state",state)
+        roadmap=self.case.get("roadmap")
+        roadmap["groups"][0]["status"]="BLOCKED"
+        self.case.put("roadmap",roadmap)
+        self.case.write_text("tests/gallery.py","# existing gallery regression\n")
+        self.case.write_text("tests/affected.py","# packet regression\n")
+        self.case.commit()
+        base=c.head(self.root)
+        self.case.write_text("tests/gallery.py","# corrected gallery regression\n")
+        self.case.commit()
+        self.assertFalse(ci.packet_checks_required(self.root,state,base,"pull_request"))
+        self.assertFalse(ci.packet_checks_required(self.root,state,base,"push"))
+        self.assertTrue(ci.packet_checks_required(self.root,state,"","pull_request"))
+        self.assertTrue(ci.packet_checks_required(self.root,state,base,"workflow_dispatch"))
+        with mock.patch.dict(os.environ,GITHUB_EVENT_NAME="pull_request",HH_BEFORE=base), \
+             contextlib.redirect_stdout(io.StringIO()) as out:
+            self.assertEqual(project_ci(self.root),0)
+        self.assertIn("G-TEST PASS",out.getvalue())
+        self.assertNotIn("G-FUTURE",out.getvalue())
+
+        # Same change during ACTIVE never suppresses the packet criteria.
+        active=dict(state,status="ACTIVE",next_actor="OC")
+        self.assertTrue(ci.packet_checks_required(self.root,active,base,"pull_request"))
+        # A test within the approved packet scope must use its source criteria.
+        self.case.write_text("tests/affected.py","# changed packet regression\n")
+        self.case.commit()
+        self.assertTrue(ci.packet_checks_required(self.root,state,base,"pull_request"))
+        # An unrelated product source change is not independent test maintenance.
+        current=c.head(self.root)
+        self.case.write_text("app/model.py","value = 22\n")
+        self.case.commit()
+        self.assertTrue(ci.packet_checks_required(self.root,state,current,"pull_request"))
+
     def test_missing_and_stale_runs_are_distinct_from_product_failure(self):
         self.config["workflows"]=["project-ci.yml"]
         run,job=self.execution(self.case.base)
