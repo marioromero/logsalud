@@ -13,7 +13,9 @@
   "correction_budget": {
     "epoch": 6,
     "failures": [
-      "F-003-C35:df666ed736f3fdaeb47012660d6b6fe35b7771cb:52437007113:1:CI"
+      "F-003-C35:df666ed736f3fdaeb47012660d6b6fe35b7771cb:52437007113:1:CI",
+      "F-003-C37:8f46a4735ef176c3e418816e96af85f8e61f080c:52649611806:1:CI",
+      "F-003-C37:b358b17f22ee2a9bfaa86a96593af794fbe85af9:52639063684:1:CI"
     ],
     "reconciliation": "ARCH reconciles consumed BLOCK 064 on exact Harness 3.0 main a95b97de35a8ec18ea346b432302f73ad79d6d72; prior epoch-5 failure keys and resolved record preserved at that revision and docs/work/evidence/F-003/ARCH-RECONCILIATION-C34.json. Exact PR #97 head ca3e6206765ac73a276a9f9bfd9eac9f0f07a4f7, 180 UI passed/3 failed, last confirmed failure hidden mobile navigation before editor. Recover exact 39-path candidate; test-only entry repair and three focused mobile proofs, then full gates. No scope expansion, owner acceptance or deployment.",
     "resolved": {
@@ -26,7 +28,7 @@
       }
     }
   },
-  "status": "APPROVED",
+  "status": "BLOCKED",
   "planning_decision_refs": [
     "D-054",
     "D-064",
@@ -121,7 +123,8 @@
     "C35 hosted #101 verified exact served version; direct synthetic public booking/manage, Team feedback/modal, three weekly editors and representative other modals passed. One concrete D-088 clinical correction editor duplicate heading and non-fixed footer (390×560, Save/Cancel y≈2652); C36 narrow existing editor only from integrated main, no carry/replay, epoch 6 unchanged. See VISUAL-PENDING-C35.json, no OWNER acceptance/progress.",
     "RESULT 068 consumed. Exact PR #102 candidate e809f7302fb89a21f37f4db84df1c1ec4466a4ef, 3 scoped paths, full candidate CI 52447872779/52447872881 and integrated 443e286e257d66ce9f177fe1cf9a07ae916d3e76 (identical candidate diff) exact full main CI 52448725984/52448725948. C36 clinical correction body/footer/title and dirty return source reviewed; focused regression added, original clinical behavior unchanged. No new epoch-6 key; C35 actual rendered evidence retained. D-076 hosted focused C36 inspection before OWNER acceptance; no progress/F-007/production.",
     "ARCH actual C36 hosted review approved for OWNER inspection: exact served ee91449c1de9edd417cbe3410f41261879f77e55, operation #103 verified and closed; single clinical correction title, fixed visible actions desktop/mobile both mobile themes, validation/dirty keep/discard/failure/retry/one acknowledgement/focus and history passed. Prior C35/C31 direct observations and full 184 UI tests retained; not all inherited permutations replayed manually. Minor copy observations recorded in receipt for OWNER, no new OC dispatch. Owner review pending; no VERIFIED credit, F-007 or production.",
-    "D-091 explicit OWNER scope, no C36 acceptance. C37 gateway and mock signup/sign-in/verify/reset + session consent; no old return code, guest fresh every time, authenticated applicable current grants; source C-PATIENT-ACCESS and patient-access-d091. Preserve C36 and previous receipts, budget, unchanged regressions and F-007 pause. No backend/full portal/production."
+    "D-091 explicit OWNER scope, no C36 acceptance. C37 gateway and mock signup/sign-in/verify/reset + session consent; no old return code, guest fresh every time, authenticated applicable current grants; source C-PATIENT-ACCESS and patient-access-d091. Preserve C36 and previous receipts, budget, unchanged regressions and F-007 pause. No backend/full portal/production.",
+    "BLOCK 070 consumed: issue #14 comment 8208997343, exact C37 PR #105 head 8f46a4735ef176c3e418816e96af85f8e61f080c base beae8b14248f150a1a4a0fc23793dc17d922bd89. Two distinct Project CI attempts 52639063684 (181/185 passed) and 52649611806 (180/185 passed), both harness runs passed. Preserve all epoch-6 keys including prior C35 resolution; two unresolved, no reset. Independent month-end fixture test defect on maintenance baseline 52651180800, separate PR #106 current a0e3884ab6f5e4f729c9ee8bcd93d2dc43b4c00e stopped on active packet PUBLIC-ENTRY before UI. Reconcile maintenance baseline and preserve four outstanding affected product scenarios before redispatch. OWNER remote-only browser direction effective; no product integration, acceptance, deployment, F-007 or progress. docs/work/evidence/F-003/ARCH-REVIEW-C37-BLOCK.json."
   ],
   "visual_pending_ref": "docs/work/evidence/F-003/VISUAL-PENDING-C36.json"
 }
