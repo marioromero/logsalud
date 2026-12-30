@@ -550,8 +550,17 @@ test("switches agenda views, expands read-only detail and navigates dates", asyn
   await agenda.getByTestId("agenda-view-month").click();
   const todayCell = agenda.getByTestId(`agenda-month-day-${TODAY}`);
   await expect(todayCell).toBeVisible();
-  await expect(todayCell).toHaveAttribute("data-count", "3");
-  await expect(agenda.getByTestId(`agenda-month-day-${shiftedKey(1)}`)).toHaveAttribute("data-count", "0");
+  // e7 is scheduled for the last day of the current month. When that day
+  // is today or tomorrow the count must include it, not assume an empty day.
+  const anchorDate = new Date(`${TODAY}T12:00:00`);
+  const lastDay = keyOf(new Date(anchorDate.getFullYear(), anchorDate.getMonth() + 1, 0, 12));
+  const tomorrow = shiftedKey(1);
+  await expect(todayCell).toHaveAttribute("data-count", TODAY === lastDay ? "4" : "3");
+  await expect(agenda.getByTestId(`agenda-month-day-${tomorrow}`)).toHaveAttribute("data-count", tomorrow === lastDay ? "1" : "0");
+  // Keep a separate exact zero assertion even when e7 falls on tomorrow.
+  if (tomorrow === lastDay) {
+    await expect(agenda.getByTestId(`agenda-month-day-${shiftedKey(2)}`)).toHaveAttribute("data-count", "0");
+  }
 
   // Un mes sin fixtures no inventa conteos.
   await agenda.getByTestId("agenda-next").click();
