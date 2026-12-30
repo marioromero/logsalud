@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, nextTick, ref, watch } from "vue";
+import { computed, nextTick, onBeforeUnmount, ref, watch } from "vue";
 import { Clock, Mail, Phone } from "lucide-vue-next";
 import AppButton from "../../Components/AppButton.vue";
 import AppModal from "../../Components/AppModal.vue";
@@ -11,6 +11,14 @@ import PublicBooking from "../Agenda/PublicBooking.vue";
 import { WEEKDAY_NAMES, defaultWeek, practiceWeek } from "../Agenda/weekly";
 import InvitationEnrollment from "../Patients/InvitationEnrollment.vue";
 import MarketingPreferences from "../Patients/MarketingPreferences.vue";
+import PatientAccessDialog from "../Patients/PatientAccessDialog.vue";
+import {
+  hasValidPatientSession,
+  logoutPatientSession,
+  pendingAccessAction,
+  validPatientSession,
+  type PendingAccessAction,
+} from "../Patients/patientAccess";
 import { useOperationFeedback } from "../../Composables/useOperationFeedback";
 import {
   closeManageRoute,
@@ -39,7 +47,8 @@ const focusedRoute = computed(() =>
 );
 
 const bookingOpen = ref(false);
-const bookingReturning = ref(false);
+const accessOpen = ref(false);
+const accessRequest = ref<PendingAccessAction | null>(null);
 const manageOpen = ref(false);
 const manageToken = ref("");
 const managePanel = ref<HTMLElement | null>(null);
@@ -89,23 +98,55 @@ const publicHours = computed(() => {
     .join(" · ");
 });
 
-function openBooking(returning = false): void {
-  bookingReturning.value = returning;
-  bookingOpen.value = true;
+function focusBookingSection(): void {
   void nextTick(() => document.getElementById("public-booking-section")?.focus());
 }
 
+function openBooking(): void {
+  accessRequest.value = null;
+  if (validPatientSession()) {
+    accessOpen.value = false;
+    bookingOpen.value = true;
+    focusBookingSection();
+    return;
+  }
+  accessOpen.value = true;
+}
+
 function closeBooking(): void {
-  const returning = bookingReturning.value;
   bookingOpen.value = false;
-  bookingReturning.value = false;
   void nextTick(() => {
-    void nextTick(() =>
-      document
-        .getElementById(returning ? "returning-booking-button" : "public-booking-button")
-        ?.focus(),
-    );
+    void nextTick(() => document.getElementById("public-booking-button")?.focus());
   });
+}
+
+function closeAccess(): void {
+  accessOpen.value = false;
+  accessRequest.value = null;
+  void nextTick(() => {
+    void nextTick(() => document.getElementById("public-booking-button")?.focus());
+  });
+}
+
+function continueToBooking(): void {
+  accessOpen.value = false;
+  accessRequest.value = null;
+  bookingOpen.value = true;
+  focusBookingSection();
+}
+
+function onAccessResetComplete(): void {
+  accessOpen.value = false;
+  accessRequest.value = null;
+  showAck({
+    title: "Contraseña actualizada",
+    message: "Tu contraseña fue actualizada. Inicia sesión con la nueva contraseña.",
+  });
+}
+
+function signOutPatient(): void {
+  logoutPatientSession();
+  void nextTick(() => document.getElementById("public-booking-button")?.focus());
 }
 
 function focusManageContent(): void {
@@ -197,8 +238,34 @@ watch(focusedRoute, (focused) => {
   }
   marketingOpen.value = false;
   bookingOpen.value = false;
-  bookingReturning.value = false;
+  accessOpen.value = false;
+  accessRequest.value = null;
+  logoutPatientSession();
 });
+
+watch(
+  pendingAccessAction,
+  (action) => {
+    if (!action) {
+      return;
+    }
+    accessRequest.value = action;
+    pendingAccessAction.value = null;
+    bookingOpen.value = false;
+    accessOpen.value = true;
+  },
+  { immediate: true },
+);
+
+watch(
+  () => activePractice.value.id,
+  () => {
+    logoutPatientSession();
+    accessOpen.value = false;
+    accessRequest.value = null;
+    bookingOpen.value = false;
+  },
+);
 
 watch(invalidPublicRoute, (invalid) => {
   if (!invalid) {
@@ -216,8 +283,16 @@ watch(invalidPublicRoute, (invalid) => {
 
 function leavePublic(): void {
   closePublicRoutes();
+  logoutPatientSession();
+  accessOpen.value = false;
+  accessRequest.value = null;
+  bookingOpen.value = false;
   setMode("intranet");
 }
+
+onBeforeUnmount(() => {
+  logoutPatientSession();
+});
 </script>
 
 <template>
@@ -244,6 +319,15 @@ function leavePublic(): void {
           >
             <a href="#public-contact" class="text-muted hover:text-ink">Contacto</a>
           </nav>
+          <AppButton
+            v-if="!focusedRoute && !bookingOpen && hasValidPatientSession"
+            data-testid="patient-access-signout"
+            variant="ghost"
+            size="sm"
+            @click="signOutPatient"
+          >
+            Cerrar sesión
+          </AppButton>
           <ThemeToggle />
           <AppButton
             data-testid="public-back-intranet"
@@ -303,7 +387,6 @@ function leavePublic(): void {
             <PublicBooking
               v-if="bookingOpen"
               :practice-id="activePractice.id"
-              :returning="bookingReturning"
               @close="closeBooking"
             />
           </KeepAlive>
@@ -321,16 +404,8 @@ function leavePublic(): void {
                 {{ activePractice.description }}
               </p>
               <div class="mt-5 flex flex-col items-stretch gap-2 sm:flex-row sm:items-center">
-                <AppButton id="public-booking-button" data-testid="booking-button" @click="openBooking(false)">
+                <AppButton id="public-booking-button" data-testid="booking-button" @click="openBooking">
                   Reservar hora
-                </AppButton>
-                <AppButton
-                  id="returning-booking-button"
-                  data-testid="returning-booking-button"
-                  variant="secondary"
-                  @click="openBooking(true)"
-                >
-                  Ya soy paciente
                 </AppButton>
               </div>
             </div>
@@ -417,6 +492,17 @@ function leavePublic(): void {
     >
       <MarketingPreferences embedded />
     </AppModal>
+
+    <PatientAccessDialog
+      :open="accessOpen"
+      :practice-id="activePractice.id"
+      :practice-name="activePractice.displayName"
+      :request="accessRequest"
+      @close="closeAccess"
+      @guest="continueToBooking"
+      @authenticated="continueToBooking"
+      @reset-complete="onAccessResetComplete"
+    />
 
     <AppOperationFeedback
       :toast="toast"
