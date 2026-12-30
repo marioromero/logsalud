@@ -1,5 +1,7 @@
 # Manual operativo del servidor — LogSalud
 
+> **Archivo histórico — D-092:** cPanel se conserva como hosting de la vista sintética. No ejecutar los comandos antiguos de OpenCode, compilación, dependencias, navegador o recuperación en el servidor. La raíz local del PC y publicación FTPS se rigen por [FTPS-PREVIEW.md](docs/project/FTPS-PREVIEW.md). Los checkouts remotos se conservan, sin borrar ni mover trabajo.
+
 Registro de continuidad para el propietario, mantenedores y asistentes de IA.
 Última revisión: 2026-12-25 (Chile).
 
