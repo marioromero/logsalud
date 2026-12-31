@@ -1,0 +1,68 @@
+{
+  "group": "F-003",
+  "packet": "F-003-C44",
+  "actor": "ARCH",
+  "observed_at": "2026-12-31",
+  "block": "https://github.com/marioromero/logsalud/issues/14#issuecomment-8261915182",
+  "base": "0e5baa29fcfe4cb65f7ed79c9c06861564c0dc37",
+  "head": "1fad5b54c2494de2b5bc24411d00a66c4ad506a8",
+  "tree": "6a87f35deb25ded79364ef9d3dedd69989abc608",
+  "pr": 116,
+  "prior_budget": {
+    "epoch": 6,
+    "failures": [
+      "F-003-C35:df666ed736f3fdaeb47012660d6b6fe35b7771cb:52437007113:1:CI",
+      "F-003-C37:8f46a4735ef176c3e418816e96af85f8e61f080c:52649611806:1:CI",
+      "F-003-C37:b358b17f22ee2a9bfaa86a96593af794fbe85af9:52639063684:1:CI",
+      "F-003-C44:1fad5b54c2494de2b5bc24411d00a66c4ad506a8:53014099831:1:CI"
+    ],
+    "reconciliation": "ARCH reconciles consumed BLOCK 064 on exact Harness 3.0 main a95b97de35a8ec18ea346b432302f73ad79d6d72; prior epoch-5 failure keys and resolved record preserved at that revision and docs/work/evidence/F-003/ARCH-RECONCILIATION-C34.json. Exact PR #97 head ca3e6206765ac73a276a9f9bfd9eac9f0f07a4f7, 180 UI passed/3 failed, last confirmed failure hidden mobile navigation before editor. Recover exact 39-path candidate; test-only entry repair and three focused mobile proofs, then full gates. No scope expansion, owner acceptance or deployment.",
+    "resolved": {
+      "F-003-C35:df666ed736f3fdaeb47012660d6b6fe35b7771cb:52437007113:1:CI": {
+        "actor": "ARCH",
+        "classification": "FIXED",
+        "sha": "31ffcfadb6460d1660a563f154b8db30a1699f9f",
+        "cause": "Mobile individual restore reached the intended acknowledgement; actual full professional name Valentina Soto did not match abbreviated test expectation. Only test corrected.",
+        "evidence": "https://github.com/marioromero/logsalud/issues/14#issuecomment-8173478203; failed 52437007113 job 162210475864, exact successful 52437633951 job 162212513301."
+      }
+    }
+  },
+  "ci": {
+    "harness": {
+      "run": 53014099833,
+      "attempt": 1,
+      "status": "SUCCESS"
+    },
+    "project": {
+      "run": 53014099831,
+      "attempt": 1,
+      "job": 164150857323,
+      "status": "FAILURE",
+      "other_gates": "COMPOSER-VALIDATE PHP-STYLE PHP-TEST UI-BUILD PASS",
+      "ui": {
+        "passed": 187,
+        "failed": 1,
+        "test": "C41 single practitioner kinesiology scenario keeps staff identity consistent",
+        "step": "after copying consent shortcut, closeDetailDialog at agenda.spec.ts:2926 called from line 3974",
+        "cause": "getByRole('button', {name:'Cerrar'}) matches both genuine dialog close and the transient 'Cerrar aviso' toast close; strict mode stops before request-only interaction",
+        "url": "https://github.com/marioromero/logsalud/actions/runs/53014099831/job/164150857323"
+      }
+    }
+  },
+  "source_findings": [
+    "New and renewed mock delivered directToken is derived from the copied request token (replace consent- with direct-, append attempt counter). Knowing the shortcut and successful delivery permits guessing the accepting capability; violates D-098 capability separation. Use genuinely independent opaque in-memory token issued only on successful delivery, no production crypto/storage, no UI exposure. For fixed synthetic fixture tokens use distinct opaque constants and adapt only impacted test inputs.",
+    "updateContact revokes old requests and demotes verified patient to provisional while retaining patient.consent. ensurePatientConsentRequest uses new email and patientRecipientAuthorized checks only current email; verifyConsentRequest still returns full canonical consent history and recordConsentResponse writes canonical patient events. Newly changed unverified contact must not obtain historical canonical consent or modify prior canonical preferences merely by following a fresh email. Require existing independent staff verification after contact change before any new canonical consent request/redemption; fresh never-verified provisional consent-only request remains code-free and scoped. Preserve existing legitimate same-contact provisional history and verified patient/representative."
+  ],
+  "carry_blobs": {
+    "resources/js/Features/Patients/InvitationEnrollment.vue": "fad5e0d22c22e58c68f5fc159d07eb149e1d6074",
+    "resources/js/Features/Patients/adapters.ts": "71c34187127517c77a88990844520614eb1073fc",
+    "resources/js/Features/Patients/fixtures.ts": "9ac34be410143ccdf0193262d34f6e3e7f35628d",
+    "resources/js/Features/Shared/patients.ts": "47e7175435947980aa40d6377de4956dc645e888",
+    "tests/ui/agenda.spec.ts": "ebeae2327ef879afac5ba30a1a27f3e044da532d",
+    "tests/ui/clinical.spec.ts": "0db450df6d3209d092e1bb02a13357e618fc509e",
+    "tests/ui/patients.spec.ts": "c63beba86072592519616e21d0b0903e272f4892"
+  },
+  "carry_mode": "100644",
+  "resolution": "New epoch 7 only after exact source/log/PR reconciliation; retain all four epoch-6 keys and one resolved record here and BLOCK 088; no claim of passing C44. C45 exact carry, targeted repairs only, full exact candidate CI. No extra multiprofessional manual QA. D-097 admin CI NOT_RUN.",
+  "next_packet": "F-003-C45"
+}

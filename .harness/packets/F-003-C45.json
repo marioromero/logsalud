@@ -1,0 +1,77 @@
+{
+  "id": "F-003-C45",
+  "group_id": "F-003",
+  "title": "Complete code-free consent correction: exact C44 carry, dialog locator and scoped email capability",
+  "status": "APPROVED",
+  "stage": "FRONTEND",
+  "ui_scope": "PRESERVE",
+  "approval_basis": "ARCH reconciliation of BLOCK 088 https://github.com/marioromero/logsalud/issues/14#issuecomment-8261915182, exact PR #116 and docs/work/evidence/F-003/ARCH-RECONCILIATION-C44.json. D-098 owner direction remains unchanged; only concrete candidate failure and consent-boundary defects. Epoch 7 expressly reconciled; no new OWNER scope.",
+  "requirements": [
+    "R-003",
+    "R-002"
+  ],
+  "depends_on": [
+    "F-002"
+  ],
+  "allowed_paths": [
+    "resources/js/Features/Patients/InvitationEnrollment.vue",
+    "resources/js/Features/Patients/adapters.ts",
+    "resources/js/Features/Patients/fixtures.ts",
+    "resources/js/Features/Shared/patients.ts",
+    "tests/ui/agenda.spec.ts",
+    "tests/ui/clinical.spec.ts",
+    "tests/ui/patients.spec.ts"
+  ],
+  "start_files": [
+    "tests/ui/agenda.spec.ts",
+    "resources/js/Features/Patients/adapters.ts",
+    "resources/js/Features/Patients/fixtures.ts",
+    "resources/js/Features/Shared/patients.ts",
+    "tests/ui/patients.spec.ts"
+  ],
+  "acceptance": [
+    "Recover exact seven-file delta of PR #116 C44 from base 0e5baa29fcfe4cb65f7ed79c9c06861564c0dc37 to 1fad5b54c2494de2b5bc24411d00a66c4ad506a8, tree 6a87f35deb25ded79364ef9d3dedd69989abc608, onto newly authorized main base and topic in the registered PC. Verify all seven exact blob IDs/modes before editing against docs/work/evidence/F-003/ARCH-RECONCILIATION-C44.json; preserve PR/branch and clean C44 candidate. Only start_files may differ afterward; unchanged InvitationEnrollment.vue and clinical.spec.ts must match exact C44 blobs. Do not merge rejected candidate, repeat implementation or touch harness. If predecessor-sync checker incorrectly compares prior PR base to successor, check origin/devRoot, no tracked/untracked work, exact local and remote C44 topic/PR #116 original base and local main fast-forward eligibility; one-time clean switch to existing local main under CHECKOUT.md, then normal sync/claim. No reset/stash/force or destructive operation; stop if checks differ.",
+    "Resolve sole actual CI failure: closeDetailDialog uses non-exact button name Cerrar and matches transient Cerrar aviso toast following consent copy, causing strict-mode error at agenda.spec.ts:2926 called from C41 scenario line 3974. Target real exact Cerrar dialog button (exact:true), retain toast copy assertion and wait for actual dialog absence, no timeout/sleep/skip/DOM bypass or product modal change. Preserve full actual C44 individual end-to-end proof; test failure occurred before request-only interaction so its remaining assertions still need execution.",
+    "Fix concrete D-098 authority defect before final CI: current new/resend directToken is derivable from copied request token and attempt counter. Issue each fresh successful delivered capability as independent opaque in-memory token (e.g. existing secure-context random UUID), unrelated to copied shortcut, serial, identity or attempt; do not create usable delivered capability on generation or failure. Retain 15-minute expiry, failed-send preservation, successful rotation/revocation, latest authorized recipient, old link invalidity and QA inbox. Existing fixed delivered test fixtures must use independent opaque constants instead of predictable matching shortcut patterns; maintain historic deterministic fixture semantics and update only impacted consent-link test references. Tests assert actual delivered link is opaque/non-derivable, manual shortcut and legacy prefix-transformed guesses denied even after successful send, newer token distinct and old superseded denied; no production cryptography/storage or new UI. Use actual inbox interaction where existing proof uses it; do not add manual QA fixture controls.",
+    "Fix concrete changed-contact authority defect: updateContact demotes an existing verified patient and revokes links but retains prior canonical consent; currently new request uses changed unverified email and patientRecipientAuthorized checks only current email, allowing verifyConsentRequest to disclose prior canonical consent and recordConsentResponse to modify it. Preserve existing independently verified identity/contact requirement for canonical historical recipient access and write: after a former established identity/contact or consent-bearing recipient changes contact, invalidate old link and deny fresh canonical request/redeem to unverified destination until existing independent staff verification establishes current authorized contact. Use minimal explicit synthetic state if needed, not inferred broad authority. Fresh genuinely provisional patient and same legitimate consent-only mailbox can still receive/accept neutral consent code-free without account or clinical upgrade; authorized previously verified representative remains separate and current. No patient-facing code, no new workflow, no broad history or canonical overwrite. Narrow existing change-contact regression to prove old revoked, new unverified contact cannot access or alter previous canonical consent, after independent staff proof normal email link still works; scope clinical history untouched. Keep staff-side independent identity code if existing, unchanged (not consent acceptance).",
+    "Use exact assigned main base and integrated C43; preserve previous scoped acceptance and pending review, unchanged group progress and reconciled epoch-7 budget, existing D-092 local PC only. FRONTEND in-memory synthetic; no cPanel, production, network mail, database, real credentials or real private data. Scope only shared consent-only path; no additional manual multiprofessional review or unrelated changes.",
+    "Implement D-098 at shared recipient request/send/redemption authority, not by hiding a required code or disabling verification globally. For any currently authorized consent-only recipient (including staff-created booking/provisional patient and already-authorized representative), explicitly successful send creates a fresh in-runtime bound short-lived (existing 15-minute capability policy) link; open actual QA inbox link -> directly existing neutral consent decisions, without codes, fields, OTP, account, passwords, manual tokens, proof prompts or QA hints/examples. Remove obsolete consent code paths/test-only visible entry; do not change separate staff identity verification. Maintain longer consent request lifecycle separately from link lifetime. Recheck recipient/actor authorization, request/practice, successful delivery, expiry, revocation, supersession and response; no reusable bearer or duplicate decision. A scanner/public GET must not by itself accept consent; real atomic token redemption/cryptography/rate limits in B/I. Preserve older successful valid delivery when a later send fails; failed attempt generates no usable capability.",
+    "Copied/manual request link must never authenticate or disclose any decisions, identity or previous history. Show neutral one-action request to send a new email only to same currently authorized bound recipient; no input/change of email, no automatic send, no private details; neutral acknowledgement, shared simulated delivery. Actual recipient opens new email via same runtime. Invalid or expired/revoked/responded/changed contact fails safely; still-valid request with expired email capability can explicitly renew. Do not reveal raw tokens in normal or QA visible UI. Maintain legitimately established patient/representative bindings and independent staff identity/contact verification; mailbox proof alone grants no canonical merge/clinical identity/portal/history or new representative authority. For provisional/booking-only ownership preserve minimal consent-only status/evidence, legitimate prior reconciliation, version/withdrawal, chronology and idempotency. Never infer/overwrite canonical history from typed contact. No consent acceptance on link open, no automatic mail on booking.",
+    "Focused single-practitioner regression extends actual C43 start: staff-created booking pending, no generated consent email until manual Enviar enlace; QA inbox actual successful link opens neutral three choices directly, no code input or hint; accept care/data, decline optional marketing, explicit save/one acknowledgement, same appointment pending required status clears; existing history, no duplicate evidence. Prove copied shortcut cannot show choices or submit, can explicitly request bound email then actual new delivered link; failure/retry, stale/expired/revoked/changed contact/replay and prior independent representative scope remain safe. Adapt only existing tests whose consent code interaction has intentionally changed, retaining assertions for privacy, unauthorized access, unrelated staff proof, booking/guest/account and multiprofessional functionality. Prefer minimal fixtures and existing helpers; no duplicate QA screens, no unnecessary new suite or broad test scan.",
+    "Use cheap bounded local diff/type checks only; mandatory full remote UI-TEST plus all exact required candidate checks once complete. No intermediate PR/CI, no local browser, no OC merge/deploy. Deliver directed HH1 RESULT or BLOCK, candidate exact SHA and CI evidence. ARCH then reviews source and actual published single-practitioner flow before OWNER scoped checklist acceptance."
+  ],
+  "gate_ids": [],
+  "file_checks": [],
+  "visual_scenarios": [
+    "Individual consultation staff-created booking: explicit simulated send -> actual QA inbox link opens neutral three choices immediately with no code, account or manual proof; submit care/data affirmative and marketing refusal, single acknowledgement and same appointment no required pending status.",
+    "Individual consultation copied consent link: neutral request-only view, no code or private choices, explicit resend to existing bound recipient; subsequent simulated email follows same code-free consent path."
+  ],
+  "publication": "PR",
+  "components": [
+    "overlay",
+    "button",
+    "choice",
+    "operation_feedback"
+  ],
+  "design_changes": [],
+  "new_components": [],
+  "architecture_refs": [
+    "docs/project/architecture/FRONTEND-CORE.md",
+    "docs/project/architecture/BOOKING-UX.md",
+    "docs/project/architecture/views/consent-center-d078.md",
+    "docs/project/architecture/views/booking-consents-d082.md",
+    "docs/project/architecture/views/patient-access-d091.md",
+    "docs/project/architecture/contracts/C-PATIENT-ACCESS.md",
+    "docs/project/architecture/views/consent-link-d098.md"
+  ],
+  "contract_hashes": {
+    "docs/project/architecture/contracts/C-PATIENT-ACCESS.md": "301531379ac722655104fd07425e5a0619221599e2146ccccd8d459e32cffa59"
+  },
+  "risk_floor": 3,
+  "risks": [
+    "Preserve request-bound consent-only capability and independent clinical/representative authority; do not substitute unauthenticated copied links or typed identity for recipient proof. Keep synthetic behavior and do not claim production-grade verification.",
+    "Preserve exact recovered candidate and avoid CI blind reruns; prevent inferred direct capability and new unverified contact from accessing prior canonical consent. No assertion weakening."
+  ],
+  "review_required": false,
+  "replacements": []
+}
