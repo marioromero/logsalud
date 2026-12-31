@@ -73,15 +73,22 @@
       }
     }
   },
-  "owner_acceptance": null,
+  "owner_acceptance": {
+    "actor": "OWNER",
+    "decision": "ACCEPTED",
+    "sha": "921bcaa49e0571a7808553f38c1f8b5f7e8389fa",
+    "receipt": "https://github.com/marioromero/logsalud/issues/14#issuecomment-8258007141",
+    "observed_at": "2026-12-31",
+    "scenarios": [
+      "Single-practitioner consultation: a fresh staff-created synthetic booking, edited time and direct completion all keep the same actual linked acting staff identity in newly generated history entries, matching the session name and agenda; existing historical snapshots, patient labels and authorization remain unchanged."
+    ]
+  },
   "visual_deferral": {
     "decision_ref": "D-092",
     "observed_at": "2026-12-31",
-    "reason": "Rendered ARCH review approved on exact verified synthetic deployment. OWNER visual acceptance pending only for newly recorded staff actor identity after actual create/edit/direct completion; preserve prior C41 and individual guest-management scoped acceptances and earlier C40 evidence. No group credit or release.",
+    "reason": "C42 scoped individual-practice staff-history actor identity accepted by OWNER. Existing consent-pending status observed on staff-created booking, not consent workflow acceptance. Earlier F-003 C40 review and variants remain pending, preserve separate C41 and guest-management acceptances; no group credit.",
     "issue": 14,
-    "scenarios": [
-      "Single-practitioner consultation: a fresh staff-created synthetic booking, edited time and direct completion all keep the same actual linked acting staff identity in newly generated history entries, matching the session name and agenda; existing historical snapshots, patient labels and authorization remain unchanged."
-    ],
+    "scenarios": [],
     "preview_required": false,
     "remaining_evidence_ref": "docs/work/evidence/F-003/VISUAL-PENDING-C40.json"
   },

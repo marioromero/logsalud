@@ -1,9 +1,9 @@
 {
   "schema": 1,
   "phase": "FRONTEND",
-  "status": "VISUAL_PENDING",
-  "active_packet": "F-003-C42",
-  "next_actor": "OWNER",
+  "status": "READY",
+  "active_packet": null,
+  "next_actor": "ARCH",
   "last_consumed": "082",
   "next_group": "F-003",
   "correction_epoch": 6,
@@ -22,7 +22,7 @@
     }
   },
   "retired_groups": 0,
-  "issue": 14,
+  "issue": null,
   "checkpoint": {
     "kind": "VISUAL_PENDING",
     "packet": "F-003-C42",
@@ -35,7 +35,7 @@
         "Single-practitioner consultation: a fresh staff-created synthetic booking, edited time and direct completion all keep the same actual linked acting staff identity in newly generated history entries, matching the session name and agenda; existing historical snapshots, patient labels and authorization remain unchanged.": "docs/work/evidence/F-003/VISUAL-PENDING-C42.json"
       }
     },
-    "outstanding": "Scoped OWNER visual acceptance on exact C42 published preview for creation, edit and direct completion showing the actual linked administrator/practitioner identity and role in all three new history entries. ARCH rendered approval: https://github.com/marioromero/logsalud/issues/14#issuecomment-8245033122. C41 and scoped individual guest acceptance remain separate; all other C40 evidence pending. No multiprofessional review or group progress; ARCH resumes eligible consultation-only review on acceptance.",
+    "outstanding": "C42 scoped OWNER acceptance recorded in docs/work/evidence/F-003/VISUAL-PENDING-C42.json. Continue eligible scoped individual-practice review of professional-triggered consent request, recipient response and status reflection under D-082/D-091. Prior scoped C41 and guest-management acceptances retained; no multi-practitioner review, no group or release acceptance.",
     "prior_pending_evidence_ref": "docs/work/evidence/F-003/VISUAL-PENDING-C40.json"
   }
 }
