@@ -1,12 +1,18 @@
 <script setup lang="ts">
+import AppInfoHelp from "../../Components/AppInfoHelp.vue";
 import type { LeadTime } from "./booking";
 const rule = defineModel<LeadTime>({ required: true });
-defineProps<{ label: string }>();
+withDefaults(defineProps<{ label: string; help?: string }>(), { help: "" });
 </script>
 
 <template>
   <fieldset class="min-w-0">
-    <legend class="mb-2 font-medium">{{ label }}</legend>
+    <legend class="mb-2">
+      <span class="inline-flex items-center gap-1.5 font-medium">
+        {{ label }}
+        <AppInfoHelp v-if="help" :label="label" :text="help" />
+      </span>
+    </legend>
     <div class="flex gap-2">
       <input v-model.number="rule.amount" type="number" min="1" step="1" required aria-label="Cantidad"
         class="w-24 rounded-lg border border-line bg-surface p-2 text-ink" />

@@ -3329,10 +3329,12 @@ test("D-084 admin manages initial booking settings, validation, prices and persi
   await expect(bookingDialog).toBeVisible();
   await expect(bookingDialog.getByText("Ajustes generales")).toHaveCount(0);
   await expect(
-    bookingDialog.getByLabel("Antelación mínima para cancelar o reprogramar (horas)"),
+    bookingDialog.getByLabel("Antelación mínima para cancelar o reprogramar (horas)", {
+      exact: true,
+    }),
   ).toBeVisible();
   await expect(
-    bookingDialog.getByLabel("Intervalo entre horas de inicio (minutos)"),
+    bookingDialog.getByLabel("Intervalo entre horas de inicio (minutos)", { exact: true }),
   ).toBeVisible();
   await expect(
     bookingDialog.getByText("Antelación para cambios del paciente (horas)"),
@@ -4415,6 +4417,193 @@ test("C21 admin bounded modal preserves valid sole-clinician save/reload, draft 
   await expect(dialog).toHaveCount(0);
   await expect(page.getByTestId("general-booking-summary")).toContainText("Fecha y hora");
   await expect(edit).toBeFocused();
+});
+
+test("D-100 contextual help explains agenda settings without changing values or saving", async ({
+  page,
+}) => {
+  test.setTimeout(150_000);
+  await seedCentralPractice(page, ["pro-camila"]);
+  await page.clock.setFixedTime(new Date("2036-01-31T08:00:00"));
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await openAdminAgenda(page, "admin");
+  const panel = page.getByTestId("admin-agenda-panel");
+  const tooltip = page.getByRole("tooltip");
+
+  for (const name of [
+    "Horario semanal",
+    "Anticipación de reservas",
+    "Reservas en línea y gestión de citas",
+    "Permisos de bloqueo",
+    "Profesional",
+  ]) {
+    await expect(
+      panel.getByRole("button", { name: `Información: ${name}`, exact: true }),
+    ).toBeVisible();
+  }
+  const summaryBefore = await panel.innerText();
+  const hoursHelp = panel.getByRole("button", {
+    name: "Información: Horario semanal",
+    exact: true,
+  });
+  await hoursHelp.hover();
+  await expect(tooltip).toBeVisible();
+  await expect(tooltip).toContainText("Define los días y las horas de atención de la consulta.");
+  await tooltip.hover();
+  await expect(tooltip).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(tooltip).toHaveCount(0);
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+
+  await hoursHelp.focus();
+  await expect(tooltip).toBeVisible();
+  await expect(hoursHelp).toHaveAttribute("aria-expanded", "true");
+  await page.keyboard.press("Escape");
+  await expect(tooltip).toHaveCount(0);
+  await expect(hoursHelp).toBeFocused();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  expect(await panel.innerText()).toBe(summaryBefore);
+
+  await selectProfessional(page, "Camila", "camila");
+  for (const name of [
+    "Horario semanal propio",
+    "Anticipación de reservas propia",
+    "Permisos de bloqueo propios",
+  ]) {
+    await expect(
+      panel.getByRole("button", { name: `Información: ${name}`, exact: true }),
+    ).toBeVisible();
+  }
+
+  const summaryBeforeModal = await page.getByTestId("general-booking-summary").innerText();
+  await page.getByTestId("general-booking-edit").click();
+  const dialog = page.getByRole("dialog", { name: "Reservas en línea" });
+  await expect(dialog).toBeVisible();
+  for (const name of [
+    "Forma de reserva",
+    "Duración predeterminada (min)",
+    "Modalidades",
+    "Precio de la consulta (opcional)",
+    "Mostrar precios en reservas públicas",
+    "Antelación mínima para cancelar o reprogramar (horas)",
+    "Intervalo entre horas de inicio (minutos)",
+  ]) {
+    await expect(
+      dialog.getByRole("button", { name: `Información: ${name}`, exact: true }),
+    ).toBeVisible();
+  }
+  await expect(
+    dialog.getByRole("button", { name: "Información: Recargo a domicilio", exact: true }),
+  ).toHaveCount(0);
+  await page.locator('label[for="general-initial-home"]').click();
+  await expect(page.getByTestId("general-initial-home-fee")).toBeVisible();
+  await expect(
+    dialog.getByRole("button", { name: "Información: Recargo a domicilio", exact: true }),
+  ).toBeVisible();
+
+  const modeHelp = dialog.getByRole("button", {
+    name: "Información: Forma de reserva",
+    exact: true,
+  });
+  const durationHelp = dialog.getByRole("button", {
+    name: "Información: Duración predeterminada (min)",
+    exact: true,
+  });
+  await modeHelp.focus();
+  await expect(tooltip).toContainText("Por tratamiento, el paciente elige el tratamiento antes de ver los horarios.");
+  await durationHelp.focus();
+  await expect(page.getByRole("tooltip")).toHaveCount(1);
+  await expect(tooltip).toContainText("Tiempo reservado para cada consulta inicial.");
+  await page.keyboard.press("Escape");
+  await expect(tooltip).toHaveCount(0);
+  await expect(dialog).toBeVisible();
+
+  await dialog.getByRole("button", { name: "Información: Forma de reserva", exact: true }).click();
+  await expect(tooltip).toBeVisible();
+  await dialog.getByRole("heading", { name: "Reservas en línea" }).click();
+  await expect(tooltip).toHaveCount(0);
+  await expect(dialog).toBeVisible();
+
+  await dialog.getByRole("button", { name: "Información: Recargo a domicilio", exact: true }).click();
+  await expect(tooltip).toContainText("Monto adicional por la atención a domicilio");
+  await page.keyboard.press("Escape");
+  await expect(tooltip).toHaveCount(0);
+  await expect(dialog).toBeVisible();
+
+  await expect(page.getByTestId("general-initial-duration")).toHaveValue("60");
+  await expect(page.getByTestId("general-initial-home-fee")).toHaveValue("");
+  await expect(page.getByTestId("general-cutoff-input")).toHaveValue("3");
+  await expect(page.getByTestId("general-interval-input")).toHaveValue("15");
+  await expect(page.getByTestId("operation-ack")).toHaveCount(0);
+  await expect(page.getByTestId("general-booking-summary")).toHaveText(summaryBeforeModal);
+});
+
+test.describe("D-100 contextual help on touch in admin agenda", () => {
+  test.use({ hasTouch: true, viewport: { width: 390, height: 560 } });
+
+  test("opens by tap, closes outside and keeps the parent modal open on Escape", async ({
+    page,
+  }) => {
+    test.setTimeout(120_000);
+    await seedCentralPractice(page, ["pro-camila"]);
+    await page.clock.setFixedTime(new Date("2036-01-31T08:00:00"));
+    await openAdminAgenda(page, "admin");
+    await page.getByTestId("theme-toggle").first().tap();
+    await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
+
+    const panel = page.getByTestId("admin-agenda-panel");
+    const help = panel.getByRole("button", {
+      name: "Información: Horario semanal",
+      exact: true,
+    });
+    const tooltip = page.getByRole("tooltip");
+    await help.scrollIntoViewIfNeeded();
+    await help.tap();
+    await expect(tooltip).toBeVisible();
+    await expect(tooltip).toContainText("Define los días y las horas de atención de la consulta.");
+    const summaryBox = await tooltip.boundingBox();
+    expect(summaryBox).not.toBeNull();
+    if (summaryBox) {
+      expect(summaryBox.x).toBeGreaterThanOrEqual(0);
+      expect(summaryBox.y).toBeGreaterThanOrEqual(0);
+      expect(summaryBox.x + summaryBox.width).toBeLessThanOrEqual(390);
+      expect(summaryBox.y + summaryBox.height).toBeLessThanOrEqual(560);
+    }
+    await help.tap();
+    await expect(tooltip).toHaveCount(0);
+
+    await help.tap();
+    await expect(tooltip).toBeVisible();
+    await panel.getByText("Ajustes generales", { exact: true }).tap();
+    await expect(tooltip).toHaveCount(0);
+
+    await page.getByTestId("general-booking-edit").tap();
+    const dialog = page.getByRole("dialog", { name: "Reservas en línea" });
+    await expect(dialog).toBeVisible();
+    const intervalHelp = dialog.getByRole("button", {
+      name: "Información: Intervalo entre horas de inicio (minutos)",
+      exact: true,
+    });
+    await intervalHelp.scrollIntoViewIfNeeded();
+    await intervalHelp.tap();
+    await expect(tooltip).toBeVisible();
+    await expect(tooltip).toContainText("Separación entre las horas ofrecidas para empezar.");
+    const modalBox = await tooltip.boundingBox();
+    expect(modalBox).not.toBeNull();
+    if (modalBox) {
+      expect(modalBox.x).toBeGreaterThanOrEqual(0);
+      expect(modalBox.y).toBeGreaterThanOrEqual(0);
+      expect(modalBox.x + modalBox.width).toBeLessThanOrEqual(390);
+      expect(modalBox.y + modalBox.height).toBeLessThanOrEqual(560);
+    }
+    await page.keyboard.press("Escape");
+    await expect(tooltip).toHaveCount(0);
+    await expect(dialog).toBeVisible();
+    await expect(page.getByTestId("general-interval-input")).toHaveValue("15");
+    await expect(page.getByTestId("operation-ack")).toHaveCount(0);
+    await page.getByTestId("general-booking-cancel").tap();
+    await expect(dialog).toHaveCount(0);
+  });
 });
 
 test("C23 public consent modal stays bounded with refusal, cancel/close, Escape, failure and retry in light narrow viewport", async ({

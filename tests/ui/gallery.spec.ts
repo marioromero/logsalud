@@ -65,8 +65,97 @@ test("renders the master gallery and all required control sections", async ({ pa
   await page.goto("/gallery");
 
   await expect(page.getByTestId("gallery-title")).toBeVisible();
-  await expect(page.locator("[data-control]")).toHaveCount(25);
+  await expect(page.locator("[data-control]")).toHaveCount(26);
   await expect(page.getByTestId("wordmark")).toBeVisible();
+});
+
+test("demonstrates contextual information help with hover, pointer travel, focus and dismissal", async ({
+  page,
+}) => {
+  await page.goto("/gallery");
+  const control = page.locator("#control-context_help");
+  await control.scrollIntoViewIfNeeded();
+  await expect(control).toBeVisible();
+  const trigger = control.getByRole("button", {
+    name: "Información: Duración de ejemplo (min)",
+  });
+  const field = page.getByTestId("demo-context-help-field");
+  const neighbor = page.getByTestId("demo-context-help-neighbor");
+  const tooltip = page.getByRole("tooltip");
+  await expect(field).toHaveValue("60");
+  await expect(neighbor).not.toBeChecked();
+  await expect(trigger).toHaveAttribute("aria-expanded", "false");
+
+  await trigger.hover();
+  await expect(tooltip).toBeVisible();
+  await expect(tooltip).toContainText("Tiempo reservado para cada consulta inicial.");
+  await expect(trigger).toHaveAttribute("aria-expanded", "true");
+  await tooltip.hover();
+  await expect(tooltip).toBeVisible();
+  await expect(field).toHaveValue("60");
+  await expect(neighbor).not.toBeChecked();
+  await expect(field).not.toBeFocused();
+
+  await page.mouse.move(0, 0);
+  await expect(tooltip).toHaveCount(0);
+
+  await trigger.click();
+  await expect(tooltip).toBeVisible();
+  await trigger.click();
+  await expect(tooltip).toHaveCount(0);
+  await page.keyboard.press("Tab");
+
+  await trigger.focus();
+  await expect(tooltip).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(tooltip).toHaveCount(0);
+  await expect(trigger).toBeFocused();
+  await expect(field).toHaveValue("60");
+  await expect(neighbor).not.toBeChecked();
+
+  await trigger.click();
+  await expect(tooltip).toBeVisible();
+  await page.getByTestId("gallery-title").click();
+  await expect(tooltip).toHaveCount(0);
+  await expect(field).toHaveValue("60");
+  await expect(neighbor).not.toBeChecked();
+});
+
+test.describe("contextual information help on touch", () => {
+  test.use({ hasTouch: true, viewport: { width: 390, height: 844 } });
+
+  test("opens by tap, stays inside the viewport and closes on tap or outside tap", async ({
+    page,
+  }) => {
+    await page.goto("/gallery");
+    const control = page.locator("#control-context_help");
+    await control.scrollIntoViewIfNeeded();
+    const trigger = control.getByRole("button", {
+      name: "Información: Duración de ejemplo (min)",
+    });
+    const tooltip = page.getByRole("tooltip");
+    const neighbor = page.getByTestId("demo-context-help-neighbor");
+
+    await trigger.tap();
+    await expect(tooltip).toBeVisible();
+    const box = await tooltip.boundingBox();
+    expect(box).not.toBeNull();
+    if (box) {
+      expect(box.x).toBeGreaterThanOrEqual(0);
+      expect(box.y).toBeGreaterThanOrEqual(0);
+      expect(box.x + box.width).toBeLessThanOrEqual(390);
+      expect(box.y + box.height).toBeLessThanOrEqual(844);
+    }
+    await expect(neighbor).not.toBeChecked();
+    await trigger.tap();
+    await expect(tooltip).toHaveCount(0);
+
+    await trigger.tap();
+    await expect(tooltip).toBeVisible();
+    await page.getByTestId("wordmark").tap();
+    await expect(tooltip).toHaveCount(0);
+    await expect(neighbor).not.toBeChecked();
+  });
 });
 
 test("demonstrates shared operation feedback toast and acknowledgement modal", async ({ page }) => {
