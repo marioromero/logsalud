@@ -1,0 +1,20 @@
+{
+  "id": "D-096",
+  "status": "APPROVED",
+  "actor": "OWNER",
+  "observed_at": "2026-12-31",
+  "receipt": "https://github.com/marioromero/logsalud/issues/14#issuecomment-8242641147",
+  "reason": "Eliminate self-handoffs by the active ARCH and unnecessary OWNER nudges; clarify the existing continuation duty and actual stop conditions.",
+  "affected_requirements": [],
+  "affected_groups": [],
+  "changes": {},
+  "refs": [
+    "D-093",
+    "D-094",
+    "D-095",
+    "AGENTS.md",
+    "START-HERE.md",
+    "docs/harness/ARCHITECT.md"
+  ],
+  "selection": "A chat acting as ARCH must perform its own available authorized next action immediately in the same turn. Never end merely by saying ARCH is the responsible/next actor, asking OWNER to prompt ARCH again, reporting an intermediate success/decision, or promising action when ARCH can act. Stop only when the requested authorized scope is complete, a verified directed OC handoff actually requires OWNER's simple OK in the existing idle session, a specific material OWNER decision is necessary, a genuine external action/blocker or execution limit prevents continuation, or OWNER expressly pauses/asks a question only. For necessary running GitHub CI, remain active and inspect the exact run approximately every two minutes while the available session permits, then act on actual results; no new OK, blind rerun, or user monitoring. If a real external event remains at a session limit, state the exact event and no unnecessary OWNER action. If finished but broader work is unapproved/paused, report the completion and precise boundary; never invent another task or self-handoff. Preserve all acceptance checklists, HH1 authority, CI, privacy and phase barriers."
+}
