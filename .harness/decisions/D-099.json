@@ -1,0 +1,20 @@
+{
+  "id": "D-099",
+  "status": "APPROVED",
+  "actor": "OWNER",
+  "observed_at": "2026-12-31",
+  "receipt": "https://github.com/marioromero/logsalud/issues/14#issuecomment-8264841065",
+  "reason": "Owner wants to inspect only visible design and practical usability during FRONTEND, not repeat tests of simulated backend behavior that will be implemented in BACKEND/INTEGRATION.",
+  "affected_requirements": [],
+  "affected_groups": [],
+  "changes": {},
+  "refs": [
+    "D-070",
+    "D-094",
+    "D-096",
+    "D-097",
+    "docs/harness/ARCH-UX.md",
+    "docs/harness/FRONTEND-EXECUTION.md"
+  ],
+  "selection": "Mandatory LogSalud FRONTEND acceptance rule: ARCH prepares the minimum exact published synthetic visible screens/states and gives one concise Spanish checklist per coherent scope. OWNER checks visual composition, information hierarchy, labels, clarity, forms, controls and practical navigation only as needed to see usable screen states. Never ask OWNER to prove simulated account creation/delivery, link activation/reset, security/authorization, session lifecycle, data persistence, reconciliation, concurrency, error permutations or other BACKEND/INTEGRATION mechanics. ARCH/OC/CI retain responsibility for actual client interaction, visible outcome, contract and mandated regression proof; authoritative behavior remains B/I. Present already-prepared outcomes instead of asking OWNER to execute server-like setup or repeat technical walkthroughs. Keep explicit scoped visual acceptance and record unreviewed scenarios truthfully; no waiver of approved visual scenarios, technical checks, phase barriers, integrated acceptance, production or release safeguards. Current D-091 account-lifecycle OWNER checklist is replaced by viewing the registration, login and recovery UI only; no need to submit forms or open simulated emails. Existing accepted scopes and actual ARCH evidence remain intact."
+}

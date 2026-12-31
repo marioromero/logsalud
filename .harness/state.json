@@ -37,7 +37,7 @@
         "Individual consultation: existing authorized account session repeats same-subject reservation with current required consent, no new consent form, confirmation identifies Sonia; after sign-out, public booking presents sign-in, optional account creation and guest entry.": "docs/work/evidence/F-003/SCOPED-ACCEPTANCE-INDIVIDUAL-ACCOUNT-REPEAT.json"
       }
     },
-    "outstanding": "Scoped OWNER review of remaining D-091 individual optional account lifecycle: create a synthetic account, actual verification email link after closing wait dialog, regular sign-in opens booking, sign-out; password recovery by explicit simulated mail link, new password, one acknowledgement, no automatic login and new password sign-in. ARCH live exact prior review https://github.com/marioromero/logsalud/issues/14#issuecomment-8263668129. Same exact published asset version checked again; new account form prepared in existing synthetic tab. No further product/CI work; previously accepted C46 consent and repeat/gateway scopes retained, no group credit.",
+    "outstanding": "D-099 replaces pending technical account-lifecycle OWNER walkthrough with visual-only D-091 account UI review: registration, login and recovery dialog composition, legibility, comprehensible labels and actions; use navigation without submission, no account/email/token/session proof by OWNER. Actual ARCH prior review https://github.com/marioromero/logsalud/issues/14#issuecomment-8263668129; exact C46 asset version unchanged. Acceptance remains explicitly pending for those visible views only; earlier scoped C46 and repeat/gateway acceptance preserved, no group credit.",
     "prior_pending_evidence_ref": "docs/work/evidence/F-003/VISUAL-PENDING-C40.json"
   }
 }
