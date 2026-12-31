@@ -1,0 +1,27 @@
+{
+  "schema": 1,
+  "group_id": "F-003",
+  "status": "SCOPED_ACCEPTED",
+  "packet_id": "F-003-C46",
+  "integrated_sha": "fb5a0e75f5ab306a424bb240a7566f908627ffd3",
+  "published_sha": "040107f1f8d262940260a00edaeef3206b0963d7",
+  "prior_pending_evidence_ref": "docs/work/evidence/F-003/VISUAL-PENDING-C40.json",
+  "scope": "Individual consultation: existing authorized account session repeats same-subject reservation with current required consent, no new consent form, confirmation identifies Sonia; after sign-out, public booking presents sign-in, optional account creation and guest entry.",
+  "arch_ux": {
+    "actor": "ARCH",
+    "decision": "APPROVED",
+    "sha": "040107f1f8d262940260a00edaeef3206b0963d7",
+    "receipt": "https://github.com/marioromero/logsalud/issues/14#issuecomment-8263668129"
+  },
+  "owner_acceptance": {
+    "actor": "OWNER",
+    "decision": "ACCEPTED",
+    "sha": "040107f1f8d262940260a00edaeef3206b0963d7",
+    "receipt": "https://github.com/marioromero/logsalud/issues/14#issuecomment-8264720870",
+    "observed_at": "2026-12-31",
+    "scenarios": [
+      "Individual consultation: existing authorized account session repeats same-subject reservation with current required consent, no new consent form, confirmation identifies Sonia; after sign-out, public booking presents sign-in, optional account creation and guest entry."
+    ]
+  },
+  "boundary": "Only the three checklist outcomes; no inference of OWNER review of signup, actual link verification, regular sign-in, recovery, session expiry, other C40 scenarios or multiprofessional variants. ARCH observed signup, verification, actual login and recovery on exact preview. No group or release credit."
+}

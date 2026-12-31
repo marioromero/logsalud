@@ -10,6 +10,8 @@ LogSalud D-088 is a project-wide mandatory UI rule: every explicit edit action o
 
 LogSalud D-089 is mandatory: immediate one-click activation/deactivation and equivalent actions use a short lower-corner toast; form/task result notices use an acknowledgement modal with Aceptar, not persistent inline messages. Apply the [approved feedback rule](docs/project/UX.md#d-089--two-operation-notice-patterns-logsalud-wide), preserving truthful state, necessary validation and accessibility. Scope corrections before changing accepted views.
 
+FRONTEND is not a second BACKEND. Before dispatch and review, ARCH must identify the smallest actual client journey/state and script server-owned outcomes at the adapter boundary; OC must not implement an independent server-rule engine for those outcomes. Apply the explicit scope and exception checks in [ARCHITECT.md](docs/harness/ARCHITECT.md) and [FRONTEND-EXECUTION.md](docs/harness/FRONTEND-EXECUTION.md). Preserve existing approved behavior, contracts, regressions and mandatory gates; record real authority work for B/I.
+
 Use one permanent development root per project. Never promote a recovery checkout or invent a replacement branch. On conflict follow [checkout recovery](docs/harness/CHECKOUT.md).
 ## LogSalud — cPanel retired; full UI regression remains CI-only
 
