@@ -1,0 +1,61 @@
+{
+  "id": "F-003-C42",
+  "group_id": "F-003",
+  "title": "Resolve inconsistent newly recorded staff actor names in the single-practitioner agenda",
+  "status": "APPROVED",
+  "stage": "FRONTEND",
+  "ui_scope": "PRESERVE",
+  "approval_basis": "ARCH detected a concrete defect in the authorized consultation-only review, exact C41 synthetic assets, after scoped OWNER guest-management acceptance. Issue #14 comment 8244451325: actual staff-created, edited and completed appointment history shows old fixture actor name while the linked administrator/practitioner identity is already correct in session and agenda. Same existing identity consistency requirement; no new product/UX decision.",
+  "requirements": [
+    "R-003",
+    "R-002"
+  ],
+  "depends_on": [
+    "F-002"
+  ],
+  "allowed_paths": [
+    "resources/js/Features/Identity/useIdentityPreview.ts",
+    "tests/ui/agenda.spec.ts"
+  ],
+  "start_files": [
+    "resources/js/Features/Identity/useIdentityPreview.ts",
+    "tests/ui/agenda.spec.ts"
+  ],
+  "acceptance": [
+    "Use only the registered local PC checkout and exact dispatch base; continue C41 integrated product. Preserve already accepted sole-practitioner public date/time and guest management flows and all C40 evidence. No new multiprofessional review or feature, no cPanel, real patient data, DB, production or deployment work.",
+    "Resolve the linked staff display name through the single existing same-practice profile authority used by C41, and expose it consistently to downstream frontend session consumers so newly generated appointment history records the actual acting staff member, not the old fixture name. Prefer a derived session presentation (only displayName differs), keep raw fixture/auth session and storage unchanged, and reuse the existing reactive linked-profile revision/fallback; do not implement an isolated string substitution in history UI or infer actor from treating professional or patient. Preserve stable actorId, practiceId, role, expiry, permissions, adapter authorization, patient isolation and all existing fixtures. Missing/deleted/blank/unlinked profile falls back to existing fixture name. Do not rewrite pre-existing history or attribution snapshots; no migration or new controls/layout.",
+    "Extend the existing focused C41 sole-administrator/practitioner UI regression, reusing its synthetic profile/treatment setup (never commit private owner label). In the actual staff agenda create one new synthetic booking with one configured test treatment, observe the single acknowledgement, open the actual same appointment from calendar/list, edit its time and acknowledge, complete directly from Confirmada without requiring En curso. Expand the actual history and verify each newly generated staff creation, edit and completion entry displays the same renamed linked staff identity with correct role; old fixture name absent from those new events. Preserve existing C41 assertions and all existing multi-professional tests unchanged. Check existing history snapshots, stable authenticated actor identifiers, role and other boundaries by reviewing the actual shared session/adapter path, not by relabeling stored history.",
+    "Perform bounded local cheap checks only, do not launch local UI tests; once the complete C42 correction is ready, deliver exact candidate via existing HH1, full mandatory remote Project CI including full UI-TEST and Harness; do not send partial candidates to CI. Publish RESULT or BLOCK on #14. No OWNER acceptance, group credit, unrelated code, cPanel, production or DB changes."
+  ],
+  "gate_ids": [],
+  "file_checks": [],
+  "visual_scenarios": [
+    "Single-practitioner consultation: a fresh staff-created synthetic booking, edited time and direct completion all keep the same actual linked acting staff identity in newly generated history entries, matching the session name and agenda; existing historical snapshots, patient labels and authorization remain unchanged."
+  ],
+  "publication": "PR",
+  "components": [
+    "overlay",
+    "button",
+    "field",
+    "choice",
+    "date_time",
+    "operation_feedback"
+  ],
+  "design_changes": [],
+  "new_components": [],
+  "architecture_refs": [
+    "docs/project/architecture/FRONTEND-CORE.md",
+    "docs/project/architecture/BOOKING-UX.md",
+    "docs/project/architecture/views/public-booking-d086.md",
+    "docs/project/architecture/contracts/C-PATIENT-ACCESS.md"
+  ],
+  "contract_hashes": {
+    "docs/project/architecture/contracts/C-PATIENT-ACCESS.md": "891e4b343c649b3f82c18debe325dca9c9d3b6910b94ad15d524d1247b451591"
+  },
+  "risk_floor": 3,
+  "risks": [
+    "Identity consistency is shared; derived presentation must never alter actor authority, actual authenticated actor identifier, staff/patient separation or previously recorded historical snapshots. Review the actual shared session-to-adapter path and exact single-practitioner rendered flow."
+  ],
+  "review_required": false,
+  "replacements": []
+}

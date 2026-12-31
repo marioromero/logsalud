@@ -1,11 +1,11 @@
 {
   "schema": 1,
   "phase": "FRONTEND",
-  "status": "READY",
-  "active_packet": null,
-  "next_actor": "ARCH",
+  "status": "ACTIVE",
+  "active_packet": "F-003-C42",
+  "next_actor": "OC",
   "last_consumed": "080",
-  "next_group": "F-003",
+  "next_group": null,
   "correction_epoch": 6,
   "progress_by_phase": {
     "FRONTEND": {
@@ -22,21 +22,5 @@
     }
   },
   "retired_groups": 0,
-  "issue": null,
-  "checkpoint": {
-    "kind": "VISUAL_PENDING",
-    "packet": "F-003-C41",
-    "issue": 14,
-    "integrated_sha": "4449280679458719915a461e17f63fc99596d33a",
-    "evidence_ref": "docs/work/evidence/F-003/VISUAL-PENDING-C41.json",
-    "reviewed": {
-      "sha": "4449280679458719915a461e17f63fc99596d33a",
-      "scenarios": {
-        "Synthetic sole administrator/practitioner, one Kinesiologia specialty and two sample treatments: consistent staff identity, public date and time without extra choices, one confirmation, and the same booking visible on that clinician's agenda.": "docs/work/evidence/F-003/VISUAL-PENDING-C41.json",
-        "Individual-practice patient guest booking, neutral consent and optional marketing refusal, one booking receipt with synthetic mail link, reprogramming and cancellation through the same scoped manager.": "docs/work/evidence/F-003/SCOPED-ACCEPTANCE-INDIVIDUAL-GUEST-MANAGEMENT.json"
-      }
-    },
-    "outstanding": "Individual guest management scoped OWNER acceptance recorded in docs/work/evidence/F-003/SCOPED-ACCEPTANCE-INDIVIDUAL-GUEST-MANAGEMENT.json. Continue the next eligible individual-practice visual review (professional agenda administration), preserve prior C41 acceptance and other C40 scopes; keep staged pause on broader dispatch and no group progress until full acceptance.",
-    "prior_pending_evidence_ref": "docs/work/evidence/F-003/VISUAL-PENDING-C40.json"
-  }
+  "issue": 14
 }
