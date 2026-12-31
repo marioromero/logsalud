@@ -1,0 +1,95 @@
+{
+  "group_id": "F-003",
+  "status": "VISUAL_PENDING",
+  "packet_id": "F-003-C46",
+  "packet_blob": "414e1af99e3ffb2903d0699d74c4e673105d5f23",
+  "published_sha": "040107f1f8d262940260a00edaeef3206b0963d7",
+  "base": "2f390f3d8fbc29d9ec80550a6c28ae36c172231c",
+  "tree": "f95aa0840d3ed59d1aba6da0efcc1b73daa174be",
+  "integrated_sha": "fb5a0e75f5ab306a424bb240a7566f908627ffd3",
+  "pr": 118,
+  "risk": 3,
+  "gates": "REMOTE",
+  "ci": "SUCCESS",
+  "qa": "NOT_REQUIRED",
+  "review_ref": null,
+  "verify_ref": "https://github.com/marioromero/logsalud/issues/14#issuecomment-8263055426",
+  "ci_runs": {
+    "harness.yml": {
+      "sha": "040107f1f8d262940260a00edaeef3206b0963d7",
+      "run_id": 53021120091,
+      "attempt": 1,
+      "status": "SUCCESS",
+      "basis": "EXECUTED"
+    },
+    "project-ci.yml": {
+      "sha": "040107f1f8d262940260a00edaeef3206b0963d7",
+      "run_id": 53021119854,
+      "attempt": 1,
+      "status": "SUCCESS",
+      "basis": "EXECUTED"
+    }
+  },
+  "integration_receipt": {
+    "sha": "fb5a0e75f5ab306a424bb240a7566f908627ffd3",
+    "branch": "main",
+    "event": "push",
+    "status": "SUCCESS",
+    "workflows": [
+      {
+        "workflow": "harness.yml",
+        "run_id": 53022442644,
+        "attempt": 1,
+        "status": "SUCCESS",
+        "basis": "EXECUTED"
+      },
+      {
+        "workflow": "project-ci.yml",
+        "run_id": 53022442814,
+        "attempt": 1,
+        "status": "SUCCESS",
+        "basis": "EXECUTED"
+      }
+    ]
+  },
+  "preview_receipt": {
+    "workflow_run": 53023102465,
+    "deploy_job": 164181151897,
+    "sha": "fb5a0e75f5ab306a424bb240a7566f908627ffd3",
+    "status": "PUBLISHED",
+    "asset_version": "0578270241a05c7004b587c997e4a6d2371d9227948f3c57df660f39a1a1ed6c",
+    "receipt": "Exact reviewed integration and executed full CI; qualified FTPS TLS, served HTTPS digest and matching rendered CSS/JS asset version verified."
+  },
+  "arch_ux": {
+    "actor": "ARCH",
+    "decision": "APPROVED",
+    "sha": "040107f1f8d262940260a00edaeef3206b0963d7",
+    "receipt": "https://github.com/marioromero/logsalud/issues/14#issuecomment-8263309669",
+    "scenario_evidence": {
+      "Individual consultation staff-created booking: explicit simulated send -> actual QA inbox link opens neutral three choices immediately with no code, account or manual proof; submit care/data affirmative and marketing refusal, single acknowledgement and same appointment no required pending status.": {
+        "mode": "FRESH",
+        "sha": "040107f1f8d262940260a00edaeef3206b0963d7",
+        "receipt": "https://github.com/marioromero/logsalud/issues/14#issuecomment-8263309669"
+      },
+      "Individual consultation copied consent link: neutral request-only view, no code or private choices, explicit resend to existing bound recipient; subsequent simulated email follows same code-free consent path.": {
+        "mode": "FRESH",
+        "sha": "040107f1f8d262940260a00edaeef3206b0963d7",
+        "receipt": "https://github.com/marioromero/logsalud/issues/14#issuecomment-8263309669"
+      }
+    }
+  },
+  "owner_acceptance": null,
+  "visual_deferral": {
+    "decision_ref": "D-092",
+    "observed_at": "2026-12-31",
+    "reason": "Both scoped D-098 scenarios freshly rendered on exact integrated synthetic preview: code-free delivered consent and seeded copied shortcut request/resend. OWNER explicit scoped acceptance pending. Fresh appointments remain runtime-local; seeded shortcut allows separate preview entry. No real email, production, group credit or expansion of manual review to multiprofessional. Prior scoped acceptances and remaining C40 review preserved.",
+    "issue": 14,
+    "scenarios": [
+      "Individual consultation staff-created booking: explicit simulated send -> actual QA inbox link opens neutral three choices immediately with no code, account or manual proof; submit care/data affirmative and marketing refusal, single acknowledgement and same appointment no required pending status.",
+      "Individual consultation copied consent link: neutral request-only view, no code or private choices, explicit resend to existing bound recipient; subsequent simulated email follows same code-free consent path."
+    ],
+    "preview_required": false,
+    "remaining_evidence_ref": "docs/work/evidence/F-003/VISUAL-PENDING-C40.json"
+  },
+  "supersedes": "docs/work/evidence/F-003/VISUAL-PENDING-C43.json"
+}

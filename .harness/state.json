@@ -1,11 +1,11 @@
 {
   "schema": 1,
   "phase": "FRONTEND",
-  "status": "ACTIVE",
+  "status": "VISUAL_PENDING",
   "active_packet": "F-003-C46",
-  "next_actor": "OC",
-  "last_consumed": "090",
-  "next_group": null,
+  "next_actor": "OWNER",
+  "last_consumed": "092",
+  "next_group": "F-003",
   "correction_epoch": 7,
   "progress_by_phase": {
     "FRONTEND": {
@@ -22,5 +22,21 @@
     }
   },
   "retired_groups": 0,
-  "issue": 14
+  "issue": 14,
+  "checkpoint": {
+    "kind": "VISUAL_PENDING",
+    "packet": "F-003-C46",
+    "issue": 14,
+    "integrated_sha": "fb5a0e75f5ab306a424bb240a7566f908627ffd3",
+    "evidence_ref": "docs/work/evidence/F-003/VISUAL-PENDING-C46.json",
+    "reviewed": {
+      "sha": "fb5a0e75f5ab306a424bb240a7566f908627ffd3",
+      "scenarios": {
+        "Individual consultation staff-created booking: explicit simulated send -> actual QA inbox link opens neutral three choices immediately with no code, account or manual proof; submit care/data affirmative and marketing refusal, single acknowledgement and same appointment no required pending status.": "docs/work/evidence/F-003/VISUAL-PENDING-C46.json",
+        "Individual consultation copied consent link: neutral request-only view, no code or private choices, explicit resend to existing bound recipient; subsequent simulated email follows same code-free consent path.": "docs/work/evidence/F-003/VISUAL-PENDING-C46.json"
+      }
+    },
+    "outstanding": "Scoped OWNER acceptance of both D-098 code-free consent flows in individual consultation. ARCH rendered review https://github.com/marioromero/logsalud/issues/14#issuecomment-8263309669. Preserve all previous scoped acceptances and remaining C40 evidence; no group credit or multiprofessional manual review.",
+    "prior_pending_evidence_ref": "docs/work/evidence/F-003/VISUAL-PENDING-C40.json"
+  }
 }
