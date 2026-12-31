@@ -95,3 +95,7 @@ Current canonical text: [Booking and agenda rules](architecture/BOOKING-UX.md).
 
 ## D-075 collapsible booking price breakdown
 Current canonical text: [Booking and agenda rules](architecture/BOOKING-UX.md).
+
+## D-100 — Ayuda contextual de configuración (obligatoria)
+
+Cada ajuste significativo tiene (i) con explicación en español sencillo, hover/foco en escritorio y toque en móvil. Aplicar un único componente compartido y preservar las advertencias visibles. Especificación y primera aplicación: [D-100](architecture/views/contextual-settings-help-d100.md). Aplicar en nuevas configuraciones y correcciones aprobadas, sin ampliar por cuenta propia vistas ya aceptadas.

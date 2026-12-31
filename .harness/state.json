@@ -1,11 +1,11 @@
 {
   "schema": 1,
   "phase": "FRONTEND",
-  "status": "VISUAL_PENDING",
-  "active_packet": "F-003-C46",
-  "next_actor": "OWNER",
+  "status": "ACTIVE",
+  "active_packet": "F-003-C47",
+  "next_actor": "OC",
   "last_consumed": "092",
-  "next_group": "F-003",
+  "next_group": null,
   "correction_epoch": 7,
   "progress_by_phase": {
     "FRONTEND": {
@@ -22,24 +22,5 @@
     }
   },
   "retired_groups": 0,
-  "issue": 14,
-  "checkpoint": {
-    "kind": "VISUAL_PENDING",
-    "packet": "F-003-C46",
-    "issue": 14,
-    "integrated_sha": "fb5a0e75f5ab306a424bb240a7566f908627ffd3",
-    "evidence_ref": "docs/work/evidence/F-003/VISUAL-PENDING-C46.json",
-    "reviewed": {
-      "sha": "fb5a0e75f5ab306a424bb240a7566f908627ffd3",
-      "scenarios": {
-        "Individual consultation staff-created booking: explicit simulated send -> actual QA inbox link opens neutral three choices immediately with no code, account or manual proof; submit care/data affirmative and marketing refusal, single acknowledgement and same appointment no required pending status.": "docs/work/evidence/F-003/VISUAL-PENDING-C46.json",
-        "Individual consultation copied consent link: neutral request-only view, no code or private choices, explicit resend to existing bound recipient; subsequent simulated email follows same code-free consent path.": "docs/work/evidence/F-003/VISUAL-PENDING-C46.json",
-        "Individual consultation: existing authorized account session repeats same-subject reservation with current required consent, no new consent form, confirmation identifies Sonia; after sign-out, public booking presents sign-in, optional account creation and guest entry.": "docs/work/evidence/F-003/SCOPED-ACCEPTANCE-INDIVIDUAL-ACCOUNT-REPEAT.json",
-        "Individual consultation D-091 optional patient-account visual navigation: Crear cuenta, Iniciar sesión and Olvidé mi contraseña; clear readable forms and actions, no submission or backend proof by OWNER.": "docs/work/evidence/F-003/SCOPED-ACCEPTANCE-INDIVIDUAL-ACCOUNT-UI.json",
-        "Individual consultation Sonia agenda visual review: existing initial appointment detail, Editar reserva and Reprogramar dialog states, Horario semanal organization, visual navigation only without saving.": "docs/work/evidence/F-003/SCOPED-ACCEPTANCE-INDIVIDUAL-AGENDA-UI.json"
-      }
-    },
-    "outstanding": "D-099 next scoped OWNER visual review: Administrador > Agenda general and Sonia personal inherited setting summary, Reservas en línea Fecha y hora modal, Anticipación de reservas and Permisos de bloqueo modal visual organization. No save/config change, no multiprofessional or server behavior proof. ARCH rendered review https://github.com/marioromero/logsalud/issues/14#issuecomment-8265133470. Prior failed first-start tab entry resolved by standard sidebar navigation. Main modal prepared; preceding schedule and appointment UI accepted docs/work/evidence/F-003/SCOPED-ACCEPTANCE-INDIVIDUAL-AGENDA-UI.json. C40 additional scenarios and phase barriers remain.",
-    "prior_pending_evidence_ref": "docs/work/evidence/F-003/VISUAL-PENDING-C40.json"
-  }
+  "issue": 14
 }

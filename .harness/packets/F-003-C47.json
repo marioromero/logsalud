@@ -1,0 +1,81 @@
+{
+  "id": "F-003-C47",
+  "group_id": "F-003",
+  "title": "D-100 reusable contextual information for agenda settings",
+  "status": "APPROVED",
+  "stage": "FRONTEND",
+  "ui_scope": "DESIGN",
+  "approval_basis": "OWNER D-100 https://github.com/marioromero/logsalud/issues/14#issuecomment-8265275751; exact baseline C46 integration fb5a0e75f5ab306a424bb240a7566f908627ffd3; docs/project/architecture/views/contextual-settings-help-d100.md.",
+  "requirements": [
+    "R-003",
+    "R-002"
+  ],
+  "depends_on": [
+    "F-002"
+  ],
+  "allowed_paths": [
+    "resources/js/Components/AppInfoHelp.vue",
+    "resources/js/Pages/Gallery.vue",
+    "resources/js/Features/Agenda/AdminAgendaPanel.vue",
+    "resources/js/Features/Agenda/LeadTimeFields.vue",
+    "tests/ui/gallery.spec.ts",
+    "tests/ui/agenda.spec.ts"
+  ],
+  "start_files": [
+    "resources/js/Features/Agenda/AdminAgendaPanel.vue",
+    "resources/js/Pages/Gallery.vue",
+    "resources/js/Components/AppInfoHelp.vue",
+    "tests/ui/gallery.spec.ts",
+    "tests/ui/agenda.spec.ts"
+  ],
+  "acceptance": [
+    "Implement the approved D-100 shared information popup and Gallery example only; reuse tokens, no dependencies, no edits to existing master components or global CSS. Follow desktop hover/focus, touch tap, pointer entry, Escape/outside dismissal, accessible semantics and viewport/modal containment; opening help never changes neighbor/control or saves. No custom backend simulation.",
+    "Apply the new shared control to each meaningful general and personalized setting in Admin > Agenda summary and relevant edit modal (weekly schedule, lead, booking mode/duration/modalities/conditional fees and price/price visibility/cutoff/start interval, permissions and conditional professional selection). Use approved plain Spanish copy in D-100; grouped controls one help, no repeat by day/choice/action. Preserve existing validation and labels, testids, modes, logic and settings values. Preserve other accepted UI, no multiprofessional manual test. LeadTimeFields may accept optional help only if actually needed for its label; no behavior modification.",
+    "Focused Gallery and actual Agenda UI assertions of hover/focus/tap, dismissal and unchanged neighboring control, representative modal and conditional setting, using existing synthetic fixtures. No repeated test per field or new domain logic. Existing mandatory full regression unchanged; cheap bounded local type/diff and harness validation, no local UI or incomplete CI. Deliver exact complete candidate via PR full required remote gates and HH1 RESULT/BLOCK, no OC merge/publish; D-092 synthetic FTPS after reviewed main only."
+  ],
+  "gate_ids": [],
+  "file_checks": [],
+  "visual_scenarios": [
+    "Sonia individual consultation administrator, Admin > Agenda: useful clear (i) popups by general/personal settings and meaningful fields in existing modals, unobstructed desktop hover and mobile tap, e.g. interval and advance explanations; no saving or backend proof by OWNER.",
+    "Shared kit Gallery information control and actual Agenda modal: compact readable popup, keyboard/focus/dismissal, responsive light/dark and adjacent control intact, no duplicate persistent explanation. ARCH/CI technical interaction; OWNER visual/practical only."
+  ],
+  "publication": "PR",
+  "components": [
+    "overlay",
+    "button",
+    "field",
+    "choice",
+    "select",
+    "context_help"
+  ],
+  "design_changes": [
+    "resources/js/Components/AppInfoHelp.vue",
+    "resources/js/Pages/Gallery.vue"
+  ],
+  "new_components": [
+    {
+      "id": "context_help",
+      "source": "resources/js/Components/AppInfoHelp.vue",
+      "variants": [
+        "contextual short user-level explanation, desktop hover/focus and touch tap",
+        "accessible button, popup dismissal and responsive modal-safe placement"
+      ],
+      "gallery_locator": "#control-context_help"
+    }
+  ],
+  "architecture_refs": [
+    "docs/project/architecture/FRONTEND-CORE.md",
+    "docs/project/architecture/BOOKING-UX.md",
+    "docs/project/architecture/contracts/C-PATIENT-ACCESS.md",
+    "docs/project/architecture/views/contextual-settings-help-d100.md"
+  ],
+  "contract_hashes": {
+    "docs/project/architecture/contracts/C-PATIENT-ACCESS.md": "301531379ac722655104fd07425e5a0619221599e2146ccccd8d459e32cffa59"
+  },
+  "risk_floor": 2,
+  "risks": [
+    "Shared popup must not intercept existing input/label or dialog close/focus behavior; preserve all other UI and approved contract."
+  ],
+  "review_required": false,
+  "replacements": []
+}

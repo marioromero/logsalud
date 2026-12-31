@@ -1,0 +1,24 @@
+{
+  "id": "D-100",
+  "status": "APPROVED",
+  "actor": "OWNER",
+  "observed_at": "2026-12-31",
+  "receipt": "https://github.com/marioromero/logsalud/issues/14#issuecomment-8265275751",
+  "reason": "OWNER accepted the reviewed general agenda settings and requests clear contextual (i) assistance for every configuration; mouse hover on desktop, tap on mobile.",
+  "affected_requirements": [
+    "R-003"
+  ],
+  "affected_groups": [
+    "F-003"
+  ],
+  "changes": {},
+  "refs": [
+    "D-088",
+    "D-089",
+    "D-094",
+    "D-099",
+    "docs/project/architecture/views/contextual-settings-help-d100.md",
+    "docs/project/UX.md"
+  ],
+  "selection": "Project-wide contextual settings help: reusable accessible information popup next to each meaningful configuration, plain Spanish explanation of purpose and concrete effect, hover/focus desktop and tap mobile; first bounded correction Admin > Agenda, apply to later configuration work without retrofitting unrelated accepted modules. Preserve validation, existing functionality and minimum FRONTEND simulation; no backend or scope expansion."
+}

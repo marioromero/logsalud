@@ -1,0 +1,34 @@
+{
+  "schema": 1,
+  "group_id": "F-003",
+  "status": "SCOPED_ACCEPTED",
+  "packet_id": "F-003-C46",
+  "published_sha": "040107f1f8d262940260a00edaeef3206b0963d7",
+  "integrated_sha": "fb5a0e75f5ab306a424bb240a7566f908627ffd3",
+  "prior_pending_evidence_ref": "docs/work/evidence/F-003/VISUAL-PENDING-C40.json",
+  "scope": "Individual consultation Sonia Admin > Agenda before D-100: general and inherited personal settings summary, Reservas en línea Fecha y hora modal, Anticipación de reservas and Permisos de bloqueo modal visual composition.",
+  "arch_ux": {
+    "actor": "ARCH",
+    "decision": "APPROVED",
+    "sha": "040107f1f8d262940260a00edaeef3206b0963d7",
+    "receipt": "https://github.com/marioromero/logsalud/issues/14#issuecomment-8265133470"
+  },
+  "owner_acceptance": {
+    "actor": "OWNER",
+    "decision": "ACCEPTED",
+    "sha": "040107f1f8d262940260a00edaeef3206b0963d7",
+    "receipt": "https://github.com/marioromero/logsalud/issues/14#issuecomment-8265275751",
+    "observed_at": "2026-12-31",
+    "scenarios": [
+      "Individual consultation Sonia Admin > Agenda before D-100: general and inherited personal settings summary, Reservas en línea Fecha y hora modal, Anticipación de reservas and Permisos de bloqueo modal visual composition."
+    ]
+  },
+  "boundary": "D-099 accepted baseline only. D-100 new affected settings help requires review after integration. Preserve earlier separate acceptances and all pending C40 cases; no group credit.",
+  "prior_scoped_records": {
+    "Individual consultation staff-created booking: explicit simulated send -> actual QA inbox link opens neutral three choices immediately with no code, account or manual proof; submit care/data affirmative and marketing refusal, single acknowledgement and same appointment no required pending status.": "docs/work/evidence/F-003/VISUAL-PENDING-C46.json",
+    "Individual consultation copied consent link: neutral request-only view, no code or private choices, explicit resend to existing bound recipient; subsequent simulated email follows same code-free consent path.": "docs/work/evidence/F-003/VISUAL-PENDING-C46.json",
+    "Individual consultation: existing authorized account session repeats same-subject reservation with current required consent, no new consent form, confirmation identifies Sonia; after sign-out, public booking presents sign-in, optional account creation and guest entry.": "docs/work/evidence/F-003/SCOPED-ACCEPTANCE-INDIVIDUAL-ACCOUNT-REPEAT.json",
+    "Individual consultation D-091 optional patient-account visual navigation: Crear cuenta, Iniciar sesión and Olvidé mi contraseña; clear readable forms and actions, no submission or backend proof by OWNER.": "docs/work/evidence/F-003/SCOPED-ACCEPTANCE-INDIVIDUAL-ACCOUNT-UI.json",
+    "Individual consultation Sonia agenda visual review: existing initial appointment detail, Editar reserva and Reprogramar dialog states, Horario semanal organization, visual navigation only without saving.": "docs/work/evidence/F-003/SCOPED-ACCEPTANCE-INDIVIDUAL-AGENDA-UI.json"
+  }
+}
