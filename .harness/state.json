@@ -1,9 +1,9 @@
 {
   "schema": 1,
   "phase": "FRONTEND",
-  "status": "VISUAL_PENDING",
-  "active_packet": "F-003-C46",
-  "next_actor": "OWNER",
+  "status": "READY",
+  "active_packet": null,
+  "next_actor": "ARCH",
   "last_consumed": "092",
   "next_group": "F-003",
   "correction_epoch": 7,
@@ -22,7 +22,7 @@
     }
   },
   "retired_groups": 0,
-  "issue": 14,
+  "issue": null,
   "checkpoint": {
     "kind": "VISUAL_PENDING",
     "packet": "F-003-C46",
@@ -36,7 +36,7 @@
         "Individual consultation copied consent link: neutral request-only view, no code or private choices, explicit resend to existing bound recipient; subsequent simulated email follows same code-free consent path.": "docs/work/evidence/F-003/VISUAL-PENDING-C46.json"
       }
     },
-    "outstanding": "Scoped OWNER acceptance of both D-098 code-free consent flows in individual consultation. ARCH rendered review https://github.com/marioromero/logsalud/issues/14#issuecomment-8263309669. Preserve all previous scoped acceptances and remaining C40 evidence; no group credit or multiprofessional manual review.",
+    "outstanding": "C46 scoped OWNER acceptance recorded. Next eligible individual-practice review: D-091 optional account entry, sign-in and repeat booking, including correct consent reuse only for valid authorized session. Continue ARCH review; all other C40 scenarios retained, no multi-practitioner manual review, group credit or release.",
     "prior_pending_evidence_ref": "docs/work/evidence/F-003/VISUAL-PENDING-C40.json"
   }
 }

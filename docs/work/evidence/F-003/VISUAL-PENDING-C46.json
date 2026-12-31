@@ -78,16 +78,23 @@
       }
     }
   },
-  "owner_acceptance": null,
-  "visual_deferral": {
-    "decision_ref": "D-092",
+  "owner_acceptance": {
+    "actor": "OWNER",
+    "decision": "ACCEPTED",
+    "sha": "040107f1f8d262940260a00edaeef3206b0963d7",
+    "receipt": "https://github.com/marioromero/logsalud/issues/14#issuecomment-8263574207",
     "observed_at": "2026-12-31",
-    "reason": "Both scoped D-098 scenarios freshly rendered on exact integrated synthetic preview: code-free delivered consent and seeded copied shortcut request/resend. OWNER explicit scoped acceptance pending. Fresh appointments remain runtime-local; seeded shortcut allows separate preview entry. No real email, production, group credit or expansion of manual review to multiprofessional. Prior scoped acceptances and remaining C40 review preserved.",
-    "issue": 14,
     "scenarios": [
       "Individual consultation staff-created booking: explicit simulated send -> actual QA inbox link opens neutral three choices immediately with no code, account or manual proof; submit care/data affirmative and marketing refusal, single acknowledgement and same appointment no required pending status.",
       "Individual consultation copied consent link: neutral request-only view, no code or private choices, explicit resend to existing bound recipient; subsequent simulated email follows same code-free consent path."
-    ],
+    ]
+  },
+  "visual_deferral": {
+    "decision_ref": "D-092",
+    "observed_at": "2026-12-31",
+    "reason": "Both scoped D-098 scenarios freshly rendered on exact integrated synthetic preview: code-free delivered consent and seeded copied shortcut request/resend. OWNER explicit scoped acceptance pending. Fresh appointments remain runtime-local; seeded shortcut allows separate preview entry. No real email, production, group credit or expansion of manual review to multiprofessional. Prior scoped acceptances and remaining C40 review preserved. OWNER accepted both scoped D-098 flows explicitly; ongoing C40 remaining reviews separate.",
+    "issue": 14,
+    "scenarios": [],
     "preview_required": false,
     "remaining_evidence_ref": "docs/work/evidence/F-003/VISUAL-PENDING-C40.json"
   },
