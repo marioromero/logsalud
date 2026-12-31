@@ -1,0 +1,89 @@
+{
+  "group_id": "F-003",
+  "status": "VISUAL_PENDING",
+  "packet_id": "F-003-C42",
+  "packet_blob": "cce07a959ace7e87ef4f7608c87c4f94bf43c56d",
+  "published_sha": "921bcaa49e0571a7808553f38c1f8b5f7e8389fa",
+  "base": "1f44ee9d163c9f031ea8945ec00f15a02a5a6f84",
+  "tree": "895d871749b551e45a9cd02debdbc7ed048d04e2",
+  "integrated_sha": "b6403b885190fa4057fbe58214fea83180b0c9a8",
+  "pr": 114,
+  "risk": 3,
+  "gates": "REMOTE",
+  "ci": "SUCCESS",
+  "qa": "NOT_REQUIRED",
+  "review_ref": null,
+  "verify_ref": "https://github.com/marioromero/logsalud/issues/14#issuecomment-8244795548",
+  "ci_runs": {
+    "harness.yml": {
+      "sha": "921bcaa49e0571a7808553f38c1f8b5f7e8389fa",
+      "run_id": 52904745517,
+      "attempt": 1,
+      "status": "SUCCESS",
+      "basis": "EXECUTED"
+    },
+    "project-ci.yml": {
+      "sha": "921bcaa49e0571a7808553f38c1f8b5f7e8389fa",
+      "run_id": 52904745498,
+      "attempt": 1,
+      "status": "SUCCESS",
+      "basis": "EXECUTED"
+    }
+  },
+  "integration_receipt": {
+    "sha": "b6403b885190fa4057fbe58214fea83180b0c9a8",
+    "branch": "main",
+    "event": "push",
+    "status": "SUCCESS",
+    "workflows": [
+      {
+        "workflow": "harness.yml",
+        "run_id": 52905496002,
+        "attempt": 1,
+        "status": "SUCCESS",
+        "basis": "EXECUTED"
+      },
+      {
+        "workflow": "project-ci.yml",
+        "run_id": 52905495967,
+        "attempt": 1,
+        "status": "SUCCESS",
+        "basis": "EXECUTED"
+      }
+    ]
+  },
+  "preview_receipt": {
+    "workflow_run": 52905914978,
+    "deploy_job": 163791814602,
+    "sha": "b6403b885190fa4057fbe58214fea83180b0c9a8",
+    "status": "PUBLISHED",
+    "asset_version": "6dc9c3b4a77a57415138b1a2cb12d229fa046ab8c6a447dbbe087c0dcfb0501a",
+    "receipt": "Exact integration, full mandatory CI, FTPS qualified target with TLS verification and HTTPS digest checks; rendered CSS and JS asset version confirmed after reload."
+  },
+  "arch_ux": {
+    "actor": "ARCH",
+    "decision": "APPROVED",
+    "sha": "921bcaa49e0571a7808553f38c1f8b5f7e8389fa",
+    "receipt": "https://github.com/marioromero/logsalud/issues/14#issuecomment-8245033122",
+    "scenario_evidence": {
+      "Single-practitioner consultation: a fresh staff-created synthetic booking, edited time and direct completion all keep the same actual linked acting staff identity in newly generated history entries, matching the session name and agenda; existing historical snapshots, patient labels and authorization remain unchanged.": {
+        "mode": "FRESH",
+        "sha": "921bcaa49e0571a7808553f38c1f8b5f7e8389fa",
+        "receipt": "https://github.com/marioromero/logsalud/issues/14#issuecomment-8245033122"
+      }
+    }
+  },
+  "owner_acceptance": null,
+  "visual_deferral": {
+    "decision_ref": "D-092",
+    "observed_at": "2026-12-31",
+    "reason": "Rendered ARCH review approved on exact verified synthetic deployment. OWNER visual acceptance pending only for newly recorded staff actor identity after actual create/edit/direct completion; preserve prior C41 and individual guest-management scoped acceptances and earlier C40 evidence. No group credit or release.",
+    "issue": 14,
+    "scenarios": [
+      "Single-practitioner consultation: a fresh staff-created synthetic booking, edited time and direct completion all keep the same actual linked acting staff identity in newly generated history entries, matching the session name and agenda; existing historical snapshots, patient labels and authorization remain unchanged."
+    ],
+    "preview_required": false,
+    "remaining_evidence_ref": "docs/work/evidence/F-003/VISUAL-PENDING-C40.json"
+  },
+  "supersedes": "docs/work/evidence/F-003/VISUAL-PENDING-C41.json"
+}
