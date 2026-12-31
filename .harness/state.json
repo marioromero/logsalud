@@ -1,9 +1,9 @@
 {
   "schema": 1,
   "phase": "FRONTEND",
-  "status": "READY",
-  "active_packet": null,
-  "next_actor": "ARCH",
+  "status": "VISUAL_PENDING",
+  "active_packet": "F-003-C46",
+  "next_actor": "OWNER",
   "last_consumed": "092",
   "next_group": "F-003",
   "correction_epoch": 7,
@@ -22,7 +22,7 @@
     }
   },
   "retired_groups": 0,
-  "issue": null,
+  "issue": 14,
   "checkpoint": {
     "kind": "VISUAL_PENDING",
     "packet": "F-003-C46",
@@ -36,7 +36,7 @@
         "Individual consultation copied consent link: neutral request-only view, no code or private choices, explicit resend to existing bound recipient; subsequent simulated email follows same code-free consent path.": "docs/work/evidence/F-003/VISUAL-PENDING-C46.json"
       }
     },
-    "outstanding": "C46 scoped OWNER acceptance recorded. Next eligible individual-practice review: D-091 optional account entry, sign-in and repeat booking, including correct consent reuse only for valid authorized session. Continue ARCH review; all other C40 scenarios retained, no multi-practitioner manual review, group credit or release.",
+    "outstanding": "Scoped OWNER acceptance pending for inherited individual consultation D-091: optional public access gateway (sign in/create account/continue without login), regular sign-in and actual repeat same-subject booking with current required consent reused without a second consent form, sole Sonia confirmation. ARCH rendered review https://github.com/marioromero/logsalud/issues/14#issuecomment-8263668129. Prepared third repeat booking in runtime. Registration, verification and recovery actually walked by ARCH as supporting evidence; additional OWNER scenarios remain pending unless explicitly reviewed. Prior C46 accepted scenarios immutable; C40 remaining reviews retained, no group or release credit.",
     "prior_pending_evidence_ref": "docs/work/evidence/F-003/VISUAL-PENDING-C40.json"
   }
 }
