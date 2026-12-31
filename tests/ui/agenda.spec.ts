@@ -3818,6 +3818,7 @@ test("C41 single practitioner kinesiology scenario keeps staff identity consiste
     { name: "Kinesiología muestra uno", duration: "40", price: "$25.000" },
     { name: "Kinesiología muestra dos", duration: "50", price: "$32.000" },
   ];
+  const treatmentIds: string[] = [];
   for (const treatment of treatments) {
     await page.getByTestId("svc-create").click();
     await expect(page.getByRole("dialog", { name: "Nuevo tratamiento" })).toBeVisible();
@@ -3833,6 +3834,9 @@ test("C41 single practitioner kinesiology scenario keeps staff identity consiste
     await page.locator("#svc-search").fill(treatment.name);
     const row = page.getByTestId("service-row").filter({ hasText: treatment.name });
     await expect(row).toBeVisible();
+    const treatmentId = await row.getAttribute("data-treatment-id");
+    expect(treatmentId).toBeTruthy();
+    treatmentIds.push(treatmentId!);
     await expect(row.getByTestId("service-clinic-state")).toContainText(
       `${treatment.duration} min`,
     );
@@ -3898,6 +3902,72 @@ test("C41 single practitioner kinesiology scenario keeps staff identity consiste
     professionalName,
   );
   await expect(detail).not.toContainText("Camila Rojas");
+
+  // C42: newly generated staff appointment history uses the linked acting identity.
+  await closeDetailDialog(page);
+  await page.getByTestId("staff-booking-open").click();
+  const staffBookingDialog = page.getByRole("dialog", { name: "Nueva reserva" });
+  await expect(staffBookingDialog).toBeVisible();
+  const staffTreatmentName = "Kinesiología muestra uno";
+  const staffTreatmentId = treatmentIds[0]!;
+  const treatmentInput = page.locator("#booking-treatment-input");
+  await treatmentInput.fill(staffTreatmentName);
+  await page.getByTestId(`booking-treatment-option-${staffTreatmentId}`).click();
+  await expect(page.getByTestId(`booking-treatment-chip-${staffTreatmentId}`)).toBeVisible();
+  await expect(page.locator("#booking-variant")).toHaveValue("clinic");
+  await page.getByTestId("booking-date").fill("2036-02-02");
+  await page.getByTestId("staff-booking-time").fill("10:00");
+  await fillPatient(
+    page,
+    "Paciente Staff C42",
+    "12.345.678-5",
+    "paciente.c42@demo.test",
+    "+56 9 5555 4242",
+  );
+  await page.getByTestId("booking-submit").click();
+  await expect(staffBookingDialog).toHaveCount(0);
+  await expect(page.getByTestId("operation-ack")).toHaveCount(1);
+  await acceptAck(page, "Reserva confirmada");
+
+  const staffRow = page.getByTestId("staff-appointment-cita-2");
+  await expect(staffRow).toBeVisible();
+  await expect(staffRow).toContainText("02/02/2036 10:00");
+  await expect(staffRow).toContainText("Paciente Staff C42");
+  await expect(staffRow).toContainText("Confirmada");
+  await staffRow.getByTestId("staff-appointment-open-cita-2").click();
+  const staffDetail = page.getByTestId("staff-appointment-detail-cita-2");
+  await expect(staffDetail).toBeVisible();
+  await expect(page.getByTestId("staff-detail-status")).toHaveText("Confirmada");
+  await expect(page.getByTestId("staff-detail-when")).toHaveText(
+    "02/02/2036 10:00–10:40",
+  );
+
+  await page.getByTestId("staff-action-edit-cita-2").click();
+  const staffEditDialog = page.getByRole("dialog", { name: "Editar reserva" });
+  await expect(staffEditDialog).toBeVisible();
+  await page.getByTestId("staff-booking-time").fill("11:00");
+  await page.getByTestId("booking-submit").click();
+  await expect(staffEditDialog).toHaveCount(0);
+  await expect(page.getByTestId("operation-ack")).toHaveCount(1);
+  await acceptAck(page, "Reserva actualizada");
+  await expect(staffDetail).toBeVisible();
+  await expect(page.getByTestId("staff-detail-when")).toHaveText(
+    "02/02/2036 11:00–11:40",
+  );
+
+  await page.getByTestId("staff-action-complete-cita-2").click();
+  await expect(page.getByTestId("staff-detail-status")).toHaveText("Completada");
+  await expect(staffRow).toContainText("Completada");
+  await openStaffHistory(page);
+  const staffHistory = page.getByTestId("staff-history");
+  await expect(staffHistory.locator("li")).toHaveCount(3);
+  for (const action of ["Reserva creada", "Reserva editada", "Estado actualizado"]) {
+    const entry = staffHistory.locator("li", { hasText: action });
+    await expect(entry).toContainText(professionalName);
+    await expect(entry).toContainText("Administrador/a");
+    await expect(entry).not.toContainText("Camila Rojas");
+  }
+  await expect(staffHistory).not.toContainText("Camila Rojas");
 });
 
 test("D-084 initial booking reschedule, staff edit and completion keep snapshot and avoid fake clinical treatment", async ({

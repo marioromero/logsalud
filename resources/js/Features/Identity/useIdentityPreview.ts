@@ -44,6 +44,8 @@ function expiredMessageText(): string {
     : "La sesión expiró. Vuelva a iniciar sesión.";
 }
 
+const rawSession = ref<MockSession | null>(null);
+/** Presentation session for downstream consumers; only displayName is derived. */
 const session = ref<MockSession | null>(null);
 const sessionState = ref<SessionState>("signed_out");
 const expiredMessage = ref(expiredMessageText());
@@ -52,25 +54,6 @@ const practices = ref<Record<string, PracticeIdentity>>(readStoredPractices());
 const mode = ref<PreviewMode>("intranet");
 const forcedState = ref("normal");
 const lastSimulation = ref<{ tone: "info" | "danger"; message: string } | null>(null);
-
-const storedSession = readStoredSession();
-if (storedSession) {
-  const restored = adapter.restoreSession(storedSession.fixture, storedSession.expiresAt);
-  if (restored.status === "valid") {
-    session.value = restored.data;
-    sessionState.value = "signed_in";
-    fixtureId.value = restored.data.fixture;
-  } else if (restored.status === "expired") {
-    // Never renew silently: surface the existing recovery state.
-    clearStoredSession();
-    sessionState.value = "expired";
-    expiredMessage.value = restored.message;
-    resetSignInCredentials();
-  } else {
-    clearStoredSession();
-    resetSignInCredentials();
-  }
-}
 
 const catalogRevision = ref(0);
 let linkedProfileSignature = "";
@@ -110,16 +93,66 @@ function readLinkedProfile(current: MockSession): { name: string | null; signatu
   }
 }
 
+const staffName = computed(() => {
+  const current = rawSession.value;
+  if (!current) {
+    return "";
+  }
+  // Catalog writes are persisted without a reactive bus; the lightweight
+  // refresh below bumps this revision when the linked profile changes.
+  void catalogRevision.value;
+  return readLinkedProfile(current).name ?? current.displayName;
+});
+
+/**
+ * Keeps the raw fixture/auth session untouched while exposing a derived
+ * presentation copy whose displayName follows the same-practice linked profile.
+ * Updating displayName in place refreshes consumers without replacing the
+ * session reference (which would look like a new sign-in to route watchers).
+ */
+function replaceSession(next: MockSession | null): void {
+  rawSession.value = next;
+  session.value = next
+    ? { ...next, displayName: staffName.value || next.displayName }
+    : null;
+  linkedProfileSignature = next ? readLinkedProfile(next).signature : "";
+}
+
 function refreshStaffIdentity(): void {
-  const current = session.value;
+  const current = rawSession.value;
   const signature = current ? readLinkedProfile(current).signature : "";
   if (signature !== linkedProfileSignature) {
     linkedProfileSignature = signature;
     catalogRevision.value += 1;
+    const presentation = session.value;
+    if (current && presentation) {
+      const displayName = staffName.value || current.displayName;
+      if (presentation.displayName !== displayName) {
+        presentation.displayName = displayName;
+      }
+    }
   }
 }
 
-linkedProfileSignature = session.value ? readLinkedProfile(session.value).signature : "";
+const storedSession = readStoredSession();
+if (storedSession) {
+  const restored = adapter.restoreSession(storedSession.fixture, storedSession.expiresAt);
+  if (restored.status === "valid") {
+    replaceSession(restored.data);
+    sessionState.value = "signed_in";
+    fixtureId.value = restored.data.fixture;
+  } else if (restored.status === "expired") {
+    // Never renew silently: surface the existing recovery state.
+    clearStoredSession();
+    sessionState.value = "expired";
+    expiredMessage.value = restored.message;
+    resetSignInCredentials();
+  } else {
+    clearStoredSession();
+    resetSignInCredentials();
+  }
+}
+
 if (typeof window !== "undefined") {
   window.setInterval(refreshStaffIdentity, 200);
   window.addEventListener("focus", refreshStaffIdentity);
@@ -160,16 +193,6 @@ const activePractice = computed<PracticeIdentity>(() => {
   return practices.value[activePracticeId.value] ?? practices.value.central!;
 });
 const roleLabel = computed(() => (session.value ? ROLE_LABELS[session.value.role] : ""));
-const staffName = computed(() => {
-  const current = session.value;
-  if (!current) {
-    return "";
-  }
-  // Catalog writes are persisted without a reactive bus; the lightweight
-  // refresh above bumps this revision when the linked profile changes.
-  void catalogRevision.value;
-  return readLinkedProfile(current).name ?? current.displayName;
-});
 
 const navigation = computed<ModuleCapability[]>(() =>
   session.value ? adapter.listNavigation(session.value) : [],
@@ -201,21 +224,19 @@ function signIn(): void {
     return;
   }
 
-  session.value = result.data;
+  replaceSession(result.data);
   sessionState.value = "signed_in";
   fixtureId.value = result.data.fixture;
   writeStoredSession(result.data.fixture, result.data.expiresAt);
-  refreshStaffIdentity();
   mode.value = "intranet";
   lastSimulation.value = null;
 }
 
 function expireSession(): void {
   clearStoredSession();
-  session.value = null;
+  replaceSession(null);
   sessionState.value = "expired";
   expiredMessage.value = expiredMessageText();
-  refreshStaffIdentity();
   mode.value = "intranet";
   lastSimulation.value = null;
   resetSignInCredentials();
@@ -230,9 +251,8 @@ function recoverSession(): void {
 
 function signOut(): void {
   clearStoredSession();
-  session.value = null;
+  replaceSession(null);
   sessionState.value = "signed_out";
-  refreshStaffIdentity();
   mode.value = "intranet";
   forcedState.value = "normal";
   logoutNotice.value =
