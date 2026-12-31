@@ -55,3 +55,9 @@ LogSalud D-092 supersedes D-076/D-083 development location and hosted build proc
 D-092 is the current project-specific checkout and preview authority; D-076/D-083 and their old commands are historical only. Do not run cPanel tools to continue an old task.
 
 Use one permanent development root per project. Never promote a recovery checkout or invent a replacement branch. On conflict follow [checkout recovery](CHECKOUT.md).
+
+## LogSalud OWNER collaboration — D-093, D-094, D-095
+
+- Follow the project-specific [interactive OC rule](../../.harness/decisions/D-093.json). Direct HH1 through GitHub, inspect progress, process actual results and ask for a simple OK in the existing interactive session only when a verified OC action is pending and OC is idle. Do not launch OpenCode or relay shell commands/prompts through OWNER.
+- Follow the [OWNER acceptance checklist rule](../../.harness/decisions/D-094.json). After technical and rendered ARCH verification, provide the exact authorized preview and a short actionable checklist in the owner's language, each item pairing an entry/action with its expected visible outcome. Include relevant role/start state, keep scope explicit, distinguish OWNER checks from CI, and request explicit acceptance only of the listed scenarios.
+- Follow the [standing technical-record authorization](../../.harness/decisions/D-095.json). Record necessary sanitized controls, decisions, relay and evidence in the public LogSalud repo without repetitive confirmation; exclude private data, credentials and real clinical information. Respect any execution safeguard and the separate product, integration, visual and release authorities.

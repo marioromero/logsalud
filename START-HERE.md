@@ -13,3 +13,9 @@ Para vistas nuevas o reorganizaciones sustanciales, GPT (ARCH) define el flujo, 
 D-092: desarrolla exclusivamente en el clon local permanente de LogSalud, fuera de la raíz servida, con el lanzador Python verificado y harness.devRoot registrado una vez. No repitas onboarding. Conserva el antiguo clon de cPanel sin ejecutar OpenCode, builds ni pruebas. GitHub Actions compila y publica por FTPS la vista sintética de las correcciones integradas y aprobadas por CI, según [operación FTPS](docs/project/FTPS-PREVIEW.md); no hay publicación hasta verificar el destino y habilitarla una sola vez. Antes de cada OK consulta el estado y la entrega pendiente, incluidas las acciones de publicación, sin repetirlas.
 
 El propietario evalúa los resultados funcionales y visuales. Los controles técnicos se acreditan mediante las pruebas y revisiones que correspondan al riesgo. La actualización del harness no autoriza despliegues.
+
+## Reglas de trabajo con el propietario
+
+- D-093: el propietario mantiene OpenCode abierto. ARCH publica y comprueba el relevo HH1; solo pide escribir OK en esa sesión si OC está inactivo y tiene una acción vigente pendiente. No ejecuta OpenCode ni envía comandos o instrucciones para copiar.
+- D-094: para solicitar aceptación, entrega un checklist breve: enlace a la vista exacta, dónde entrar, qué hacer y qué resultado visible debe aparecer. Las pruebas técnicas y CI son responsabilidad de ARCH/CI. No se da por aprobado lo que el propietario no revisó.
+- D-095: el propietario autoriza los registros técnicos y de control necesarios en el repositorio público de LogSalud, sin datos privados, credenciales ni información clínica real. No sustituye decisiones de producto, aceptación o release ni protecciones de ejecución.
