@@ -1,0 +1,18 @@
+{
+  "id": "D-095",
+  "status": "APPROVED",
+  "actor": "OWNER",
+  "observed_at": "2026-12-30",
+  "receipt": "https://github.com/marioromero/logsalud/issues/14#issuecomment-8241451718",
+  "reason": "Avoid redundant confirmations for ordinary authorized technical and control documentation.",
+  "affected_requirements": [],
+  "affected_groups": [],
+  "changes": {},
+  "refs": [
+    "D-063",
+    "D-092",
+    "D-093",
+    "D-094"
+  ],
+  "selection": "OWNER authorizes necessary sanitized technical and control records in the public marioromero/logsalud GitHub repository, including decisions, relay/CI/acceptance evidence and architectural operating rules, without asking again. Exclude private data, credentials and clinical information. This does not grant new security permissions, release authority, approval of visual/product scope, authorization of paid services, or override execution safeguards. Applies to LogSalud only."
+}

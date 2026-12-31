@@ -1,0 +1,16 @@
+{
+  "id": "D-093",
+  "status": "APPROVED",
+  "actor": "OWNER",
+  "observed_at": "2026-12-30",
+  "receipt": "https://github.com/marioromero/logsalud/issues/14#issuecomment-8241451718",
+  "reason": "Keep the owner's interactive OpenCode work visible while preserving the HH1 relay.",
+  "affected_requirements": [],
+  "affected_groups": [],
+  "changes": {},
+  "refs": [
+    "D-092",
+    "docs/harness/ARCHITECT.md"
+  ],
+  "selection": "ARCH does not launch, resume or invoke OpenCode directly or ask OWNER to paste OpenCode shell commands or relay task prompts. ARCH posts verified HH1 directions and checks local/remote progress. Only when OC is idle and a verified OC action is pending, ask OWNER to enter OK in the existing interactive session. Do not interrupt running OC. Preserve the normal ACTOR separation, approved local clone and CI rules."
+}

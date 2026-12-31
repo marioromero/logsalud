@@ -1,11 +1,11 @@
 {
   "schema": 1,
   "phase": "FRONTEND",
-  "status": "ACTIVE",
-  "active_packet": "F-003-C41",
-  "next_actor": "OC",
-  "last_consumed": "078",
-  "next_group": null,
+  "status": "READY",
+  "active_packet": null,
+  "next_actor": "ARCH",
+  "last_consumed": "080",
+  "next_group": "F-003",
   "correction_epoch": 6,
   "progress_by_phase": {
     "FRONTEND": {
@@ -22,5 +22,20 @@
     }
   },
   "retired_groups": 0,
-  "issue": 14
+  "issue": null,
+  "checkpoint": {
+    "kind": "VISUAL_PENDING",
+    "packet": "F-003-C41",
+    "issue": 14,
+    "integrated_sha": "4449280679458719915a461e17f63fc99596d33a",
+    "evidence_ref": "docs/work/evidence/F-003/VISUAL-PENDING-C41.json",
+    "reviewed": {
+      "sha": "4449280679458719915a461e17f63fc99596d33a",
+      "scenarios": {
+        "Synthetic sole administrator/practitioner, one Kinesiologia specialty and two sample treatments: consistent staff identity, public date and time without extra choices, one confirmation, and the same booking visible on that clinician's agenda.": "docs/work/evidence/F-003/VISUAL-PENDING-C41.json"
+      }
+    },
+    "outstanding": "C41 accepted. Reconcile earlier unaccepted F-003 scope from C40 receipt before future group acceptance; maintain the owner-directed single-practitioner focus and staged pause.",
+    "prior_pending_evidence_ref": "docs/work/evidence/F-003/VISUAL-PENDING-C40.json"
+  }
 }

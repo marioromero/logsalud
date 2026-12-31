@@ -1,0 +1,96 @@
+{
+  "group_id": "F-003",
+  "status": "VISUAL_PENDING",
+  "packet_id": "F-003-C41",
+  "packet_blob": "dc8bd3185a4babcc73b15af769847b64bdee5fb3",
+  "published_sha": "a3f9397fa8de7cf54b5000358a8b6298003589df",
+  "base": "238799e34d72d07c7763b3efe4b04560c6e366c3",
+  "tree": "871c655f5a2c86887d3d6f8191e0975ee9a8a5a1",
+  "integrated_sha": "4449280679458719915a461e17f63fc99596d33a",
+  "pr": 111,
+  "risk": 3,
+  "gates": "REMOTE",
+  "ci": "SUCCESS",
+  "qa": "NOT_REQUIRED",
+  "review_ref": null,
+  "verify_ref": "https://github.com/marioromero/logsalud/issues/14#issuecomment-8239589578",
+  "ci_runs": {
+    "harness.yml": {
+      "sha": "a3f9397fa8de7cf54b5000358a8b6298003589df",
+      "run_id": 52865741571,
+      "attempt": 1,
+      "status": "SUCCESS",
+      "basis": "EXECUTED"
+    },
+    "project-ci.yml": {
+      "sha": "a3f9397fa8de7cf54b5000358a8b6298003589df",
+      "run_id": 52865741662,
+      "attempt": 1,
+      "status": "SUCCESS",
+      "basis": "EXECUTED"
+    }
+  },
+  "integration_receipt": {
+    "sha": "4449280679458719915a461e17f63fc99596d33a",
+    "branch": "main",
+    "event": "push",
+    "status": "SUCCESS",
+    "workflows": [
+      {
+        "workflow": "harness.yml",
+        "run_id": 52877407404,
+        "attempt": 1,
+        "status": "SUCCESS",
+        "basis": "EXECUTED"
+      },
+      {
+        "workflow": "project-ci.yml",
+        "run_id": 52877407408,
+        "attempt": 1,
+        "status": "SUCCESS",
+        "basis": "EXECUTED"
+      }
+    ]
+  },
+  "preview_receipt": {
+    "workflow_run": 52878018516,
+    "deploy_job": 163699836098,
+    "sha": "4449280679458719915a461e17f63fc99596d33a",
+    "status": "PUBLISHED",
+    "asset_version": "597e11cc46b9602dced9e9cc3b0cc4297c5780ddfa45ccd66198be2a4b3e707a",
+    "receipt": "Verified deployment job, exact candidate and main full CI, FTPS and HTTPS digest verification completed."
+  },
+  "arch_ux": {
+    "actor": "ARCH",
+    "decision": "APPROVED",
+    "sha": "a3f9397fa8de7cf54b5000358a8b6298003589df",
+    "receipt": "Direct exact published synthetic walkthrough of C41: sole active linked administrator/practitioner, specialty and two sample treatments, consistent staff identity at sign-in and menu, direct date/time booking without extra selectors, one confirmation and same clinician confirmed in agenda. Desktop light. No personal data or private label recorded.",
+    "scenario_evidence": {
+      "Synthetic sole administrator/practitioner, one Kinesiologia specialty and two sample treatments: consistent staff identity, public date and time without extra choices, one confirmation, and the same booking visible on that clinician's agenda.": {
+        "mode": "FRESH",
+        "sha": "a3f9397fa8de7cf54b5000358a8b6298003589df",
+        "receipt": "Direct rendered exact published C41 walkthrough; source and automated focused proof reviewed."
+      }
+    }
+  },
+  "owner_acceptance": {
+    "actor": "OWNER",
+    "decision": "ACCEPTED",
+    "sha": "a3f9397fa8de7cf54b5000358a8b6298003589df",
+    "receipt": "https://github.com/marioromero/logsalud/issues/14#issuecomment-8241451718",
+    "observed_at": "2026-12-30",
+    "scenarios": [
+      "Synthetic sole administrator/practitioner, one Kinesiologia specialty and two sample treatments: consistent staff identity, public date and time without extra choices, one confirmation, and the same booking visible on that clinician's agenda."
+    ]
+  },
+  "visual_deferral": {
+    "decision_ref": "D-092",
+    "observed_at": "2026-12-30",
+    "reason": "C41 scoped single-practitioner scenario is visually accepted. Earlier F-003 scenarios remain unaccepted; preserve C40 visual-pending receipt and do not count group progress, reopen broader review or dispatch an unrelated task without reconciling scope.",
+    "issue": 14,
+    "scenarios": [],
+    "preview_required": false,
+    "remaining_evidence_ref": "docs/work/evidence/F-003/VISUAL-PENDING-C40.json"
+  },
+  "supersedes": "docs/work/evidence/F-003/VISUAL-PENDING-C40.json"
+}

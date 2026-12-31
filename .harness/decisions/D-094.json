@@ -1,0 +1,16 @@
+{
+  "id": "D-094",
+  "status": "APPROVED",
+  "actor": "OWNER",
+  "observed_at": "2026-12-30",
+  "receipt": "https://github.com/marioromero/logsalud/issues/14#issuecomment-8241451718",
+  "reason": "Make owner acceptance concrete and understandable.",
+  "affected_requirements": [],
+  "affected_groups": [],
+  "changes": {},
+  "refs": [
+    "D-070",
+    "docs/harness/ARCH-UX.md"
+  ],
+  "selection": "Every OWNER acceptance request must include a concise actionable checklist in the owner's language: exact authorized preview, where to enter, role or starting state when relevant, steps to perform and expected visible results. Scope checks to the actual requested review; separate ARCH technical checks and CI from OWNER acceptance. Do not ask unexplained approval or imply acceptance of unreviewed scenarios. Explicit acceptance remains required."
+}
