@@ -11,11 +11,8 @@ import type { AdapterResult, MockSession } from "./identity";
 export const NOTICE_VERSION = "v1.1-borrador-2026-12";
 export const LEGACY_NOTICE_VERSION = "v1.0-borrador-2026-12";
 
-/** Deterministic synthetic verification code for the local preview only. */
+/** Deterministic synthetic verification code for staff identity/contact verification only. */
 export const VERIFICATION_CODE = "482913";
-
-/** Independent synthetic code for the verified representative contact. */
-export const REPRESENTATIVE_VERIFICATION_CODE = "739148";
 
 const LEGACY_NOTICE_PARAGRAPHS = [
   "La consulta trata datos de identificación y contacto para gestionar reservas, la atención y las comunicaciones necesarias.",
@@ -211,12 +208,12 @@ export interface ConsentDeliveryAttempt {
 
 export interface ConsentRequest {
   id: string;
-  /** Manual scoped link token; never grants direct email proof. */
+  /** Copied/manual request shortcut; never authenticates or discloses consent choices. */
   token: string;
-  /** Email-delivery capability token; never returned by staff copy/public confirmation. */
+  /** Current delivered-email capability; rotates on each successful send. */
   directToken: string;
-  /** Recipient contact was already independently verified when the request was created. */
-  directEligible: boolean;
+  /** Delivered-email capability expiry (15-minute policy); null until successful delivery. */
+  linkExpiresAt: string | null;
   status: ConsentRequestStatus;
   recipient: ConsentRecipientKind;
   recipientName: string;
@@ -335,7 +332,7 @@ export interface ConsentRequestOptions {
 }
 
 export interface VerifyPatientInput {
-  method: "email_code" | "representative" | "direct_email";
+  method: "email_code" | "representative";
   code?: string;
   representativeName?: string;
   representativeRelationship?: string;
@@ -524,19 +521,16 @@ export interface InvitationConsentReceipt {
 }
 
 export type PublicConsentRequestStatus =
-  | "verification_required"
+  | "ready"
+  | "request_only"
+  | "link_expired"
   | "invalid"
   | "expired"
   | "revoked"
   | "responded";
 
-export type ConsentVerificationMethod = "email_code" | "representative";
-
 export interface PublicConsentRequestView {
   status: PublicConsentRequestStatus;
-  methods: ConsentVerificationMethod[];
-  /** True only for a current request sent to a previously verified recipient contact. */
-  direct: boolean;
   noticeVersion: string;
   practiceName: string;
 }
@@ -730,11 +724,12 @@ export interface PatientsAdapter {
     bookingId: string,
     options?: { simulateFailure?: boolean },
   ): AdapterResult<BookingConsentIssue>;
-  reviewConsentRequest(token: string): AdapterResult<PublicConsentRequestView>;
-  verifyConsentRequest(
+  requestConsentEmail(
     token: string,
-    input: VerifyPatientInput,
-  ): AdapterResult<ConsentRequestVerified>;
+    options?: { simulateFailure?: boolean },
+  ): AdapterResult<{ sent: boolean; message: string }>;
+  reviewConsentRequest(token: string): AdapterResult<PublicConsentRequestView>;
+  verifyConsentRequest(token: string): AdapterResult<ConsentRequestVerified>;
   recordConsentResponse(
     token: string,
     input: ConsentResponseInput,
