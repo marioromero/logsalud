@@ -1,0 +1,47 @@
+{
+  "group": "F-003",
+  "packet": "F-003-C45",
+  "actor": "ARCH",
+  "observed_at": "2026-12-31",
+  "result": "https://github.com/marioromero/logsalud/issues/14#issuecomment-8262628563",
+  "pr": 117,
+  "base": "ab4cc8816f5695e4227e727d6dc3386fd6a87fba",
+  "head": "b9a711298e3e9ab8998e8a93ea5ffcb5bda57e64",
+  "tree": "3862598b0c4188f4a8db9fd34013bc987f76d7c2",
+  "ci": {
+    "harness": {
+      "run": 53018941198,
+      "job": 164167049866,
+      "status": "SUCCESS",
+      "attempt": 1,
+      "proof": "PROJECT_CONTRACTS_VALID / HARNESS_CONTRACTS_PASS"
+    },
+    "project": {
+      "run": 53018941156,
+      "job": 164167050070,
+      "status": "SUCCESS",
+      "attempt": 1,
+      "ui_test": "PASS 168.16s",
+      "proof": "PROJECT_CI_PASS"
+    }
+  },
+  "scope": "All seven approved files, C44 two immutable blobs exact; five authorized repair paths only. Actual agenda exact Cerrar locator and distinct opaque delivered token with 15-minute expiry, failure/rotation, changed-contact patient flag and existing email re-verification tests reviewed. No added manual multiprofessional review.",
+  "finding": "Concrete contact authority residual: verifyPatient always deletes contactVerificationRequired after applyPatientVerification succeeds. method=representative creates a representative declaration/identity status but does not establish verifiedEmail for new personal mailbox; patientRecipientAuthorized and ensurePatientConsentRequest then permit unverified changed personal mailbox to access/write prior canonical consent. This is not a CI failure or a new representative workflow; existing D-098/C45 required independently established current contact. Narrow fail-closed guard before applying representative-only proof for a flagged changed PERSONAL contact; preserve existing separately authorized verified representative consent recipient workflow. Staff-only existing current personal verification can lift guard. Do not change ordinary consent email user flow. No broad review.",
+  "verdict": "TECHNICAL_CI_SUCCESS_SOURCE_CORRECTION_REQUIRED_NOT_INTEGRATED",
+  "carry_blobs": {
+    "resources/js/Features/Patients/InvitationEnrollment.vue": "fad5e0d22c22e58c68f5fc159d07eb149e1d6074",
+    "resources/js/Features/Patients/adapters.ts": "c73eda2188d0a54c279c9f3f1ae4b194e324ad95",
+    "resources/js/Features/Patients/fixtures.ts": "d729cee16bec7be304c197ee7a936e5d03fc8e75",
+    "resources/js/Features/Shared/patients.ts": "a456f956f98765e60f973eb6c6f0c288a1777404",
+    "tests/ui/agenda.spec.ts": "33a425d61c8b483d25544e1c1faf7a0ed60b63d3",
+    "tests/ui/clinical.spec.ts": "0db450df6d3209d092e1bb02a13357e618fc509e",
+    "tests/ui/patients.spec.ts": "3de36360e0f84a41afb24268d0562458a7a0cd2c"
+  },
+  "carry_mode": "100644",
+  "next_packet": "F-003-C46",
+  "budget": {
+    "epoch": 7,
+    "failures": []
+  },
+  "ci_control": "NOT_RUN"
+}

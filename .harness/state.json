@@ -2,9 +2,9 @@
   "schema": 1,
   "phase": "FRONTEND",
   "status": "ACTIVE",
-  "active_packet": "F-003-C45",
+  "active_packet": "F-003-C46",
   "next_actor": "OC",
-  "last_consumed": "088",
+  "last_consumed": "090",
   "next_group": null,
   "correction_epoch": 7,
   "progress_by_phase": {

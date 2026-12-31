@@ -1,0 +1,68 @@
+{
+  "id": "F-003-C46",
+  "group_id": "F-003",
+  "title": "Preserve changed personal-contact guard across representative-only staff verification",
+  "status": "APPROVED",
+  "stage": "FRONTEND",
+  "ui_scope": "PRESERVE",
+  "approval_basis": "ARCH source finding after verified technical RESULT 090 https://github.com/marioromero/logsalud/issues/14#issuecomment-8262628563; docs/work/evidence/F-003/ARCH-REVIEW-C45.json. D-098 and C45 existing scope, no new functional design.",
+  "requirements": [
+    "R-003",
+    "R-002"
+  ],
+  "depends_on": [
+    "F-002"
+  ],
+  "allowed_paths": [
+    "resources/js/Features/Patients/InvitationEnrollment.vue",
+    "resources/js/Features/Patients/adapters.ts",
+    "resources/js/Features/Patients/fixtures.ts",
+    "resources/js/Features/Shared/patients.ts",
+    "tests/ui/agenda.spec.ts",
+    "tests/ui/clinical.spec.ts",
+    "tests/ui/patients.spec.ts"
+  ],
+  "start_files": [
+    "resources/js/Features/Patients/adapters.ts",
+    "tests/ui/patients.spec.ts"
+  ],
+  "acceptance": [
+    "Recover exact seven C45 files from PR #117 b9a711298e3e9ab8998e8a93ea5ffcb5bda57e64, original base ab4cc8816f5695e4227e727d6dc3386fd6a87fba, tree 3862598b0c4188f4a8db9fd34013bc987f76d7c2 onto exact successor main, verify all seven carried modes and blobs in docs/work/evidence/F-003/ARCH-REVIEW-C45.json. Preserve PR #117 and C44/#116; only two start_files can differ. If known predecessor base check blocks clean sync, use same explicitly guarded recovery: verify canonical root/origin, clean tracked/untracked status, exact local and remote C45 topic/head, open PR #117 original base, main fast-forward eligibility, then one-time clean switch to existing local main and ordinary sync/claim. No destructive operation, no unrelated edits.",
+    "Fix only the concrete residual changed PERSONAL contact authority gap: when contactVerificationRequired is true, a representative-only staff declaration is insufficient to remove it because it does not verify the new patient mailbox. Fail closed before mutating status/authority in this specific flagged case (actionable existing staff validation; require existing personal-contact verification to clear flag, do not leave a verified status with inaccessible verification controls). Do not block separately authorized current representative recipient email links, or change unflagged existing representative verification. No new patient code, account, new verification UI or clinical redesign. Actual consent decisions still open immediately via the email link. Existing staff verification (not patient consent) remains independent. Preserve all C45 opaque-token, copy-only, contact change, expiry, failure, neutral consent and agenda behavior.",
+    "Within existing changed-contact test, attempt representative-only staff verification before usual personal email re-verification and prove it cannot remove changed personal contact guard, create/send a canonical patient consent link or disclose/alter history; prior revoked token still fails. Then existing independently verified current personal contact restores actual code-free email consent. Preserve unflagged representative positive proof and all other tests; existing single-practitioner manual scope only; no new multiprofessional review. Retain every other C45 acceptance assertion and both visual_scenarios unchanged.",
+    "Cheap bounded local type/diff and harness validation; no local UI, no interim PR/CI. Full exact complete C46 candidate including required remote UI-TEST and Harness; directed RESULT/BLOCK. Epoch 7 unchanged empty; no OC merge or publication, no production/cPanel/database/private data or real mail."
+  ],
+  "gate_ids": [],
+  "file_checks": [],
+  "visual_scenarios": [
+    "Individual consultation staff-created booking: explicit simulated send -> actual QA inbox link opens neutral three choices immediately with no code, account or manual proof; submit care/data affirmative and marketing refusal, single acknowledgement and same appointment no required pending status.",
+    "Individual consultation copied consent link: neutral request-only view, no code or private choices, explicit resend to existing bound recipient; subsequent simulated email follows same code-free consent path."
+  ],
+  "publication": "PR",
+  "components": [
+    "overlay",
+    "button",
+    "choice",
+    "operation_feedback"
+  ],
+  "design_changes": [],
+  "new_components": [],
+  "architecture_refs": [
+    "docs/project/architecture/FRONTEND-CORE.md",
+    "docs/project/architecture/BOOKING-UX.md",
+    "docs/project/architecture/views/consent-center-d078.md",
+    "docs/project/architecture/views/booking-consents-d082.md",
+    "docs/project/architecture/views/patient-access-d091.md",
+    "docs/project/architecture/contracts/C-PATIENT-ACCESS.md",
+    "docs/project/architecture/views/consent-link-d098.md"
+  ],
+  "contract_hashes": {
+    "docs/project/architecture/contracts/C-PATIENT-ACCESS.md": "301531379ac722655104fd07425e5a0619221599e2146ccccd8d459e32cffa59"
+  },
+  "risk_floor": 3,
+  "risks": [
+    "Do not treat a representative-only identity declaration as verification of a newly changed personal mailbox; preserve independent already authorized representative consent and every C45 control."
+  ],
+  "review_required": false,
+  "replacements": []
+}
