@@ -1,11 +1,11 @@
 {
   "schema": 1,
   "phase": "FRONTEND",
-  "status": "ACTIVE",
+  "status": "VISUAL_PENDING",
   "active_packet": "F-003-C43",
-  "next_actor": "OC",
-  "last_consumed": "082",
-  "next_group": null,
+  "next_actor": "OWNER",
+  "last_consumed": "084",
+  "next_group": "F-003",
   "correction_epoch": 6,
   "progress_by_phase": {
     "FRONTEND": {
@@ -22,5 +22,20 @@
     }
   },
   "retired_groups": 0,
-  "issue": 14
+  "issue": 14,
+  "checkpoint": {
+    "kind": "VISUAL_PENDING",
+    "packet": "F-003-C43",
+    "issue": 14,
+    "integrated_sha": "3d00af6b2ec70708af32760ab67e66007dcc1876",
+    "evidence_ref": "docs/work/evidence/F-003/VISUAL-PENDING-C43.json",
+    "reviewed": {
+      "sha": "3d00af6b2ec70708af32760ab67e66007dcc1876",
+      "scenarios": {
+        "Single-practitioner consultation: professional-created booking without automatic consent mail, pending required consent; explicit manual send reports simulated delivery, existing QA inbox opens actual same-runtime consent link, existing recipient proof, three independent decisions with optional marketing refusal, single receipt and updated same appointment consent status.": "docs/work/evidence/F-003/VISUAL-PENDING-C43.json"
+      }
+    },
+    "outstanding": "Scoped OWNER acceptance of actual individual-practice explicit consent mail, same-runtime QA link, verified neutral choices, saved response with marketing decline and same agenda no required pending status. ARCH review https://github.com/marioromero/logsalud/issues/14#issuecomment-8259033645. Prior scopes retained; all other pending C40 scenarios separate. No multiprofessional review or group acceptance; continue eligible individual-practice review after response.",
+    "prior_pending_evidence_ref": "docs/work/evidence/F-003/VISUAL-PENDING-C40.json"
+  }
 }

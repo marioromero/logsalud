@@ -1,0 +1,89 @@
+{
+  "group_id": "F-003",
+  "status": "VISUAL_PENDING",
+  "packet_id": "F-003-C43",
+  "packet_blob": "f498ea5dfe8503dbe170c6fc4b22680f99c4bb69",
+  "published_sha": "a107ce795299a1568c34497456728d754a529573",
+  "base": "8311e0eeac2f2b7f2567d8d07ffe4a3f381fd90c",
+  "tree": "8111ff781f6fa53139a4ed34c6b0a57eb77ad2ec",
+  "integrated_sha": "3d00af6b2ec70708af32760ab67e66007dcc1876",
+  "pr": 115,
+  "risk": 3,
+  "gates": "REMOTE",
+  "ci": "SUCCESS",
+  "qa": "NOT_REQUIRED",
+  "review_ref": null,
+  "verify_ref": "https://github.com/marioromero/logsalud/issues/14#issuecomment-8258803503",
+  "ci_runs": {
+    "harness.yml": {
+      "sha": "a107ce795299a1568c34497456728d754a529573",
+      "run_id": 52992420635,
+      "attempt": 1,
+      "status": "SUCCESS",
+      "basis": "EXECUTED"
+    },
+    "project-ci.yml": {
+      "sha": "a107ce795299a1568c34497456728d754a529573",
+      "run_id": 52992420625,
+      "attempt": 1,
+      "status": "SUCCESS",
+      "basis": "EXECUTED"
+    }
+  },
+  "integration_receipt": {
+    "sha": "3d00af6b2ec70708af32760ab67e66007dcc1876",
+    "branch": "main",
+    "event": "push",
+    "status": "SUCCESS",
+    "workflows": [
+      {
+        "workflow": "harness.yml",
+        "run_id": 52994630649,
+        "attempt": 1,
+        "status": "SUCCESS",
+        "basis": "EXECUTED"
+      },
+      {
+        "workflow": "project-ci.yml",
+        "run_id": 52994630696,
+        "attempt": 1,
+        "status": "SUCCESS",
+        "basis": "EXECUTED"
+      }
+    ]
+  },
+  "preview_receipt": {
+    "workflow_run": 52995231877,
+    "deploy_job": 164087986074,
+    "sha": "3d00af6b2ec70708af32760ab67e66007dcc1876",
+    "status": "PUBLISHED",
+    "asset_version": "7e3106a0a1c63cffa9e2f946fb97dc29809e6072093242a1a0a227a5fb2533c9",
+    "receipt": "Exact integration and full CI, qualified FTPS TLS and served HTTPS digests verified; rendered CSS/JS version observed after reload."
+  },
+  "arch_ux": {
+    "actor": "ARCH",
+    "decision": "APPROVED",
+    "sha": "a107ce795299a1568c34497456728d754a529573",
+    "receipt": "https://github.com/marioromero/logsalud/issues/14#issuecomment-8259033645",
+    "scenario_evidence": {
+      "Single-practitioner consultation: professional-created booking without automatic consent mail, pending required consent; explicit manual send reports simulated delivery, existing QA inbox opens actual same-runtime consent link, existing recipient proof, three independent decisions with optional marketing refusal, single receipt and updated same appointment consent status.": {
+        "mode": "FRESH",
+        "sha": "a107ce795299a1568c34497456728d754a529573",
+        "receipt": "https://github.com/marioromero/logsalud/issues/14#issuecomment-8259033645"
+      }
+    }
+  },
+  "owner_acceptance": null,
+  "visual_deferral": {
+    "decision_ref": "D-092",
+    "observed_at": "2026-12-31",
+    "reason": "Exact C43 rendered ARCH review successful; scoped OWNER review of manual consent synthetic email, response and appointment status only. Prior scoped C41, C42, guest-management acceptance and remaining C40 evidence kept; QA latest-attempt representation (failed attempts do not expose link) does not revoke older successful request delivery. No group credit, production or real delivery.",
+    "issue": 14,
+    "scenarios": [
+      "Single-practitioner consultation: professional-created booking without automatic consent mail, pending required consent; explicit manual send reports simulated delivery, existing QA inbox opens actual same-runtime consent link, existing recipient proof, three independent decisions with optional marketing refusal, single receipt and updated same appointment consent status."
+    ],
+    "preview_required": false,
+    "remaining_evidence_ref": "docs/work/evidence/F-003/VISUAL-PENDING-C40.json"
+  },
+  "supersedes": "docs/work/evidence/F-003/VISUAL-PENDING-C42.json"
+}
