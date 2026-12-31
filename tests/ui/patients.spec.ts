@@ -29,6 +29,54 @@ async function openPatients(page: Page): Promise<void> {
   await expect(page.getByTestId("patients-content")).toBeVisible();
 }
 
+async function openConsentTokenInRuntime(page: Page, token: string): Promise<void> {
+  await page.evaluate((value) => {
+    const url = new URL(window.location.href);
+    url.searchParams.set("consent", value);
+    window.history.pushState({ consent: value }, "", url.toString());
+    window.dispatchEvent(new PopStateEvent("popstate"));
+  }, token);
+}
+
+async function requestConsentEmailFromShortcut(page: Page): Promise<void> {
+  await expect(page.getByTestId("invitation-request-only")).toBeVisible();
+  await expect(page.getByTestId("invitation-verified")).toHaveCount(0);
+  await expect(page.locator("#invitation-consent-care-accept")).toHaveCount(0);
+  await expect(page.locator("#invitation-verify-code")).toHaveCount(0);
+  await page.getByTestId("invitation-request-email").click();
+  await expect(page.getByTestId("operation-ack")).toHaveCount(1);
+  await acceptAck(page, "Si corresponde, recibirás un enlace en tu correo.");
+}
+
+async function openLatestConsentEmail(page: Page): Promise<void> {
+  const links = page.locator('[data-testid^="qa-consent-email-link-"]');
+  await expect(links.last()).toBeVisible();
+  await links.last().click();
+  await expect(page.getByTestId("invitation-enrollment")).toBeVisible();
+  await expect(page.getByTestId("invitation-verified")).toBeVisible();
+  await expect(page.getByTestId("invitation-pending")).toHaveCount(0);
+  await expect(page.locator("#invitation-verify-code")).toHaveCount(0);
+}
+
+const FIXTURE_CONSENT = {
+  patientManual: "consent-central-pac-central-002-1",
+  patientDelivered: "email-cap-0f3c8e1a-5b2d-4f6a-9c71-2e8b4d6f1a02",
+  representativeManual: "consent-central-pac-central-003-1",
+  representativeDelivered: "email-cap-7a1d4c9b-2e6f-4b3a-8d52-9c0f1e7a3b03",
+  norteManual: "consent-norte-pac-norte-002-1",
+  norteDelivered: "email-cap-a8c2f5d1-6b4e-4a9c-8f73-1d2e9b6c4a05",
+} as const;
+
+function expectOpaqueDeliveredToken(token: string, manualToken?: string): void {
+  expect(token).toMatch(/^email-cap-[0-9a-f-]{36}$/i);
+  if (manualToken) {
+    const suffix = manualToken.replace(/^consent-/, "");
+    expect(token).not.toBe(manualToken);
+    expect(token).not.toContain(suffix);
+    expect(token).not.toBe(`direct-${suffix}`);
+  }
+}
+
 async function openPatientByName(page: Page, name: string): Promise<void> {
   await page.locator("#patients-search").fill(name);
   const row = page.getByTestId("patients-row").filter({ hasText: name });
@@ -802,14 +850,9 @@ test("D-091 partial verified consent prompts only missing purpose and records Au
   await expect(page.getByTestId("operation-toast-message")).toHaveText("Enlace copiado.");
   const link = await page.evaluate(() => navigator.clipboard.readText());
   const token = new URL(link).searchParams.get("consent") ?? "";
-  await page.evaluate((value) => {
-    const url = new URL(window.location.href);
-    url.searchParams.set("consent", value);
-    window.history.pushState({ consent: value }, "", url.toString());
-    window.dispatchEvent(new PopStateEvent("popstate"));
-  }, token);
-  await page.locator("#invitation-verify-code").fill("482913");
-  await page.getByTestId("invitation-verify-submit").click();
+  await openConsentTokenInRuntime(page, token);
+  await requestConsentEmailFromShortcut(page);
+  await openLatestConsentEmail(page);
   await page.locator("#invitation-consent-care-accept").check();
   await page.locator("#invitation-consent-data-decline").check();
   await page.locator("#invitation-consent-marketing-decline").check();
@@ -1912,20 +1955,68 @@ test("D-082 verified booking consent owner reuses, isolates and reconciles scope
   expect(issue.status).toBe("valid");
   if (issue.status !== "valid") return;
   const legacyToken = issue.data.request.token;
-  const review = adapter.reviewConsentRequest(legacyToken);
+  const legacyDirectToken = issue.data.request.directToken;
+  const legacyManualSuffix = legacyToken.replace(/^consent-/, "");
+  expectOpaqueDeliveredToken(legacyDirectToken, legacyToken);
+  const legacyGuess = `direct-${legacyManualSuffix}`;
+  const guessedReview = adapter.reviewConsentRequest(legacyGuess);
+  expect(guessedReview.status).toBe("valid");
+  if (guessedReview.status === "valid") {
+    expect(guessedReview.data.status).toBe("invalid");
+  }
+  const failedRenewal = adapter.requestConsentEmail(legacyToken, {
+    simulateFailure: true,
+  });
+  expect(failedRenewal.status).toBe("valid");
+  if (failedRenewal.status === "valid") {
+    expect(failedRenewal.data.sent).toBe(false);
+    expect(failedRenewal.data.message).toBe(
+      "Si corresponde, recibirás un enlace en tu correo.",
+    );
+  }
+  const stateBeforeRenewal = readPatientsState("central");
+  const legacyBeforeRenewal = stateBeforeRenewal.bookingConsentRecords.find(
+    (item) => item.bookingId === "cita-legacy",
+  );
+  expect(legacyBeforeRenewal?.requests.at(-1)?.directToken).toBe(legacyDirectToken);
+  expect(adapter.reviewConsentRequest(legacyDirectToken)).toMatchObject({
+    status: "valid",
+    data: { status: "ready" },
+  });
+  const renewed = adapter.requestConsentEmail(legacyToken);
+  expect(renewed.status).toBe("valid");
+  if (renewed.status === "valid") {
+    expect(renewed.data.sent).toBe(true);
+  }
+  const stateAfterRenewal = readPatientsState("central");
+  const activeDirectToken = stateAfterRenewal.bookingConsentRecords
+    .find((item) => item.bookingId === "cita-legacy")
+    ?.requests.at(-1)?.directToken ?? "";
+  expectOpaqueDeliveredToken(activeDirectToken, legacyToken);
+  expect(activeDirectToken).not.toBe(legacyDirectToken);
+  const supersededReview = adapter.reviewConsentRequest(legacyDirectToken);
+  expect(supersededReview.status).toBe("valid");
+  if (supersededReview.status === "valid") {
+    expect(supersededReview.data.status).toBe("invalid");
+  }
+  expect(adapter.verifyConsentRequest(legacyDirectToken).status).toBe("invalid");
+  const stateBeforeDirectOpen = readPatientsState("central");
+  const manualReview = adapter.reviewConsentRequest(legacyToken);
+  expect(manualReview.status).toBe("valid");
+  if (manualReview.status === "valid") {
+    expect(manualReview.data.status).toBe("request_only");
+  }
+  const review = adapter.reviewConsentRequest(activeDirectToken);
   expect(review.status).toBe("valid");
   if (review.status === "valid") {
-    expect(review.data.status).toBe("verification_required");
-    expect(review.data.methods).toEqual(["email_code"]);
+    expect(review.data.status).toBe("ready");
   }
-  const verifiedLink = adapter.verifyConsentRequest(legacyToken, {
-    method: "email_code",
-    code: "482913",
-  });
+  const verifiedLink = adapter.verifyConsentRequest(activeDirectToken);
   expect(verifiedLink.status).toBe("valid");
   if (verifiedLink.status !== "valid") return;
-  expect(verifiedLink.data.history).toHaveLength(2);
-  const response = adapter.recordConsentResponse(legacyToken, {
+  expect(verifiedLink.data.history).toHaveLength(0);
+  expect(readPatientsState("central")).toEqual(stateBeforeDirectOpen);
+  const response = adapter.recordConsentResponse(activeDirectToken, {
     care: "accept",
     data: "accept",
     marketing: "accept",
@@ -2104,20 +2195,25 @@ test("D-082 stale linked booking recipient is denied after contact update while 
   expect(booking?.verifiedEmail).toBeNull();
   expect(state.revokedTokens).toContain(oldToken);
   expect(patient?.unsubscribeToken).toBeTruthy();
+  expect(patient?.contactVerificationRequired).toBe(true);
   const consentBefore = JSON.stringify(patient?.consent);
   const patientTokenBefore = patient?.unsubscribeToken ?? null;
   const requestsBefore = booking?.requests.length ?? 0;
+  const patientRequestsBefore = patient?.consentRequests.length ?? 0;
 
   const oldReview = adapter.reviewConsentRequest(oldToken);
   expect(oldReview.status).toBe("valid");
   if (oldReview.status === "valid") {
     expect(oldReview.data.status).toBe("revoked");
   }
-  const oldVerify = adapter.verifyConsentRequest(oldToken, {
-    method: "email_code",
-    code: "482913",
-  });
+  const oldVerify = adapter.verifyConsentRequest(oldToken);
   expect(oldVerify.status).toBe("invalid");
+  const oldResponse = adapter.recordConsentResponse(oldToken, {
+    care: "decline",
+    data: "decline",
+    marketing: "accept",
+  });
+  expect(oldResponse.status).toBe("invalid");
 
   expect(adapter.copyBookingConsentLink(session, "central", "cita-c15-1").status).toBe(
     "invalid",
@@ -2138,23 +2234,82 @@ test("D-082 stale linked booking recipient is denied after contact update while 
       .status,
   ).toBe("invalid");
 
+  // New unverified contact cannot request, redeem or overwrite canonical history.
+  const blockedCopy = adapter.copyConsentLink(session, "central", patientId);
+  expect(blockedCopy.status).toBe("invalid");
+  if (blockedCopy.status === "invalid") {
+    expect(blockedCopy.message).toContain("Verifica la identidad y el contacto");
+  }
+  const blockedSend = adapter.sendConsentRequest(session, "central", patientId);
+  expect(blockedSend.status).toBe("invalid");
+  if (blockedSend.status === "invalid") {
+    expect(blockedSend.message).toContain("Verifica la identidad y el contacto");
+  }
+  const selfStart = adapter.beginSelfBookingVerification("central", {
+    professionalId: "pro-tomas",
+    patient: {
+      givenName: "Elena",
+      rut: contact.rut,
+      email: newEmail,
+      phone: "+56 9 5555 0304",
+    },
+  });
+  expect(selfStart.status).toBe("valid");
+  if (selfStart.status === "valid") {
+    const selfVerified = adapter.verifySelfBookingRecipient(
+      selfStart.data.proofToken,
+      "482913",
+    );
+    expect(selfVerified.status).toBe("valid");
+    if (selfVerified.status === "valid") {
+      expect(selfVerified.data.patientName).not.toBe("Elena Historial");
+      expect(selfVerified.data.history).toEqual([]);
+      expect(selfVerified.data.current).toEqual({
+        care: "undeclared",
+        data: "undeclared",
+        marketing: "undeclared",
+      });
+    }
+  }
+
   state = readPatientsState("central");
   booking = state.bookingConsentRecords.find((item) => item.bookingId === "cita-c15-1");
   patient = state.patients.find((item) => item.id === patientId);
   expect(booking?.requests.length).toBe(requestsBefore);
+  expect(patient?.consentRequests.length).toBe(patientRequestsBefore);
   expect(booking?.verifiedEmail).toBeNull();
   expect(JSON.stringify(patient?.consent)).toBe(consentBefore);
   expect(patient?.unsubscribeToken ?? null).toBe(patientTokenBefore);
 
-  // Current contact can use a legitimate patient-scoped request with preserved history.
-  const currentCopy = adapter.copyConsentLink(session, "central", patientId);
-  expect(currentCopy.status).toBe("valid");
-  if (currentCopy.status !== "valid") return;
-  const currentToken = currentCopy.data.request.token;
-  const currentVerify = adapter.verifyConsentRequest(currentToken, {
+  // Independent staff verification establishes the new contact; normal link preserves history.
+  const reverified = adapter.verifyPatient(session, "central", patientId, {
     method: "email_code",
     code: "482913",
   });
+  expect(reverified.status).toBe("valid");
+  if (reverified.status === "valid") {
+    expect(reverified.data.status).toBe("verified");
+    expect(reverified.data.verifiedEmail).toBe(newEmail);
+    expect(reverified.data.contactVerificationRequired).toBeUndefined();
+  }
+  const currentSend = adapter.sendConsentRequest(session, "central", patientId);
+  expect(currentSend.status).toBe("valid");
+  if (currentSend.status !== "valid") return;
+  const currentManualToken = currentSend.data.request.token;
+  const currentToken = currentSend.data.request.directToken;
+  expectOpaqueDeliveredToken(currentToken, currentManualToken);
+  const currentGuess = `direct-${currentManualToken.replace(/^consent-/, "")}`;
+  const guessReview = adapter.reviewConsentRequest(currentGuess);
+  expect(guessReview.status).toBe("valid");
+  if (guessReview.status === "valid") {
+    expect(guessReview.data.status).toBe("invalid");
+  }
+  const currentReview = adapter.reviewConsentRequest(currentToken);
+  expect(currentReview.status).toBe("valid");
+  if (currentReview.status === "valid") {
+    expect(currentReview.data.status).toBe("ready");
+  }
+  const currentVerify = adapter.verifyConsentRequest(currentToken);
   expect(currentVerify.status).toBe("valid");
   if (currentVerify.status === "valid") {
     expect(currentVerify.data.patientName).toBe("Elena Historial");
@@ -2163,6 +2318,19 @@ test("D-082 stale linked booking recipient is denied after contact update while 
       care: "granted",
       data: "granted",
       marketing: "undeclared",
+    });
+  }
+  const currentResponse = adapter.recordConsentResponse(currentToken, {
+    care: "decline",
+    data: "accept",
+    marketing: "decline",
+  });
+  expect(currentResponse.status).toBe("valid");
+  if (currentResponse.status === "valid") {
+    expect(currentResponse.data.current).toEqual({
+      care: "withdrawn",
+      data: "granted",
+      marketing: "declined",
     });
   }
   expect(adapter.copyBookingConsentLink(session, "central", "cita-c15-1").status).toBe(
@@ -2236,16 +2404,29 @@ test("D-082 representative verified mailbox booking link records representative 
   expect(copy.data.request.recipient).toBe("representative");
   expect(copy.data.request.recipientName).toBe("Paula Araya");
   const token = copy.data.request.token;
-  const review = adapter.reviewConsentRequest(token);
+  const manualReview = adapter.reviewConsentRequest(token);
+  expect(manualReview.status).toBe("valid");
+  if (manualReview.status === "valid") {
+    expect(manualReview.data.status).toBe("request_only");
+  }
+  const sent = adapter.sendBookingConsentRequest(admin, "central", "cita-c15-rep-1");
+  expect(sent.status).toBe("valid");
+  if (sent.status !== "valid") return;
+  const directToken = sent.data.request.directToken;
+  expectOpaqueDeliveredToken(directToken, token);
+  const guessReview = adapter.reviewConsentRequest(
+    `direct-${token.replace(/^consent-/, "")}`,
+  );
+  expect(guessReview.status).toBe("valid");
+  if (guessReview.status === "valid") {
+    expect(guessReview.data.status).toBe("invalid");
+  }
+  const review = adapter.reviewConsentRequest(directToken);
   expect(review.status).toBe("valid");
   if (review.status === "valid") {
-    expect(review.data.status).toBe("verification_required");
-    expect(review.data.methods).toEqual(["email_code"]);
+    expect(review.data.status).toBe("ready");
   }
-  const linked = adapter.verifyConsentRequest(token, {
-    method: "email_code",
-    code: "482913",
-  });
+  const linked = adapter.verifyConsentRequest(directToken);
   expect(linked.status).toBe("valid");
   if (linked.status === "valid") {
     expect(linked.data.patientName).toBe("Sofía Araya");
@@ -2254,7 +2435,7 @@ test("D-082 representative verified mailbox booking link records representative 
     expect(linked.data.representativeName).toBe("Paula Araya");
     expect(linked.data.representativeRelationship).toBe("parent");
   }
-  const response = adapter.recordConsentResponse(token, {
+  const response = adapter.recordConsentResponse(directToken, {
     care: "accept",
     data: "accept",
     marketing: "accept",
@@ -2377,29 +2558,25 @@ test("recipient consent link verifies identity, saves independent choices and ke
     expect(text).not.toContain(hiddenRut);
   }
 
-  // Manually shared verified-representative link: proof code only, no early patient data.
+  // Copied representative shortcut is request-only: no proof code or early patient data.
   await page.goto("/preview?qa=tools&consent=consent-central-pac-central-003-1");
   const enrollment = page.getByTestId("invitation-enrollment");
   await expect(enrollment).toBeVisible();
   await expect(page.getByTestId("invitation-token-input")).toHaveCount(0);
   await expect(page.getByTestId("invitation-practice-name")).toHaveText("Centro Kinésico Central");
-  await expect(page.getByTestId("invitation-pending")).toBeVisible();
+  await expect(page.getByTestId("invitation-request-only")).toBeVisible();
+  await expect(page.getByTestId("invitation-verified")).toHaveCount(0);
   let pendingText = (await enrollment.innerText()) ?? "";
   expect(pendingText).not.toContain("Sofía");
   expect(pendingText).not.toContain("11111111-1");
   expect(pendingText).not.toContain("Paula Araya");
-  await expect(page.locator("#invitation-verify-method")).toHaveCount(0);
-  await expect(page.locator("#invitation-rep-name")).toHaveCount(0);
-  await expect(page.locator("#invitation-rep-relationship")).toHaveCount(0);
-  await expect(page.locator("#invitation-rep-declaration")).toHaveCount(0);
-  await expect(page.getByTestId("invitation-rep-code-hint")).toContainText("739148");
-  await page.locator("#invitation-rep-code").fill("000000");
-  await page.getByTestId("invitation-verify-submit").click();
-  await expect(page.getByTestId("invitation-verify-error")).toContainText("incorrecto");
-  await expect(page.getByTestId("invitation-verified")).toHaveCount(0);
-  await page.locator("#invitation-rep-code").fill("739148");
-  await page.getByTestId("invitation-verify-submit").click();
-  await expect(page.getByTestId("invitation-verified")).toBeVisible();
+  await expect(page.locator("#invitation-rep-code")).toHaveCount(0);
+  await expect(page.locator("#invitation-verify-code")).toHaveCount(0);
+  await expect(page.getByTestId("invitation-request-email")).toHaveText(
+    "Enviar enlace a mi correo",
+  );
+  await requestConsentEmailFromShortcut(page);
+  await openLatestConsentEmail(page);
   await expect(page.getByTestId("invitation-verified-name")).toHaveText("Sofía Araya");
   await expect(page.getByTestId("invitation-privacy-summary")).toContainText(
     "El profesional responsable de la consulta actúa como responsable del tratamiento.",
@@ -2491,20 +2668,18 @@ test("recipient consent link verifies identity, saves independent choices and ke
   await expect(page.getByTestId("marketing-current")).toHaveText("Retirado");
   await expect(page.getByTestId("marketing-preference")).toBeFocused();
 
-  // Provisional self verification reuses enrollment verification and works in the other practice.
-  await page.goto("/preview?consent=consent-norte-pac-norte-002-1");
+  // Provisional recipient in the other practice renews via the same code-free delivered link.
+  await page.goto("/preview?qa=tools&consent=consent-norte-pac-norte-002-1");
   await expect(enrollment).toBeVisible();
   await expect(page.getByTestId("invitation-practice-name")).toHaveText("Clínica Norte");
-  await expect(page.locator("#invitation-verify-method")).toHaveCount(0);
-  await expect(page.locator("#invitation-rep-name")).toHaveCount(0);
+  await expect(page.getByTestId("invitation-request-only")).toBeVisible();
+  await expect(page.getByTestId("invitation-verified")).toHaveCount(0);
   let nortePending = (await enrollment.innerText()) ?? "";
   expect(nortePending).not.toContain("Andrés");
   expect(nortePending).not.toContain("7777777-6");
-  await page.locator("#invitation-verify-code").fill("000000");
-  await page.getByTestId("invitation-verify-submit").click();
-  await expect(page.getByTestId("invitation-verify-error")).toContainText("incorrecto");
-  await page.locator("#invitation-verify-code").fill("482913");
-  await page.getByTestId("invitation-verify-submit").click();
+  await expect(page.locator("#invitation-verify-code")).toHaveCount(0);
+  await requestConsentEmailFromShortcut(page);
+  await openLatestConsentEmail(page);
   await expect(page.getByTestId("invitation-verified-name")).toHaveText("Andrés Cárdenas");
   await expect(page.getByTestId("invitation-privacy-notice")).toContainText("Clínica Norte");
   await page.locator("#invitation-consent-care-accept").check();
@@ -2538,19 +2713,13 @@ test("dynamic consent link opens in the same runtime and updates staff status wi
     (window as unknown as { __inRuntimeSentinel?: string }).__inRuntimeSentinel = "alive";
   });
 
-  // Open the generated link without reloading the preview runtime.
-  await page.evaluate((value) => {
-    const url = new URL(window.location.href);
-    url.searchParams.set("consent", value);
-    window.history.pushState({ consent: value }, "", url.toString());
-    window.dispatchEvent(new PopStateEvent("popstate"));
-  }, token);
+  // Open the copied shortcut without reloading; it requests a fresh email and never shows choices.
+  await openConsentTokenInRuntime(page, token);
   await expect(page.getByTestId("invitation-enrollment")).toBeVisible();
   await expect(page.getByTestId("invitation-token-input")).toHaveCount(0);
   await expect(page.getByTestId("invitation-practice-name")).toHaveText("Centro Kinésico Central");
-  await page.locator("#invitation-verify-code").fill("482913");
-  await page.getByTestId("invitation-verify-submit").click();
-  await expect(page.getByTestId("invitation-verified")).toBeVisible();
+  await requestConsentEmailFromShortcut(page);
+  await openLatestConsentEmail(page);
   await expect(page.getByTestId("invitation-verified-name")).toHaveText("Josefa Herrera");
   await page.locator("#invitation-consent-care-accept").check();
   await page.locator("#invitation-consent-data-accept").check();
@@ -2608,14 +2777,31 @@ test("dynamic consent link opens in the same runtime and updates staff status wi
   expect(storage.keys.some((key) => key.includes("patients") || key.includes("consent"))).toBe(false);
   expect(storage.values).not.toContain("Josefa");
 });
-test("D-079 direct delivered links open decisions only for verified recipients; manual links require proof and consume once", async ({
+test("D-079 delivered email links open choices directly; copied shortcuts stay request-only and bounded", async ({
   page,
 }) => {
   test.setTimeout(90_000);
   await page.clock.setFixedTime(new Date("2026-12-15T10:00:00Z"));
 
-  // Direct email link for a previously verified patient.
-  await page.goto("/preview?consent=direct-central-pac-central-002-1");
+  // Copied fixture shortcut is request-only and never reveals choices or identity.
+  expectOpaqueDeliveredToken(FIXTURE_CONSENT.patientDelivered, FIXTURE_CONSENT.patientManual);
+  await page.goto(`/preview?consent=${FIXTURE_CONSENT.patientManual}`);
+  await expect(page.getByTestId("invitation-request-only")).toBeVisible();
+  await expect(page.getByTestId("invitation-verified")).toHaveCount(0);
+  await expect(page.locator("#invitation-consent-care-accept")).toHaveCount(0);
+  await expect(page.locator("#invitation-verify-code")).toHaveCount(0);
+  const shortcutText = (await page.getByTestId("invitation-enrollment").innerText()) ?? "";
+  expect(shortcutText).not.toContain("Camila Muñoz");
+  expect(shortcutText).not.toContain("13579246-2");
+
+  // Legacy prefix-transformed guess is denied; only the opaque delivered link works.
+  const legacyPatientGuess = `direct-${FIXTURE_CONSENT.patientManual.replace(/^consent-/, "")}`;
+  await page.goto(`/preview?consent=${legacyPatientGuess}`);
+  await expect(page.getByTestId("invitation-outcome")).toHaveAttribute("data-status", "invalid");
+  await expect(page.getByTestId("invitation-verified")).toHaveCount(0);
+
+  // Direct email link for a previously verified patient opens choices without codes.
+  await page.goto(`/preview?consent=${FIXTURE_CONSENT.patientDelivered}`);
   await expect(page.getByTestId("invitation-verified")).toBeVisible();
   await expect(page.getByTestId("invitation-pending")).toHaveCount(0);
   await expect(page.locator("#invitation-verify-code")).toHaveCount(0);
@@ -2655,17 +2841,41 @@ test("D-079 direct delivered links open decisions only for verified recipients; 
     window.dispatchEvent(new PopStateEvent("popstate"));
   });
   await expect(page.getByTestId("invitation-outcome")).toHaveAttribute("data-status", "invalid");
-  await page.evaluate(() => {
+  await page.evaluate((value) => {
     const url = new URL(window.location.href);
-    url.searchParams.set("consent", "direct-central-pac-central-002-1");
-    window.history.pushState({ consent: "direct-central-pac-central-002-1" }, "", url.toString());
+    url.searchParams.set("consent", value);
+    window.history.pushState({ consent: value }, "", url.toString());
     window.dispatchEvent(new PopStateEvent("popstate"));
-  });
+  }, FIXTURE_CONSENT.patientDelivered);
   await expect(page.getByTestId("invitation-outcome")).toHaveAttribute("data-status", "responded");
   await expect(page.getByTestId("invitation-outcome-title")).toHaveText("Enlace ya utilizado");
+  await page.evaluate((value) => {
+    const url = new URL(window.location.href);
+    url.searchParams.set("consent", value);
+    window.history.pushState({ consent: value }, "", url.toString());
+    window.dispatchEvent(new PopStateEvent("popstate"));
+  }, FIXTURE_CONSENT.patientManual);
+  await expect(page.getByTestId("invitation-outcome")).toHaveAttribute("data-status", "responded");
+  await expect(page.getByTestId("invitation-verified")).toHaveCount(0);
 
-  // Direct email link for an existing authorized representative opens without repeated fields.
-  await page.goto("/preview?consent=direct-central-pac-central-003-1");
+  // Copied representative shortcut never authenticates or discloses identity.
+  expectOpaqueDeliveredToken(
+    FIXTURE_CONSENT.representativeDelivered,
+    FIXTURE_CONSENT.representativeManual,
+  );
+  await page.goto(`/preview?consent=${FIXTURE_CONSENT.representativeManual}`);
+  await expect(page.getByTestId("invitation-request-only")).toBeVisible();
+  await expect(page.getByTestId("invitation-verified")).toHaveCount(0);
+  await expect(page.locator("#invitation-rep-name")).toHaveCount(0);
+  await expect(page.locator("#invitation-rep-relationship")).toHaveCount(0);
+  await expect(page.locator("#invitation-rep-declaration")).toHaveCount(0);
+  await expect(page.locator("#invitation-rep-code")).toHaveCount(0);
+  const repShortcutText = (await page.getByTestId("invitation-enrollment").innerText()) ?? "";
+  expect(repShortcutText).not.toContain("Sofía");
+  expect(repShortcutText).not.toContain("Paula Araya");
+
+  // Direct email link for an existing authorized representative opens without codes or fields.
+  await page.goto(`/preview?consent=${FIXTURE_CONSENT.representativeDelivered}`);
   await expect(page.getByTestId("invitation-verified")).toBeVisible();
   await expect(page.getByTestId("invitation-pending")).toHaveCount(0);
   await expect(page.locator("#invitation-rep-name")).toHaveCount(0);
@@ -2683,37 +2893,74 @@ test("D-079 direct delivered links open decisions only for verified recipients; 
   await expect(page.getByTestId("invitation-saved-care")).toContainText("Aceptado");
   await expect(page.getByTestId("invitation-consent-submit")).toHaveCount(0);
 
-  // A manual token on the same sent request never upgrades into direct proof.
-  await page.goto("/preview?qa=tools&consent=consent-central-pac-central-003-1");
-  await expect(page.getByTestId("invitation-pending")).toBeVisible();
+  // Manual shortcut still never authenticates or shows choices.
+  await page.goto(`/preview?qa=tools&consent=${FIXTURE_CONSENT.representativeManual}`);
+  await expect(page.getByTestId("invitation-request-only")).toBeVisible();
   await expect(page.getByTestId("invitation-verified")).toHaveCount(0);
-  await expect(page.locator("#invitation-rep-name")).toHaveCount(0);
-  await expect(page.locator("#invitation-rep-relationship")).toHaveCount(0);
-  await expect(page.locator("#invitation-rep-declaration")).toHaveCount(0);
-  await page.locator("#invitation-rep-code").fill("739148");
-  await page.getByTestId("invitation-verify-submit").click();
-  await expect(page.getByTestId("invitation-verified")).toBeVisible();
+  await expect(page.locator("#invitation-consent-care-accept")).toHaveCount(0);
 
-  // Provisional/unverified contact and booking-only records require independent verification.
-  await page.goto("/preview?consent=direct-norte-pac-norte-002-1");
-  await expect(page.getByTestId("invitation-pending")).toBeVisible();
-  await expect(page.getByTestId("invitation-verified")).toHaveCount(0);
-  await expect(page.locator("#invitation-verify-code")).toBeVisible();
-  await page.locator("#invitation-verify-code").fill("482913");
-  await page.getByTestId("invitation-verify-submit").click();
+  // Successful delivered link also opens choices directly for a provisional recipient.
+  expectOpaqueDeliveredToken(FIXTURE_CONSENT.norteDelivered, FIXTURE_CONSENT.norteManual);
+  await page.goto(`/preview?consent=${FIXTURE_CONSENT.norteDelivered}`);
   await expect(page.getByTestId("invitation-verified")).toBeVisible();
+  await expect(page.getByTestId("invitation-pending")).toHaveCount(0);
+  await expect(page.locator("#invitation-verify-code")).toHaveCount(0);
+  await expect(page.getByTestId("invitation-verified-name")).toHaveText("Andrés Cárdenas");
 
+  // A failed send generated no usable email capability; its copied shortcut can request a fresh email.
   await page.goto("/preview?qa=tools&consent=direct-central-pac-central-007-1");
-  await expect(page.getByTestId("invitation-pending")).toBeVisible();
+  await expect(page.getByTestId("invitation-outcome")).toHaveAttribute("data-status", "invalid");
   await expect(page.getByTestId("invitation-verified")).toHaveCount(0);
-  await expect(page.getByTestId("invitation-verify-code-hint")).toContainText("482913");
+  await expect(page.locator("#invitation-verify-code")).toHaveCount(0);
+  const failedText = (await page.getByTestId("invitation-enrollment").innerText()) ?? "";
+  expect(failedText).not.toContain("Tomás");
+  expect(failedText).not.toContain("4444444-5");
 
-  await page.goto("/preview?consent=consent-central-pac-central-002-1");
-  await expect(page.getByTestId("invitation-pending")).toBeVisible();
-  await expect(page.locator("#invitation-verify-code")).toBeVisible();
+  await page.goto("/preview?qa=tools&consent=consent-central-pac-central-007-1");
+  await requestConsentEmailFromShortcut(page);
+  await openLatestConsentEmail(page);
+  await expect(page.getByTestId("invitation-verified-name")).toHaveText("Tomás Bravo");
+  const failedDeliveredToken = new URL(page.url()).searchParams.get("consent") ?? "";
+  expectOpaqueDeliveredToken(failedDeliveredToken, "consent-central-pac-central-007-1");
 });
 
-test("representative-only patient verification does not enable direct patient mailbox link", async ({
+test("expired delivered consent link can explicitly renew by email without codes", async ({
+  page,
+}) => {
+  test.setTimeout(60_000);
+  await page.clock.setFixedTime(new Date("2026-12-15T10:16:00Z"));
+  await page.goto(`/preview?qa=tools&consent=${FIXTURE_CONSENT.patientDelivered}`);
+  await expect(page.getByTestId("invitation-request-only")).toHaveAttribute(
+    "data-status",
+    "link_expired",
+  );
+  await expect(page.getByTestId("invitation-request-only-message")).toContainText("expiró");
+  await expect(page.getByTestId("invitation-verified")).toHaveCount(0);
+  await expect(page.locator("#invitation-consent-care-accept")).toHaveCount(0);
+  await expect(page.locator("#invitation-verify-code")).toHaveCount(0);
+  const shortcutText = (await page.getByTestId("invitation-enrollment").innerText()) ?? "";
+  expect(shortcutText).not.toContain("Camila Muñoz");
+  await requestConsentEmailFromShortcut(page);
+  await expect(page.locator('[data-testid^="qa-consent-email-link-"]')).toHaveCount(1);
+  await openLatestConsentEmail(page);
+  const renewedToken = new URL(page.url()).searchParams.get("consent") ?? "";
+  expectOpaqueDeliveredToken(renewedToken, FIXTURE_CONSENT.patientManual);
+  expect(renewedToken).not.toBe(FIXTURE_CONSENT.patientDelivered);
+  await expect(page.getByTestId("invitation-verified-name")).toHaveText("Camila Muñoz");
+  await expect(page.locator("#invitation-verify-code")).toHaveCount(0);
+  await expect(page.locator("#invitation-consent-care-accept")).not.toBeChecked();
+  await expect(page.getByTestId("invitation-consent-submit")).toBeDisabled();
+
+  // The renewed opaque capability supersedes the old one; legacy derived guesses stay denied.
+  await openConsentTokenInRuntime(page, FIXTURE_CONSENT.patientDelivered);
+  await expect(page.getByTestId("invitation-outcome")).toHaveAttribute("data-status", "invalid");
+  await expect(page.getByTestId("invitation-verified")).toHaveCount(0);
+  const legacyGuess = `direct-${FIXTURE_CONSENT.patientManual.replace(/^consent-/, "")}`;
+  await openConsentTokenInRuntime(page, legacyGuess);
+  await expect(page.getByTestId("invitation-outcome")).toHaveAttribute("data-status", "invalid");
+});
+
+test("representative-only patient consent uses the code-free delivered link without account or extra proof", async ({
   page,
 }) => {
   test.setTimeout(90_000);
@@ -2748,42 +2995,23 @@ test("representative-only patient verification does not enable direct patient ma
   await acceptAck(page, "Solicitud de consentimiento simulada.");
   await expect(page.getByTestId("patient-consent-request-status")).toHaveText("Enviada");
 
-  // The delivered direct token cannot bypass patient mailbox proof after representative-only verification.
-  await page.evaluate((value) => {
-    const url = new URL(window.location.href);
-    url.searchParams.set("consent", value);
-    window.history.pushState({ consent: value }, "", url.toString());
-    window.dispatchEvent(new PopStateEvent("popstate"));
-  }, "direct-central-pac-custom-1-1");
-  await expect(page.getByTestId("invitation-pending")).toBeVisible();
-  await expect(page.getByTestId("invitation-verified")).toHaveCount(0);
-  await expect(page.locator("#invitation-verify-code")).toBeVisible();
-  await page.locator("#invitation-verify-code").fill("000000");
-  await page.getByTestId("invitation-verify-submit").click();
-  await expect(page.getByTestId("invitation-verify-error")).toContainText("incorrecto");
-  await page.locator("#invitation-verify-code").fill("482913");
-  await page.getByTestId("invitation-verify-submit").click();
-  await expect(page.getByTestId("invitation-verified")).toBeVisible();
-
-  // The previously ineligible request is not upgraded later by the mailbox verification.
-  await page.evaluate(() => {
-    const url = new URL(window.location.href);
-    url.searchParams.set("consent", "consent-invalid");
-    window.history.pushState({ consent: "consent-invalid" }, "", url.toString());
-    window.dispatchEvent(new PopStateEvent("popstate"));
-  });
-  await expect(page.getByTestId("invitation-outcome")).toHaveAttribute("data-status", "invalid");
-  await page.evaluate((value) => {
-    const url = new URL(window.location.href);
-    url.searchParams.set("consent", value);
-    window.history.pushState({ consent: value }, "", url.toString());
-    window.dispatchEvent(new PopStateEvent("popstate"));
-  }, "direct-central-pac-custom-1-1");
-  await expect(page.getByTestId("invitation-pending")).toBeVisible();
-  await expect(page.getByTestId("invitation-verified")).toHaveCount(0);
+  // The explicitly delivered link opens neutral choices directly, without codes or an account.
+  await expect(page.locator('[data-testid^="qa-consent-email-link-"]')).toHaveCount(1);
+  await openLatestConsentEmail(page);
+  await expect(page.getByTestId("invitation-verified-name")).toHaveText("Paciente Representante");
+  await expect(page.locator("#invitation-verify-code")).toHaveCount(0);
+  await expect(page.locator("#invitation-consent-care-accept")).not.toBeChecked();
+  await page.locator("#invitation-consent-care-accept").check();
+  await page.locator("#invitation-consent-data-accept").check();
+  await page.locator("#invitation-consent-marketing-decline").check();
+  await page.getByTestId("invitation-consent-submit").click();
+  await acceptAck(page, "Tus decisiones de consentimiento fueron guardadas.");
+  await expect(page.getByTestId("invitation-saved-care")).toContainText("Aceptado");
+  await expect(page.getByTestId("invitation-saved-data")).toContainText("Aceptado");
+  await expect(page.getByTestId("invitation-saved-marketing")).toContainText("Rechazado");
 });
 
-test("patient mailbox proof enables direct link for that contact and contact change revokes it", async ({
+test("delivered consent link opens code-free and changed contact requires staff verification before fresh consent", async ({
   page,
 }) => {
   test.setTimeout(120_000);
@@ -2810,16 +3038,20 @@ test("patient mailbox proof enables direct link for that contact and contact cha
   await acceptAck(page, "Solicitud de consentimiento simulada.");
   await expect(page.getByTestId("patient-consent-request-status")).toHaveText("Enviada");
 
-  await page.evaluate((value) => {
-    const url = new URL(window.location.href);
-    url.searchParams.set("consent", value);
-    window.history.pushState({ consent: value }, "", url.toString());
-    window.dispatchEvent(new PopStateEvent("popstate"));
-  }, "direct-central-pac-custom-1-1");
-  await expect(page.getByTestId("invitation-verified")).toBeVisible();
-  await expect(page.getByTestId("invitation-pending")).toHaveCount(0);
-  await expect(page.locator("#invitation-verify-code")).toHaveCount(0);
+  await expect(page.locator('[data-testid^="qa-consent-email-link-"]')).toHaveCount(1);
+  await openLatestConsentEmail(page);
+  const deliveredToken = new URL(page.url()).searchParams.get("consent") ?? "";
+  expectOpaqueDeliveredToken(deliveredToken);
+  expect(deliveredToken).not.toContain("pac-custom-1");
   await expect(page.getByTestId("invitation-verified-name")).toHaveText("Paciente Correo");
+  await page.locator("#invitation-consent-care-accept").check();
+  await page.locator("#invitation-consent-data-accept").check();
+  await page.locator("#invitation-consent-marketing-decline").check();
+  await page.getByTestId("invitation-consent-submit").click();
+  await acceptAck(page, "Tus decisiones de consentimiento fueron guardadas.");
+  await expect(page.getByTestId("invitation-saved-care")).toContainText("Aceptado");
+  await expect(page.getByTestId("invitation-saved-data")).toContainText("Aceptado");
+  await expect(page.getByTestId("invitation-saved-marketing")).toContainText("Rechazado");
 
   await page.getByTestId("public-back-intranet").click();
   await expect(page.getByTestId("patients-content")).toBeVisible();
@@ -2829,18 +3061,53 @@ test("patient mailbox proof enables direct link for that contact and contact cha
   await page.getByTestId("patient-contact-save").click();
   await acceptAck(page, "Contacto actualizado");
   await expect(page.getByTestId("patient-detail-status")).toHaveText("Provisional");
-  await page.evaluate((value) => {
-    const url = new URL(window.location.href);
-    url.searchParams.set("consent", value);
-    window.history.pushState({ consent: value }, "", url.toString());
-    window.dispatchEvent(new PopStateEvent("popstate"));
-  }, "direct-central-pac-custom-1-1");
+  await openConsentTokenInRuntime(page, deliveredToken);
   await expect(page.getByTestId("invitation-outcome")).toHaveAttribute("data-status", "revoked");
   await expect(page.getByTestId("invitation-outcome-title")).toHaveText("Enlace revocado");
   await expect(page.getByTestId("invitation-verified")).toHaveCount(0);
+
+  // The new unverified destination is denied fresh canonical access until staff proof.
+  await page.getByTestId("public-back-intranet").click();
+  await expect(page.getByTestId("patients-content")).toBeVisible();
+  await openPatientByName(page, "Paciente Correo");
+  await page.getByRole("tab", { name: "Consentimientos" }).click();
+  await expect(page.getByTestId("patient-preference-care")).toContainText("Aceptado");
+  await expect(page.getByTestId("patient-preference-data")).toContainText("Aceptado");
+  await page.getByTestId("patient-consent-send").click();
+  await expect(page.getByTestId("operation-ack")).toHaveCount(1);
+  await acceptAck(page, "Verifica la identidad y el contacto del paciente");
+  await expect(page.locator('[data-testid^="qa-consent-email-link-"]')).toHaveCount(1);
+
+  // Independent staff verification re-establishes the new contact; email link works with history.
+  await page.getByRole("tab", { name: "Ficha" }).click();
+  await page.locator("#patient-verify-code").fill("482913");
+  await page.getByTestId("patient-verify-submit").click();
+  await acceptAck(page, "Identidad y contacto verificados");
+  await expect(page.getByTestId("patient-detail-status")).toHaveText("Verificado");
+  await page.getByRole("tab", { name: "Consentimientos" }).click();
+  await page.getByTestId("patient-consent-send").click();
+  await acceptAck(page, "Solicitud de consentimiento simulada.");
+  await expect(page.getByTestId("patient-consent-request-status")).toHaveText("Enviada");
+  await expect(page.locator('[data-testid^="qa-consent-email-link-"]')).toHaveCount(2);
+  await openLatestConsentEmail(page);
+  await expect(page.getByTestId("invitation-verified-name")).toHaveText("Paciente Correo");
+  await page.getByTestId("invitation-history-toggle").click();
+  const invitationHistory = page.getByTestId("invitation-history");
+  await expect(invitationHistory.locator("li")).toHaveCount(3);
+  await expect(invitationHistory).toContainText("Consentimiento para la atención · Aceptado");
+  await expect(invitationHistory).toContainText("Tratamiento de datos personales y médicos · Aceptado");
+  await expect(invitationHistory).toContainText(
+    "Comunicaciones de marketing (opcional) · Rechazado",
+  );
+  await page.locator("#invitation-consent-care-accept").check();
+  await page.locator("#invitation-consent-data-accept").check();
+  await page.locator("#invitation-consent-marketing-accept").check();
+  await page.getByTestId("invitation-consent-submit").click();
+  await acceptAck(page, "Tus decisiones de consentimiento fueron guardadas.");
+  await expect(page.getByTestId("invitation-saved-marketing")).toContainText("Aceptado");
 });
 
-test("verified representative recipient uses its own contact and code; staff selector and statuses stay bound", async ({
+test("verified representative recipient uses its own bound contact; staff selector and statuses stay bound", async ({
   page,
 }) => {
   test.setTimeout(90_000);
@@ -2871,25 +3138,14 @@ test("verified representative recipient uses its own contact and code; staff sel
     "Correo · p***@demo.test",
   );
 
-  await page.evaluate((value) => {
-    const url = new URL(window.location.href);
-    url.searchParams.set("consent", value);
-    window.history.pushState({ consent: value }, "", url.toString());
-    window.dispatchEvent(new PopStateEvent("popstate"));
-  }, token);
-  await expect(page.getByTestId("invitation-pending")).toBeVisible();
-  await expect(page.locator("#invitation-verify-method")).toHaveCount(0);
-  await expect(page.getByTestId("invitation-rep-code-hint")).toContainText("739148");
-  await expect(page.locator("#invitation-rep-name")).toHaveCount(0);
-  await expect(page.locator("#invitation-rep-relationship")).toHaveCount(0);
-  await expect(page.locator("#invitation-rep-declaration")).toHaveCount(0);
-  await page.locator("#invitation-rep-code").fill("000000");
-  await page.getByTestId("invitation-verify-submit").click();
-  await expect(page.getByTestId("invitation-verify-error")).toContainText("incorrecto");
+  await openConsentTokenInRuntime(page, token);
+  await expect(page.getByTestId("invitation-request-only")).toBeVisible();
   await expect(page.getByTestId("invitation-verified")).toHaveCount(0);
-  await page.locator("#invitation-rep-code").fill("739148");
-  await page.getByTestId("invitation-verify-submit").click();
-  await expect(page.getByTestId("invitation-verified")).toBeVisible();
+  await expect(page.locator("#invitation-consent-care-accept")).toHaveCount(0);
+  await expect(page.locator("#invitation-rep-code")).toHaveCount(0);
+  await expect(page.locator("#invitation-verify-code")).toHaveCount(0);
+  await expect(page.getByTestId("invitation-request-email")).toBeVisible();
+  await openLatestConsentEmail(page);
   await expect(page.getByTestId("invitation-privacy-summary")).toBeVisible();
   await expect(page.getByTestId("invitation-privacy-toggle")).toHaveAttribute("aria-expanded", "false");
   await expect(page.getByTestId("invitation-practice-name")).toHaveText("Centro Kinésico Central");
@@ -2949,6 +3205,15 @@ test("failed resend keeps prior delivery, new notice response updates, and super
   await page.getByTestId("patient-consent-send").click();
   await acceptAck(page, "Solicitud de consentimiento simulada.");
   await expect(page.getByTestId("patient-consent-request-status")).toHaveText("Enviada");
+  await openLatestConsentEmail(page);
+  const oldDirectToken = new URL(page.url()).searchParams.get("consent") ?? "";
+  expectOpaqueDeliveredToken(oldDirectToken, "consent-central-pac-central-001-1");
+  expect(oldDirectToken).not.toContain("pac-central-001");
+  await page.getByTestId("public-back-intranet").click();
+  await expect(page.getByTestId("patients-content")).toBeVisible();
+  await openPatientByName(page, "Josefa Herrera");
+  await page.getByRole("tab", { name: "Consentimientos" }).click();
+
   await page.getByTestId("patient-consent-simulate-failure").check();
   await page.getByTestId("patient-consent-send").click();
   await expect(
@@ -2976,6 +3241,18 @@ test("failed resend keeps prior delivery, new notice response updates, and super
   await expect(requestHistory).toContainText("Solicitud · Enlace generado");
   await expect(requestHistory).toContainText("Solicitud · Enviada");
   await expect(requestHistory).toContainText("Solicitud · Error de envío");
+
+  // The older valid delivery remains usable after the failed resend.
+  await openConsentTokenInRuntime(page, oldDirectToken);
+  await expect(page.getByTestId("invitation-verified")).toBeVisible();
+  await expect(page.locator("#invitation-verify-code")).toHaveCount(0);
+  await page.getByTestId("public-back-intranet").click();
+  await expect(page.getByTestId("patients-content")).toBeVisible();
+  await openPatientByName(page, "Josefa Herrera");
+  await page.getByRole("tab", { name: "Consentimientos" }).click();
+  await page.getByTestId("patient-consent-history-disclosure-toggle").click();
+  const refreshedHistory = page.getByTestId("patient-consent-request-history");
+
   await page.getByTestId("patient-consent-simulate-failure").uncheck();
   await page.getByTestId("patient-consent-send").click();
   await acceptAck(page, "Solicitud de consentimiento simulada.");
@@ -2987,22 +3264,25 @@ test("failed resend keeps prior delivery, new notice response updates, and super
   ).toBeVisible();
   await expect(page.getByTestId("patient-consent-latest-attempt-error")).toHaveCount(0);
   await expect(
-    requestHistory.locator("li").filter({ hasText: "Solicitud · Enviada" }),
+    refreshedHistory.locator("li").filter({ hasText: "Solicitud · Enviada" }),
   ).toHaveCount(2);
   await page.getByTestId("patient-consent-copy").click();
+  await expect(page.getByTestId("operation-toast-message")).toHaveText("Enlace copiado.");
   const oldLink = await page.evaluate(() => navigator.clipboard.readText());
   const oldToken = new URL(oldLink).searchParams.get("consent") ?? "";
   expect(oldToken).toBe("consent-central-pac-central-001-1");
 
-  await page.evaluate((value) => {
-    const url = new URL(window.location.href);
-    url.searchParams.set("consent", value);
-    window.history.pushState({ consent: value }, "", url.toString());
-    window.dispatchEvent(new PopStateEvent("popstate"));
-  }, oldToken);
-  await page.locator("#invitation-verify-code").fill("482913");
-  await page.getByTestId("invitation-verify-submit").click();
-  await expect(page.getByTestId("invitation-verified")).toBeVisible();
+  // The superseded capability is invalid; the fresh delivered link carries the new response.
+  await openConsentTokenInRuntime(page, oldDirectToken);
+  await expect(page.getByTestId("invitation-outcome")).toHaveAttribute("data-status", "invalid");
+  await expect(page.getByTestId("invitation-verified")).toHaveCount(0);
+  let outcomeText = (await page.getByTestId("invitation-enrollment").innerText()) ?? "";
+  expect(outcomeText).not.toContain("Josefa");
+
+  await openLatestConsentEmail(page);
+  const retriedToken = new URL(page.url()).searchParams.get("consent") ?? "";
+  expectOpaqueDeliveredToken(retriedToken, "consent-central-pac-central-001-1");
+  expect(retriedToken).not.toBe(oldDirectToken);
   await page.locator("#invitation-consent-care-accept").check();
   await page.locator("#invitation-consent-data-accept").check();
   await page.locator("#invitation-consent-marketing-decline").check();
@@ -3027,28 +3307,20 @@ test("failed resend keeps prior delivery, new notice response updates, and super
   const newToken = new URL(newLink).searchParams.get("consent") ?? "";
   expect(newToken).not.toBe(oldToken);
 
-  await page.evaluate((value) => {
-    const url = new URL(window.location.href);
-    url.searchParams.set("consent", value);
-    window.history.pushState({ consent: value }, "", url.toString());
-    window.dispatchEvent(new PopStateEvent("popstate"));
-  }, oldToken);
+  await openConsentTokenInRuntime(page, oldToken);
   await expect(page.getByTestId("invitation-outcome")).toHaveAttribute("data-status", "invalid");
   await expect(page.getByTestId("invitation-outcome-title")).toHaveText("Enlace no válido");
   await expect(page.getByTestId("invitation-verified")).toHaveCount(0);
-  let outcomeText = (await page.getByTestId("invitation-enrollment").innerText()) ?? "";
+  outcomeText = (await page.getByTestId("invitation-enrollment").innerText()) ?? "";
   expect(outcomeText).not.toContain("Josefa");
 
-  await page.evaluate((value) => {
-    const url = new URL(window.location.href);
-    url.searchParams.set("consent", value);
-    window.history.pushState({ consent: value }, "", url.toString());
-    window.dispatchEvent(new PopStateEvent("popstate"));
-  }, newToken);
-  await expect(page.getByTestId("invitation-pending")).toBeVisible();
-  await page.locator("#invitation-verify-code").fill("482913");
-  await page.getByTestId("invitation-verify-submit").click();
-  await expect(page.getByTestId("invitation-verified")).toBeVisible();
+  await openConsentTokenInRuntime(page, newToken);
+  await requestConsentEmailFromShortcut(page);
+  await openLatestConsentEmail(page);
+  const newDeliveredToken = new URL(page.url()).searchParams.get("consent") ?? "";
+  expectOpaqueDeliveredToken(newDeliveredToken, newToken);
+  expect(newDeliveredToken).not.toBe(retriedToken);
+  expect(newDeliveredToken).not.toBe(oldDirectToken);
   await page.locator("#invitation-consent-care-decline").check();
   await page.locator("#invitation-consent-data-accept").check();
   await page.locator("#invitation-consent-marketing-decline").check();
@@ -3058,12 +3330,7 @@ test("failed resend keeps prior delivery, new notice response updates, and super
   await expect(page.getByTestId("invitation-saved-data")).toContainText("Aceptado");
   await expect(page.getByTestId("invitation-saved-marketing")).toContainText("Rechazado");
 
-  await page.evaluate((value) => {
-    const url = new URL(window.location.href);
-    url.searchParams.set("consent", value);
-    window.history.pushState({ consent: value }, "", url.toString());
-    window.dispatchEvent(new PopStateEvent("popstate"));
-  }, oldToken);
+  await openConsentTokenInRuntime(page, oldToken);
   await expect(page.getByTestId("invitation-outcome")).toHaveAttribute("data-status", "invalid");
   outcomeText = (await page.getByTestId("invitation-enrollment").innerText()) ?? "";
   expect(outcomeText).not.toContain("Josefa");
@@ -3209,7 +3476,7 @@ test("patient and consent state stays in memory without browser persistence", as
 test("CI-only candidate visual evidence capture for staff and recipient consent", async ({ page }) => {
   test.skip(process.env.CI !== "true", "CI-only visual evidence fallback");
   test.setTimeout(240_000);
-  await page.clock.setFixedTime(new Date("2026-12-15T10:00:00"));
+  await page.clock.setFixedTime(new Date("2026-12-15T10:00:00Z"));
   await page.context().grantPermissions(["clipboard-read", "clipboard-write"]);
   await signIn(page, "professional");
   await openPatients(page);
@@ -3244,18 +3511,10 @@ test("CI-only candidate visual evidence capture for staff and recipient consent"
   await expect(page.getByTestId("patient-consent-request-status")).toHaveText("Enviada");
 
   // Same-runtime recipient response reflected on staff return without reload.
-  await page.getByTestId("patient-consent-copy").click();
-  const sentLink = await page.evaluate(() => navigator.clipboard.readText());
-  const sentToken = new URL(sentLink).searchParams.get("consent") ?? "";
-  await page.evaluate((value) => {
-    const url = new URL(window.location.href);
-    url.searchParams.set("consent", value);
-    window.history.pushState({ consent: value }, "", url.toString());
-    window.dispatchEvent(new PopStateEvent("popstate"));
-  }, sentToken);
-  await page.locator("#invitation-verify-code").fill("482913");
-  await page.getByTestId("invitation-verify-submit").click();
+  await expect(page.locator('[data-testid^="qa-consent-email-link-"]')).toHaveCount(1);
+  await page.locator('[data-testid^="qa-consent-email-link-"]').click();
   await expect(page.getByTestId("invitation-verified")).toBeVisible();
+  await expect(page.locator("#invitation-verify-code")).toHaveCount(0);
   await page.locator("#invitation-consent-care-accept").check();
   await page.locator("#invitation-consent-data-accept").check();
   await page.locator("#invitation-consent-marketing-decline").check();
@@ -3273,7 +3532,7 @@ test("CI-only candidate visual evidence capture for staff and recipient consent"
   await page.getByTestId("patient-consent-decisions").scrollIntoViewIfNeeded();
 
   // Direct delivered email link for a previously verified patient (no verification form).
-  await page.goto("/preview?consent=direct-central-pac-central-002-1");
+  await page.goto(`/preview?consent=${FIXTURE_CONSENT.patientDelivered}`);
   await expect(page.getByTestId("invitation-verified")).toBeVisible();
   await expect(page.getByTestId("invitation-pending")).toHaveCount(0);
   await expect(page.locator("#invitation-verify-code")).toHaveCount(0);
@@ -3301,7 +3560,7 @@ test("CI-only candidate visual evidence capture for staff and recipient consent"
   await expect(page.getByTestId("invitation-consent-submit")).toHaveCount(0);
 
   // Direct delivered email link for an existing authorized representative.
-  await page.goto("/preview?consent=direct-central-pac-central-003-1");
+  await page.goto(`/preview?consent=${FIXTURE_CONSENT.representativeDelivered}`);
   await expect(page.getByTestId("invitation-verified")).toBeVisible();
   await expect(page.getByTestId("invitation-pending")).toHaveCount(0);
   await expect(page.locator("#invitation-rep-name")).toHaveCount(0);
@@ -3315,22 +3574,19 @@ test("CI-only candidate visual evidence capture for staff and recipient consent"
   await acceptAck(page, "Tus decisiones de consentimiento fueron guardadas.");
   await expect(page.getByTestId("invitation-saved-care")).toContainText("Aceptado");
 
-  // Manual shared link requires proof without repeating known representative fields.
+  // Copied shortcut is request-only; explicit renewal delivers the code-free link.
   await page.goto("/preview?qa=tools&consent=consent-central-pac-central-003-1");
-  await expect(page.getByTestId("invitation-pending")).toBeVisible();
+  await expect(page.getByTestId("invitation-request-only")).toBeVisible();
+  await expect(page.getByTestId("invitation-verified")).toHaveCount(0);
+  await expect(page.locator("#invitation-rep-code")).toHaveCount(0);
   await expect(page.locator("#invitation-rep-name")).toHaveCount(0);
   await expect(page.locator("#invitation-rep-relationship")).toHaveCount(0);
   await expect(page.locator("#invitation-rep-declaration")).toHaveCount(0);
-  await page.locator("#invitation-rep-code").fill("000000");
-  await page.getByTestId("invitation-verify-submit").click();
-  await expect(page.getByTestId("invitation-verify-error")).toContainText("incorrecto");
-  await expect(page.getByTestId("invitation-verified")).toHaveCount(0);
   let deniedText = (await page.getByTestId("invitation-enrollment").innerText()) ?? "";
   expect(deniedText).not.toContain("Sofía");
   expect(deniedText).not.toContain("11111111-1");
-  await page.locator("#invitation-rep-code").fill("739148");
-  await page.getByTestId("invitation-verify-submit").click();
-  await expect(page.getByTestId("invitation-verified")).toBeVisible();
+  await requestConsentEmailFromShortcut(page);
+  await openLatestConsentEmail(page);
   await expect(page.getByTestId("invitation-privacy-summary")).toBeVisible();
   await expect(page.getByTestId("invitation-privacy-toggle")).toHaveAttribute("aria-expanded", "false");
   await page.locator("#invitation-consent-care-accept").focus();
@@ -3360,9 +3616,10 @@ test("CI-only candidate visual evidence capture for staff and recipient consent"
   await expect(page.getByTestId("invitation-outcome")).toHaveAttribute("data-status", "revoked");
 
   await page.goto("/preview?consent=consent-norte-pac-norte-002-1");
-  await expect(page.getByTestId("invitation-pending")).toBeVisible();
+  await expect(page.getByTestId("invitation-request-only")).toBeVisible();
+  await expect(page.locator("#invitation-verify-code")).toHaveCount(0);
   await page.setViewportSize({ width: 390, height: 844 });
-  await page.locator("#invitation-verify-code").focus();
+  await page.getByTestId("invitation-request-email").focus();
   await page.getByTestId("theme-toggle").click();
   await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
@@ -3389,7 +3646,7 @@ test("CI-only candidate visual evidence capture for staff and recipient consent"
   await setTheme(page, "dark");
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
 
-  await page.goto("/preview?consent=direct-central-pac-central-003-1");
+  await page.goto(`/preview?consent=${FIXTURE_CONSENT.representativeDelivered}`);
   await expect(page.getByTestId("invitation-verified")).toBeVisible();
   await setTheme(page, "light");
   await page.getByTestId("invitation-privacy-summary").scrollIntoViewIfNeeded();
@@ -3448,13 +3705,14 @@ test("C30 focused consent and marketing routes hide unrelated active-session bra
   await expect(page.getByTestId("invitation-privacy-summary")).toContainText(
     "Centro Kinésico Central",
   );
-  await expect(page.getByTestId("invitation-pending")).toBeVisible();
+  await expect(page.getByTestId("invitation-request-only")).toBeVisible();
   const pendingText = (await enrollment.innerText()) ?? "";
   expect(pendingText).not.toContain("Sofía");
   expect(pendingText).not.toContain("11111111-1");
   expect(pendingText).not.toContain("Paula Araya");
-  await page.locator("#invitation-rep-code").fill("739148");
-  await page.getByTestId("invitation-verify-submit").click();
+  await expect(page.locator("#invitation-rep-code")).toHaveCount(0);
+  await requestConsentEmailFromShortcut(page);
+  await openLatestConsentEmail(page);
   await expect(page.getByTestId("invitation-verified-name")).toHaveText("Sofía Araya");
   await expect(page.getByTestId("invitation-privacy-notice")).toContainText(
     "Centro Kinésico Central",

@@ -5,9 +5,7 @@ import AppButton from "../../Components/AppButton.vue";
 import AppCard from "../../Components/AppCard.vue";
 import AppChoice from "../../Components/AppChoice.vue";
 import AppDisclosure from "../../Components/AppDisclosure.vue";
-import AppField from "../../Components/AppField.vue";
 import AppOperationFeedback from "../../Components/AppOperationFeedback.vue";
-import AppSelect from "../../Components/AppSelect.vue";
 import StatusBadge from "../../Components/StatusBadge.vue";
 import Timeline from "../../Components/Timeline.vue";
 import { useOperationFeedback } from "../../Composables/useOperationFeedback";
@@ -19,8 +17,6 @@ import {
   CONSENT_DECISION_LABELS,
   CONSENT_PURPOSES,
   CONSENT_PURPOSE_LABELS,
-  REPRESENTATIVE_VERIFICATION_CODE,
-  VERIFICATION_CODE,
   formatTimestamp,
   marketingLink,
   representativeRelationshipLabel,
@@ -28,11 +24,8 @@ import {
   type ConsentPurpose,
   type ConsentRequestVerified,
   type ConsentResponseOutcome,
-  type ConsentVerificationMethod,
   type PublicConsentRequestStatus,
   type PublicConsentRequestView,
-  type SelfBookingConsentContext,
-  type VerifyPatientInput,
 } from "../Shared/patients";
 import { createMockPatientsAdapter } from "./adapters";
 import ConsentNotice from "./ConsentNotice.vue";
@@ -42,106 +35,22 @@ const props = withDefaults(
   defineProps<{
     directToken?: string;
     embedded?: boolean;
-    selfBookingProofToken?: string;
-    selfBookingPracticeName?: string;
   }>(),
   {
     directToken: "",
     embedded: false,
-    selfBookingProofToken: "",
-    selfBookingPracticeName: "",
   },
 );
-
-const selfContext = defineModel<SelfBookingConsentContext | null>("selfContext", {
-  default: null,
-});
-const selfChoices = defineModel<Record<ConsentPurpose, ConsentChoice>>("selfChoices", {
-  default: () => ({ care: "", data: "", marketing: "" }),
-});
 
 const adapter = createMockPatientsAdapter();
 const qaMode = isQaMode();
 const { ack, showAck, dismissToast, acknowledge } = useOperationFeedback();
-const selfMode = computed(() => Boolean(props.selfBookingProofToken));
-const hasVerified = computed(() =>
-  Boolean(verified.value || (selfMode.value && selfContext.value)),
-);
-const verificationVisible = computed(() =>
-  selfMode.value
-    ? Boolean(props.selfBookingProofToken && !selfContext.value)
-    : Boolean(view.value && view.value.status === "verification_required"),
-);
-const visiblePurposes = computed<ConsentPurpose[]>(() => {
-  if (!selfMode.value) {
-    return CONSENT_PURPOSES;
-  }
-  const current = selfContext.value;
-  if (!current) {
-    return [];
-  }
-  const needed = new Set<ConsentPurpose>(current.requiredPurposes);
-  if (current.optionalMarketing) {
-    needed.add("marketing");
-  }
-  return CONSENT_PURPOSES.filter((purpose) => needed.has(purpose));
-});
-const noticeAssignedNames = computed(() =>
-  selfMode.value
-    ? (selfContext.value?.assignedProfessionals ?? [])
-    : (verified.value?.assignedProfessionals ?? []),
-);
-const verifiedName = computed(() =>
-  selfMode.value ? (selfContext.value?.patientName ?? "") : (verified.value?.patientName ?? ""),
-);
-const selfDeclarantLabel = computed(() => {
-  const context = selfContext.value;
-  if (!context) {
-    return "";
-  }
-  return (
-    `Declarante: ${context.declarantName} (${CONSENT_DECLARANT_LABELS[context.declarant]}` +
-    (context.representativeRelationship
-      ? ` · ${representativeRelationshipLabel(context.representativeRelationship)}`
-      : "") +
-    ")"
-  );
-});
-const practiceName = computed(() => {
-  if (verified.value?.practiceName) {
-    return verified.value.practiceName;
-  }
-  if (selfContext.value?.practiceName) {
-    return selfContext.value.practiceName;
-  }
-  if (props.selfBookingPracticeName) {
-    return props.selfBookingPracticeName;
-  }
-  return view.value?.status === "verification_required" ? view.value.practiceName : "";
-});
-const privacySummary = computed(() => {
-  const consultation = practiceName.value.trim();
-  if (!consultation) {
-    return "";
-  }
-  return `${consultation} trata sus datos personales y de salud para gestionar y prestar su atención. El profesional responsable de la consulta actúa como responsable del tratamiento.`;
-});
-const manualToken = ref("");
+
 const reviewedToken = ref("");
 const view = ref<PublicConsentRequestView | null>(null);
 const error = ref("");
-
-const verifyMethod = ref<ConsentVerificationMethod>("email_code");
-const verifyMethodModel = computed<string>({
-  get: () => verifyMethod.value,
-  set: (value) => {
-    verifyMethod.value = value === "representative" ? "representative" : "email_code";
-  },
-});
-const verifyCode = ref("");
-const repCode = ref("");
-const verifyError = ref("");
 const verified = ref<ConsentRequestVerified | null>(null);
+const requesting = ref(false);
 
 const choices = reactive<Record<ConsentPurpose, ConsentChoice>>({
   care: "",
@@ -157,15 +66,37 @@ const allSelected = computed(() =>
   ),
 );
 
-const verificationOptions = computed(() =>
-  (view.value?.methods ?? []).map((method) => ({
-    value: method,
-    label:
-      method === "email_code"
-        ? "Código de verificación por correo"
-        : "Código de verificación del representante",
-  })),
+function setChoice(purpose: ConsentPurpose, value: ConsentChoice): void {
+  choices[purpose] = value;
+}
+
+const hasVerified = computed(() => Boolean(verified.value));
+const requestOnly = computed(
+  () =>
+    view.value !== null &&
+    (view.value.status === "request_only" || view.value.status === "link_expired"),
 );
+const outcomeStatus = computed<PublicConsentRequestStatus | null>(() => {
+  const current = view.value?.status;
+  return current === "invalid" ||
+    current === "expired" ||
+    current === "revoked" ||
+    current === "responded"
+    ? current
+    : null;
+});
+const verifiedName = computed(() => verified.value?.patientName ?? "");
+const noticeAssignedNames = computed(() => verified.value?.assignedProfessionals ?? []);
+const practiceName = computed(
+  () => verified.value?.practiceName ?? view.value?.practiceName ?? "",
+);
+const privacySummary = computed(() => {
+  const consultation = practiceName.value.trim();
+  if (!consultation) {
+    return "";
+  }
+  return `${consultation} trata sus datos personales y de salud para gestionar y prestar su atención. El profesional responsable de la consulta actúa como responsable del tratamiento.`;
+});
 
 function outcomeLabel(status: PublicConsentRequestStatus): string {
   if (status === "expired") return "Vencido";
@@ -201,12 +132,9 @@ function outcomeMessage(status: PublicConsentRequestStatus): string {
 }
 
 function resetState(): void {
-  verifyError.value = "";
   consentError.value = "";
   consentReceipt.value = null;
   verified.value = null;
-  verifyCode.value = "";
-  repCode.value = "";
   choices.care = "";
   choices.data = "";
   choices.marketing = "";
@@ -216,8 +144,6 @@ function resetState(): void {
 function applyVerified(data: ConsentRequestVerified): void {
   verified.value = data;
   view.value = null;
-  verifyCode.value = "";
-  repCode.value = "";
   choices.care = "";
   choices.data = "";
   choices.marketing = "";
@@ -240,25 +166,21 @@ function reviewWith(raw: string): void {
     return;
   }
   reviewedToken.value = clean;
-  if (result.data.status === "verification_required" && result.data.direct) {
-    const direct = adapter.verifyConsentRequest(clean, { method: "direct_email" });
+  if (result.data.status === "ready") {
+    const direct = adapter.verifyConsentRequest(clean);
     if (direct.status !== "valid") {
-      error.value = direct.message;
+      const refreshed = adapter.reviewConsentRequest(clean);
+      if (refreshed.status === "valid" && refreshed.data.status !== "ready") {
+        view.value = refreshed.data;
+      } else {
+        error.value = direct.message;
+      }
       return;
     }
     applyVerified(direct.data);
     return;
   }
   view.value = result.data;
-  if (result.data.status === "verification_required") {
-    verifyMethod.value = result.data.methods.includes("email_code")
-      ? "email_code"
-      : (result.data.methods[0] ?? "email_code");
-  }
-}
-
-function review(): void {
-  reviewWith(manualToken.value);
 }
 
 watch(
@@ -271,57 +193,27 @@ watch(
   { immediate: true },
 );
 
-function submitVerification(): void {
-  verifyError.value = "";
-  if (selfMode.value) {
-    const result = adapter.verifySelfBookingRecipient(
-      props.selfBookingProofToken,
-      verifyCode.value,
-    );
-    if (result.status !== "valid") {
-      verifyError.value = result.message;
-      return;
-    }
-    verifyCode.value = "";
-    selfContext.value = result.data;
-    selfChoices.value = {
-      care: selfChoices.value?.care ?? "",
-      data: selfChoices.value?.data ?? "",
-      marketing: selfChoices.value?.marketing ?? "",
-    };
+async function requestEmail(): Promise<void> {
+  if (requesting.value || !reviewedToken.value) {
     return;
   }
-  const input: VerifyPatientInput =
-    verifyMethod.value === "email_code"
-      ? { method: "email_code", code: verifyCode.value }
-      : { method: "representative", code: repCode.value };
-  const result = adapter.verifyConsentRequest(reviewedToken.value, input);
+  requesting.value = true;
+  const result = adapter.requestConsentEmail(reviewedToken.value);
+  requesting.value = false;
   if (result.status !== "valid") {
-    verifyError.value = result.message;
+    showAck({
+      title: "No se pudo solicitar el enlace",
+      message: result.message,
+      tone: "danger",
+    });
+    reviewWith(reviewedToken.value);
     return;
   }
-  applyVerified(result.data);
+  showAck({
+    title: "Solicitud recibida",
+    message: result.data.message,
+  });
 }
-
-function choiceValue(purpose: ConsentPurpose): ConsentChoice {
-  return selfMode.value ? selfChoices.value[purpose] : choices[purpose];
-}
-
-function setChoice(purpose: ConsentPurpose, value: ConsentChoice): void {
-  if (selfMode.value) {
-    selfChoices.value = { ...selfChoices.value, [purpose]: value };
-    return;
-  }
-  choices[purpose] = value;
-}
-
-watch(
-  () => props.selfBookingProofToken,
-  () => {
-    verifyError.value = "";
-    verifyCode.value = "";
-  },
-);
 
 function submitConsent(): void {
   consentError.value = "";
@@ -353,7 +245,7 @@ function submitConsent(): void {
     title: "Decisiones guardadas",
     message: "Tus decisiones de consentimiento fueron guardadas.",
     details: [
-      ...sortedPurposes.map(
+      ...CONSENT_PURPOSES.map(
         (purpose) =>
           `${CONSENT_PURPOSE_LABELS[purpose]}: ${CONSENT_DECISION_LABELS[result.data.choices[purpose]]}`,
       ),
@@ -364,9 +256,7 @@ function submitConsent(): void {
 }
 
 const historyTimeline = computed<TimelineItem[]>(() => {
-  const events = selfMode.value
-    ? (selfContext.value?.history ?? [])
-    : (verified.value?.history ?? []);
+  const events = verified.value?.history ?? [];
   return events.map((event) => ({
     id: event.id,
     action: `${CONSENT_PURPOSE_LABELS[event.purpose]} · ${CONSENT_DECISION_LABELS[event.decision]}`,
@@ -380,8 +270,6 @@ const historyTimeline = computed<TimelineItem[]>(() => {
     status: `${CONSENT_CHANNEL_LABELS[event.channel]} · ${event.noticeVersion}`,
   }));
 });
-
-const sortedPurposes = CONSENT_PURPOSES;
 </script>
 
 <template>
@@ -412,61 +300,6 @@ const sortedPurposes = CONSENT_PURPOSES;
         />
       </div>
 
-      <form
-        v-if="qaMode && !directToken && !selfMode"
-        class="flex flex-wrap items-end gap-2"
-        @submit.prevent="review"
-      >
-        <label class="min-w-0 flex-1 text-sm font-medium text-ink">
-          Código de enlace (QA)
-          <input
-            v-model="manualToken"
-            data-testid="invitation-token-input"
-            type="text"
-            autocomplete="off"
-            placeholder="consent-…"
-            class="field mt-1.5"
-          />
-        </label>
-        <AppButton data-testid="invitation-review" type="submit" size="sm" variant="secondary">
-          Revisar
-        </AppButton>
-      </form>
-
-      <AppDisclosure
-        v-if="qaMode && !directToken && !selfMode"
-        id="invitation-examples"
-        title="Enlaces fijos de prueba"
-        :initially-open="false"
-      >
-        <ul class="space-y-1 text-xs text-muted" data-testid="invitation-fixture-codes">
-          <li>
-            <code class="rounded bg-canvas px-1 py-0.5 text-ink">direct-central-pac-central-002-1</code>
-            · Paciente verificado (directo)
-          </li>
-          <li>
-            <code class="rounded bg-canvas px-1 py-0.5 text-ink">direct-central-pac-central-003-1</code>
-            · Representante verificado (directo)
-          </li>
-          <li>
-            <code class="rounded bg-canvas px-1 py-0.5 text-ink">consent-central-pac-central-003-1</code>
-            · Representante manual (código 739148)
-          </li>
-          <li>
-            <code class="rounded bg-canvas px-1 py-0.5 text-ink">consent-norte-pac-norte-002-1</code>
-            · Provisional manual (código 482913)
-          </li>
-          <li>
-            <code class="rounded bg-canvas px-1 py-0.5 text-ink">consent-central-pac-central-004-1</code>
-            · Vencido
-          </li>
-          <li>
-            <code class="rounded bg-canvas px-1 py-0.5 text-ink">consent-central-revocada-001</code>
-            · Revocado
-          </li>
-        </ul>
-      </AppDisclosure>
-
       <AppAlert
         v-if="error"
         data-testid="invitation-error"
@@ -478,62 +311,43 @@ const sortedPurposes = CONSENT_PURPOSES;
       </AppAlert>
 
       <section
-        v-if="!selfMode && view && view.status !== 'verification_required'"
+        v-if="outcomeStatus && view"
         data-testid="invitation-outcome"
-        :data-status="view.status"
+        :data-status="outcomeStatus"
         class="grid gap-2"
       >
         <div class="flex flex-wrap items-center gap-2">
-          <StatusBadge :label="outcomeLabel(view.status)" :tone="outcomeTone(view.status)" />
+          <StatusBadge :label="outcomeLabel(outcomeStatus)" :tone="outcomeTone(outcomeStatus)" />
           <p data-testid="invitation-outcome-title" class="text-sm font-semibold text-ink">
-            {{ outcomeTitle(view.status) }}
+            {{ outcomeTitle(outcomeStatus) }}
           </p>
         </div>
         <p data-testid="invitation-outcome-message" class="text-xs text-muted">
-          {{ outcomeMessage(view.status) }}
+          {{ outcomeMessage(outcomeStatus) }}
         </p>
       </section>
 
       <section
-        v-if="verificationVisible"
-        data-testid="invitation-pending"
-        data-status="verification_required"
+        v-if="requestOnly && view"
+        data-testid="invitation-request-only"
+        :data-status="view.status"
         class="grid gap-3"
       >
-        <AppSelect
-          v-if="!selfMode && view && view.methods.length > 1"
-          id="invitation-verify-method"
-          v-model="verifyMethodModel"
-          label="Método de verificación"
-          :options="verificationOptions"
-        />
-        <template v-if="selfMode || verifyMethod === 'email_code'">
-          <AppField
-            id="invitation-verify-code"
-            v-model="verifyCode"
-            label="Código de verificación"
-          />
-          <p v-if="qaMode" data-testid="invitation-verify-code-hint" class="text-xs text-muted">
-            Código QA: {{ VERIFICATION_CODE }}.
-          </p>
-        </template>
-        <template v-else>
-          <AppField
-            id="invitation-rep-code"
-            v-model="repCode"
-            label="Código de verificación"
-            required
-          />
-          <p v-if="qaMode" data-testid="invitation-rep-code-hint" class="text-xs text-muted">
-            Código QA: {{ REPRESENTATIVE_VERIFICATION_CODE }}.
-          </p>
-        </template>
-        <p v-if="verifyError" data-testid="invitation-verify-error" class="text-xs text-[var(--color-danger)]" role="alert">
-          {{ verifyError }}
+        <p data-testid="invitation-request-only-message" class="text-sm text-ink">
+          {{
+            view.status === "link_expired"
+              ? "El enlace de este correo expiró. Puedes solicitar uno nuevo a tu correo."
+              : "Puedes solicitar un nuevo enlace de consentimiento a tu correo."
+          }}
         </p>
         <div>
-          <AppButton data-testid="invitation-verify-submit" size="sm" @click="submitVerification">
-            Verificar
+          <AppButton
+            data-testid="invitation-request-email"
+            size="sm"
+            :loading="requesting"
+            @click="requestEmail"
+          >
+            Enviar enlace a mi correo
           </AppButton>
         </div>
       </section>
@@ -546,17 +360,10 @@ const sortedPurposes = CONSENT_PURPOSES;
         <p data-testid="invitation-verified-name" class="text-sm font-medium text-ink">
           {{ verifiedName }}
         </p>
-        <p
-          v-if="selfMode"
-          data-testid="invitation-self-declarant"
-          class="text-xs text-muted"
-        >
-          {{ selfDeclarantLabel }}
-        </p>
 
-        <div v-if="selfMode || !consentReceipt" class="grid gap-3">
+        <div v-if="!consentReceipt" class="grid gap-3">
           <fieldset
-            v-for="purpose in visiblePurposes"
+            v-for="purpose in CONSENT_PURPOSES"
             :key="purpose"
             :data-testid="'invitation-choice-group-' + purpose"
             class="grid gap-1.5"
@@ -571,7 +378,7 @@ const sortedPurposes = CONSENT_PURPOSES;
                 variant="segmented"
                 :name="'invitation-consent-' + purpose"
                 value="accept"
-                :model-value="choiceValue(purpose)"
+                :model-value="choices[purpose]"
                 label="Acepto"
                 @update:model-value="setChoice(purpose, $event as ConsentChoice)"
               />
@@ -581,7 +388,7 @@ const sortedPurposes = CONSENT_PURPOSES;
                 variant="segmented"
                 :name="'invitation-consent-' + purpose"
                 value="decline"
-                :model-value="choiceValue(purpose)"
+                :model-value="choices[purpose]"
                 label="No acepto"
                 @update:model-value="setChoice(purpose, $event as ConsentChoice)"
               />
@@ -590,16 +397,21 @@ const sortedPurposes = CONSENT_PURPOSES;
         </div>
 
         <AppChoice
-          v-if="!selfMode && qaMode && !consentReceipt"
+          v-if="qaMode && !consentReceipt"
           id="invitation-consent-simulate-failure"
           v-model="simulateFailure"
           label="Simular fallo al guardar (solo QA)"
         />
 
-        <p v-if="!selfMode && consentError" data-testid="invitation-consent-error" class="text-xs text-[var(--color-danger)]" role="alert">
+        <p
+          v-if="consentError"
+          data-testid="invitation-consent-error"
+          class="text-xs text-[var(--color-danger)]"
+          role="alert"
+        >
           {{ consentError }}
         </p>
-        <div v-if="!selfMode && !consentReceipt">
+        <div v-if="!consentReceipt">
           <AppButton
             data-testid="invitation-consent-submit"
             size="sm"
@@ -611,14 +423,14 @@ const sortedPurposes = CONSENT_PURPOSES;
         </div>
 
         <div
-          v-if="!selfMode && consentReceipt"
+          v-if="consentReceipt"
           data-testid="invitation-consent-confirmation"
           class="grid gap-2 text-xs text-muted"
         >
           <p class="text-sm font-semibold text-ink">Resumen de tus decisiones</p>
           <ul class="grid gap-1">
             <li
-              v-for="purpose in sortedPurposes"
+              v-for="purpose in CONSENT_PURPOSES"
               :key="purpose"
               :data-testid="'invitation-saved-' + purpose"
             >
@@ -658,22 +470,12 @@ const sortedPurposes = CONSENT_PURPOSES;
           </div>
         </AppDisclosure>
       </section>
-    </div>
 
-    <AppOperationFeedback :ack="ack" @dismiss-toast="dismissToast" @acknowledge="acknowledge" />
+      <AppOperationFeedback
+        :ack="ack"
+        @dismiss-toast="dismissToast"
+        @acknowledge="acknowledge"
+      />
+    </div>
   </component>
 </template>
-
-<style scoped>
-.field {
-  display: block;
-  width: 100%;
-  min-width: 0;
-  border-radius: 0.5rem;
-  border: 1px solid var(--color-line);
-  background: var(--color-surface);
-  color: var(--color-ink);
-  padding: 0.5rem 0.65rem;
-  font-size: 0.875rem;
-}
-</style>
