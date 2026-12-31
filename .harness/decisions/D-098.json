@@ -1,0 +1,32 @@
+{
+  "id": "D-098",
+  "status": "APPROVED",
+  "actor": "OWNER",
+  "observed_at": "2026-12-31",
+  "receipt": "https://github.com/marioromero/logsalud/issues/14#issuecomment-8260145065",
+  "reason": "OWNER confirmed the C43 function works but reiterated that a patient must never remember or enter codes to accept consent.",
+  "affected_requirements": [
+    "R-003",
+    "R-004"
+  ],
+  "affected_groups": [
+    "F-003",
+    "F-004",
+    "B-003",
+    "B-004",
+    "I-003",
+    "I-004"
+  ],
+  "changes": {},
+  "refs": [
+    "D-078",
+    "D-079",
+    "D-082",
+    "D-086",
+    "D-091",
+    "D-092",
+    "docs/project/architecture/contracts/C-PATIENT-ACCESS.md",
+    "docs/project/architecture/views/consent-link-d098.md"
+  ],
+  "selection": "D-098: eliminate every human-entered code/OTP/manual token for consent acceptance, including QA and invited/provisional/authorized representative recipients. Authorized explicit send delivers a fresh scoped consent-only email link; opening exposes only authorized neutral choices without separate challenge or account. A manually copied/request-only link may explicitly request a new email only to the same currently bound authorized recipient; it never authenticates, discloses private data, selects/change email, or commits consent. No automatic send on booking or GET, no acceptance on opening. Maintain independent representative/clinical identity authority, same-practice/current request, delivery, expiry/revocation, purpose, chronology, idempotency and withdrawal; no clinical linkage, canonical overwrite or history exposure based solely on mailbox proof. Existing guest/account booking, separate booking-management and staff verification unchanged. FRONTEND synthetic only; B/I enforce hash, short-lived one-use redemption, rate-limiting, rechecks, privacy and atomic response."
+}

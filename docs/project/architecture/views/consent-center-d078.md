@@ -1,4 +1,6 @@
 # View specification — Consentimientos
+
+**Current override D-098:** Consent acceptance is code-free for all recipients, including QA. See [consent-link-d098](consent-link-d098.md) and C-PATIENT-ACCESS; conflicting earlier consent proof/code steps are superseded, not clinical or independent representative authority.
 Status: APPROVED
 D-078 as revised by D-079, R-004/R-003/R-008. D-079 governs direct email proof, manually shared links, recipient layout and withdrawal. This supersedes only the consent section of patient-workspace.md and conflicting earlier assisted consent behaviors. All current authorized staff roles and patient identity/representative safeguards remain; no staff grants/rejects/withdraws on behalf of patient.
 

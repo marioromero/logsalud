@@ -73,15 +73,22 @@
       }
     }
   },
-  "owner_acceptance": null,
+  "owner_acceptance": {
+    "actor": "OWNER",
+    "decision": "ACCEPTED",
+    "sha": "a107ce795299a1568c34497456728d754a529573",
+    "receipt": "https://github.com/marioromero/logsalud/issues/14#issuecomment-8260145065",
+    "observed_at": "2026-12-31",
+    "scenarios": [
+      "Single-practitioner consultation: professional-created booking without automatic consent mail, pending required consent; explicit manual send reports simulated delivery, existing QA inbox opens actual same-runtime consent link, existing recipient proof, three independent decisions with optional marketing refusal, single receipt and updated same appointment consent status."
+    ]
+  },
   "visual_deferral": {
     "decision_ref": "D-092",
     "observed_at": "2026-12-31",
-    "reason": "Exact C43 rendered ARCH review successful; scoped OWNER review of manual consent synthetic email, response and appointment status only. Prior scoped C41, C42, guest-management acceptance and remaining C40 evidence kept; QA latest-attempt representation (failed attempts do not expose link) does not revoke older successful request delivery. No group credit, production or real delivery.",
+    "reason": "Exact C43 rendered ARCH review successful; scoped OWNER review of manual consent synthetic email, response and appointment status only. Prior scoped C41, C42, guest-management acceptance and remaining C40 evidence kept; QA latest-attempt representation (failed attempts do not expose link) does not revoke older successful request delivery. No group credit, production or real delivery. OWNER confirms function only; code UX rejected and superseded by D-098/C44. This historical acceptance is not acceptance of the code interaction, C44 or all F-003.",
     "issue": 14,
-    "scenarios": [
-      "Single-practitioner consultation: professional-created booking without automatic consent mail, pending required consent; explicit manual send reports simulated delivery, existing QA inbox opens actual same-runtime consent link, existing recipient proof, three independent decisions with optional marketing refusal, single receipt and updated same appointment consent status."
-    ],
+    "scenarios": [],
     "preview_required": false,
     "remaining_evidence_ref": "docs/work/evidence/F-003/VISUAL-PENDING-C40.json"
   },

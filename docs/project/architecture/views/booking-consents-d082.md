@@ -1,4 +1,6 @@
 # View specification — Booking and consent acquisition (D-082)
+
+**Current override D-098:** Consent acceptance is code-free for all recipients, including QA. See [consent-link-d098](consent-link-d098.md) and C-PATIENT-ACCESS; conflicting earlier consent proof/code steps are superseded, not clinical or independent representative authority.
 Status: APPROVED
 
 **D-091 current access/booking/consent:** [C-PATIENT-ACCESS](../contracts/C-PATIENT-ACCESS.md) and [patient access view](patient-access-d091.md) supersede older no-account, returning/verification code and reuse instructions. Guest bookings always capture the three choices; only valid same-subject patient session may reuse applicable evidence. D-090 remains authoritative for distinct private booking-management email and notice/edit rules. Older conflicting wording below is historical, not implementation authority.

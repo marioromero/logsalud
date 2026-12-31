@@ -15,7 +15,8 @@
     "D-082 supersedes link-only for self-booking and automatic booking consent delivery. One history, shared current verified patient/practice decisions; channel autoagenda or existing staff-requested recipient link, independent proof and scope, no staff grant, no duplicate valid decision, optional marketing, no automatic resend. Retain explicit recipient verification, notice attribution/version, withdrawal, history and lawful processing; real security and legal wording in B/I/preproduction.",
     "D-086 supersedes routine proof-first self-booking: three explicit booking-bound provisional choices without routine code, care/data required and marketing optional. No verified patient link/overwrite/history/existence disclosure from typed identity. D-091 permits reuse only in valid same-subject patient session. Reconcile provisional evidence only after legitimate proof, idempotently; manual representative, withdrawal/history and legal safeguards unchanged.",
     "D-090 removed universal reuse action; D-091 supersedes returning proof with optional session. Preserve booking-bound provisional declarations, verified history, representative/staff scope, distinct confirmation email and no automatic consent request.",
-    "D-091 current: optional verified email/password account is separate from independently verified clinical identity and explicit patient/practice binding. No clinical link/chart by typed RUT/email/contact or signup; guest every booking gets fresh booking-bound provisional evidence; account-only evidence account/practice/self-declared subject scoped, not canonical clinical grant; valid session may reuse only current applicable evidence for same subject. Reconciliation only legitimate verified link, chronology/provenance and no canonical overwrite; withdrawal/version honored. Existing staff and representative consent-only/manual flow unchanged. F-004/B-004/I-004 C-PATIENT-ACCESS."
+    "D-091 current: optional verified email/password account is separate from independently verified clinical identity and explicit patient/practice binding. No clinical link/chart by typed RUT/email/contact or signup; guest every booking gets fresh booking-bound provisional evidence; account-only evidence account/practice/self-declared subject scoped, not canonical clinical grant; valid session may reuse only current applicable evidence for same subject. Reconciliation only legitimate verified link, chronology/provenance and no canonical overwrite; withdrawal/version honored. Existing staff and representative consent-only/manual flow unchanged. F-004/B-004/I-004 C-PATIENT-ACCESS.",
+    "D-098: eliminate every human-entered code/OTP/manual token for consent acceptance, including QA and invited/provisional/authorized representative recipients. Authorized explicit send delivers a fresh scoped consent-only email link; opening exposes only authorized neutral choices without separate challenge or account. A manually copied/request-only link may explicitly request a new email only to the same currently bound authorized recipient; it never authenticates, discloses private data, selects/change email, or commits consent. No automatic send on booking or GET, no acceptance on opening. Maintain independent representative/clinical identity authority, same-practice/current request, delivery, expiry/revocation, purpose, chronology, idempotency and withdrawal; no clinical linkage, canonical overwrite or history exposure based solely on mailbox proof. Existing guest/account booking, separate booking-management and staff verification unchanged. FRONTEND synthetic only; B/I enforce hash, short-lived one-use redemption, rate-limiting, rechecks, privacy and atomic response."
   ],
   "spec_refs": [
     "docs/project/PRODUCT.md",
@@ -26,7 +27,8 @@
     "docs/project/architecture/views/public-booking-d086.md",
     "docs/project/architecture/views/logsalud-c31-owner-d090.md",
     "docs/project/architecture/contracts/C-PATIENT-ACCESS.md",
-    "docs/project/architecture/views/patient-access-d091.md"
+    "docs/project/architecture/views/patient-access-d091.md",
+    "docs/project/architecture/views/consent-link-d098.md"
   ],
   "decision_refs": [
     "D-001",
@@ -43,6 +45,7 @@
     "D-082",
     "D-086",
     "D-090",
-    "D-091"
+    "D-091",
+    "D-098"
   ]
 }

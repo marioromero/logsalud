@@ -1,0 +1,76 @@
+{
+  "id": "F-003-C44",
+  "group_id": "F-003",
+  "title": "Eliminate human-entered codes from the consent-only recipient flow",
+  "status": "APPROVED",
+  "stage": "FRONTEND",
+  "ui_scope": "PRESERVE",
+  "approval_basis": "OWNER confirmed C43 works and explicitly rejected consent codes: https://github.com/marioromero/logsalud/issues/14#issuecomment-8260145065. D-098 and docs/project/architecture/views/consent-link-d098.md; narrow consent link correction from integrated C43. Existing independent patient/representative/clinical boundaries preserved.",
+  "requirements": [
+    "R-003",
+    "R-002"
+  ],
+  "depends_on": [
+    "F-002"
+  ],
+  "allowed_paths": [
+    "resources/js/Features/Patients/adapters.ts",
+    "resources/js/Features/Patients/InvitationEnrollment.vue",
+    "resources/js/Features/Patients/consentNotifications.ts",
+    "resources/js/Features/Patients/fixtures.ts",
+    "resources/js/Features/Shared/patients.ts",
+    "resources/js/Features/Patients/navigation.ts",
+    "resources/js/Features/Identity/PreviewToolbar.vue",
+    "resources/js/Features/Identity/PracticeLanding.vue",
+    "tests/ui/agenda.spec.ts",
+    "tests/ui/patients.spec.ts",
+    "tests/ui/clinical.spec.ts",
+    "tests/ui/identity.spec.ts"
+  ],
+  "start_files": [
+    "resources/js/Features/Patients/InvitationEnrollment.vue",
+    "resources/js/Features/Patients/adapters.ts",
+    "resources/js/Features/Patients/consentNotifications.ts",
+    "tests/ui/agenda.spec.ts"
+  ],
+  "acceptance": [
+    "Use exact assigned main base and integrated C43; preserve previous scoped acceptance and pending review, unchanged group/budget, existing D-092 local PC only. FRONTEND in-memory synthetic; no cPanel, production, network mail, database, real credentials or real private data. Scope only shared consent-only path; no additional manual multiprofessional review or unrelated changes.",
+    "Implement D-098 at shared recipient request/send/redemption authority, not by hiding a required code or disabling verification globally. For any currently authorized consent-only recipient (including staff-created booking/provisional patient and already-authorized representative), explicitly successful send creates a fresh in-runtime bound short-lived (existing 15-minute capability policy) link; open actual QA inbox link -> directly existing neutral consent decisions, without codes, fields, OTP, account, passwords, manual tokens, proof prompts or QA hints/examples. Remove obsolete consent code paths/test-only visible entry; do not change separate staff identity verification. Maintain longer consent request lifecycle separately from link lifetime. Recheck recipient/actor authorization, request/practice, successful delivery, expiry, revocation, supersession and response; no reusable bearer or duplicate decision. A scanner/public GET must not by itself accept consent; real atomic token redemption/cryptography/rate limits in B/I. Preserve older successful valid delivery when a later send fails; failed attempt generates no usable capability.",
+    "Copied/manual request link must never authenticate or disclose any decisions, identity or previous history. Show neutral one-action request to send a new email only to same currently authorized bound recipient; no input/change of email, no automatic send, no private details; neutral acknowledgement, shared simulated delivery. Actual recipient opens new email via same runtime. Invalid or expired/revoked/responded/changed contact fails safely; still-valid request with expired email capability can explicitly renew. Do not reveal raw tokens in normal or QA visible UI. Maintain legitimately established patient/representative bindings and independent staff identity/contact verification; mailbox proof alone grants no canonical merge/clinical identity/portal/history or new representative authority. For provisional/booking-only ownership preserve minimal consent-only status/evidence, legitimate prior reconciliation, version/withdrawal, chronology and idempotency. Never infer/overwrite canonical history from typed contact. No consent acceptance on link open, no automatic mail on booking.",
+    "Focused single-practitioner regression extends actual C43 start: staff-created booking pending, no generated consent email until manual Enviar enlace; QA inbox actual successful link opens neutral three choices directly, no code input or hint; accept care/data, decline optional marketing, explicit save/one acknowledgement, same appointment pending required status clears; existing history, no duplicate evidence. Prove copied shortcut cannot show choices or submit, can explicitly request bound email then actual new delivered link; failure/retry, stale/expired/revoked/changed contact/replay and prior independent representative scope remain safe. Adapt only existing tests whose consent code interaction has intentionally changed, retaining assertions for privacy, unauthorized access, unrelated staff proof, booking/guest/account and multiprofessional functionality. Prefer minimal fixtures and existing helpers; no duplicate QA screens, no unnecessary new suite or broad test scan.",
+    "Use cheap bounded local diff/type checks only; mandatory full remote UI-TEST plus all exact required candidate checks once complete. No intermediate PR/CI, no local browser, no OC merge/deploy. Deliver directed HH1 RESULT or BLOCK, candidate exact SHA and CI evidence. ARCH then reviews source and actual published single-practitioner flow before OWNER scoped checklist acceptance."
+  ],
+  "gate_ids": [],
+  "file_checks": [],
+  "visual_scenarios": [
+    "Individual consultation staff-created booking: explicit simulated send -> actual QA inbox link opens neutral three choices immediately with no code, account or manual proof; submit care/data affirmative and marketing refusal, single acknowledgement and same appointment no required pending status.",
+    "Individual consultation copied consent link: neutral request-only view, no code or private choices, explicit resend to existing bound recipient; subsequent simulated email follows same code-free consent path."
+  ],
+  "publication": "PR",
+  "components": [
+    "overlay",
+    "button",
+    "choice",
+    "operation_feedback"
+  ],
+  "design_changes": [],
+  "new_components": [],
+  "architecture_refs": [
+    "docs/project/architecture/FRONTEND-CORE.md",
+    "docs/project/architecture/BOOKING-UX.md",
+    "docs/project/architecture/views/consent-center-d078.md",
+    "docs/project/architecture/views/booking-consents-d082.md",
+    "docs/project/architecture/views/patient-access-d091.md",
+    "docs/project/architecture/contracts/C-PATIENT-ACCESS.md",
+    "docs/project/architecture/views/consent-link-d098.md"
+  ],
+  "contract_hashes": {
+    "docs/project/architecture/contracts/C-PATIENT-ACCESS.md": "301531379ac722655104fd07425e5a0619221599e2146ccccd8d459e32cffa59"
+  },
+  "risk_floor": 3,
+  "risks": [
+    "Preserve request-bound consent-only capability and independent clinical/representative authority; do not substitute unauthenticated copied links or typed identity for recipient proof. Keep synthetic behavior and do not claim production-grade verification."
+  ],
+  "review_required": false,
+  "replacements": []
+}

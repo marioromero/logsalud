@@ -1,4 +1,6 @@
 # D-091 — Acceso opcional, reserva y área privada del paciente
+
+**Current override D-098:** Consent acceptance is code-free for all recipients, including QA. See [consent-link-d098](consent-link-d098.md) and C-PATIENT-ACCESS; conflicting earlier consent proof/code steps are superseded, not clinical or independent representative authority.
 Status: APPROVED
 
 Approved OWNER direction: optional account, no code for repeated guest bookings, professional email access without permanent authentication, every guest booking asks all consent decisions, current signed-in consents reused. Source D-091 and C-PATIENT-ACCESS. Replaces D-090 returning entry/proof, D-086/D-087 reuse control and D-001 history-code flow. Keep D-088 modal editing, D-089 feedback, D-090 separate booking mail/manager, existing practice brand, public booking decisions/prices/availability, staff roles and consent-only/manual/representative links. Use the existing master kit. No new brand, library, real credentials/mail or clinical backend.

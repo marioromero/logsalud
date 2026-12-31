@@ -25,7 +25,8 @@
     "D-084/D-085: public initial mode with exactly one active nondeleted treating professional, selectable date and valid start directly, configurable common duration, modality/explicit home surcharge, minimum four identity fields and D-082 consent; no treatment/specialty or duration presentation. Configurable price visibility off by default, public projections respect it; preserve existing catalog mode, staff and private reservation management, snapshots, scope and history. Apply approved view; B-003/I-003 carry authoritative settings, eligibility, quote/privacy and transaction enforcement.",
     "D-086 supersedes D-084/D-085 sole-professional guard: sole implicit; multiple choose eligible specialty, filtered professional sorted Spanish alphabetical, then actual availability. Valid multi mode saves; single actionable invalid state. Remove En curso prerequisite including legacy setting; optional intermediate status retained. Preserve price visibility, snapshot, scope and reschedule. Three neutral choices one bounded dialog, collapsed notice, no routine proof for fresh booking; reuse governed by D-091. No duplicate copy.",
     "D-090 supersedes human-facing management code/manual entry and universal consent reuse action. D-091 supersedes returning entry/proof; guest or optional authenticated session with no typed identity disclosure. Actual reservation success one acknowledgement receipt and confirmation-email delivery outcome, email contains secure scoped private link for later reschedule/cancel. Internal opaque capability only; no real send/persistence in FRONTEND, production verified delivery/failure/retry and cross-session authorized link in B-003/I-003. Preserve atomic booking/consent, conflicts, price/history/privacy and role.",
-    "D-091 current: one Reservar hora entry, before either public booking form optional Iniciar sesión/Crear una cuenta and clear Continuar sin iniciar sesión, valid session skips gateway. Eliminate Ya soy paciente, returning proof/code, reuse action and public identity inference. Every guest reservation all three neutral consent choices; valid same-subject/practice session may reuse applicable current grants, first capture all, missing/renewed required only thereafter, marketing optional. Explicit final commit; expired/mismatch safe sign-in or guest with slot retained and private context cleared. Atomic appointment/consent, separate D-090 confirmation email management unchanged. F-003/B-003/I-003 C-PATIENT-ACCESS."
+    "D-091 current: one Reservar hora entry, before either public booking form optional Iniciar sesión/Crear una cuenta and clear Continuar sin iniciar sesión, valid session skips gateway. Eliminate Ya soy paciente, returning proof/code, reuse action and public identity inference. Every guest reservation all three neutral consent choices; valid same-subject/practice session may reuse applicable current grants, first capture all, missing/renewed required only thereafter, marketing optional. Explicit final commit; expired/mismatch safe sign-in or guest with slot retained and private context cleared. Atomic appointment/consent, separate D-090 confirmation email management unchanged. F-003/B-003/I-003 C-PATIENT-ACCESS.",
+    "D-098: eliminate every human-entered code/OTP/manual token for consent acceptance, including QA and invited/provisional/authorized representative recipients. Authorized explicit send delivers a fresh scoped consent-only email link; opening exposes only authorized neutral choices without separate challenge or account. A manually copied/request-only link may explicitly request a new email only to the same currently bound authorized recipient; it never authenticates, discloses private data, selects/change email, or commits consent. No automatic send on booking or GET, no acceptance on opening. Maintain independent representative/clinical identity authority, same-practice/current request, delivery, expiry/revocation, purpose, chronology, idempotency and withdrawal; no clinical linkage, canonical overwrite or history exposure based solely on mailbox proof. Existing guest/account booking, separate booking-management and staff verification unchanged. FRONTEND synthetic only; B/I enforce hash, short-lived one-use redemption, rate-limiting, rechecks, privacy and atomic response."
   ],
   "spec_refs": [
     "docs/project/PRODUCT.md",
@@ -38,7 +39,8 @@
     "docs/project/architecture/views/public-booking-d086.md",
     "docs/project/architecture/views/logsalud-c31-owner-d090.md",
     "docs/project/architecture/contracts/C-PATIENT-ACCESS.md",
-    "docs/project/architecture/views/patient-access-d091.md"
+    "docs/project/architecture/views/patient-access-d091.md",
+    "docs/project/architecture/views/consent-link-d098.md"
   ],
   "decision_refs": [
     "D-002",
@@ -66,6 +68,7 @@
     "D-085",
     "D-086",
     "D-090",
-    "D-091"
+    "D-091",
+    "D-098"
   ]
 }
