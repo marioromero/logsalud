@@ -4,7 +4,7 @@
   "status": "ACTIVE",
   "active_packet": "F-003-C44",
   "next_actor": "OC",
-  "last_consumed": "084",
+  "last_consumed": "086",
   "next_group": null,
   "correction_epoch": 6,
   "progress_by_phase": {

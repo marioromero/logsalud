@@ -1,5 +1,6 @@
 # D-098 — Consent by email, without codes
-Status: APPROVED. https://github.com/marioromero/logsalud/issues/14#issuecomment-8260145065
+Status: APPROVED
+Receipt: https://github.com/marioromero/logsalud/issues/14#issuecomment-8260145065
 Authority: D-098 and C-PATIENT-ACCESS. This is a narrow correction to the already implemented D-078/D-079/D-082/D-091 consent-only flow.
 
 - Staff-created booking: confirmed with independent pending consent status, no automatic request. Existing authorized Enviar enlace action and one truthful simulated outcome (D-089); existing copy action returns only a request shortcut, never the delivered authenticating capability.
