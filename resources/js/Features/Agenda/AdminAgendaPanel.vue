@@ -3,6 +3,7 @@ import { computed, ref, watch } from "vue";
 import AppAutocomplete from "../../Components/AppAutocomplete.vue";
 import AppButton from "../../Components/AppButton.vue";
 import AppChoice from "../../Components/AppChoice.vue";
+import AppInfoHelp from "../../Components/AppInfoHelp.vue";
 import AppModal from "../../Components/AppModal.vue";
 import AppOperationFeedback from "../../Components/AppOperationFeedback.vue";
 import FormSection from "../../Components/FormSection.vue";
@@ -525,6 +526,45 @@ const personPermissionOrigin = computed(() =>
 );
 
 const generalPolicySummary = computed(() => policySummary(generalPolicyView.value));
+
+const helpCopy = {
+  generalHours:
+    "Define los días y las horas de atención de la consulta. Es el horario que se usa si una profesional no tiene uno propio.",
+  weeklyEditor:
+    "Indica cuándo se atiende cada día. Puedes añadir tramos si hay una pausa y cerrar un día si no atiendes.",
+  lead:
+    "Define hasta qué fecha futura se pueden pedir horas. Por ejemplo, 60 días permite reservar hasta 60 días hacia adelante.",
+  onlineBooking:
+    "Define cómo se ofrecen las horas y qué información ve el paciente al reservar.",
+  generalBlocking:
+    "Define quién puede apartar períodos de la agenda para que no estén disponibles para nuevas reservas.",
+  enabledProfessionals:
+    "Elige quiénes podrán bloquear períodos de su agenda cuando solo algunos tienen permiso.",
+  professional:
+    "Elige de quién quieres consultar o cambiar los ajustes personalizados.",
+  personHours:
+    "Permite definir un horario distinto para esta profesional. Si usa General, sigue el horario de la consulta.",
+  personLead:
+    "Activa un plazo diferente al general para esta profesional. Si no lo activas, se usa el de la consulta.",
+  personPermissions:
+    "Elige si esta profesional puede bloquear horas o si debe seguir la regla general.",
+  bookingMode:
+    "Con una sola profesional, Fecha y hora permite elegir directamente una hora disponible. Por tratamiento, el paciente elige el tratamiento antes de ver los horarios.",
+  defaultDuration:
+    "Tiempo reservado para cada consulta inicial. Si eliges 60 minutos, se ocupa una hora de agenda.",
+  modalities:
+    "Indica si atiendes en la consulta, a domicilio del paciente o en ambos lugares.",
+  homeSurcharge:
+    "Monto adicional por la atención a domicilio, aparte del precio de la consulta.",
+  basePrice:
+    "Monto base de una consulta inicial. Dejarlo vacío significa que no has definido un precio base, no que la atención sea gratis.",
+  publicPrices:
+    "Permite que el paciente vea los precios configurados al reservar. Si lo desactivas, no verá el precio base; el recargo a domicilio se informa cuando corresponda.",
+  cutoff:
+    "Define cuántas horas antes de una cita puede el paciente cambiarla o cancelarla. Con 3 horas, una cita a las 15:00 puede cambiarse hasta las 12:00.",
+  interval:
+    "Separación entre las horas ofrecidas para empezar. Con 15 minutos podrían ofrecerse 09:00, 09:15 y 09:30. No cambia cuánto dura la atención.",
+} as const;
 </script>
 
 <template>
@@ -534,7 +574,10 @@ const generalPolicySummary = computed(() => policySummary(generalPolicyView.valu
         <section data-testid="general-hours-row" class="py-2 first:pt-0">
           <div class="flex flex-wrap items-center justify-between gap-2">
             <div class="min-w-0">
-              <p class="text-sm font-medium text-ink">Horario semanal</p>
+              <p class="flex items-center gap-1.5 text-sm font-medium text-ink">
+                <span class="min-w-0">Horario semanal</span>
+                <AppInfoHelp label="Horario semanal" :text="helpCopy.generalHours" />
+              </p>
               <p class="text-xs text-muted" data-testid="general-hours-summary">{{ generalHours }}</p>
             </div>
             <div class="flex items-center gap-2">
@@ -553,7 +596,10 @@ const generalPolicySummary = computed(() => policySummary(generalPolicyView.valu
         <section data-testid="general-lead-row" class="py-2">
           <div class="flex flex-wrap items-center justify-between gap-2">
             <div class="min-w-0">
-              <p class="text-sm font-medium text-ink">Anticipación de reservas</p>
+              <p class="flex items-center gap-1.5 text-sm font-medium text-ink">
+                <span class="min-w-0">Anticipación de reservas</span>
+                <AppInfoHelp label="Anticipación de reservas" :text="helpCopy.lead" />
+              </p>
               <p class="text-xs text-muted" data-testid="general-lead-summary">{{ limitText(generalLimit) }}</p>
             </div>
             <div class="flex items-center gap-2">
@@ -572,7 +618,13 @@ const generalPolicySummary = computed(() => policySummary(generalPolicyView.valu
         <section data-testid="general-booking-row" class="py-2">
           <div class="flex flex-wrap items-center justify-between gap-2">
             <div class="min-w-0">
-              <p class="text-sm font-medium text-ink">Reservas en línea y gestión de citas</p>
+              <p class="flex items-center gap-1.5 text-sm font-medium text-ink">
+                <span class="min-w-0">Reservas en línea y gestión de citas</span>
+                <AppInfoHelp
+                  label="Reservas en línea y gestión de citas"
+                  :text="helpCopy.onlineBooking"
+                />
+              </p>
               <p class="text-xs text-muted" data-testid="general-booking-summary">{{ generalBookingSummary }}</p>
             </div>
             <div class="flex items-center gap-2">
@@ -591,7 +643,10 @@ const generalPolicySummary = computed(() => policySummary(generalPolicyView.valu
         <section data-testid="general-permissions-row" class="py-2 last:pb-0">
           <div class="flex flex-wrap items-center justify-between gap-2">
             <div class="min-w-0">
-              <p class="text-sm font-medium text-ink">Permisos de bloqueo</p>
+              <p class="flex items-center gap-1.5 text-sm font-medium text-ink">
+                <span class="min-w-0">Permisos de bloqueo</span>
+                <AppInfoHelp label="Permisos de bloqueo" :text="helpCopy.generalBlocking" />
+              </p>
               <p class="text-xs text-muted" data-testid="general-permissions-summary">{{ generalPolicySummary }}</p>
             </div>
             <div class="flex items-center gap-2">
@@ -610,15 +665,22 @@ const generalPolicySummary = computed(() => policySummary(generalPolicyView.valu
     </FormSection>
 
     <FormSection legend="Ajustes personalizados">
-      <AppAutocomplete
-        v-if="roster.length"
-        id="agenda-professional"
-        v-model="chosen"
-        label="Profesional"
-        :options="options"
-        :multiple="false"
-        placeholder="Buscar profesional"
-      />
+      <div v-if="roster.length">
+        <div class="flex items-center gap-1.5">
+          <label for="agenda-professional-input" class="block text-sm font-medium text-ink">
+            Profesional
+          </label>
+          <AppInfoHelp label="Profesional" :text="helpCopy.professional" />
+        </div>
+        <AppAutocomplete
+          id="agenda-professional"
+          v-model="chosen"
+          label=""
+          :options="options"
+          :multiple="false"
+          placeholder="Buscar profesional"
+        />
+      </div>
       <p v-else class="text-sm text-muted">Sin profesionales disponibles en esta consulta.</p>
 
       <template v-if="target && person">
@@ -630,7 +692,10 @@ const generalPolicySummary = computed(() => policySummary(generalPolicyView.valu
           <section data-testid="person-hours-row" class="py-2 first:pt-0">
             <div class="flex flex-wrap items-center justify-between gap-2">
               <div class="min-w-0">
-                <p class="text-sm font-medium text-ink">Horario semanal</p>
+                <p class="flex items-center gap-1.5 text-sm font-medium text-ink">
+                  <span class="min-w-0">Horario semanal</span>
+                  <AppInfoHelp label="Horario semanal propio" :text="helpCopy.personHours" />
+                </p>
                 <p class="flex flex-wrap items-center gap-2 text-xs text-muted">
                   <span data-testid="person-hours-summary">{{ personHours }}</span>
                   <span
@@ -666,7 +731,10 @@ const generalPolicySummary = computed(() => policySummary(generalPolicyView.valu
           <section data-testid="person-lead-row" class="py-2">
             <div class="flex flex-wrap items-center justify-between gap-2">
               <div class="min-w-0">
-                <p class="text-sm font-medium text-ink">Anticipación de reservas</p>
+                <p class="flex items-center gap-1.5 text-sm font-medium text-ink">
+                  <span class="min-w-0">Anticipación de reservas</span>
+                  <AppInfoHelp label="Anticipación de reservas propia" :text="helpCopy.personLead" />
+                </p>
                 <p class="flex flex-wrap items-center gap-2 text-xs text-muted">
                   <span data-testid="person-lead-summary">{{ limitText(personLimit) }}</span>
                   <span
@@ -702,7 +770,10 @@ const generalPolicySummary = computed(() => policySummary(generalPolicyView.valu
           <section data-testid="person-permissions-row" class="py-2 last:pb-0">
             <div class="flex flex-wrap items-center justify-between gap-2">
               <div class="min-w-0">
-                <p class="text-sm font-medium text-ink">Permisos de bloqueo</p>
+                <p class="flex items-center gap-1.5 text-sm font-medium text-ink">
+                  <span class="min-w-0">Permisos de bloqueo</span>
+                  <AppInfoHelp label="Permisos de bloqueo propios" :text="helpCopy.personPermissions" />
+                </p>
                 <p class="flex flex-wrap items-center gap-2 text-xs text-muted">
                   <span data-testid="person-permissions-summary">{{ personPermissionText }}</span>
                   <span
@@ -733,6 +804,10 @@ const generalPolicySummary = computed(() => policySummary(generalPolicyView.valu
       @close="cancelGeneralHours"
     >
       <div v-if="openEditor === 'general-hours'" data-testid="general-hours-editor" class="modal-body">
+        <div class="mb-2 flex items-center gap-1.5 text-sm font-medium text-ink">
+          <span>Días y tramos</span>
+          <AppInfoHelp label="Días y tramos" :text="helpCopy.weeklyEditor" />
+        </div>
         <WeeklyHoursEditor
           :practice-id="practiceId"
           :professional-id="''"
@@ -767,6 +842,10 @@ const generalPolicySummary = computed(() => policySummary(generalPolicyView.valu
         data-testid="person-hours-editor"
         class="modal-body"
       >
+        <div class="mb-2 flex items-center gap-1.5 text-sm font-medium text-ink">
+          <span>Días y tramos</span>
+          <AppInfoHelp label="Días y tramos" :text="helpCopy.weeklyEditor" />
+        </div>
         <WeeklyHoursEditor
           :practice-id="practiceId"
           :professional-id="person.id"
@@ -797,7 +876,7 @@ const generalPolicySummary = computed(() => policySummary(generalPolicyView.valu
       @close="cancelGeneralLead"
     >
       <div v-if="openEditor === 'general-lead'" data-testid="general-lead-editor" class="grid gap-2 text-sm">
-        <LeadTimeFields v-model="generalLead" label="Plazo general" />
+        <LeadTimeFields v-model="generalLead" label="Plazo general" :help="helpCopy.lead" />
         <p v-if="generalLeadError" role="alert" class="text-xs text-[var(--color-danger)]">
           {{ generalLeadError }}
         </p>
@@ -824,7 +903,12 @@ const generalPolicySummary = computed(() => policySummary(generalPolicyView.valu
         class="grid gap-3 text-sm"
       >
         <fieldset class="grid gap-2">
-          <legend class="text-sm font-medium text-ink">Forma de reserva</legend>
+          <legend class="text-sm font-medium text-ink">
+            <span class="inline-flex items-center gap-1.5">
+              Forma de reserva
+              <AppInfoHelp label="Forma de reserva" :text="helpCopy.bookingMode" />
+            </span>
+          </legend>
           <div class="grid gap-2 sm:grid-cols-2">
             <AppChoice
               id="general-booking-mode-initial"
@@ -862,9 +946,18 @@ const generalPolicySummary = computed(() => policySummary(generalPolicyView.valu
           data-testid="general-initial-settings"
           class="grid gap-3 rounded-lg border border-line bg-canvas p-3"
         >
-          <label class="grid gap-1">
-            Duración predeterminada (min)
+          <div class="grid gap-1">
+            <div class="flex items-center gap-1.5">
+              <label for="general-initial-duration" class="block">
+                Duración predeterminada (min)
+              </label>
+              <AppInfoHelp
+                label="Duración predeterminada (min)"
+                :text="helpCopy.defaultDuration"
+              />
+            </div>
             <input
+              id="general-initial-duration"
               v-model.number="generalInitialDuration"
               data-testid="general-initial-duration"
               type="number"
@@ -872,7 +965,7 @@ const generalPolicySummary = computed(() => policySummary(generalPolicyView.valu
               step="1"
               class="field"
             />
-          </label>
+          </div>
           <p
             v-if="generalDurationError"
             data-testid="general-initial-duration-error"
@@ -883,7 +976,12 @@ const generalPolicySummary = computed(() => policySummary(generalPolicyView.valu
           </p>
 
           <fieldset class="grid gap-2">
-            <legend class="text-sm font-medium text-ink">Modalidades</legend>
+            <legend class="text-sm font-medium text-ink">
+              <span class="inline-flex items-center gap-1.5">
+                Modalidades
+                <AppInfoHelp label="Modalidades" :text="helpCopy.modalities" />
+              </span>
+            </legend>
             <div class="flex flex-wrap gap-4">
               <AppChoice
                 id="general-initial-clinic"
@@ -909,9 +1007,12 @@ const generalPolicySummary = computed(() => policySummary(generalPolicyView.valu
           </fieldset>
 
           <div v-if="generalInitialHome" class="grid gap-1">
-            <label for="general-initial-home-fee" class="block text-sm font-medium text-ink">
-              Recargo a domicilio
-            </label>
+            <div class="flex items-center gap-1.5">
+              <label for="general-initial-home-fee" class="block text-sm font-medium text-ink">
+                Recargo a domicilio
+              </label>
+              <AppInfoHelp label="Recargo a domicilio" :text="helpCopy.homeSurcharge" />
+            </div>
             <input
               id="general-initial-home-fee"
               v-model="generalInitialHomeFee"
@@ -932,12 +1033,18 @@ const generalPolicySummary = computed(() => policySummary(generalPolicyView.valu
           </div>
 
           <div class="grid gap-1">
-            <label
-              for="general-initial-base-price"
-              class="block text-sm font-medium text-ink"
-            >
-              Precio de la consulta (opcional)
-            </label>
+            <div class="flex items-center gap-1.5">
+              <label
+                for="general-initial-base-price"
+                class="block text-sm font-medium text-ink"
+              >
+                Precio de la consulta (opcional)
+              </label>
+              <AppInfoHelp
+                label="Precio de la consulta (opcional)"
+                :text="helpCopy.basePrice"
+              />
+            </div>
             <input
               id="general-initial-base-price"
               v-model="generalInitialBasePrice"
@@ -958,17 +1065,33 @@ const generalPolicySummary = computed(() => policySummary(generalPolicyView.valu
           </div>
         </div>
 
-        <AppChoice
-          id="general-show-public-prices"
-          v-model="generalShowPublicPrices"
-          kind="switch"
-          label="Mostrar precios en reservas públicas"
-          :help="generalVisibilityHelp"
-        />
+        <div class="flex items-start gap-1.5">
+          <AppChoice
+            class="min-w-0 flex-1"
+            id="general-show-public-prices"
+            v-model="generalShowPublicPrices"
+            kind="switch"
+            label="Mostrar precios en reservas públicas"
+            :help="generalVisibilityHelp"
+          />
+          <AppInfoHelp
+            label="Mostrar precios en reservas públicas"
+            :text="helpCopy.publicPrices"
+          />
+        </div>
 
-        <label class="grid gap-1">
-          Antelación mínima para cancelar o reprogramar (horas)
+        <div class="grid gap-1">
+          <div class="flex items-center gap-1.5">
+            <label for="general-cutoff-input" class="block">
+              Antelación mínima para cancelar o reprogramar (horas)
+            </label>
+            <AppInfoHelp
+              label="Antelación mínima para cancelar o reprogramar (horas)"
+              :text="helpCopy.cutoff"
+            />
+          </div>
           <input
+            id="general-cutoff-input"
             v-model.number="generalCutoff"
             data-testid="general-cutoff-input"
             type="number"
@@ -977,10 +1100,19 @@ const generalPolicySummary = computed(() => policySummary(generalPolicyView.valu
             step="1"
             class="field"
           />
-        </label>
-        <label class="grid gap-1">
-          Intervalo entre horas de inicio (minutos)
+        </div>
+        <div class="grid gap-1">
+          <div class="flex items-center gap-1.5">
+            <label for="general-interval-input" class="block">
+              Intervalo entre horas de inicio (minutos)
+            </label>
+            <AppInfoHelp
+              label="Intervalo entre horas de inicio (minutos)"
+              :text="helpCopy.interval"
+            />
+          </div>
           <input
+            id="general-interval-input"
             v-model.number="generalInterval"
             data-testid="general-interval-input"
             type="number"
@@ -989,7 +1121,7 @@ const generalPolicySummary = computed(() => policySummary(generalPolicyView.valu
             step="5"
             class="field"
           />
-        </label>
+        </div>
         <p v-if="generalBookingError" role="alert" class="text-xs text-[var(--color-danger)]">
           {{ generalBookingError }}
         </p>
@@ -1014,23 +1146,41 @@ const generalPolicySummary = computed(() => policySummary(generalPolicyView.valu
         data-testid="general-permissions-editor"
         class="grid gap-2 text-sm"
       >
-        <label class="flex items-center gap-2">
-          <input v-model="generalPolicy.mode" type="radio" value="all" /> Todos los profesionales
-        </label>
-        <label class="flex items-center gap-2">
-          <input v-model="generalPolicy.mode" type="radio" value="none" /> Nadie
-        </label>
-        <label class="flex items-center gap-2">
-          <input v-model="generalPolicy.mode" type="radio" value="some" /> Solo los seleccionados
-        </label>
-        <AppAutocomplete
-          v-if="generalPolicy.mode === 'some'"
-          id="block-allowed"
-          v-model="generalPolicy.ids"
-          label="Profesionales habilitados"
-          :options="options"
-          placeholder="Buscar por nombre"
-        />
+        <fieldset class="grid gap-2">
+          <legend class="text-sm font-medium text-ink">
+            <span class="inline-flex items-center gap-1.5">
+              Quién puede bloquear
+              <AppInfoHelp label="Quién puede bloquear" :text="helpCopy.generalBlocking" />
+            </span>
+          </legend>
+          <label class="flex items-center gap-2">
+            <input v-model="generalPolicy.mode" type="radio" value="all" /> Todos los profesionales
+          </label>
+          <label class="flex items-center gap-2">
+            <input v-model="generalPolicy.mode" type="radio" value="none" /> Nadie
+          </label>
+          <label class="flex items-center gap-2">
+            <input v-model="generalPolicy.mode" type="radio" value="some" /> Solo los seleccionados
+          </label>
+        </fieldset>
+        <div v-if="generalPolicy.mode === 'some'">
+          <div class="flex items-center gap-1.5">
+            <label for="block-allowed-input" class="block text-sm font-medium text-ink">
+              Profesionales habilitados
+            </label>
+            <AppInfoHelp
+              label="Profesionales habilitados"
+              :text="helpCopy.enabledProfessionals"
+            />
+          </div>
+          <AppAutocomplete
+            id="block-allowed"
+            v-model="generalPolicy.ids"
+            label=""
+            :options="options"
+            placeholder="Buscar por nombre"
+          />
+        </div>
         <p v-if="generalPolicyError" role="alert" class="text-xs text-[var(--color-danger)]">
           {{ generalPolicyError }}
         </p>
@@ -1052,16 +1202,24 @@ const generalPolicySummary = computed(() => policySummary(generalPolicyView.valu
       @close="cancelPersonLead"
     >
       <div v-if="openEditor === 'person-lead' && person" data-testid="person-lead-editor" class="grid gap-2 text-sm">
-        <label class="flex items-center gap-2">
-          <input
-            type="checkbox"
-            data-testid="person-lead-override"
-            :checked="!!personLead"
-            @change="personLead = ($event.target as HTMLInputElement).checked ? { ...(personRules?.individual ?? personRules?.general ?? generalRule) } : null"
-          />
-          Plazo propio para {{ person.name }}
-        </label>
-        <LeadTimeFields v-if="personLead" v-model="personLead" label="Plazo personalizado" />
+        <div class="flex flex-wrap items-center gap-1.5">
+          <label class="flex items-center gap-2">
+            <input
+              type="checkbox"
+              data-testid="person-lead-override"
+              :checked="!!personLead"
+              @change="personLead = ($event.target as HTMLInputElement).checked ? { ...(personRules?.individual ?? personRules?.general ?? generalRule) } : null"
+            />
+            Plazo propio para {{ person.name }}
+          </label>
+          <AppInfoHelp label="Plazo propio" :text="helpCopy.personLead" />
+        </div>
+        <LeadTimeFields
+          v-if="personLead"
+          v-model="personLead"
+          label="Plazo personalizado"
+          :help="helpCopy.lead"
+        />
         <p v-if="personLeadError" role="alert" class="text-xs text-[var(--color-danger)]">
           {{ personLeadError }}
         </p>
@@ -1087,39 +1245,47 @@ const generalPolicySummary = computed(() => policySummary(generalPolicyView.valu
         data-testid="person-permissions-editor"
         class="grid gap-2 text-sm"
       >
-        <label class="flex items-center gap-2">
-          <input
-            type="radio"
-            name="person-permission"
-            value="inherit"
-            data-testid="permission-inherit"
-            :checked="personPermissionDraft === 'inherit'"
-            @change="personPermissionDraft = 'inherit'"
-          />
-          Usar configuración general
-        </label>
-        <label class="flex items-center gap-2">
-          <input
-            type="radio"
-            name="person-permission"
-            value="allow"
-            data-testid="permission-allow"
-            :checked="personPermissionDraft === 'allow'"
-            @change="personPermissionDraft = 'allow'"
-          />
-          Permitir
-        </label>
-        <label class="flex items-center gap-2">
-          <input
-            type="radio"
-            name="person-permission"
-            value="deny"
-            data-testid="permission-deny"
-            :checked="personPermissionDraft === 'deny'"
-            @change="personPermissionDraft = 'deny'"
-          />
-          No permitir
-        </label>
+        <fieldset class="grid gap-2">
+          <legend class="text-sm font-medium text-ink">
+            <span class="inline-flex items-center gap-1.5">
+              Permisos propios
+              <AppInfoHelp label="Permisos propios" :text="helpCopy.personPermissions" />
+            </span>
+          </legend>
+          <label class="flex items-center gap-2">
+            <input
+              type="radio"
+              name="person-permission"
+              value="inherit"
+              data-testid="permission-inherit"
+              :checked="personPermissionDraft === 'inherit'"
+              @change="personPermissionDraft = 'inherit'"
+            />
+            Usar configuración general
+          </label>
+          <label class="flex items-center gap-2">
+            <input
+              type="radio"
+              name="person-permission"
+              value="allow"
+              data-testid="permission-allow"
+              :checked="personPermissionDraft === 'allow'"
+              @change="personPermissionDraft = 'allow'"
+            />
+            Permitir
+          </label>
+          <label class="flex items-center gap-2">
+            <input
+              type="radio"
+              name="person-permission"
+              value="deny"
+              data-testid="permission-deny"
+              :checked="personPermissionDraft === 'deny'"
+              @change="personPermissionDraft = 'deny'"
+            />
+            No permitir
+          </label>
+        </fieldset>
       </div>
       <template #actions>
         <AppButton

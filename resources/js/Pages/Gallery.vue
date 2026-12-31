@@ -17,6 +17,7 @@ import AppCard from "../Components/AppCard.vue";
 import StatusBadge from "../Components/StatusBadge.vue";
 import AppTabs from "../Components/AppTabs.vue";
 import AppModal from "../Components/AppModal.vue";
+import AppInfoHelp from "../Components/AppInfoHelp.vue";
 import AppOperationFeedback from "../Components/AppOperationFeedback.vue";
 import AppAlert from "../Components/AppAlert.vue";
 import AppAutocomplete from "../Components/AppAutocomplete.vue";
@@ -87,6 +88,8 @@ const form = reactive({
   rangeStart: "",
   rangeEnd: "",
   code: "",
+  helpDuration: "60",
+  helpNeighbor: false,
 });
 
 const serviceOptions = [
@@ -913,6 +916,49 @@ const remaining = computed(() =>
           @dismiss-toast="dismissOperationToast"
           @acknowledge="acknowledgeOperation"
         />
+      </SectionPanel>
+
+      <SectionPanel
+        id="context_help"
+        control="context_help"
+        title="Ayuda contextual"
+        description="Información breve y descartable junto a un ajuste, sin cambiar su valor."
+        tone="blend"
+        icon-name="feedback"
+      >
+        <AppCard title="Ajuste con explicación" caption="Pase el puntero, enfoque o pulse el icono para leer la ayuda.">
+          <div class="flex flex-wrap items-start gap-x-6 gap-y-4">
+            <div class="grid gap-1">
+              <div class="flex items-center gap-1.5">
+                <label for="demo-context-help-field" class="block text-sm font-medium text-ink">
+                  Duración de ejemplo (min)
+                </label>
+                <AppInfoHelp
+                  label="Duración de ejemplo (min)"
+                  text="Tiempo reservado para cada consulta inicial. Si eliges 60 minutos, se ocupa una hora de agenda."
+                />
+              </div>
+              <input
+                id="demo-context-help-field"
+                v-model="form.helpDuration"
+                data-testid="demo-context-help-field"
+                type="number"
+                min="1"
+                step="1"
+                class="w-32 rounded-lg border border-line bg-surface px-3 py-2 text-sm text-ink"
+              />
+            </div>
+            <label class="flex items-center gap-2 text-sm text-ink">
+              <input
+                v-model="form.helpNeighbor"
+                data-testid="demo-context-help-neighbor"
+                type="checkbox"
+                class="size-4 accent-[var(--ls-brand-primary)]"
+              />
+              Control vecino intacto
+            </label>
+          </div>
+        </AppCard>
       </SectionPanel>
 
       <SectionPanel id="portal" title="Portal del paciente" description="Composición de resumen de planes y sesiones, sin datos clínicos." tone="blend" icon-name="portal">
