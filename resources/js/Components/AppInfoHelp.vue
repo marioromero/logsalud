@@ -23,7 +23,7 @@ const isOpen = computed(() => activeHelp.value === instance);
 let closeTimer: number | null = null;
 let rootHovered = false;
 let popupHovered = false;
-let pointerFocus = false;
+let pointerInteraction = false;
 
 function clearCloseTimer(): void {
   if (closeTimer !== null) {
@@ -96,17 +96,21 @@ function onPopupPointerLeave(event: PointerEvent): void {
 }
 
 function onPointerDown(): void {
-  pointerFocus = true;
+  pointerInteraction = true;
 }
 
 function onPointerUp(): void {
   window.setTimeout(() => {
-    pointerFocus = false;
-  }, 0);
+    pointerInteraction = false;
+  }, 700);
+}
+
+function onPointerCancel(): void {
+  pointerInteraction = false;
 }
 
 function onFocus(): void {
-  if (pointerFocus) {
+  if (pointerInteraction) {
     return;
   }
   clearCloseTimer();
@@ -115,7 +119,7 @@ function onFocus(): void {
 }
 
 function onBlur(event: FocusEvent): void {
-  pointerFocus = false;
+  pointerInteraction = false;
   if (!isOpen.value) {
     return;
   }
@@ -127,7 +131,7 @@ function onBlur(event: FocusEvent): void {
 }
 
 function onClick(): void {
-  pointerFocus = false;
+  pointerInteraction = false;
   if (isOpen.value && mode.value === "pinned") {
     close();
     return;
@@ -240,7 +244,7 @@ onBeforeUnmount(() => {
       class="relative inline-flex size-7 -my-1 shrink-0 items-center justify-center rounded-full border border-line bg-surface text-primary transition hover:tint-primary after:absolute after:-inset-1.5 after:content-['']"
       @pointerdown="onPointerDown"
       @pointerup="onPointerUp"
-      @pointercancel="onPointerUp"
+      @pointercancel="onPointerCancel"
       @focus="onFocus"
       @blur="onBlur"
       @click.stop.prevent="onClick"

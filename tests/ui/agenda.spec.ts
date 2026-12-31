@@ -3329,10 +3329,12 @@ test("D-084 admin manages initial booking settings, validation, prices and persi
   await expect(bookingDialog).toBeVisible();
   await expect(bookingDialog.getByText("Ajustes generales")).toHaveCount(0);
   await expect(
-    bookingDialog.getByLabel("Antelación mínima para cancelar o reprogramar (horas)"),
+    bookingDialog.getByLabel("Antelación mínima para cancelar o reprogramar (horas)", {
+      exact: true,
+    }),
   ).toBeVisible();
   await expect(
-    bookingDialog.getByLabel("Intervalo entre horas de inicio (minutos)"),
+    bookingDialog.getByLabel("Intervalo entre horas de inicio (minutos)", { exact: true }),
   ).toBeVisible();
   await expect(
     bookingDialog.getByText("Antelación para cambios del paciente (horas)"),
@@ -4509,7 +4511,7 @@ test("D-100 contextual help explains agenda settings without changing values or 
   });
   await modeHelp.focus();
   await expect(tooltip).toContainText("Por tratamiento, el paciente elige el tratamiento antes de ver los horarios.");
-  await durationHelp.click();
+  await durationHelp.focus();
   await expect(page.getByRole("tooltip")).toHaveCount(1);
   await expect(tooltip).toContainText("Tiempo reservado para cada consulta inicial.");
   await page.keyboard.press("Escape");
