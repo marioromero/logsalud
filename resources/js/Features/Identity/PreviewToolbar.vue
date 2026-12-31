@@ -16,7 +16,11 @@ import {
   syntheticBookingEmails,
   type SyntheticBookingEmail,
 } from "../Agenda/bookingNotifications";
-import { openManageRoute } from "../Patients/navigation";
+import { openConsentRoute, openManageRoute } from "../Patients/navigation";
+import {
+  syntheticConsentEmails,
+  type SyntheticConsentEmail,
+} from "../Patients/consentNotifications";
 import {
   activateAccessEmail,
   expirePatientSession,
@@ -265,6 +269,14 @@ function openSyntheticAccessLink(email: SyntheticAccessEmail): void {
     result.status === "valid" ? result.data : { kind: "invalid" };
 }
 
+function openSyntheticConsentLink(email: SyntheticConsentEmail): void {
+  if (email.status !== "sent") {
+    return;
+  }
+  setMode("public");
+  openConsentRoute(email.token);
+}
+
 function maskedEmail(value: string): string {
   const [local, domain] = value.split("@");
   if (!domain) {
@@ -403,7 +415,11 @@ const sessionLabel = computed(() => {
       >
         <p class="font-medium text-ink">Bandeja sintética (QA) · solo esta ejecución</p>
         <ul
-          v-if="syntheticAccessEmails.length || syntheticBookingEmails.length"
+          v-if="
+            syntheticAccessEmails.length ||
+            syntheticBookingEmails.length ||
+            syntheticConsentEmails.length
+          "
           class="mt-1 grid gap-1"
         >
           <li
@@ -456,6 +472,28 @@ const sessionLabel = computed(() => {
               @click="openSyntheticManagementLink(email)"
             >
               Abrir enlace de gestión
+            </AppButton>
+          </li>
+          <li
+            v-for="email in syntheticConsentEmails"
+            :key="email.requestId"
+            :data-testid="'qa-consent-email-' + email.requestId"
+            class="flex flex-wrap items-center justify-between gap-1 rounded border border-line bg-canvas px-2 py-1"
+          >
+            <span class="min-w-0 break-all text-ink">
+              {{ maskedEmail(email.recipientEmail) }} ·
+              Solicitud de consentimiento ·
+              {{ email.status === "sent" ? "Correo simulado enviado" : "Fallo simulado" }}
+              · intento {{ email.attempts }}
+            </span>
+            <AppButton
+              v-if="email.status === 'sent'"
+              size="sm"
+              variant="secondary"
+              :data-testid="'qa-consent-email-link-' + email.requestId"
+              @click="openSyntheticConsentLink(email)"
+            >
+              Abrir enlace de consentimiento
             </AppButton>
           </li>
         </ul>

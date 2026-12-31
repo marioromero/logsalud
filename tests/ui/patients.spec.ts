@@ -320,11 +320,27 @@ test("verifies patients and staff manages consent links without staff declaratio
   ).toBeVisible();
   await acceptAck(page);
   await expect(page.getByTestId("patient-consent-request-status")).toHaveText("Error de envío");
+  const consentMail = page.getByTestId("qa-consent-email-consentreq-pac-central-001-1");
+  await expect(consentMail).toContainText("Solicitud de consentimiento");
+  await expect(consentMail).toContainText("j***@demo.test");
+  await expect(consentMail).toContainText("Fallo simulado");
+  await expect(consentMail).toContainText("intento 1");
+  await expect(
+    page.getByTestId("qa-consent-email-link-consentreq-pac-central-001-1"),
+  ).toHaveCount(0);
+  await expect(page.getByTestId("qa-synthetic-inbox")).not.toContainText(
+    "josefa.herrera@demo.test",
+  );
   await expect(page.getByTestId("patient-preference-care")).toContainText("Sin respuesta");
   await page.getByTestId("patient-consent-simulate-failure").uncheck();
   await page.getByTestId("patient-consent-send").click();
-  await acceptAck(page, "Solicitud enviada.");
+  await acceptAck(page, "Solicitud de consentimiento simulada.");
   await expect(page.getByTestId("patient-consent-request-status")).toHaveText("Enviada");
+  await expect(consentMail).toContainText("Correo simulado enviado");
+  await expect(consentMail).toContainText("intento 2");
+  await expect(
+    page.getByTestId("qa-consent-email-link-consentreq-pac-central-001-1"),
+  ).toBeVisible();
   await expect(page.getByTestId("patient-consent-request-meta")).toContainText("Correo · j***@demo.test");
   await expect(page.getByTestId("patient-preference-care")).toContainText("Sin respuesta");
   await expect(page.getByTestId("patient-consent-request-history")).toContainText("Solicitud · Enviada");
@@ -2729,7 +2745,7 @@ test("representative-only patient verification does not enable direct patient ma
     "Representante sin contacto verificado.",
   );
   await page.getByTestId("patient-consent-send").click();
-  await acceptAck(page, "Solicitud enviada.");
+  await acceptAck(page, "Solicitud de consentimiento simulada.");
   await expect(page.getByTestId("patient-consent-request-status")).toHaveText("Enviada");
 
   // The delivered direct token cannot bypass patient mailbox proof after representative-only verification.
@@ -2791,7 +2807,7 @@ test("patient mailbox proof enables direct link for that contact and contact cha
   await expect(page.getByTestId("patient-detail-status")).toHaveText("Verificado");
   await page.getByRole("tab", { name: "Consentimientos" }).click();
   await page.getByTestId("patient-consent-send").click();
-  await acceptAck(page, "Solicitud enviada.");
+  await acceptAck(page, "Solicitud de consentimiento simulada.");
   await expect(page.getByTestId("patient-consent-request-status")).toHaveText("Enviada");
 
   await page.evaluate((value) => {
@@ -2849,7 +2865,7 @@ test("verified representative recipient uses its own contact and code; staff sel
   const token = new URL(link).searchParams.get("consent") ?? "";
   expect(token).toBe("consent-central-pac-central-003-1");
   await page.getByTestId("patient-consent-send").click();
-  await acceptAck(page, "Solicitud enviada.");
+  await acceptAck(page, "Solicitud de consentimiento simulada.");
   await expect(page.getByTestId("patient-consent-request-status")).toHaveText("Enviada");
   await expect(page.getByTestId("patient-consent-request-meta")).toContainText(
     "Correo · p***@demo.test",
@@ -2931,7 +2947,7 @@ test("failed resend keeps prior delivery, new notice response updates, and super
   await page.getByRole("tab", { name: "Consentimientos" }).click();
   await expect(page.getByTestId("patient-consent-panel")).toBeVisible();
   await page.getByTestId("patient-consent-send").click();
-  await acceptAck(page, "Solicitud enviada.");
+  await acceptAck(page, "Solicitud de consentimiento simulada.");
   await expect(page.getByTestId("patient-consent-request-status")).toHaveText("Enviada");
   await page.getByTestId("patient-consent-simulate-failure").check();
   await page.getByTestId("patient-consent-send").click();
@@ -2940,6 +2956,14 @@ test("failed resend keeps prior delivery, new notice response updates, and super
   ).toBeVisible();
   await acceptAck(page);
   await expect(page.getByTestId("patient-consent-request-status")).toHaveText("Enviada");
+  const retainedConsentMail = page.getByTestId(
+    "qa-consent-email-consentreq-pac-central-001-1",
+  );
+  await expect(retainedConsentMail).toContainText("Fallo simulado");
+  await expect(retainedConsentMail).toContainText("intento 2");
+  await expect(
+    page.getByTestId("qa-consent-email-link-consentreq-pac-central-001-1"),
+  ).toHaveCount(0);
   await expect(page.getByTestId("patient-consent-latest-attempt-error")).toContainText(
     "15/12/2026 10:00",
   );
@@ -2954,8 +2978,13 @@ test("failed resend keeps prior delivery, new notice response updates, and super
   await expect(requestHistory).toContainText("Solicitud · Error de envío");
   await page.getByTestId("patient-consent-simulate-failure").uncheck();
   await page.getByTestId("patient-consent-send").click();
-  await acceptAck(page, "Solicitud enviada.");
+  await acceptAck(page, "Solicitud de consentimiento simulada.");
   await expect(page.getByTestId("patient-consent-request-status")).toHaveText("Enviada");
+  await expect(retainedConsentMail).toContainText("Correo simulado enviado");
+  await expect(retainedConsentMail).toContainText("intento 3");
+  await expect(
+    page.getByTestId("qa-consent-email-link-consentreq-pac-central-001-1"),
+  ).toBeVisible();
   await expect(page.getByTestId("patient-consent-latest-attempt-error")).toHaveCount(0);
   await expect(
     requestHistory.locator("li").filter({ hasText: "Solicitud · Enviada" }),
@@ -3211,7 +3240,7 @@ test("CI-only candidate visual evidence capture for staff and recipient consent"
   await acceptAck(page);
   await page.getByTestId("patient-consent-simulate-failure").uncheck();
   await page.getByTestId("patient-consent-send").click();
-  await acceptAck(page, "Solicitud enviada.");
+  await acceptAck(page, "Solicitud de consentimiento simulada.");
   await expect(page.getByTestId("patient-consent-request-status")).toHaveText("Enviada");
 
   // Same-runtime recipient response reflected on staff return without reload.

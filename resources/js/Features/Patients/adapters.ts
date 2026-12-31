@@ -57,6 +57,7 @@ import {
   readPatientsState,
   writePatientsState,
 } from "./storage";
+import { recordConsentEmailAttempt } from "./consentNotifications";
 
 /**
  * Single synthetic patients/consent adapter.
@@ -971,6 +972,7 @@ function applySendAttempt(
   request: ConsentRequest,
   now: Date,
   simulateFailure: boolean,
+  context: { practiceId: string; owner: "patient" | "booking" },
 ): boolean {
   const at = now.toISOString();
   request.attempts += 1;
@@ -985,18 +987,26 @@ function applySendAttempt(
     error: simulateFailure ? "No se pudo enviar el correo." : null,
   };
   request.deliveryAttempts.push(attempt);
+  let sent = true;
   if (simulateFailure) {
     request.lastError = "No se pudo enviar el correo.";
     if (!request.sentAt && request.status !== "sent" && request.status !== "responded") {
       request.status = "send_error";
     }
-    return false;
+    sent = false;
+  } else {
+    request.status = "sent";
+    request.sentAt = at;
+    request.lastError = null;
+    request.deliveryChannel = "email";
   }
-  request.status = "sent";
-  request.sentAt = at;
-  request.lastError = null;
-  request.deliveryChannel = "email";
-  return true;
+  recordConsentEmailAttempt({
+    practiceId: context.practiceId,
+    owner: context.owner,
+    request,
+    success: sent,
+  });
+  return sent;
 }
 
 function hasSuccessfulEmailDelivery(request: ConsentRequest): boolean {
@@ -1508,6 +1518,7 @@ export function createMockPatientsAdapter(): PatientsAdapter {
         prepared.request,
         now,
         Boolean(options?.simulateFailure),
+        { practiceId, owner: "patient" },
       );
       patient.updatedAt = now.toISOString();
       writePatientsState(state);
@@ -1999,7 +2010,10 @@ export function createMockPatientsAdapter(): PatientsAdapter {
         return bookingRecipientChanged<BookingConsentIssue>();
       }
       const request = ensureBookingConsentRequest(practiceId, booking, now, authorization);
-      const sent = applySendAttempt(request, now, Boolean(options?.simulateFailure));
+      const sent = applySendAttempt(request, now, Boolean(options?.simulateFailure), {
+        practiceId,
+        owner: "booking",
+      });
       booking.updatedAt = at;
       writePatientsState(state);
       return { status: "valid", data: bookingIssue(booking, request, sent) };
@@ -2022,7 +2036,10 @@ export function createMockPatientsAdapter(): PatientsAdapter {
       }
       const now = new Date();
       const request = ensureBookingConsentRequest(practiceId, booking, now, authorization);
-      const sent = applySendAttempt(request, now, Boolean(options?.simulateFailure));
+      const sent = applySendAttempt(request, now, Boolean(options?.simulateFailure), {
+        practiceId,
+        owner: "booking",
+      });
       booking.updatedAt = now.toISOString();
       writePatientsState(state);
       return { status: "valid", data: bookingIssue(booking, request, sent) };
@@ -2074,7 +2091,10 @@ export function createMockPatientsAdapter(): PatientsAdapter {
       }
       const now = new Date();
       const request = ensureBookingConsentRequest(practiceId, booking, now, authorization);
-      const sent = applySendAttempt(request, now, Boolean(options?.simulateFailure));
+      const sent = applySendAttempt(request, now, Boolean(options?.simulateFailure), {
+        practiceId,
+        owner: "booking",
+      });
       booking.updatedAt = now.toISOString();
       writePatientsState(state);
       return { status: "valid", data: bookingIssue(booking, request, sent) };

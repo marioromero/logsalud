@@ -245,8 +245,11 @@ async function send(): Promise<void> {
   }
   simulateFailure.value = false;
   currentPatient.value = result.data.patient;
-  showAck({ title: "Solicitud enviada", message: "Solicitud enviada." });
-  emit("changed", result.data.patient, "Solicitud enviada.");
+  showAck({
+    title: "Solicitud de consentimiento simulada",
+    message: "Solicitud de consentimiento simulada.",
+  });
+  emit("changed", result.data.patient, "Solicitud de consentimiento simulada.");
 }
 
 async function copy(): Promise<void> {

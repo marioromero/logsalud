@@ -3942,6 +3942,82 @@ test("C41 single practitioner kinesiology scenario keeps staff identity consiste
     "02/02/2036 10:00–10:40",
   );
 
+  // C43: explicit consent send uses the shared simulated inbox and real route proof.
+  await expect(page.getByTestId("consent-status-alert")).toContainText(
+    "Consentimientos pendientes",
+  );
+  await expect(page.getByTestId("consent-status-purposes")).toContainText(
+    "Pendiente: Atención, Datos personales y médicos",
+  );
+  await expect(page.getByTestId("consent-status-send")).toHaveText("Enviar enlace");
+  await expect(page.locator('[data-testid^="qa-consent-email-consentreq-"]')).toHaveCount(0);
+  await page.getByTestId("consent-status-send").click();
+  await expect(page.getByTestId("operation-ack")).toHaveCount(1);
+  await acceptAck(page, "Solicitud de consentimiento simulada");
+  await closeDetailDialog(page);
+  const consentMail = page.locator('[data-testid^="qa-consent-email-consentreq-"]');
+  await expect(consentMail).toHaveCount(1);
+  await expect(consentMail).toContainText("Solicitud de consentimiento");
+  await expect(consentMail).toContainText("p***@demo.test");
+  await expect(consentMail).toContainText("Correo simulado enviado");
+  await expect(consentMail).toContainText("intento 1");
+  await expect(consentMail).not.toContainText("paciente.c42@demo.test");
+  await expect(consentMail).not.toContainText("Paciente Staff C42");
+  await expect(consentMail).not.toContainText("direct-");
+  const consentLinks = page.locator('[data-testid^="qa-consent-email-link-"]');
+  await expect(consentLinks).toHaveCount(1);
+  await expect(consentLinks).toContainText("Abrir enlace de consentimiento");
+  await consentLinks.click();
+  await expect(page.getByTestId("invitation-enrollment")).toBeVisible();
+  await expect(page.getByTestId("invitation-pending")).toBeVisible();
+  await expect(page.getByTestId("invitation-verified")).toHaveCount(0);
+  await expect(page.getByTestId("invitation-verify-code-hint")).toContainText("482913");
+  await page.locator("#invitation-verify-code").fill("482913");
+  await page.getByTestId("invitation-verify-submit").click();
+  await expect(page.getByTestId("invitation-verified")).toBeVisible();
+  await expect(page.getByTestId("invitation-verified-name")).toHaveText("Paciente Staff C42");
+  for (const purpose of ["care", "data", "marketing"]) {
+    await expect(page.locator(`#invitation-consent-${purpose}-accept`)).not.toBeChecked();
+    await expect(page.locator(`#invitation-consent-${purpose}-decline`)).not.toBeChecked();
+  }
+  await expect(page.getByTestId("invitation-consent-submit")).toBeDisabled();
+  await expect(page.getByTestId("invitation-consent-confirmation")).toHaveCount(0);
+  await page.locator("#invitation-consent-care-accept").check();
+  await page.locator("#invitation-consent-data-accept").check();
+  await page.locator("#invitation-consent-marketing-decline").check();
+  await page.getByTestId("invitation-consent-submit").click();
+  await acceptAck(page, "Tus decisiones de consentimiento fueron guardadas.");
+  await expect(page.getByTestId("invitation-consent-confirmation")).toHaveCount(1);
+  await expect(page.getByTestId("invitation-saved-care")).toContainText("Aceptado");
+  await expect(page.getByTestId("invitation-saved-data")).toContainText("Aceptado");
+  await expect(page.getByTestId("invitation-saved-marketing")).toContainText("Rechazado");
+  await expect(page.getByTestId("invitation-consent-submit")).toHaveCount(0);
+  await page.getByTestId("invitation-history-toggle").click();
+  const invitationHistory = page.getByTestId("invitation-history");
+  await expect(invitationHistory.locator("li")).toHaveCount(3);
+  await expect(
+    invitationHistory.locator("li", { hasText: "Consentimiento para la atención · Aceptado" }),
+  ).toHaveCount(1);
+  await expect(
+    invitationHistory.locator("li", {
+      hasText: "Tratamiento de datos personales y médicos · Aceptado",
+    }),
+  ).toHaveCount(1);
+  await expect(
+    invitationHistory.locator("li", {
+      hasText: "Comunicaciones de marketing (opcional) · Rechazado",
+    }),
+  ).toHaveCount(1);
+  await page.getByTestId("public-back-intranet").click();
+  await expect(page.getByTestId("agenda-summary")).toBeVisible();
+  await expect(staffRow).toBeVisible();
+  await expect(staffRow).not.toContainText("Consentimientos");
+  await expect(page.getByTestId("staff-appointment-consent-cita-2")).toHaveCount(0);
+  await expect(page.locator('[data-testid^="qa-consent-email-consentreq-"]')).toHaveCount(1);
+  await staffRow.getByTestId("staff-appointment-open-cita-2").click();
+  await expect(staffDetail).toBeVisible();
+  await expect(page.getByTestId("consent-status-alert")).toHaveCount(0);
+
   await page.getByTestId("staff-action-edit-cita-2").click();
   const staffEditDialog = page.getByRole("dialog", { name: "Editar reserva" });
   await expect(staffEditDialog).toBeVisible();
