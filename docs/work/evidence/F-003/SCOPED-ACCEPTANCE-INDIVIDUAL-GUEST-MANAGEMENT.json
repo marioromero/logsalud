@@ -1,0 +1,27 @@
+{
+  "schema": 1,
+  "group_id": "F-003",
+  "status": "SCOPED_ACCEPTED",
+  "packet_id": "F-003-C41",
+  "integrated_sha": "4449280679458719915a461e17f63fc99596d33a",
+  "published_sha": "a3f9397fa8de7cf54b5000358a8b6298003589df",
+  "prior_pending_evidence_ref": "docs/work/evidence/F-003/VISUAL-PENDING-C40.json",
+  "scope": "Individual-practice patient guest booking, neutral consent and optional marketing refusal, one booking receipt with synthetic mail link, reprogramming and cancellation through the same scoped manager.",
+  "arch_ux": {
+    "actor": "ARCH",
+    "decision": "APPROVED",
+    "sha": "a3f9397fa8de7cf54b5000358a8b6298003589df",
+    "receipt": "https://github.com/marioromero/logsalud/issues/14#issuecomment-8243081903"
+  },
+  "owner_acceptance": {
+    "actor": "OWNER",
+    "decision": "ACCEPTED",
+    "sha": "a3f9397fa8de7cf54b5000358a8b6298003589df",
+    "observed_at": "2026-12-31",
+    "receipt": "https://github.com/marioromero/logsalud/issues/14#issuecomment-8244342814",
+    "scenarios": [
+      "Individual-practice patient guest booking, neutral consent and optional marketing refusal, one booking receipt with synthetic mail link, reprogramming and cancellation through the same scoped manager."
+    ]
+  },
+  "boundary": "Accepts this bounded inherited consultation-only guest flow, not entire C40 scenarios or variants, not multiprofessional, not F-003 VERIFIED, not release. Prior C41 scope and all other pending reviews retained."
+}

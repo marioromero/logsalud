@@ -1,9 +1,9 @@
 {
   "schema": 1,
   "phase": "FRONTEND",
-  "status": "VISUAL_PENDING",
-  "active_packet": "F-003-C41",
-  "next_actor": "OWNER",
+  "status": "READY",
+  "active_packet": null,
+  "next_actor": "ARCH",
   "last_consumed": "080",
   "next_group": "F-003",
   "correction_epoch": 6,
@@ -22,7 +22,7 @@
     }
   },
   "retired_groups": 0,
-  "issue": 14,
+  "issue": null,
   "checkpoint": {
     "kind": "VISUAL_PENDING",
     "packet": "F-003-C41",
@@ -32,10 +32,11 @@
     "reviewed": {
       "sha": "4449280679458719915a461e17f63fc99596d33a",
       "scenarios": {
-        "Synthetic sole administrator/practitioner, one Kinesiologia specialty and two sample treatments: consistent staff identity, public date and time without extra choices, one confirmation, and the same booking visible on that clinician's agenda.": "docs/work/evidence/F-003/VISUAL-PENDING-C41.json"
+        "Synthetic sole administrator/practitioner, one Kinesiologia specialty and two sample treatments: consistent staff identity, public date and time without extra choices, one confirmation, and the same booking visible on that clinician's agenda.": "docs/work/evidence/F-003/VISUAL-PENDING-C41.json",
+        "Individual-practice patient guest booking, neutral consent and optional marketing refusal, one booking receipt with synthetic mail link, reprogramming and cancellation through the same scoped manager.": "docs/work/evidence/F-003/SCOPED-ACCEPTANCE-INDIVIDUAL-GUEST-MANAGEMENT.json"
       }
     },
-    "outstanding": "Scoped OWNER visual acceptance pending for inherited individual-practice guest booking, consent, single synthetic confirmation, actual simulated email-link management, reprogramming and cancellation, on exact C41 published preview. ARCH rendered observation and specific scope: https://github.com/marioromero/logsalud/issues/14#issuecomment-8243081903. C41 original scenario remains accepted; all other C40 variants/scenarios still pending, no group progress or multiprofessional review. After this scoped feedback ARCH continues the eligible review queue without another OK.",
+    "outstanding": "Individual guest management scoped OWNER acceptance recorded in docs/work/evidence/F-003/SCOPED-ACCEPTANCE-INDIVIDUAL-GUEST-MANAGEMENT.json. Continue the next eligible individual-practice visual review (professional agenda administration), preserve prior C41 acceptance and other C40 scopes; keep staged pause on broader dispatch and no group progress until full acceptance.",
     "prior_pending_evidence_ref": "docs/work/evidence/F-003/VISUAL-PENDING-C40.json"
   }
 }
