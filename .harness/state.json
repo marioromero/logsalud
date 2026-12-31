@@ -1,11 +1,11 @@
 {
   "schema": 1,
   "phase": "FRONTEND",
-  "status": "ACTIVE",
+  "status": "VISUAL_PENDING",
   "active_packet": "F-003-C47",
-  "next_actor": "OC",
-  "last_consumed": "092",
-  "next_group": null,
+  "next_actor": "OWNER",
+  "last_consumed": "094",
+  "next_group": "F-003",
   "correction_epoch": 7,
   "progress_by_phase": {
     "FRONTEND": {
@@ -22,5 +22,18 @@
     }
   },
   "retired_groups": 0,
-  "issue": 14
+  "issue": 14,
+  "checkpoint": {
+    "kind": "VISUAL_PENDING",
+    "packet": "F-003-C47",
+    "issue": 14,
+    "integrated_sha": "cc7d869a4dec01c7e775c9fb602d78437a2368c4",
+    "evidence_ref": "docs/work/evidence/F-003/VISUAL-PENDING-C47.json",
+    "reviewed": {
+      "sha": "cc7d869a4dec01c7e775c9fb602d78437a2368c4",
+      "scenarios": {}
+    },
+    "outstanding": "D-099 OWNER review D-100 only: prepared individual Sonia Admin > Agenda modal Reservas en línea, check representative info explanation on desktop hover/mobile tap and close, then general/personal summary icon/text clarity. Optional direct Gallery sample /gallery#control-context_help (same new shared control). No save, backend proof or multiprofessional manual. ARCH rendered receipt https://github.com/marioromero/logsalud/issues/14#issuecomment-8266415008. Previous C46 scoped acceptances and C40 pending preserved.",
+    "prior_pending_evidence_ref": "docs/work/evidence/F-003/VISUAL-PENDING-C40.json"
+  }
 }

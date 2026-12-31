@@ -1,0 +1,95 @@
+{
+  "group_id": "F-003",
+  "status": "VISUAL_PENDING",
+  "packet_id": "F-003-C47",
+  "packet_blob": "3e0fa0d4f9385413281b00b765d4787e14e943c7",
+  "published_sha": "90d1c9e32043d58bc33d4bc15eb8c46cde662e98",
+  "base": "599940404952ec3b2eb41db4dc58c72646614da2",
+  "tree": "5c9982a37200bc9109eda0d02c3610206f9353e2",
+  "integrated_sha": "cc7d869a4dec01c7e775c9fb602d78437a2368c4",
+  "pr": 119,
+  "risk": 3,
+  "gates": "REMOTE",
+  "ci": "SUCCESS",
+  "qa": "NOT_REQUIRED",
+  "review_ref": null,
+  "verify_ref": "https://github.com/marioromero/logsalud/issues/14#issuecomment-8266252554",
+  "ci_runs": {
+    "harness.yml": {
+      "sha": "90d1c9e32043d58bc33d4bc15eb8c46cde662e98",
+      "run_id": 53040834411,
+      "attempt": 1,
+      "status": "SUCCESS",
+      "basis": "EXECUTED"
+    },
+    "project-ci.yml": {
+      "sha": "90d1c9e32043d58bc33d4bc15eb8c46cde662e98",
+      "run_id": 53040834366,
+      "attempt": 1,
+      "status": "SUCCESS",
+      "basis": "EXECUTED"
+    }
+  },
+  "integration_receipt": {
+    "sha": "cc7d869a4dec01c7e775c9fb602d78437a2368c4",
+    "branch": "main",
+    "event": "push",
+    "status": "SUCCESS",
+    "workflows": [
+      {
+        "workflow": "harness.yml",
+        "run_id": 53043789351,
+        "attempt": 1,
+        "status": "SUCCESS",
+        "basis": "EXECUTED"
+      },
+      {
+        "workflow": "project-ci.yml",
+        "run_id": 53043789382,
+        "attempt": 1,
+        "status": "SUCCESS",
+        "basis": "EXECUTED"
+      }
+    ]
+  },
+  "preview_receipt": {
+    "workflow_run": 53044289713,
+    "deploy_job": 164251226631,
+    "sha": "cc7d869a4dec01c7e775c9fb602d78437a2368c4",
+    "status": "PUBLISHED",
+    "asset_version": "3adc83930bbc324d56dfa61201b17551b68b1fefc64246567ef997dd903d8a24",
+    "receipt": "Exact reviewed integration and full executed candidate/main CI; qualified FTPS TLS and served HTTPS digest verified; actual new tooltip rendered in synthetic preview and Gallery."
+  },
+  "arch_ux": {
+    "actor": "ARCH",
+    "decision": "APPROVED",
+    "sha": "90d1c9e32043d58bc33d4bc15eb8c46cde662e98",
+    "receipt": "https://github.com/marioromero/logsalud/issues/14#issuecomment-8266415008",
+    "scenario_evidence": {
+      "Sonia individual consultation administrator, Admin > Agenda: useful clear (i) popups by general/personal settings and meaningful fields in existing modals, unobstructed desktop hover and mobile tap, e.g. interval and advance explanations; no saving or backend proof by OWNER.": {
+        "mode": "FRESH",
+        "sha": "90d1c9e32043d58bc33d4bc15eb8c46cde662e98",
+        "receipt": "https://github.com/marioromero/logsalud/issues/14#issuecomment-8266415008"
+      },
+      "Shared kit Gallery information control and actual Agenda modal: compact readable popup, keyboard/focus/dismissal, responsive light/dark and adjacent control intact, no duplicate persistent explanation. ARCH/CI technical interaction; OWNER visual/practical only.": {
+        "mode": "FRESH",
+        "sha": "90d1c9e32043d58bc33d4bc15eb8c46cde662e98",
+        "receipt": "https://github.com/marioromero/logsalud/issues/14#issuecomment-8266415008"
+      }
+    }
+  },
+  "visual_deferral": {
+    "decision_ref": "D-092",
+    "observed_at": "2026-12-31",
+    "reason": "Exact D-100 affected settings and Gallery rendered; independent scoped OWNER visual acceptance pending under D-099. No settings saved or backend proof, no additional multiprofessional manual review. Prior acceptance and pending C40 scenarios preserved.",
+    "issue": 14,
+    "scenarios": [
+      "Sonia individual consultation administrator, Admin > Agenda: useful clear (i) popups by general/personal settings and meaningful fields in existing modals, unobstructed desktop hover and mobile tap, e.g. interval and advance explanations; no saving or backend proof by OWNER.",
+      "Shared kit Gallery information control and actual Agenda modal: compact readable popup, keyboard/focus/dismissal, responsive light/dark and adjacent control intact, no duplicate persistent explanation. ARCH/CI technical interaction; OWNER visual/practical only."
+    ],
+    "preview_required": false,
+    "remaining_evidence_ref": "docs/work/evidence/F-003/VISUAL-PENDING-C40.json"
+  },
+  "supersedes": "docs/work/evidence/F-003/VISUAL-PENDING-C46.json",
+  "prior_scoped_settings_acceptance": "docs/work/evidence/F-003/SCOPED-ACCEPTANCE-INDIVIDUAL-AGENDA-SETTINGS.json"
+}

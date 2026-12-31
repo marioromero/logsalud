@@ -12,10 +12,21 @@
   "visual_required": true,
   "correction_budget": {
     "epoch": 7,
-    "failures": [],
-    "reconciliation": "ARCH reconciles exhausted epoch 6 after BLOCK 088: all four keys, one resolved and exact PR #116 source/CI evidence preserved in docs/work/evidence/F-003/ARCH-RECONCILIATION-C44.json and https://github.com/marioromero/logsalud/issues/14#issuecomment-8261915182. C44 187 UI passed/one failed due strict selector collision; narrowly correct and enforce D-098 copied-link separation and changed-contact canonical protection. Recover exact seven C44 paths, no scope expansion or blind rerun."
+    "failures": [
+      "F-003-C47:e08ce780a7bc4d7a17a1e7b8f99a002267aabb9b:53039528028:1:CI"
+    ],
+    "reconciliation": "ARCH reconciles exhausted epoch 6 after BLOCK 088: all four keys, one resolved and exact PR #116 source/CI evidence preserved in docs/work/evidence/F-003/ARCH-RECONCILIATION-C44.json and https://github.com/marioromero/logsalud/issues/14#issuecomment-8261915182. C44 187 UI passed/one failed due strict selector collision; narrowly correct and enforce D-098 copied-link separation and changed-contact canonical protection. Recover exact seven C44 paths, no scope expansion or blind rerun.",
+    "resolved": {
+      "F-003-C47:e08ce780a7bc4d7a17a1e7b8f99a002267aabb9b:53039528028:1:CI": {
+        "actor": "ARCH",
+        "classification": "FIXED",
+        "sha": "90d1c9e32043d58bc33d4bc15eb8c46cde662e98",
+        "cause": "First C47 CI 188 passed, four failed: label collisions with info names; pointer interaction test and touch compatibility click closing fresh tooltip. Source repair and narrowed exact locators in final candidate.",
+        "evidence": "Exact final UI-TEST PASS 53040834366 job 164239587613, full main 53043789382; https://github.com/marioromero/logsalud/issues/14#issuecomment-8266252554."
+      }
+    }
   },
-  "status": "APPROVED",
+  "status": "VISUAL_PENDING",
   "planning_decision_refs": [
     "D-054",
     "D-064",
@@ -137,7 +148,8 @@
     "D-099 OWNER clarified FRONTEND acceptance to visual/practical only https://github.com/marioromero/logsalud/issues/14#issuecomment-8264841065. Replace prior account technical walkthrough with compact rendered registration/login/recovery UI review. Actual server-like and integration technical checks remain ARCH/CI and B/I, no relaxation of mandatory regression, product scope or phase barriers. Prior scoped acceptance and pending C40 variants retained; no credit. D-097 control CI NOT_RUN.",
     "OWNER D-099 visual account forms accepted: docs/work/evidence/F-003/SCOPED-ACCEPTANCE-INDIVIDUAL-ACCOUNT-UI.json; https://github.com/marioromero/logsalud/issues/14#issuecomment-8264889033. Next coherent individual agenda detail/edit/reprogram/weekly schedule visual scope ARCH reviewed https://github.com/marioromero/logsalud/issues/14#issuecomment-8264931035; pending OWNER only visual. General admin agenda config still separate; retain remaining C40 scenarios, budget epoch 7 empty and group progress unchanged. No product changes or new CI; D-097 administrative record NOT_RUN.",
     "OWNER D-099 visual individual agenda accepted https://github.com/marioromero/logsalud/issues/14#issuecomment-8265101977; docs/work/evidence/F-003/SCOPED-ACCEPTANCE-INDIVIDUAL-AGENDA-UI.json. General agenda configuration panel now accessible through sidebar Administrador > Agenda; ARCH rendered actual exact scoped configuration states https://github.com/marioromero/logsalud/issues/14#issuecomment-8265133470, pending visual-only OWNER review. Preserve prior acceptance, C40 pending and epoch 7 budget/group progress; no product or CI change. D-097 control NOT_RUN.",
-    "OWNER baseline visual general/personal agenda settings accepted https://github.com/marioromero/logsalud/issues/14#issuecomment-8265275751; docs/work/evidence/F-003/SCOPED-ACCEPTANCE-INDIVIDUAL-AGENDA-SETTINGS.json. D-100 scoped contextual help C47 from integrated C46 baseline: new shared i control and agenda configuration only, no changes to logic or other accepted areas. Preserve all historical individual scoped records and pending C40 variants; reaccept affected C47 visual help, no group credit, correction epoch 7 unchanged. D-097 isolated control CI NOT_RUN."
+    "OWNER baseline visual general/personal agenda settings accepted https://github.com/marioromero/logsalud/issues/14#issuecomment-8265275751; docs/work/evidence/F-003/SCOPED-ACCEPTANCE-INDIVIDUAL-AGENDA-SETTINGS.json. D-100 scoped contextual help C47 from integrated C46 baseline: new shared i control and agenda configuration only, no changes to logic or other accepted areas. Preserve all historical individual scoped records and pending C40 variants; reaccept affected C47 visual help, no group credit, correction epoch 7 unchanged. D-097 isolated control CI NOT_RUN.",
+    "RESULT 094 consumed: PR #119 exact candidate 90d1c9e32043d58bc33d4bc15eb8c46cde662e98, reviewed https://github.com/marioromero/logsalud/issues/14#issuecomment-8266252554, merge cc7d869a4dec01c7e775c9fb602d78437a2368c4 identical tree; full executed candidate CI 53040834411/53040834366 and main 53043789351/53043789382 SUCCESS, FTPS run 53044289713 actual deploy PUBLISHED. D-100 shared help index updated after technical/rendered review https://github.com/marioromero/logsalud/issues/14#issuecomment-8266415008; OWNER visual-only acceptance pending on individual consultation settings and reusable sample, no save or backend proof; prior C46 accepted cases and C40 pending remain. Epoch 7 failure key retained/resolved, no group credit or release. Gallery overview/sidebar catalog count/entry drift noted separately; no unrelated scope change. D-097 control CI NOT_RUN."
   ],
-  "visual_pending_ref": "docs/work/evidence/F-003/VISUAL-PENDING-C46.json"
+  "visual_pending_ref": "docs/work/evidence/F-003/VISUAL-PENDING-C47.json"
 }
