@@ -92,7 +92,10 @@ async function send(): Promise<void> {
       showAck({ title: "No se pudo enviar la solicitud", message: result.message, tone: "danger" });
       return;
     }
-    showAck({ title: "Solicitud enviada", message: "Solicitud enviada." });
+    showAck({
+      title: "Solicitud de consentimiento simulada",
+      message: "Solicitud de consentimiento simulada.",
+    });
     return;
   }
   if (current.owner === "booking" && current.bookingId) {
@@ -114,7 +117,10 @@ async function send(): Promise<void> {
       });
       return;
     }
-    showAck({ title: "Solicitud enviada", message: "Solicitud enviada." });
+    showAck({
+      title: "Solicitud de consentimiento simulada",
+      message: "Solicitud de consentimiento simulada.",
+    });
   }
   sending.value = false;
 }
