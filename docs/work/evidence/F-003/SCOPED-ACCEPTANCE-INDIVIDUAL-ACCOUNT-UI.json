@@ -1,0 +1,27 @@
+{
+  "schema": 1,
+  "group_id": "F-003",
+  "status": "SCOPED_ACCEPTED",
+  "packet_id": "F-003-C46",
+  "integrated_sha": "fb5a0e75f5ab306a424bb240a7566f908627ffd3",
+  "published_sha": "040107f1f8d262940260a00edaeef3206b0963d7",
+  "prior_pending_evidence_ref": "docs/work/evidence/F-003/VISUAL-PENDING-C40.json",
+  "scope": "Individual consultation D-091 optional patient-account visual navigation: Crear cuenta, Iniciar sesión and Olvidé mi contraseña; clear readable forms and actions, no submission or backend proof by OWNER.",
+  "arch_ux": {
+    "actor": "ARCH",
+    "decision": "APPROVED",
+    "sha": "040107f1f8d262940260a00edaeef3206b0963d7",
+    "receipt": "https://github.com/marioromero/logsalud/issues/14#issuecomment-8263668129"
+  },
+  "owner_acceptance": {
+    "actor": "OWNER",
+    "decision": "ACCEPTED",
+    "sha": "040107f1f8d262940260a00edaeef3206b0963d7",
+    "receipt": "https://github.com/marioromero/logsalud/issues/14#issuecomment-8264889033",
+    "observed_at": "2026-12-31",
+    "scenarios": [
+      "Individual consultation D-091 optional patient-account visual navigation: Crear cuenta, Iniciar sesión and Olvidé mi contraseña; clear readable forms and actions, no submission or backend proof by OWNER."
+    ]
+  },
+  "boundary": "D-099 scoped visual-only acceptance of the three shown account forms. Actual verification, sign-in, password recovery, repeat and authority tests are ARCH/CI work, real backend/integration guarantees pending; no inferred OWNER review of unseen variants, C40 remaining scenarios, whole group, or release."
+}
