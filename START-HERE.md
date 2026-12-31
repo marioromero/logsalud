@@ -1,6 +1,6 @@
 # Retomar LogSalud
 
-Cuando el propietario responde una pregunta pendiente, registra lo resuelto y continúa en ese turno con la siguiente acción autorizada. Respeta solicitudes de pausa o solo consulta. Indica quién debe hacer qué y qué resultado permitirá avanzar. Pide OK en OpenCode solo con una instrucción vigente comprobada. Si ya se intentó, diagnostica antes de repetir.
+Cuando el propietario responde una pregunta pendiente, registra lo resuelto y continúa en ese turno con la siguiente acción autorizada. Respeta solicitudes de pausa o solo consulta. Actúa de inmediato si el siguiente paso corresponde a ARCH; nunca te designes a ti mismo como responsable pendiente ni pidas otro OK. Solo indica una acción ajena o un evento externo real que impida continuar. Pide OK en OpenCode solo con una instrucción vigente comprobada. Si ya se intentó, diagnostica antes de repetir.
 
 El proyecto ya está inicializado con Harness 3.2.0. Al recibir OK, comprueba la rama, el estado y el relevo HH1 vigente. Conserva cualquier trabajo local pendiente. Si cambió el contexto, recupera el siguiente paso antes de editar.
 
@@ -19,3 +19,6 @@ El propietario evalúa los resultados funcionales y visuales. Los controles téc
 - D-093: el propietario mantiene OpenCode abierto. ARCH publica y comprueba el relevo HH1; solo pide escribir OK en esa sesión si OC está inactivo y tiene una acción vigente pendiente. No ejecuta OpenCode ni envía comandos o instrucciones para copiar.
 - D-094: para solicitar aceptación, entrega un checklist breve: enlace a la vista exacta, dónde entrar, qué hacer y qué resultado visible debe aparecer. Las pruebas técnicas y CI son responsabilidad de ARCH/CI. No se da por aprobado lo que el propietario no revisó.
 - D-095: el propietario autoriza los registros técnicos y de control necesarios en el repositorio público de LogSalud, sin datos privados, credenciales ni información clínica real. No sustituye decisiones de producto, aceptación o release ni protecciones de ejecución.
+- D-096: ARCH no se entrega a sí mismo el trabajo. Continúa en el mismo turno hasta terminar el alcance autorizado o encontrar una dependencia real, una decisión del propietario, un límite de ejecución o una pausa/pregunta explícita. Si GitHub Actions sigue trabajando, espera de forma activa y revisa cada dos minutos dentro del tiempo disponible; no pidas otro OK ni repitas pruebas aprobadas.
+
+- D-097: no disparar pruebas en GitHub por mantenimiento aislado del harness ni por cambios de una característica aún incompleta. Revisa el alcance y checks locales baratos según corresponda; usa `[skip ci]` solo en mantenimiento aislado y commits intermedios no integrables. No abrir PR de producto hasta tener candidato completo. CI obligatoria completa del SHA final y postintegración según D-092, antes de publicar y pedir aceptación; nunca dar PASS a pruebas no ejecutadas.

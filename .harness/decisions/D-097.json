@@ -1,0 +1,21 @@
+{
+  "id": "D-097",
+  "status": "APPROVED",
+  "actor": "OWNER",
+  "observed_at": "2026-12-31",
+  "receipt": "https://github.com/marioromero/logsalud/issues/14#issuecomment-8242806822",
+  "reason": "Avoid GitHub Actions expenditure on isolated harness maintenance and incomplete feature work; test at actual delivery checkpoints.",
+  "affected_requirements": [],
+  "affected_groups": [],
+  "changes": {},
+  "refs": [
+    "D-092",
+    "D-096",
+    "AGENTS.md",
+    "START-HERE.md",
+    "docs/harness/QUALITY.md",
+    "docs/harness/HANDOFF.md",
+    "docs/harness/EXECUTION.md"
+  ],
+  "selection": "Do not trigger or request remote tests for isolated harness/admin maintenance or incomplete feature work. For maintenance use bounded local scope, schema/diff and applicable targeted local checks, never local browser UI tests; review changed paths and independence from product, runtime, test discovery, gate integrity and FTPS. Use [skip ci] on the exact reviewed maintenance PR head and maintenance merge commit so push/pull_request Actions do not run, recording NOT_RUN by OWNER policy, not PASS. Never use this exception for mixed changes or changes that affect product/runtime, gate integrity, publishing or security boundaries; those require full applicable exact CI at a real delivery checkpoint or separately authorized safe handling. Keep intermediate product work local/on its topic; do not open a PR or invoke CI before the complete approved feature/correction candidate is ready. Any exceptional shared WIP draft must be non-integrable and use [skip ci] only on intermediate heads, then a finalized unskipped candidate and full exact CI before integration. The complete approved feature/correction candidate must run all mandatory exact-SHA checks, including remote full UI and exact full post-integration CI required by D-092 before synthetic FTPS/acceptance. Preserve scope, independent review, contracts, phase and privacy; no feature credit or deployment on skipped checks. Do not wait for redundant maintenance CI started before this decision or rerun it; continue authorized work."
+}
