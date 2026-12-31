@@ -4,7 +4,6 @@ import {
   CONSENT_PURPOSES,
   NOTICE_VERSION,
   REPRESENTATIVE_RELATIONSHIPS,
-  REPRESENTATIVE_VERIFICATION_CODE,
   VERIFICATION_CODE,
   consentLink,
   currentConsentPreference,
@@ -27,7 +26,6 @@ import {
   type ConsentRequestOptions,
   type ConsentResponseInput,
   type ConsentResponseOutcome,
-  type ConsentVerificationMethod,
   type ContactInput,
   type InvitationSendOptions,
   type MarketingPreferenceView,
@@ -283,44 +281,16 @@ function bookingRecipientChanged<T = never>(): AdapterResult<T> {
   );
 }
 
-/** Link a newly email-verified booking to the single verified owner for its contact. */
-function linkVerifiedBookingRecipient(
+/** Reconcile booking-only consent ownership without granting canonical patient identity. */
+function linkBookingConsentOwner(
   state: PatientsState,
   booking: BookingConsentRecord,
-  at: string,
 ): void {
+  if (booking.patientId) {
+    return;
+  }
   const email = normalizedEmailValue(booking.email);
   const rut = normalizedRutValue(booking.rut);
-  const patient = state.patients.find(
-    (item) =>
-      item.practiceId === state.practiceId && normalizedRutValue(item.rut) === rut,
-  );
-  if (patient) {
-    if (
-      patient.status === "verified" &&
-      (normalizedEmailValue(patient.verifiedEmail ?? "") === email ||
-        representativeVerifiedContact(patient) === email)
-    ) {
-      booking.patientId = patient.id;
-      reconcileVerifiedBookingHistory(state, patient);
-      return;
-    }
-    if (
-      patient.status === "provisional" &&
-      normalizedEmailValue(patient.email) === email
-    ) {
-      const applied = applyPatientVerification(
-        patient,
-        { method: "email_code", code: VERIFICATION_CODE },
-        at,
-      );
-      if (applied.status === "valid") {
-        booking.patientId = patient.id;
-        reconcileVerifiedBookingHistory(state, patient);
-        return;
-      }
-    }
-  }
   const owner = verifiedBookingOwnerFor(state, rut, email);
   if (owner && owner.bookingId !== booking.bookingId) {
     if (booking.consent.length) {
@@ -406,9 +376,10 @@ function matchSelfBookingRecipient(
 ): SelfBookingMatch {
   const rut = normalizedRutValue(contact.rut);
   const email = normalizedEmailValue(contact.email);
-  const patient = state.patients.find(
+  const matchedPatient = state.patients.find(
     (item) => item.practiceId === state.practiceId && normalizedRutValue(item.rut) === rut,
   );
+  const patient = matchedPatient?.contactVerificationRequired ? undefined : matchedPatient;
   const bookingOwner = verifiedBookingOwnerFor(state, rut, email);
   if (patient) {
     const representativeEmail = representativeVerifiedContact(patient);
@@ -559,6 +530,10 @@ function addDays(iso: string, days: number): string {
   return new Date(Date.parse(iso) + days * 24 * 60 * 60 * 1000).toISOString();
 }
 
+function addMinutes(iso: string, minutes: number): string {
+  return new Date(Date.parse(iso) + minutes * 60 * 1000).toISOString();
+}
+
 function authorize(
   session: MockSession,
   practiceId: string,
@@ -598,6 +573,12 @@ function applyPatientVerification(
   input: VerifyPatientInput,
   at: string,
 ): AdapterResult<true> {
+  if (patient.contactVerificationRequired && input.method === "representative") {
+    return invalid(
+      "El contacto personal cambió. Verifica el correo personal del paciente con el código de verificación antes de usar la declaración de representante.",
+      "contact",
+    );
+  }
   if (input.method === "email_code") {
     if ((input.code ?? "").trim() !== VERIFICATION_CODE) {
       return invalid(
@@ -834,20 +815,6 @@ function consentEventFor(
   };
 }
 
-function consentMethodList(
-  request: ConsentRequest,
-  patient: Patient | undefined,
-  owner: "patient" | "booking",
-): ConsentVerificationMethod[] {
-  if (owner === "booking" || !patient) {
-    return ["email_code"];
-  }
-  if (request.recipient === "representative") {
-    return representativeVerifiedContact(patient) ? ["representative"] : [];
-  }
-  return ["email_code"];
-}
-
 function ensurePatientConsentRequest(
   practiceId: string,
   patient: Patient,
@@ -856,6 +823,14 @@ function ensurePatientConsentRequest(
 ): { request?: ConsentRequest; error?: AdapterResult<never> } {
   const requestedRecipient: "patient" | "representative" =
     options?.recipient === "representative" ? "representative" : "patient";
+  if (requestedRecipient === "patient" && patient.contactVerificationRequired) {
+    return {
+      error: invalid(
+        "Verifica la identidad y el contacto del paciente antes de generar una nueva solicitud de consentimiento.",
+        "contact",
+      ),
+    };
+  }
   const verifiedRepresentativeContact = representativeVerifiedContact(patient);
   if (requestedRecipient === "representative" && !verifiedRepresentativeContact) {
     return {
@@ -887,20 +862,11 @@ function ensurePatientConsentRequest(
     requestedRecipient === "representative" && patient.representative
       ? patient.representative.name
       : patient.fullName;
-  const directEligible =
-    patient.status === "verified" &&
-    Boolean(patient.identityVerifiedAt) &&
-    (requestedRecipient === "representative"
-      ? Boolean(patient.representative) &&
-        verifiedRepresentativeContact === recipientEmail
-      : recipientEmail === patient.email.trim().toLowerCase() &&
-        patient.verifiedEmail !== null &&
-        patient.verifiedEmail.trim().toLowerCase() === recipientEmail);
   const request: ConsentRequest = {
     id: `consentreq-${patient.id}-${serial}`,
     token: `consent-${practiceId}-${patient.id}-${serial}`,
-    directToken: `direct-${practiceId}-${patient.id}-${serial}`,
-    directEligible,
+    directToken: "",
+    linkExpiresAt: null,
     status: "link_generated",
     recipient: requestedRecipient,
     recipientName,
@@ -940,8 +906,8 @@ function ensureBookingConsentRequest(
   const request: ConsentRequest = {
     id: `consentreq-${practiceId}-res-${booking.bookingId}-${serial}`,
     token: `consent-${practiceId}-res-${booking.bookingId}-${serial}`,
-    directToken: `direct-${practiceId}-res-${booking.bookingId}-${serial}`,
-    directEligible: false,
+    directToken: "",
+    linkExpiresAt: null,
     status: "link_generated",
     recipient: authorization.declarant === "representative" ? "representative" : "patient",
     recipientName:
@@ -966,6 +932,19 @@ function ensureBookingConsentRequest(
   }
   booking.requests.push(request);
   return request;
+}
+
+function issueOpaqueDirectToken(): string {
+  const cryptoApi = globalThis.crypto;
+  if (cryptoApi && typeof cryptoApi.randomUUID === "function") {
+    return `email-cap-${cryptoApi.randomUUID()}`;
+  }
+  if (cryptoApi && typeof cryptoApi.getRandomValues === "function") {
+    const bytes = new Uint8Array(18);
+    cryptoApi.getRandomValues(bytes);
+    return `email-cap-${Array.from(bytes, (byte) => byte.toString(16).padStart(2, "0")).join("")}`;
+  }
+  throw new Error("No secure random source available for synthetic consent capability.");
 }
 
 function applySendAttempt(
@@ -995,10 +974,20 @@ function applySendAttempt(
     }
     sent = false;
   } else {
+    const previousDirectToken = request.directToken;
+    let nextDirectToken = issueOpaqueDirectToken();
+    while (nextDirectToken === previousDirectToken) {
+      nextDirectToken = issueOpaqueDirectToken();
+    }
+    request.directToken = nextDirectToken;
+    request.linkExpiresAt = addMinutes(at, 15);
     request.status = "sent";
     request.sentAt = at;
     request.lastError = null;
     request.deliveryChannel = "email";
+    if (previousDirectToken) {
+      verifiedConsentSessions.delete(previousDirectToken);
+    }
   }
   recordConsentEmailAttempt({
     practiceId: context.practiceId,
@@ -1022,39 +1011,27 @@ function hasSuccessfulEmailDelivery(request: ConsentRequest): boolean {
   );
 }
 
-function directEmailRecipientVerified(
+function emailCapabilityState(
   request: ConsentRequest,
-  patient: Patient | undefined,
-): boolean {
-  if (!patient || patient.status !== "verified" || !patient.identityVerifiedAt) {
-    return false;
+  now: Date,
+): "ready" | "link_expired" | "none" {
+  if (!request.linkExpiresAt || !hasSuccessfulEmailDelivery(request)) {
+    return "none";
   }
-  if (request.recipient === "patient") {
-    const contact = patient.email.trim().toLowerCase();
-    return (
-      request.recipientEmail === contact &&
-      patient.verifiedEmail !== null &&
-      patient.verifiedEmail.trim().toLowerCase() === contact
-    );
-  }
-  return (
-    request.recipient === "representative" &&
-    Boolean(patient.representative) &&
-    representativeVerifiedContact(patient) === request.recipientEmail
-  );
+  return Date.parse(request.linkExpiresAt) > now.getTime() ? "ready" : "link_expired";
 }
 
-function requestDirectCapable(
+function patientRecipientAuthorized(
+  patient: Patient,
   request: ConsentRequest,
-  owner: "patient" | "booking",
-  patient: Patient | undefined,
 ): boolean {
-  return (
-    owner === "patient" &&
-    request.directEligible &&
-    hasSuccessfulEmailDelivery(request) &&
-    directEmailRecipientVerified(request, patient)
-  );
+  if (request.recipient === "representative") {
+    return representativeVerifiedContact(patient) === request.recipientEmail;
+  }
+  if (patient.contactVerificationRequired) {
+    return false;
+  }
+  return normalizedEmailValue(patient.email) === request.recipientEmail;
 }
 
 function findBookingRecord(
@@ -1112,7 +1089,14 @@ function bookingIssue(
   };
 }
 
-type ConsentLocateStatus = "ok" | "invalid" | "expired" | "revoked" | "responded";
+type ConsentLocateStatus =
+  | "ready"
+  | "request_only"
+  | "link_expired"
+  | "invalid"
+  | "expired"
+  | "revoked"
+  | "responded";
 
 interface LocatedConsentRequest {
   status: ConsentLocateStatus;
@@ -1121,17 +1105,16 @@ interface LocatedConsentRequest {
   owner?: "patient" | "booking";
   patient?: Patient;
   booking?: BookingConsentRecord;
-  direct: boolean;
 }
 
 function locateConsentRequest(raw: string, now: Date = new Date()): LocatedConsentRequest {
   const token = raw.trim();
   if (!token) {
-    return { status: "invalid", direct: false };
+    return { status: "invalid" };
   }
   for (const state of readAllPatientsStates()) {
     if (state.revokedTokens.includes(token)) {
-      return { status: "revoked", direct: false };
+      return { status: "revoked" };
     }
     for (const patient of state.patients) {
       const request = patient.consentRequests.find(
@@ -1139,25 +1122,29 @@ function locateConsentRequest(raw: string, now: Date = new Date()): LocatedConse
       );
       if (request) {
         if (request !== patient.consentRequests[patient.consentRequests.length - 1]) {
-          return { status: "invalid", direct: false };
+          return { status: "invalid" };
         }
-        if (
-          request.recipient === "representative" &&
-          !representativeVerifiedContact(patient)
-        ) {
-          return { status: "invalid", direct: false };
+        if (!patientRecipientAuthorized(patient, request)) {
+          return { status: "invalid" };
         }
-        const direct =
-          request.directToken === token &&
-          requestDirectCapable(request, "patient", patient);
         const status = effectiveConsentRequestStatus(request, now);
         if (status === "expired") {
-          return { status: "expired", state, request, owner: "patient", patient, direct: false };
+          return { status: "expired", state, request, owner: "patient", patient };
         }
         if (status === "responded") {
-          return { status: "responded", state, request, owner: "patient", patient, direct: false };
+          return { status: "responded", state, request, owner: "patient", patient };
         }
-        return { status: "ok", state, request, owner: "patient", patient, direct };
+        if (request.directToken === token) {
+          const link = emailCapabilityState(request, now);
+          if (link === "none") {
+            return { status: "invalid" };
+          }
+          if (link === "link_expired") {
+            return { status: "link_expired", state, request, owner: "patient", patient };
+          }
+          return { status: "ready", state, request, owner: "patient", patient };
+        }
+        return { status: "request_only", state, request, owner: "patient", patient };
       }
     }
     for (const booking of state.bookingConsentRecords) {
@@ -1166,34 +1153,37 @@ function locateConsentRequest(raw: string, now: Date = new Date()): LocatedConse
       );
       if (request) {
         if (request !== booking.requests[booking.requests.length - 1]) {
-          return { status: "invalid", direct: false };
+          return { status: "invalid" };
         }
         const authorization = bookingRecipientAuthorization(state, booking);
         if (
           !authorization ||
           normalizedEmailValue(request.recipientEmail) !== authorization.email
         ) {
-          return { status: "invalid", direct: false };
+          return { status: "invalid" };
         }
         const status = effectiveConsentRequestStatus(request, now);
         if (status === "expired") {
-          return { status: "expired", state, request, owner: "booking", booking, direct: false };
+          return { status: "expired", state, request, owner: "booking", booking };
         }
         if (status === "responded") {
-          return { status: "responded", state, request, owner: "booking", booking, direct: false };
+          return { status: "responded", state, request, owner: "booking", booking };
         }
-        return { status: "ok", state, request, owner: "booking", booking, direct: false };
+        if (request.directToken === token) {
+          const link = emailCapabilityState(request, now);
+          if (link === "none") {
+            return { status: "invalid" };
+          }
+          if (link === "link_expired") {
+            return { status: "link_expired", state, request, owner: "booking", booking };
+          }
+          return { status: "ready", state, request, owner: "booking", booking };
+        }
+        return { status: "request_only", state, request, owner: "booking", booking };
       }
     }
   }
-  return { status: "invalid", direct: false };
-}
-
-function publicStatus(status: ConsentLocateStatus): PublicConsentRequestStatus {
-  if (status === "ok") {
-    return "verification_required";
-  }
-  return status;
+  return { status: "invalid" };
 }
 
 function safeLocateError(status: ConsentLocateStatus): AdapterResult<never> {
@@ -1204,6 +1194,12 @@ function safeLocateError(status: ConsentLocateStatus): AdapterResult<never> {
   }
   if (status === "expired") {
     return invalid("El enlace expiró. Solicita un nuevo enlace a la consulta.");
+  }
+  if (status === "link_expired") {
+    return invalid("El enlace expiró. Puedes solicitar uno nuevo a tu correo.");
+  }
+  if (status === "request_only") {
+    return invalid("Este enlace solo permite solicitar un nuevo correo.");
   }
   if (status === "responded") {
     return invalid("Este enlace ya fue utilizado para responder.");
@@ -1339,6 +1335,13 @@ export function createMockPatientsAdapter(): PatientsAdapter {
       const wasVerified = patient.status === "verified";
       const hadInvitation = patient.invitation !== null;
       const hadUnsubscribe = patient.unsubscribeToken !== null;
+      const requiresContactVerification =
+        patient.contactVerificationRequired === true ||
+        wasVerified ||
+        patient.identityVerifiedAt !== null ||
+        patient.verifiedEmail !== null ||
+        patient.consent.length > 0 ||
+        patient.consentRequests.some((request) => request.status === "responded");
       pushUnique(state.revokedTokens, patient.invitation?.token);
       pushUnique(state.revokedTokens, patient.unsubscribeToken);
       for (const request of patient.consentRequests) {
@@ -1373,6 +1376,9 @@ export function createMockPatientsAdapter(): PatientsAdapter {
       }
       if (hadUnsubscribe || wasVerified) {
         patient.unsubscribeToken = issueUnsubscribeToken(practiceId, patient);
+      }
+      if (requiresContactVerification) {
+        patient.contactVerificationRequired = true;
       }
       for (const booking of state.bookingConsentRecords) {
         if (booking.patientId !== patient.id) {
@@ -1464,6 +1470,7 @@ export function createMockPatientsAdapter(): PatientsAdapter {
       if (applied.status !== "valid") {
         return applied;
       }
+      delete patient.contactVerificationRequired;
       reconcileVerifiedBookingHistory(state, patient);
       writePatientsState(state);
       return { status: "valid", data: clone(patient) };
@@ -2100,159 +2107,76 @@ export function createMockPatientsAdapter(): PatientsAdapter {
       return { status: "valid", data: bookingIssue(booking, request, sent) };
     },
 
+    requestConsentEmail(
+      token: string,
+      options?: { simulateFailure?: boolean },
+    ): AdapterResult<{ sent: boolean; message: string }> {
+      const now = new Date();
+      const located = locateConsentRequest(token, now);
+      if (
+        !located.state ||
+        !located.request ||
+        !located.owner ||
+        !["ready", "request_only", "link_expired"].includes(located.status)
+      ) {
+        return safeLocateError(located.status);
+      }
+      const sent = applySendAttempt(
+        located.request,
+        now,
+        Boolean(options?.simulateFailure),
+        { practiceId: located.state.practiceId, owner: located.owner },
+      );
+      if (located.owner === "patient" && located.patient) {
+        located.patient.updatedAt = now.toISOString();
+      }
+      if (located.owner === "booking" && located.booking) {
+        located.booking.updatedAt = now.toISOString();
+      }
+      writePatientsState(located.state);
+      return {
+        status: "valid",
+        data: {
+          sent,
+          message: "Si corresponde, recibirás un enlace en tu correo.",
+        },
+      };
+    },
+
     reviewConsentRequest(token: string): AdapterResult<PublicConsentRequestView> {
       const located = locateConsentRequest(token);
       const practiceName = located.state
         ? (PRACTICE_FIXTURES[located.state.practiceId]?.displayName ?? "")
         : "";
-      if (located.status !== "ok") {
-        return {
-          status: "valid",
-          data: {
-            status: publicStatus(located.status),
-            methods: [],
-            direct: false,
-            noticeVersion: NOTICE_VERSION,
-            practiceName,
-          },
-        };
-      }
-      if (located.direct) {
-        return {
-          status: "valid",
-          data: {
-            status: "verification_required",
-            methods: [],
-            direct: true,
-            noticeVersion: NOTICE_VERSION,
-            practiceName,
-          },
-        };
-      }
-      const methods = consentMethodList(
-        located.request!,
-        located.patient,
-        located.owner!,
-      );
-      if (!methods.length) {
-        return {
-          status: "valid",
-          data: {
-            status: "invalid",
-            methods: [],
-            direct: false,
-            noticeVersion: NOTICE_VERSION,
-            practiceName,
-          },
-        };
-      }
       return {
         status: "valid",
         data: {
-          status: "verification_required",
-          methods,
-          direct: false,
+          status: located.status,
           noticeVersion: NOTICE_VERSION,
           practiceName,
         },
       };
     },
 
-    verifyConsentRequest(
-      token: string,
-      input: VerifyPatientInput,
-    ): AdapterResult<ConsentRequestVerified> {
+    verifyConsentRequest(token: string): AdapterResult<ConsentRequestVerified> {
       const located = locateConsentRequest(token);
-      if (located.status !== "ok") {
+      if (located.status !== "ready") {
         return safeLocateError(located.status);
       }
+      const state = located.state!;
       const request = located.request!;
-      const methods: string[] = located.direct
-        ? ["direct_email"]
-        : consentMethodList(request, located.patient, located.owner!);
-      if (!methods.includes(input.method)) {
-        return invalid(
-          "Método de verificación no disponible para este enlace.",
-          "method",
-        );
-      }
-      const at = new Date().toISOString();
       const key = token.trim();
-      if (located.direct && input.method === "direct_email" && located.patient) {
-        const patient = located.patient;
-        const representative = patient.representative;
-        const declarant: ConsentDeclarant =
-          request.recipient === "representative" ? "representative" : "patient";
-        const declarantName =
-          declarant === "representative" && representative
-            ? representative.name
-            : patient.fullName;
-        const relationship =
-          declarant === "representative" ? representative?.relationship : undefined;
-        verifiedConsentSessions.set(key, {
-          declarant,
-          declarantName,
-          relationship,
-        });
-        const assignedProfessionals = assignedProfessionalNames(
-          located.state!.practiceId,
-          patient.authorizedProfessionalIds,
-        );
-        return {
-          status: "valid",
-          data: {
-            patientName: patient.fullName,
-            practiceName:
-              PRACTICE_FIXTURES[located.state!.practiceId]?.displayName ?? "",
-            noticeVersion: NOTICE_VERSION,
-            declarant,
-            declarantName,
-            representativeName:
-              declarant === "representative" ? declarantName : null,
-            representativeRelationship:
-              declarant === "representative" ? (relationship ?? null) : null,
-            current: currentMap(patient.consent),
-            history: clone(patient.consent),
-            assignedProfessionals,
-          },
-        };
-      }
+      const practiceName = PRACTICE_FIXTURES[state.practiceId]?.displayName ?? "";
       if (located.owner === "booking" && located.booking) {
         const booking = located.booking;
-        const state = located.state!;
-        const email = normalizedEmailValue(booking.email);
-        const preAuthorization = bookingRecipientAuthorization(state, booking);
+        const authorization = bookingRecipientAuthorization(state, booking);
         if (
-          !preAuthorization ||
-          email !== preAuthorization.email ||
-          normalizedEmailValue(request.recipientEmail) !== preAuthorization.email
+          !authorization ||
+          normalizedEmailValue(request.recipientEmail) !== authorization.email
         ) {
           verifiedConsentSessions.delete(key);
           return safeLocateError("invalid");
         }
-        if ((input.code ?? "").trim() !== VERIFICATION_CODE) {
-          return invalid(
-            "Código de verificación incorrecto. Revisa el código recibido (simulación).",
-            "code",
-          );
-        }
-        if (normalizedEmailValue(booking.verifiedEmail ?? "") !== email) {
-          booking.verifiedEmail = email;
-        }
-        reconcileProvisionalBookingEvidence(state, {
-          givenName: booking.givenName,
-          rut: booking.rut,
-          email: booking.email,
-          phone: booking.phone,
-        });
-        linkVerifiedBookingRecipient(state, booking, at);
-        booking.updatedAt = at;
-        const authorization = bookingRecipientAuthorization(state, booking);
-        if (!authorization || authorization.email !== email) {
-          verifiedConsentSessions.delete(key);
-          return safeLocateError("invalid");
-        }
-        writePatientsState(state);
         const target = resolveBookingConsentOwner(state, booking);
         verifiedConsentSessions.set(key, {
           declarant: authorization.declarant,
@@ -2263,8 +2187,7 @@ export function createMockPatientsAdapter(): PatientsAdapter {
           status: "valid",
           data: {
             patientName: authorization.patient?.fullName ?? booking.givenName,
-            practiceName:
-              PRACTICE_FIXTURES[booking.practiceId]?.displayName ?? "",
+            practiceName,
             noticeVersion: NOTICE_VERSION,
             declarant: authorization.declarant,
             declarantName: authorization.declarantName,
@@ -2282,68 +2205,21 @@ export function createMockPatientsAdapter(): PatientsAdapter {
           },
         };
       }
-      const state = located.state!;
       const patient = located.patient!;
-      let declarant: ConsentDeclarant = "patient";
-      let declarantName = patient.fullName;
-      let relationship: string | undefined;
-      let mutated = false;
-      if (input.method === "email_code") {
-        if (request.recipient !== "patient") {
-          return invalid(
-            "Método de verificación no disponible para este enlace.",
-            "method",
-          );
-        }
-        if ((input.code ?? "").trim() !== VERIFICATION_CODE) {
-          return invalid(
-            "Código de verificación incorrecto. Revisa el código recibido (simulación).",
-            "code",
-          );
-        }
-        if (patient.status === "provisional") {
-          const applied = applyPatientVerification(patient, input, at);
-          if (applied.status !== "valid") {
-            return applied;
-          }
-          mutated = true;
-        } else if (
-          patient.verifiedEmail?.trim().toLowerCase() !==
-          patient.email.trim().toLowerCase()
-        ) {
-          patient.verifiedEmail = patient.email.trim().toLowerCase();
-          patient.updatedAt = at;
-          mutated = true;
-        }
-        declarant = "patient";
-        declarantName = patient.fullName;
-      } else {
-        if (
-          input.method !== "representative" ||
-          request.recipient !== "representative" ||
-          !patient.representative ||
-          !representativeVerifiedContact(patient)
-        ) {
-          return invalid(
-            "Método de verificación no disponible para este enlace.",
-            "method",
-          );
-        }
-        if ((input.code ?? "").trim() !== REPRESENTATIVE_VERIFICATION_CODE) {
-          return invalid(
-            "Código de verificación incorrecto. Revisa el código recibido (simulación).",
-            "code",
-          );
-        }
-        const existing = patient.representative;
-        declarant = "representative";
-        declarantName = existing.name;
-        relationship = existing.relationship;
+      if (!patientRecipientAuthorized(patient, request)) {
+        verifiedConsentSessions.delete(key);
+        return safeLocateError("invalid");
       }
-      if (mutated) {
-        reconcileVerifiedBookingHistory(state, patient);
-        writePatientsState(state);
-      }
+      const declarant: ConsentDeclarant =
+        request.recipient === "representative" ? "representative" : "patient";
+      const declarantName =
+        declarant === "representative"
+          ? (patient.representative?.name ?? "")
+          : patient.fullName;
+      const relationship =
+        declarant === "representative"
+          ? patient.representative?.relationship
+          : undefined;
       verifiedConsentSessions.set(key, {
         declarant,
         declarantName,
@@ -2357,19 +2233,14 @@ export function createMockPatientsAdapter(): PatientsAdapter {
         status: "valid",
         data: {
           patientName: patient.fullName,
-          practiceName:
-            PRACTICE_FIXTURES[state.practiceId]?.displayName ?? "",
+          practiceName,
           noticeVersion: NOTICE_VERSION,
           declarant,
           declarantName,
           representativeName:
-            declarant === "representative"
-              ? (patient.representative?.name ?? declarantName)
-              : null,
+            declarant === "representative" ? declarantName : null,
           representativeRelationship:
-            declarant === "representative"
-              ? (patient.representative?.relationship ?? relationship ?? null)
-              : null,
+            declarant === "representative" ? (relationship ?? null) : null,
           current: currentMap(patient.consent),
           history: clone(patient.consent),
           assignedProfessionals,
@@ -2384,14 +2255,14 @@ export function createMockPatientsAdapter(): PatientsAdapter {
       const key = token.trim();
       const verified = verifiedConsentSessions.get(key);
       const located = locateConsentRequest(token);
-      if (located.status === "revoked" || located.status === "expired" || located.status === "invalid") {
+      if (located.status !== "ready" && located.status !== "responded") {
         return safeLocateError(located.status);
       }
       if (!verified) {
         return invalid(
           located.status === "responded"
             ? "Este enlace ya fue utilizado para responder."
-            : "Verifica tu identidad antes de responder.",
+            : "Este enlace no permite guardar la respuesta.",
         );
       }
       const choicesList: ("accept" | "decline" | "")[] = [
@@ -2418,7 +2289,18 @@ export function createMockPatientsAdapter(): PatientsAdapter {
       const now = new Date();
       const at = now.toISOString();
       if (located.owner === "booking" && located.booking) {
-        const authorization = bookingRecipientAuthorization(state, located.booking);
+        const booking = located.booking;
+        if (!booking.patientId) {
+          reconcileProvisionalBookingEvidence(state, {
+            givenName: booking.givenName,
+            rut: booking.rut,
+            email: booking.email,
+            phone: booking.phone,
+          });
+          linkBookingConsentOwner(state, booking);
+          booking.updatedAt = at;
+        }
+        const authorization = bookingRecipientAuthorization(state, booking);
         if (
           !authorization ||
           normalizedEmailValue(request.recipientEmail) !== authorization.email ||

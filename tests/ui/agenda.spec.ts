@@ -2923,7 +2923,7 @@ async function openManageHistory(page: Page): Promise<void> {
 async function closeDetailDialog(page: Page): Promise<void> {
   const dialog = page.getByRole("dialog", { name: "Detalle de la cita" });
   if (await dialog.count()) {
-    await dialog.getByRole("button", { name: "Cerrar" }).click();
+    await dialog.getByRole("button", { name: "Cerrar", exact: true }).click();
   }
   await expect(dialog).toHaveCount(0);
 }
@@ -3750,6 +3750,7 @@ test("C41 single practitioner kinesiology scenario keeps staff identity consiste
   const professionalEmail = "kiara.prueba@centro-central.test";
   const patientName = "Paciente Prueba C41";
   await seedCentralPractice(page, ["pro-camila"]);
+  await page.context().grantPermissions(["clipboard-read", "clipboard-write"]);
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.clock.setFixedTime(new Date("2036-01-31T08:00:00"));
   await page.goto("/preview?qa=tools");
@@ -3942,7 +3943,7 @@ test("C41 single practitioner kinesiology scenario keeps staff identity consiste
     "02/02/2036 10:00–10:40",
   );
 
-  // C43: explicit consent send uses the shared simulated inbox and real route proof.
+  // C43/C44: explicit consent send and copied shortcut share the code-free delivered link.
   await expect(page.getByTestId("consent-status-alert")).toContainText(
     "Consentimientos pendientes",
   );
@@ -3954,7 +3955,6 @@ test("C41 single practitioner kinesiology scenario keeps staff identity consiste
   await page.getByTestId("consent-status-send").click();
   await expect(page.getByTestId("operation-ack")).toHaveCount(1);
   await acceptAck(page, "Solicitud de consentimiento simulada");
-  await closeDetailDialog(page);
   const consentMail = page.locator('[data-testid^="qa-consent-email-consentreq-"]');
   await expect(consentMail).toHaveCount(1);
   await expect(consentMail).toContainText("Solicitud de consentimiento");
@@ -3964,17 +3964,62 @@ test("C41 single practitioner kinesiology scenario keeps staff identity consiste
   await expect(consentMail).not.toContainText("paciente.c42@demo.test");
   await expect(consentMail).not.toContainText("Paciente Staff C42");
   await expect(consentMail).not.toContainText("direct-");
+
+  // Copied shortcut is request-only and never exposes choices or private data.
+  await page.getByTestId("consent-status-copy").click();
+  await expect(page.getByTestId("operation-toast-message")).toHaveText("Enlace copiado.");
+  const manualLink = await page.evaluate(() => navigator.clipboard.readText());
+  const manualToken = new URL(manualLink).searchParams.get("consent") ?? "";
+  expect(manualToken).toMatch(/^consent-central-res-cita-2-/);
+  await closeDetailDialog(page);
+  await page.evaluate((value) => {
+    const url = new URL(window.location.href);
+    url.searchParams.set("consent", value);
+    window.history.pushState({ consent: value }, "", url.toString());
+    window.dispatchEvent(new PopStateEvent("popstate"));
+  }, manualToken);
+  await expect(page.getByTestId("invitation-enrollment")).toBeVisible();
+  await expect(page.getByTestId("invitation-request-only")).toBeVisible();
+  await expect(page.getByTestId("invitation-verified")).toHaveCount(0);
+  await expect(page.locator("#invitation-consent-care-accept")).toHaveCount(0);
+  await expect(page.locator("#invitation-verify-code")).toHaveCount(0);
+  await expect(page.getByTestId("invitation-token-input")).toHaveCount(0);
+  const manualText = (await page.getByTestId("invitation-enrollment").innerText()) ?? "";
+  expect(manualText).not.toContain("Paciente Staff C42");
+  expect(manualText).not.toContain(manualToken);
+  await expect(page.getByTestId("invitation-request-email")).toHaveText(
+    "Enviar enlace a mi correo",
+  );
+  await page.getByTestId("invitation-request-email").click();
+  await expect(page.getByTestId("operation-ack")).toHaveCount(1);
+  await acceptAck(page, "Si corresponde, recibirás un enlace en tu correo.");
+  await expect(consentMail).toContainText("intento 2");
+  await expect(page.getByTestId("invitation-request-only")).toBeVisible();
+  await expect(page.getByTestId("invitation-verified")).toHaveCount(0);
+  const legacyDirectGuess = manualToken.replace(/^consent-/, "direct-");
+  await page.evaluate((value) => {
+    const url = new URL(window.location.href);
+    url.searchParams.set("consent", value);
+    window.history.pushState({ consent: value }, "", url.toString());
+    window.dispatchEvent(new PopStateEvent("popstate"));
+  }, legacyDirectGuess);
+  await expect(page.getByTestId("invitation-outcome")).toHaveAttribute("data-status", "invalid");
+  await expect(page.getByTestId("invitation-verified")).toHaveCount(0);
+
   const consentLinks = page.locator('[data-testid^="qa-consent-email-link-"]');
   await expect(consentLinks).toHaveCount(1);
   await expect(consentLinks).toContainText("Abrir enlace de consentimiento");
   await consentLinks.click();
   await expect(page.getByTestId("invitation-enrollment")).toBeVisible();
-  await expect(page.getByTestId("invitation-pending")).toBeVisible();
-  await expect(page.getByTestId("invitation-verified")).toHaveCount(0);
-  await expect(page.getByTestId("invitation-verify-code-hint")).toContainText("482913");
-  await page.locator("#invitation-verify-code").fill("482913");
-  await page.getByTestId("invitation-verify-submit").click();
+  const deliveredToken = new URL(page.url()).searchParams.get("consent") ?? "";
+  expect(deliveredToken).not.toBe(manualToken);
+  expect(deliveredToken).not.toBe(legacyDirectGuess);
+  expect(deliveredToken).not.toContain(manualToken.replace(/^consent-/, ""));
+  expect(deliveredToken).toMatch(/^email-cap-[0-9a-f-]{36}$/i);
   await expect(page.getByTestId("invitation-verified")).toBeVisible();
+  await expect(page.getByTestId("invitation-pending")).toHaveCount(0);
+  await expect(page.locator("#invitation-verify-code")).toHaveCount(0);
+  await expect(page.getByTestId("invitation-verify-code-hint")).toHaveCount(0);
   await expect(page.getByTestId("invitation-verified-name")).toHaveText("Paciente Staff C42");
   for (const purpose of ["care", "data", "marketing"]) {
     await expect(page.locator(`#invitation-consent-${purpose}-accept`)).not.toBeChecked();
@@ -5612,10 +5657,15 @@ test("D-082 staff booking stays independent of consent and explicit booking-only
     window.history.pushState({ consent: value }, "", url.toString());
     window.dispatchEvent(new PopStateEvent("popstate"));
   }, token);
-  await expect(page.getByTestId("invitation-pending")).toBeVisible();
-  await page.locator("#invitation-verify-code").fill("482913");
-  await page.getByTestId("invitation-verify-submit").click();
+  await expect(page.getByTestId("invitation-request-only")).toBeVisible();
+  await expect(page.getByTestId("invitation-verified")).toHaveCount(0);
+  await expect(page.locator("#invitation-consent-care-accept")).toHaveCount(0);
+  await page.getByTestId("invitation-request-email").click();
+  await acceptAck(page, "Si corresponde, recibirás un enlace en tu correo.");
+  await expect(page.locator('[data-testid^="qa-consent-email-link-"]')).toHaveCount(1);
+  await page.locator('[data-testid^="qa-consent-email-link-"]').click();
   await expect(page.getByTestId("invitation-verified")).toBeVisible();
+  await expect(page.locator("#invitation-verify-code")).toHaveCount(0);
   await page.locator("#invitation-consent-care-accept").check();
   await page.locator("#invitation-consent-data-decline").check();
   await page.locator("#invitation-consent-marketing-decline").check();
